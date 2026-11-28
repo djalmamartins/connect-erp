@@ -49,11 +49,11 @@ final class ErpNavTest extends TestCase
         self::assertArrayNotHasKey('operacional', $nav);
         self::assertSame(['Agenda', 'Portaria', 'Leituras'], [$nav['agenda']['label'], $nav['portaria']['label'], $nav['leituras']['label']]);
         $names = static fn (string $key): array => array_map(static fn (array $item): string => $catalog['pages'][$item[0]]['name'], $nav[$key]['items']);
-        self::assertSame(['Chamados', 'Ocorrências', 'Manutenções', 'Vistorias', 'Reservas Áreas Comuns', 'Agendamentos Pendentes', 'Lista de espera', 'Agendamentos', 'Configurações', 'Seguros', 'Contratos'], $names('agenda'));
+        self::assertSame(['Chamados', 'Ocorrências', 'Manutenções', 'Vistorias', 'Ponto dos funcionários', 'Reservas Áreas Comuns', 'Agendamentos Pendentes', 'Lista de espera', 'Agendamentos', 'Configurações', 'Seguros', 'Contratos'], $names('agenda'));
         self::assertSame(['Relógios', 'Leituras', 'Tarifas', 'Importação de Leituras'], $names('leituras'));
         self::assertCount(7, $nav['portaria']['items']);
         // Mudanças aparece como seção: "Agendamentos" e "Configurações" deixam de ficar sem contexto.
-        self::assertSame(['AP-120', 'Mudanças'], $nav['agenda']['items'][7]);
+        self::assertSame(['AP-120', 'Mudanças'], $nav['agenda']['items'][8]);
         // Grupo só de menu não tem visão geral; os módulos do catálogo continuam com a deles.
         self::assertNull($nav['agenda']['hub']);
         self::assertSame('/financeiro', $nav['financeiro']['hub']);

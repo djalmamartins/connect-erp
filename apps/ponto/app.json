@@ -1,0 +1,76 @@
+{
+  "expo": {
+    "name": "Connect Ponto",
+    "slug": "connect-ponto",
+    "scheme": "connectponto",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "br.com.connectcondominios.ponto",
+      "infoPlist": {
+        "NSCameraUsageDescription": "A câmera lê o QR code da portaria quando o GPS está fraco dentro do prédio.",
+        "NSLocationWhenInUseUsageDescription": "A localização confere que você está no local de trabalho na hora de bater o ponto. Ela só é lida quando você bate o ponto.",
+        "NSFaceIDUsageDescription": "O Face ID confirma que é você quem está batendo o ponto. O seu rosto não sai do iPhone."
+      }
+    },
+    "android": {
+      "package": "br.com.connectcondominios.ponto",
+      "adaptiveIcon": {
+        "backgroundColor": "#ecd27a",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "CAMERA",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "USE_BIOMETRIC",
+        "USE_FINGERPRINT"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "A câmera lê o QR code da portaria quando o GPS está fraco dentro do prédio.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "A localização confere que você está no local de trabalho na hora de bater o ponto."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "O Face ID confirma que é você quem está batendo o ponto. O seu rosto não sai do iPhone."
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "backgroundColor": "#ecd27a"
+        }
+      ]
+    ],
+    "extra": {
+      "apiBaseUrl": "https://erp.connect.lab"
+    }
+  }
+}

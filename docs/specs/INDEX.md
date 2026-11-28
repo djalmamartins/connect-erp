@@ -191,3 +191,4 @@ Connect ERP é de administradora única (ADR-002): fichas marcadas FORA DO ESCOP
 - [CN-012 — Unidades da imobiliária](pages/cn-012-unidades-da-imobiliaria.md) · condominios · CONFIRMADA (pedido do proprietário, 27/11/2026)
 - [CN-013 — Síndicos profissionais](pages/cn-013-sindicos-profissionais.md) · cadastros · CONFIRMADA (pedido do proprietário, 27/11/2026)
 - [CN-014 — App da portaria](pages/cn-014-app-da-portaria.md) · portaria · CONFIRMADA (pedido do proprietário, 28/11/2026)
+- [CN-015 — Ponto dos funcionários](pages/cn-015-ponto-dos-funcionarios.md) · operacional · CONFIRMADA (pedido do proprietário, 28/11/2026)
