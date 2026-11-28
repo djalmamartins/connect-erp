@@ -27,6 +27,8 @@ final class OnboardingChecklist
     /** Situações que exigem protocolo (há algo a providenciar). */
     public const OPEN_STATUSES = ['action_required', 'in_progress'];
     public const EXPIRING_DAYS = 30;
+    /** Campos que a tela e a API podem alterar num item (work_date: dia no Meu Dia, ADR 0694). */
+    public const EDITABLE = ['status', 'due_date', 'expires_at', 'work_date', 'notes', 'responsible_user_id'];
 
     public const STATUS_LABELS = [
         'pending' => 'A verificar', 'regular' => 'Em dia', 'action_required' => 'Falta providenciar',
@@ -82,7 +84,7 @@ final class OnboardingChecklist
     public function items(int $condominiumId): array
     {
         $stmt = $this->pdo->prepare("SELECT i.id, i.template_id, i.category, i.title, i.status, i.protocol, i.due_date,
-                i.expires_at, i.notes, i.responsible_user_id, i.resolved_at, i.alerted_situation, i.updated_at,
+                i.expires_at, i.work_date, i.calendar_event_id, i.notes, i.responsible_user_id, i.resolved_at, i.alerted_situation, i.updated_at,
                 t.code, t.description, t.renewal_months, t.default_due_days,
                 CONCAT_WS(' ', u.first_name, u.last_name) AS responsible_name
             FROM condominium_onboarding_items i
@@ -92,7 +94,12 @@ final class OnboardingChecklist
             ORDER BY FIELD(i.category, 'documentacao','seguranca','manutencao','seguros','financeiro','pessoas'),
                 COALESCE(t.position, 999), i.id");
         $stmt->execute(['condo' => $condominiumId]);
-        return array_map(fn(array $row): array => $this->present($row), $stmt->fetchAll(PDO::FETCH_ASSOC));
+        $attachments = (new OnboardingAttachments($this->pdo))->byItem($condominiumId);
+        $comments = (new OnboardingComments($this->pdo))->counts($condominiumId);
+        return array_map(fn(array $row): array => $this->present($row) + [
+            'attachments' => $attachments[(int)$row['id']] ?? [],
+            'comments_count' => $comments[(int)$row['id']] ?? 0,
+        ], $stmt->fetchAll(PDO::FETCH_ASSOC));
     }
 
     /** @return array<string, mixed> */
@@ -154,6 +161,7 @@ final class OnboardingChecklist
         }
         $dueDate = array_key_exists('due_date', $input) ? $this->date($input['due_date'], 'due_date', $errors) : $before['due_date'];
         $expiresAt = array_key_exists('expires_at', $input) ? $this->date($input['expires_at'], 'expires_at', $errors) : $before['expires_at'];
+        $workDate = array_key_exists('work_date', $input) ? $this->date($input['work_date'], 'work_date', $errors) : $before['work_date'];
         $notes = array_key_exists('notes', $input) ? trim((string)$input['notes']) : (string)($before['notes'] ?? '');
         if (mb_strlen($notes) > 2000) {
             $errors['notes'] = 'Observações com no máximo 2000 caracteres.';
@@ -184,14 +192,17 @@ final class OnboardingChecklist
         }
 
         $stmt = $this->pdo->prepare('UPDATE condominium_onboarding_items SET status = :status, protocol = :protocol,
-                due_date = :due_date, expires_at = :expires_at, notes = :notes, responsible_user_id = :responsible,
+                due_date = :due_date, expires_at = :expires_at, work_date = :work_date, notes = :notes, responsible_user_id = :responsible,
                 resolved_at = :resolved_at, updated_by = :updated_by, alerted_situation = NULL, alerted_at = NULL
             WHERE id = :id AND condominium_id = :condo');
         $stmt->execute([
-            'status' => $status, 'protocol' => $protocol, 'due_date' => $dueDate, 'expires_at' => $expiresAt,
+            'status' => $status, 'protocol' => $protocol, 'due_date' => $dueDate, 'expires_at' => $expiresAt, 'work_date' => $workDate,
             'notes' => $notes !== '' ? $notes : null, 'responsible' => $responsible, 'resolved_at' => $resolvedAt,
             'updated_by' => $userId, 'id' => $itemId, 'condo' => $condominiumId,
         ]);
+
+        // ADR 0694: o item com responsável entra (ou sai) do Meu Dia da pessoa.
+        (new OnboardingSchedule($this->pdo, $this->today))->sync($condominiumId, $itemId, $userId);
 
         $after = $this->row($condominiumId, $itemId);
         Audit::record('update', 'condominium_onboarding_items', $itemId, $this->auditable($before), $this->auditable($after));
@@ -262,6 +273,8 @@ final class OnboardingChecklist
             'protocol' => $row['protocol'] !== null ? (string)$row['protocol'] : null,
             'due_date' => $row['due_date'] !== null ? (string)$row['due_date'] : null,
             'expires_at' => $row['expires_at'] !== null ? (string)$row['expires_at'] : null,
+            'work_date' => ($row['work_date'] ?? null) !== null ? (string)$row['work_date'] : null,
+            'in_my_day' => ($row['calendar_event_id'] ?? null) !== null,
             'renewal_months' => $row['renewal_months'] !== null ? (int)$row['renewal_months'] : null,
             'notes' => $row['notes'] !== null ? (string)$row['notes'] : null,
             'responsible' => $row['responsible_user_id'] !== null
@@ -290,7 +303,7 @@ final class OnboardingChecklist
     /** @param array<string, mixed> $row */
     private function auditable(array $row): array
     {
-        return array_intersect_key($row, array_flip(['condominium_id', 'status', 'protocol', 'due_date', 'expires_at', 'notes', 'responsible_user_id', 'resolved_at']));
+        return array_intersect_key($row, array_flip(['condominium_id', 'status', 'protocol', 'due_date', 'expires_at', 'work_date', 'notes', 'responsible_user_id', 'resolved_at']));
     }
 
     /** Protocolo legível e único: CHK-AAAA-NNNNNN (ano da abertura + id do item). */

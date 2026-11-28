@@ -1,15 +1,27 @@
 <?php
 /**
- * Checklist de chegada do condomínio (ADR 0013).
+ * Checklist de chegada do condomínio (ADR 0013) em quadro de equipe (ADR 0694, proposta B escolhida pelo Djalma).
+ *
+ * - Tabela por categoria: situação colorida na célula (troca com um clique), responsável, prazo e dia no Meu Dia,
+ *   linha do tempo, documento e se está no app do morador; resumo colorido por grupo.
+ * - Ficha do item ao lado (?item=ID): situação, datas, responsável, observação, anexos e conversa da equipe.
+ * - Filtros pequenos (?ver=): todos, pendentes, vencendo, em dia, sem anexo e comigo.
  *
  * @var array{id:int,name:string,document:?string,status:string} $condominium
  * @var list<array<string,mixed>> $items
  * @var array{total:int,done:int,open:int,pending:int,attention:int,progress:int,by_situation:array<string,int>} $summary
  * @var bool $canManage
+ * @var bool $canAttach
  * @var list<array{id:int,name:string}> $responsibles
  * @var int $editing
+ * @var list<array<string,mixed>> $comments
+ * @var string $filter
+ * @var int $userId
  */
 
+use Source\Controllers\Erp\Connect\OperationScreens;
+use Source\Services\Erp\VirtualDisk;
+use Source\Services\OnboardingAttachments;
 use Source\Services\OnboardingChecklist;
 
 $this->layout('default');
@@ -17,12 +29,67 @@ $cssFile = dirname(__DIR__, 2) . '/assets/css/checklist.css';
 $categories = OnboardingChecklist::CATEGORY_LABELS;
 $situations = OnboardingChecklist::SITUATION_LABELS;
 $statuses = OnboardingChecklist::STATUS_LABELS;
-$grouped = [];
-foreach ($items as $item) {
-    $grouped[$item['category']][] = $item;
-}
+$canAttach ??= false;
+$comments ??= [];
+$userId ??= 0;
+$filter ??= 'todos';
 $base = erp_url('/condominios/' . (int)$condominium['id'] . '/checklist');
 $date = static fn(?string $value): string => $value ? date('d/m/Y', strtotime($value)) : '—';
+$short = static fn(?string $value): string => $value ? date('d/m', strtotime($value)) : '';
+$initials = static function (string $name): string {
+    $parts = preg_split('/\s+/u', trim($name)) ?: [];
+    $first = mb_substr($parts[0] ?? '', 0, 1);
+    $last = count($parts) > 1 ? mb_substr((string)end($parts), 0, 1) : '';
+    return mb_strtoupper($first . $last) ?: '?';
+};
+$today = date('Y-m-d');
+$days = static fn(string $from, string $to): int => (int)(new DateTimeImmutable($from))->diff(new DateTimeImmutable($to))->format('%r%a');
+
+// Filtros pequenos no lugar da barra grande (pedido do Djalma, 28/11).
+$filters = [
+    'todos' => ['Todos', static fn(array $i): bool => true],
+    'pendentes' => ['Pendentes', static fn(array $i): bool => in_array($i['status'], ['pending', 'action_required', 'in_progress'], true)],
+    'vencendo' => ['Vencendo ou vencidos', static fn(array $i): bool => in_array($i['situation'], ['expiring', 'expired', 'overdue'], true)],
+    'em-dia' => ['Em dia', static fn(array $i): bool => in_array($i['status'], ['regular', 'not_applicable'], true)],
+    'sem-anexo' => ['Sem anexo', static fn(array $i): bool => $i['attachments'] === [] && $i['status'] !== 'not_applicable'],
+    'comigo' => ['Comigo', static fn(array $i): bool => ($i['responsible']['id'] ?? 0) === $userId],
+];
+$filter = isset($filters[$filter]) ? $filter : 'todos';
+$visible = array_values(array_filter($items, $filters[$filter][1]));
+$grouped = [];
+foreach ($visible as $item) {
+    $grouped[$item['category']][] = $item;
+}
+$selected = null;
+foreach ($items as $item) {
+    if ($item['id'] === $editing) {
+        $selected = $item;
+    }
+}
+$link = static fn(array $params): string => $base . ($params ? '?' . http_build_query($params) : '');
+$keep = $filter !== 'todos' ? ['ver' => $filter] : [];
+
+/** Linha do tempo de um item (cor, largura e texto). */
+$timeline = static function (array $i) use ($today, $days): array {
+    if ($i['situation'] === 'overdue') {
+        return ['bad', 100, 'atrasado ' . abs($days($today, (string)$i['due_date'])) . ' dias'];
+    }
+    if ($i['situation'] === 'expired') {
+        return ['bad', 100, 'venceu há ' . abs($days($today, (string)$i['expires_at'])) . ' dias'];
+    }
+    if ($i['situation'] === 'expiring') {
+        $left = $days($today, (string)$i['expires_at']);
+        return ['warn', 90, $left === 0 ? 'vence hoje' : 'vence em ' . $left . ($left === 1 ? ' dia' : ' dias')];
+    }
+    if (in_array($i['status'], OnboardingChecklist::OPEN_STATUSES, true) && $i['due_date']) {
+        $left = $days($today, (string)$i['due_date']);
+        return [$i['status'] === 'in_progress' ? 'progress' : 'action', max(8, min(92, 100 - $left * 100 / 30)), $left === 0 ? 'prazo hoje' : 'faltam ' . $left . ($left === 1 ? ' dia' : ' dias')];
+    }
+    if ($i['status'] === 'regular') {
+        return ['ok', 100, 'em dia'];
+    }
+    return ['', 0, ''];
+};
 ?>
 <link rel="stylesheet" href="<?= themeErp('/assets/css/checklist.css') . '?v=' . (is_file($cssFile) ? filemtime($cssFile) : 0) ?>">
 
@@ -34,12 +101,13 @@ if ($items !== [] && $canManage): ?>
         <?= csrf_input() ?>
         <button type="submit" class="erp-btn"><?= $icon('download', 'erp-icon--sm') ?>Atualizar com o catálogo</button>
     </form>
+    <a class="erp-btn erp-btn--primary" href="#novo-item"><?= $icon('plus', 'erp-icon--sm') ?>Nova pendência</a>
 <?php endif;
 $actions = (string)ob_get_clean();
 $this->insert('components/layout/page-head', [
     'pageEyebrow' => $condominium['name'],
     'pageTitle' => 'Checklist de chegada',
-    'pageLead' => 'Tudo o que o ' . $condominium['name'] . ' precisa ter em ordem. O que faltar gera um protocolo com prazo; o que vence volta para a lista antes da data.',
+    'pageLead' => 'Tudo o que o ' . $condominium['name'] . ' precisa ter em ordem. A equipe trabalha junta aqui: cada item tem responsável, dia no Meu Dia, documento e conversa.',
     'pageActions' => $actions,
 ]);
 ?>
@@ -61,107 +129,287 @@ $this->insert('components/layout/page-head', [
         <?php endif; ?>
     </section>
 <?php else: ?>
-    <section class="erp-card chk-summary" aria-label="Resumo do checklist">
-        <div class="chk-progress">
-            <span class="chk-progress-label"><?= (int)$summary['progress'] ?>% em ordem</span>
-            <progress max="100" value="<?= (int)$summary['progress'] ?>"><?= (int)$summary['progress'] ?>%</progress>
-            <small><?= (int)$summary['done'] ?> de <?= (int)$summary['total'] ?> itens resolvidos</small>
+    <?php
+    $pct = (int)$summary['progress'];
+    $circ = 2 * M_PI * 20;
+    $people = [];
+    foreach ($items as $item) {
+        if ($item['responsible']) {
+            $people[$item['responsible']['id']] = $item['responsible']['name'];
+        }
+    }
+    ?>
+    <section class="chk-top" aria-label="Resumo do checklist">
+        <div class="chk-ring" role="img" aria-label="<?= $pct ?>% em ordem">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" class="chk-ring__bg"/><circle cx="24" cy="24" r="20" class="chk-ring__fg" stroke-dasharray="<?= round($circ * $pct / 100, 2) ?> <?= round($circ, 2) ?>"/></svg>
         </div>
-        <dl class="chk-counters">
-            <div><dt>A verificar</dt><dd><?= (int)$summary['pending'] ?></dd></div>
-            <div><dt>Protocolos abertos</dt><dd><?= (int)$summary['open'] ?></dd></div>
-            <div class="<?= $summary['attention'] > 0 ? 'chk-alert' : '' ?>"><dt>Vencidos ou vencendo</dt><dd><?= (int)$summary['attention'] ?></dd></div>
-        </dl>
+        <div class="chk-top__text">
+            <strong><?= $pct ?>% em ordem</strong>
+            <span><?= (int)$summary['done'] ?> de <?= (int)$summary['total'] ?> itens resolvidos<?php if ($summary['attention'] > 0): ?> · <b class="chk-red"><?= (int)$summary['attention'] ?> vencido(s) ou vencendo</b><?php endif; ?></span>
+        </div>
+        <?php if ($people !== []): ?>
+            <div class="chk-team" aria-label="Equipe com itens neste checklist">
+                <?php foreach (array_slice($people, 0, 6, true) as $name): ?><span class="chk-avatar" title="<?= $this->e($name) ?>"><?= $this->e($initials($name)) ?></span><?php endforeach; ?>
+                <span class="chk-team__label"><?= count($people) ?> na equipe</span>
+            </div>
+        <?php endif; ?>
     </section>
 
-    <?php foreach ($categories as $category => $label): ?>
-        <?php if (empty($grouped[$category])) { continue; } ?>
-        <section class="erp-card erp-card--flush chk-group" aria-labelledby="chk-<?= $category ?>">
-            <div class="erp-card__head"><div><h2 id="chk-<?= $category ?>"><?= $this->e($label) ?></h2><p><?= count($grouped[$category]) ?> item(ns)</p></div></div>
-            <div class="erp-table-wrap">
-                <table class="erp-table chk-table">
-                    <thead>
-                    <tr><th scope="col">Item</th><th scope="col">Situação</th><th scope="col">Protocolo</th><th scope="col">Prazo</th><th scope="col">Validade</th><th scope="col">Responsável</th><?php if ($canManage): ?><th scope="col"><span class="erp-sr-only">Ações</span></th><?php endif; ?></tr>
-                    </thead>
-                    <tbody>
-                    <?php foreach ($grouped[$category] as $item): ?>
-                        <tr id="item-<?= (int)$item['id'] ?>">
-                            <td>
-                                <strong><?= $this->e($item['title']) ?></strong>
-                                <?php if ($item['description']): ?><br><small><?= $this->e($item['description']) ?></small><?php endif; ?>
-                                <?php if ($item['notes']): ?><br><small class="chk-notes"><?= nl2br($this->e($item['notes'])) ?></small><?php endif; ?>
-                            </td>
-                            <td><span class="chk-badge chk-<?= $this->e($item['situation']) ?>"><?= $this->e($situations[$item['situation']] ?? $item['situation']) ?></span></td>
-                            <td><?= $item['protocol'] ? '<code>' . $this->e($item['protocol']) . '</code>' : '—' ?></td>
-                            <td><?= $date($item['due_date']) ?></td>
-                            <td><?= $date($item['expires_at']) ?><?php if ($item['renewal_months']): ?><br><small>renova a cada <?= (int)$item['renewal_months'] ?> meses</small><?php endif; ?></td>
-                            <td><?= $item['responsible'] ? $this->e($item['responsible']['name']) : '—' ?></td>
-                            <?php if ($canManage): ?>
-                                <td><a class="erp-btn erp-btn--sm" href="<?= $base ?>?item=<?= (int)$item['id'] ?>#item-<?= (int)$item['id'] ?>">Atualizar</a></td>
-                            <?php endif; ?>
-                        </tr>
-                        <?php if ($canManage && $editing === $item['id']): ?>
-                            <tr class="chk-edit">
-                                <td colspan="7">
-                                    <form method="post" action="<?= $base ?>/itens/<?= (int)$item['id'] ?>" class="chk-form">
-                                        <?= csrf_input() ?>
-                                        <label>Situação
-                                            <select class="erp-select" name="status">
-                                                <?php foreach ($statuses as $value => $text): ?>
-                                                    <option value="<?= $value ?>"<?= $item['status'] === $value ? ' selected' : '' ?>><?= $this->e($text) ?></option>
-                                                <?php endforeach; ?>
-                                            </select>
-                                        </label>
-                                        <label>Prazo para regularizar
-                                            <input class="erp-input" type="date" name="due_date" value="<?= $this->e((string)$item['due_date']) ?>">
-                                        </label>
-                                        <label>Validade do documento
-                                            <input class="erp-input" type="date" name="expires_at" value="<?= $this->e((string)$item['expires_at']) ?>">
-                                        </label>
-                                        <label>Responsável
-                                            <select class="erp-select" name="responsible_user_id">
-                                                <option value="">Ninguém</option>
-                                                <?php foreach ($responsibles as $person): ?>
-                                                    <option value="<?= $person['id'] ?>"<?= ($item['responsible']['id'] ?? 0) === $person['id'] ? ' selected' : '' ?>><?= $this->e($person['name']) ?></option>
-                                                <?php endforeach; ?>
-                                            </select>
-                                        </label>
-                                        <label class="chk-wide">Observações
-                                            <textarea class="erp-textarea" name="notes" rows="3" maxlength="2000"><?= $this->e((string)$item['notes']) ?></textarea>
-                                        </label>
-                                        <p class="chk-hint">“Falta providenciar” e “Em andamento” geram protocolo e, sem prazo informado, usam o prazo padrão do item. “Em dia” sem validade informada usa a periodicidade de renovação.</p>
-                                        <div class="chk-actions">
-                                            <button type="submit" class="erp-btn erp-btn--primary">Salvar</button>
-                                            <a class="erp-btn" href="<?= $base ?>#item-<?= (int)$item['id'] ?>">Cancelar</a>
-                                        </div>
-                                    </form>
-                                </td>
-                            </tr>
-                        <?php endif; ?>
-                    <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-        </section>
-    <?php endforeach; ?>
+    <nav class="chk-filters" aria-label="Filtrar itens">
+        <?php foreach ($filters as $key => [$label, $test]): ?>
+            <?php $count = count(array_filter($items, $test)); ?>
+            <a class="chk-chip<?= $filter === $key ? ' is-on' : '' ?>" href="<?= $link($key === 'todos' ? [] : ['ver' => $key]) ?>"<?= $filter === $key ? ' aria-current="true"' : '' ?>><?= $this->e($label) ?> <b><?= $count ?></b></a>
+        <?php endforeach; ?>
+        <a class="chk-chip chk-chip--link" href="<?= erp_url('/documentos/disco-virtual?condominio=' . (int)$condominium['id'] . '&pasta=documentos') ?>"><?= $icon('file', 'erp-icon--sm') ?>Documentos do prédio</a>
+    </nav>
 
-    <?php if ($canManage): ?>
-        <section class="erp-card chk-group" id="novo-item" aria-labelledby="chk-novo">
-            <div class="erp-card__head"><div><h2 id="chk-novo">Registrar outra pendência</h2><p>Algo fora do catálogo que precisa de protocolo e prazo.</p></div></div>
-            <form method="post" action="<?= $base ?>/itens" class="chk-form">
-                <?= csrf_input() ?>
-                <label>Categoria
-                    <select class="erp-select" name="category" required>
-                        <?php foreach ($categories as $value => $text): ?>
-                            <option value="<?= $value ?>"><?= $this->e($text) ?></option>
+    <div class="chk-board<?= $selected ? ' has-panel' : '' ?>">
+        <div class="chk-groups">
+            <?php if ($visible === []): ?>
+                <section class="erp-card chk-empty" role="status"><p>Nenhum item neste filtro.</p><a class="erp-btn" href="<?= $base ?>">Ver todos</a></section>
+            <?php endif; ?>
+            <?php foreach ($categories as $category => $label): ?>
+                <?php if (empty($grouped[$category])) { continue; } ?>
+                <?php $groupItems = $grouped[$category]; ?>
+                <section class="chk-group chk-cat-<?= $this->e($category) ?>" aria-labelledby="chk-<?= $category ?>">
+                    <h2 class="chk-group__title" id="chk-<?= $category ?>"><?= $this->e($label) ?> <span><?= count($groupItems) ?> <?= count($groupItems) === 1 ? 'item' : 'itens' ?></span></h2>
+                    <div class="chk-table-wrap">
+                        <table class="chk-table">
+                            <colgroup><col class="c-item"><col class="c-who"><col class="c-status"><col class="c-date"><col class="c-time"><col class="c-doc"><col class="c-app"></colgroup>
+                            <thead><tr><th scope="col">Item</th><th scope="col">Responsável</th><th scope="col">Situação</th><th scope="col">Prazo / Meu Dia</th><th scope="col">Linha do tempo</th><th scope="col">Documento</th><th scope="col">No app</th></tr></thead>
+                            <tbody>
+                            <?php foreach ($groupItems as $item): ?>
+                                <?php
+                                [$tlClass, $tlWidth, $tlText] = $timeline($item);
+                                $open = $link(['item' => $item['id']] + $keep);
+                                $shared = array_filter($item['attachments'], static fn(array $a): bool => $a['shared_with_residents']);
+                                $itemDate = $item['status'] === 'regular' ? $item['expires_at'] : $item['due_date'];
+                                ?>
+                                <tr id="item-<?= (int)$item['id'] ?>"<?= $item['id'] === $editing ? ' class="is-selected" aria-current="true"' : '' ?>>
+                                    <th scope="row" class="chk-name">
+                                        <a href="<?= $open ?>#ficha"><?= $this->e($item['title']) ?></a>
+                                        <span class="chk-name__meta">
+                                            <?php if ($item['comments_count'] > 0): ?><span class="chk-talk" title="Mensagens da equipe"><?= $icon('megaphone', 'erp-icon--sm') ?><?= (int)$item['comments_count'] ?></span><?php endif; ?>
+                                            <?php if ($item['protocol']): ?><code><?= $this->e($item['protocol']) ?></code><?php endif; ?>
+                                        </span>
+                                    </th>
+                                    <td class="chk-who"><?php if ($item['responsible']): ?><span class="chk-avatar" title="<?= $this->e($item['responsible']['name']) ?>"><?= $this->e($initials($item['responsible']['name'])) ?></span><span class="erp-sr-only"><?= $this->e($item['responsible']['name']) ?></span><?php else: ?><span class="chk-nobody" title="Sem responsável"><?= $icon('user', 'erp-icon--sm') ?><span class="erp-sr-only">Sem responsável</span></span><?php endif; ?></td>
+                                    <td class="chk-status chk-s-<?= $this->e($item['situation']) ?>">
+                                        <?php if ($canManage): ?>
+                                            <details class="chk-status__menu">
+                                                <summary><?= $this->e($situations[$item['situation']] ?? $item['situation']) ?><span class="erp-sr-only">: trocar a situação</span></summary>
+                                                <form method="post" action="<?= $base ?>/itens/<?= (int)$item['id'] ?>" class="chk-status__list">
+                                                    <?= csrf_input() ?>
+                                                    <?php foreach ($statuses as $value => $text): ?>
+                                                        <button type="submit" name="status" value="<?= $value ?>" class="chk-s-<?= $value ?><?= $item['status'] === $value ? ' is-current' : '' ?>"><?= $this->e($text) ?></button>
+                                                    <?php endforeach; ?>
+                                                </form>
+                                            </details>
+                                        <?php else: ?>
+                                            <span><?= $this->e($situations[$item['situation']] ?? $item['situation']) ?></span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td class="chk-date<?= in_array($item['situation'], ['overdue', 'expired'], true) ? ' chk-red' : '' ?>">
+                                        <?= $date($itemDate) ?>
+                                        <?php if ($item['in_my_day'] && $item['work_date'] && !in_array($item['status'], ['regular', 'not_applicable'], true)): ?>
+                                            <span class="chk-myday" title="Dia no Meu Dia de <?= $this->e($item['responsible']['name'] ?? '') ?>"><?= $icon('calendar', 'erp-icon--sm') ?>Meu Dia <?= $item['work_date'] === $today ? 'hoje' : $short($item['work_date']) ?></span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td class="chk-time"><span class="chk-bar chk-bar--<?= $tlClass ?>"><i style="width:<?= (int)$tlWidth ?>%"></i><span><?= $this->e($tlText) ?></span></span></td>
+                                    <td class="chk-doc">
+                                        <?php if ($item['attachments'] !== []): ?>
+                                            <?php $first = $item['attachments'][0]; ?>
+                                            <a class="chk-file" href="<?= $open ?>#anexos" title="<?= $this->e($first['original_name']) ?>"><?= $icon('file', 'erp-icon--sm') ?><span><?= $this->e($first['title']) ?></span><?php if (count($item['attachments']) > 1): ?><b>+<?= count($item['attachments']) - 1 ?></b><?php endif; ?></a>
+                                        <?php elseif ($canAttach && $item['status'] !== 'not_applicable'): ?>
+                                            <a class="chk-attach" href="<?= $open ?>#anexos"><?= $icon('plus', 'erp-icon--sm') ?>anexar</a>
+                                        <?php else: ?>—<?php endif; ?>
+                                    </td>
+                                    <td class="chk-app"><?php if ($shared !== []): ?><span class="chk-app__on" title="Disponível no app do morador"><?= $icon('check', 'erp-icon--sm') ?><span class="erp-sr-only">Sim</span></span><?php else: ?><span aria-label="Não">—</span><?php endif; ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                            </tbody>
+                            <tfoot>
+                            <?php
+                            $counts = array_count_values(array_column($groupItems, 'situation'));
+                            $withFile = count(array_filter($groupItems, static fn(array $i): bool => $i['attachments'] !== []));
+                            ?>
+                            <tr>
+                                <td><?php if ($canManage): ?><a class="chk-add" href="<?= $link(['novo' => $category]) ?>#novo-item"><?= $icon('plus', 'erp-icon--sm') ?>Adicionar item</a><?php endif; ?></td>
+                                <td></td>
+                                <td><span class="chk-battery" role="img" aria-label="<?= $this->e(implode(', ', array_map(static fn(string $s, int $n): string => "{$n} " . mb_strtolower($situations[$s] ?? $s), array_keys($counts), $counts))) ?>">
+                                    <?php foreach (['regular', 'not_applicable', 'in_progress', 'expiring', 'pending', 'action_required', 'overdue', 'expired'] as $s): ?>
+                                        <?php if (!empty($counts[$s])): ?><i class="chk-s-<?= $s ?>" style="width:<?= round($counts[$s] * 100 / count($groupItems), 2) ?>%"></i><?php endif; ?>
+                                    <?php endforeach; ?>
+                                </span></td>
+                                <td></td><td></td>
+                                <td class="chk-foot"><?= $withFile ?> de <?= count($groupItems) ?> com arquivo</td>
+                                <td></td>
+                            </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </section>
+            <?php endforeach; ?>
+
+            <?php if ($canManage): ?>
+                <section class="erp-card chk-new" id="novo-item" aria-labelledby="chk-novo">
+                    <h2 id="chk-novo">Nova pendência</h2>
+                    <p>Algo fora do catálogo que precisa de protocolo e prazo.</p>
+                    <form method="post" action="<?= $base ?>/itens" class="chk-form">
+                        <?= csrf_input() ?>
+                        <label>Categoria
+                            <select class="erp-select" name="category" required>
+                                <?php foreach ($categories as $value => $text): ?>
+                                    <option value="<?= $value ?>"<?= ($_GET['novo'] ?? '') === $value ? ' selected' : '' ?>><?= $this->e($text) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </label>
+                        <label class="chk-wide">O que precisa ser feito
+                            <input class="erp-input" type="text" name="title" maxlength="160" required placeholder="Ex.: Portão da garagem sem contrato de manutenção">
+                        </label>
+                        <div class="chk-actions"><button type="submit" class="erp-btn erp-btn--primary">Registrar e gerar protocolo</button></div>
+                    </form>
+                </section>
+            <?php endif; ?>
+        </div>
+
+        <?php if ($selected !== null): ?>
+            <?php $s = $selected; $itemUrl = $base . '/itens/' . (int)$s['id']; ?>
+            <aside class="erp-card chk-panel" id="ficha" aria-labelledby="chk-ficha-title">
+                <header class="chk-panel__head">
+                    <div>
+                        <span class="chk-panel__eyebrow"><?= $this->e($categories[$s['category']] ?? '') ?><?php if ($s['protocol']): ?> · <code><?= $this->e($s['protocol']) ?></code><?php endif; ?></span>
+                        <h2 id="chk-ficha-title"><?= $this->e($s['title']) ?></h2>
+                        <?php if ($s['description']): ?><p><?= $this->e($s['description']) ?></p><?php endif; ?>
+                    </div>
+                    <a class="chk-panel__close" href="<?= $link($keep) ?>#item-<?= (int)$s['id'] ?>" aria-label="Fechar a ficha"><?= $icon('close', 'erp-icon--sm') ?></a>
+                </header>
+
+                <?php if ($canManage): ?>
+                    <form method="post" action="<?= $itemUrl ?>" class="chk-panel__form">
+                        <?= csrf_input() ?>
+                        <input type="hidden" name="keep_open" value="1">
+                        <fieldset class="chk-seg">
+                            <legend>Situação</legend>
+                            <?php foreach ($statuses as $value => $text): ?>
+                                <label class="chk-s-<?= $value ?>"><input type="radio" name="status" value="<?= $value ?>"<?= $s['status'] === $value ? ' checked' : '' ?>><span><?= $this->e($text) ?></span></label>
+                            <?php endforeach; ?>
+                        </fieldset>
+                        <div class="chk-grid">
+                            <label>Prazo para regularizar
+                                <input class="erp-input" type="date" name="due_date" value="<?= $this->e((string)$s['due_date']) ?>">
+                            </label>
+                            <label>Validade do documento
+                                <input class="erp-input" type="date" name="expires_at" value="<?= $this->e((string)$s['expires_at']) ?>">
+                            </label>
+                            <label>Responsável
+                                <select class="erp-select" name="responsible_user_id">
+                                    <option value="">Ninguém</option>
+                                    <?php foreach ($responsibles as $person): ?>
+                                        <option value="<?= $person['id'] ?>"<?= ($s['responsible']['id'] ?? 0) === $person['id'] ? ' selected' : '' ?>><?= $this->e($person['name']) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </label>
+                            <label>Fazer em (Meu Dia)
+                                <input class="erp-input" type="date" name="work_date" value="<?= $this->e((string)$s['work_date']) ?>">
+                            </label>
+                        </div>
+                        <p class="chk-myday-note"><?= $icon('calendar', 'erp-icon--sm') ?>
+                            <?php if ($s['in_my_day'] && $s['responsible'] && !in_array($s['status'], ['regular', 'not_applicable'], true)): ?>
+                                Está no Meu Dia de <?= $this->e($s['responsible']['name']) ?> em <?= $date($s['work_date']) ?>. Se o dia passar sem conclusão, volta em vermelho para hoje.
+                            <?php else: ?>
+                                Com responsável, o item entra sozinho no Meu Dia da pessoa: no dia escolhido ou 3 dias antes do prazo.
+                            <?php endif; ?>
+                        </p>
+                        <label class="chk-wide">Observação
+                            <textarea class="erp-textarea" name="notes" rows="3" maxlength="2000"><?= $this->e((string)$s['notes']) ?></textarea>
+                        </label>
+                        <div class="chk-actions">
+                            <button type="submit" class="erp-btn erp-btn--primary">Salvar</button>
+                            <a class="erp-btn" href="<?= $link($keep) ?>#item-<?= (int)$s['id'] ?>">Fechar</a>
+                        </div>
+                    </form>
+                <?php else: ?>
+                    <dl class="chk-facts">
+                        <div><dt>Situação</dt><dd><?= $this->e($situations[$s['situation']] ?? $s['situation']) ?></dd></div>
+                        <div><dt>Prazo</dt><dd><?= $date($s['due_date']) ?></dd></div>
+                        <div><dt>Validade</dt><dd><?= $date($s['expires_at']) ?></dd></div>
+                        <div><dt>Responsável</dt><dd><?= $s['responsible'] ? $this->e($s['responsible']['name']) : '—' ?></dd></div>
+                        <?php if ($s['notes']): ?><div class="chk-wide"><dt>Observação</dt><dd><?= nl2br($this->e($s['notes'])) ?></dd></div><?php endif; ?>
+                    </dl>
+                <?php endif; ?>
+
+                <section class="chk-panel__section" id="anexos" aria-labelledby="chk-anexos">
+                    <h3 id="chk-anexos"><?= $icon('file', 'erp-icon--sm') ?>Documentos</h3>
+                    <?php foreach ($s['attachments'] as $a): ?>
+                        <div class="chk-attachment">
+                            <span class="chk-attachment__type"><?= $this->e(strtoupper(VirtualDisk::extension($a['original_name']) ?: 'ARQ')) ?></span>
+                            <div class="chk-attachment__body">
+                                <strong><?= $this->e($a['title']) ?></strong>
+                                <small><?= $this->e(OperationScreens::fileSize($a['size_bytes'])) ?> · <?= $this->e($a['folder_label']) ?><?= $a['shared_with_residents'] ? ' · <span class="chk-app-pill">no app do morador</span>' : ' · só equipe' ?></small>
+                            </div>
+                            <div class="chk-attachment__actions">
+                                <?php if ($a['downloadable']): ?><a class="erp-btn erp-btn--sm" href="<?= url('/api/v1/documents/' . (int)$a['document_id'] . '/download') ?>" download aria-label="Baixar <?= $this->e($a['title']) ?>"><?= $icon('download', 'erp-icon--sm') ?></a><?php endif; ?>
+                                <?php if ($canAttach): ?>
+                                    <form method="post" action="<?= $itemUrl ?>/anexos/<?= (int)$a['id'] ?>/app">
+                                        <?= csrf_input() ?><input type="hidden" name="shared" value="<?= $a['shared_with_residents'] ? '0' : '1' ?>">
+                                        <button type="submit" class="erp-btn erp-btn--sm"><?= $a['shared_with_residents'] ? 'Tirar do app' : 'Mostrar no app' ?></button>
+                                    </form>
+                                <?php endif; ?>
+                                <?php if ($canManage): ?>
+                                    <form method="post" action="<?= $itemUrl ?>/anexos/<?= (int)$a['id'] ?>/remover">
+                                        <?= csrf_input() ?>
+                                        <button type="submit" class="erp-btn erp-btn--sm" aria-label="Tirar <?= $this->e($a['title']) ?> do item"><?= $icon('trash', 'erp-icon--sm') ?></button>
+                                    </form>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                    <?php if ($canAttach): ?>
+                        <?php $defaultFolder = OnboardingAttachments::folderFor($s['category'], $s['code']); ?>
+                        <form method="post" action="<?= $itemUrl ?>/anexos" enctype="multipart/form-data" class="chk-upload">
+                            <?= csrf_input() ?>
+                            <label class="chk-wide">Arquivo (PDF ou imagem, até 20 MB)
+                                <input class="erp-input" type="file" name="file" data-cx-upload-size="compact" required accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx,.odt,.ods">
+                            </label>
+                            <label>Nome que aparece
+                                <input class="erp-input" type="text" name="title" maxlength="160" value="<?= $this->e($s['title']) ?>">
+                            </label>
+                            <label>Pasta em Documentos
+                                <select class="erp-select" name="folder">
+                                    <?php foreach (VirtualDisk::FOLDERS as $value => $text): ?>
+                                        <option value="<?= $value ?>"<?= $value === $defaultFolder ? ' selected' : '' ?>><?= $this->e($text) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </label>
+                            <label class="chk-check chk-wide"><input type="checkbox" name="shared" value="1"<?= OnboardingAttachments::sharedByDefault($s['category']) ? ' checked' : '' ?>> Mostrar no app do morador (para download, sem aviso por e-mail)</label>
+                            <div class="chk-actions"><button type="submit" class="erp-btn erp-btn--primary"><?= $icon('upload', 'erp-icon--sm') ?>Anexar e guardar</button></div>
+                        </form>
+                    <?php elseif ($s['attachments'] === []): ?>
+                        <p class="chk-muted">Nenhum documento anexado.</p>
+                    <?php endif; ?>
+                </section>
+
+                <section class="chk-panel__section" id="conversa" aria-labelledby="chk-conversa">
+                    <h3 id="chk-conversa"><?= $icon('megaphone', 'erp-icon--sm') ?>Conversa da equipe</h3>
+                    <?php if ($comments === []): ?><p class="chk-muted">Ninguém escreveu ainda. Combine aqui quem faz o quê.</p><?php endif; ?>
+                    <ol class="chk-talk-list">
+                        <?php foreach ($comments as $c): ?>
+                            <li>
+                                <span class="chk-avatar chk-avatar--sm"><?= $this->e($initials((string)($c['author'] ?? '?'))) ?></span>
+                                <div><b><?= $this->e($c['author'] ?? 'Usuário removido') ?></b> <time datetime="<?= $this->e($c['created_at']) ?>"><?= date('d/m H:i', strtotime($c['created_at'])) ?></time>
+                                    <p><?= nl2br($this->e($c['body'])) ?></p></div>
+                            </li>
                         <?php endforeach; ?>
-                    </select>
-                </label>
-                <label class="chk-wide">O que precisa ser feito
-                    <input class="erp-input" type="text" name="title" maxlength="160" required placeholder="Ex.: Portão da garagem sem contrato de manutenção">
-                </label>
-                <div class="chk-actions"><button type="submit" class="erp-btn erp-btn--primary">Registrar e gerar protocolo</button></div>
-            </form>
-        </section>
-    <?php endif; ?>
+                    </ol>
+                    <form method="post" action="<?= $itemUrl ?>/conversa" class="chk-talk-form">
+                        <?= csrf_input() ?>
+                        <label class="erp-sr-only" for="chk-body">Mensagem para a equipe</label>
+                        <textarea class="erp-textarea" id="chk-body" name="body" rows="2" maxlength="2000" required placeholder="Escreva uma atualização para a equipe"></textarea>
+                        <button type="submit" class="erp-btn">Enviar</button>
+                    </form>
+                </section>
+            </aside>
+        <?php endif; ?>
+    </div>
 <?php endif; ?>

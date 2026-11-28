@@ -67,6 +67,23 @@ como AVCB/CLCB.
 - `POST /erp/condominios/{id}/checklist/itens` — pendência avulsa, já com protocolo.
 - API REST equivalente em `/api/v1/condominiums/{id}/onboarding` (ver `docs/api/openapi.yaml`).
 
+### Quadro da equipe (ADR 0694, 28/11/2026)
+
+Proposta B escolhida pelo Djalma (prévias em `/mnt/project-files/checklist-chegada/propostas/`):
+
+- Tabela por categoria com a situação colorida na célula (troca com um clique, sem JavaScript), responsável,
+  prazo e dia no Meu Dia, linha do tempo, documento e "no app"; barra colorida e "x de y com arquivo" no pé.
+- Filtros pequenos (`?ver=pendentes|vencendo|em-dia|sem-anexo|comigo`) no lugar da barra grande de contadores.
+- Ficha do item ao lado (`?item=ID`): situação, prazo, validade, responsável, **Fazer em (Meu Dia)**,
+  observação, documentos e conversa da equipe.
+- `POST .../itens/{item}/anexos` (multipart), `.../anexos/{attachment}/app`, `.../anexos/{attachment}/remover`
+  e `.../itens/{item}/conversa`. API: `attachments` e `comments` sob `/onboarding/items/{item}`.
+- Anexo: arquivo no Disco Virtual (pasta nova **Documentos do condomínio**, `documentos`), vínculo em
+  `condominium_onboarding_attachments`; `shared_with_residents` põe o arquivo em Documentos do prédio no app.
+- Meu Dia: `work_date` + `calendar_event_id` (tarefa em `studio_calendar_events`, 08:00). Em aberto com
+  responsável e sem dia: 3 dias antes do prazo, nunca antes de hoje.
+- Quadro (kanban) e Calendário como abas: PENDENTE (etapa 2).
+
 ## Regras
 
 - Leitura: `erp.access` + `erp.condominiums.view`. Alteração: `erp.condominiums.manage` + CSRF.
@@ -95,6 +112,8 @@ Docker, usar cron: `0 7 * * * CONNECT_JOB_HOST=<domínio do ERP> php service/job
 
 - FEITO: o cadastro (AP-004, CondominiumRegistry::create) já chama
   `OnboardingChecklist::start()` na mesma transação e redireciona para o checklist.
-- Anexar documentos/comprovantes ao item (depende do módulo de arquivos).
+- FEITO (ADR 0694): anexar documentos ao item, com ida opcional ao app do morador.
+- Etapa 2 do quadro: abas Quadro e Calendário, aviso a quem for chamado com @ na conversa e
+  "fulano está editando".
 - Ligação com a vistoria presencial (thread própria): achados da vistoria devem abrir itens
   avulsos aqui em vez de outra tabela de protocolos.

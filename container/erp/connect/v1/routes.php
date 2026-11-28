@@ -61,6 +61,11 @@ foreach ($erpBases as $erpIndex => $erpBase) {
     $route->post("/condominios/{id}/checklist/iniciar", "CondominiumChecklist:start");
     $route->post("/condominios/{id}/checklist/itens", "CondominiumChecklist:add");
     $route->post("/condominios/{id}/checklist/itens/{item}", "CondominiumChecklist:update");
+    // Quadro da equipe (ADR 0694): anexo que vai para Documentos do prédio e conversa dentro do item.
+    $route->post("/condominios/{id}/checklist/itens/{item}/anexos", "CondominiumChecklist:attach");
+    $route->post("/condominios/{id}/checklist/itens/{item}/anexos/{attachment}/app", "CondominiumChecklist:share");
+    $route->post("/condominios/{id}/checklist/itens/{item}/anexos/{attachment}/remover", "CondominiumChecklist:detach");
+    $route->post("/condominios/{id}/checklist/itens/{item}/conversa", "CondominiumChecklist:comment");
     $route->get("/checklist/catalogo", "OnboardingCatalog:index");
     $route->post("/checklist/catalogo", "OnboardingCatalog:create");
     $route->post("/checklist/catalogo/{id}", "OnboardingCatalog:update");
