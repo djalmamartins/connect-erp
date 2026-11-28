@@ -32,7 +32,7 @@ final class TalkHelpdesk
     public const MAX_PEOPLE = 10;
     public const SECTOR_MAX = 60;
 
-    /** Início da mensagem pública que o Talk deixa ao encerrar (é da equipe, não de quem pediu; ADR 0649). */
+    /** Início da mensagem pública que o Talk deixa ao encerrar (é da equipe, não de quem pediu; ADR 0690). */
     public const CLOSED_TEXT = 'Atendimento encerrado no WhatsApp';
 
     private PDO $pdo;
@@ -293,7 +293,7 @@ final class TalkHelpdesk
     }
 
     /**
-     * Página pública onde quem escreveu pelo WhatsApp acompanha o chamado (ADR 0649): protocolo + código de acesso
+     * Página pública onde quem escreveu pelo WhatsApp acompanha o chamado (ADR 0690): protocolo + código de acesso
      * do chamado, sem login. A Jack manda esse link ao cliente junto com o número.
      */
     public static function trackingUrl(string $protocol, ?string $accessToken): ?string

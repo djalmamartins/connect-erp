@@ -49,7 +49,7 @@ final class ServiceDeskTest extends TestCase
         self::assertSame($created['protocol'], $found['ticket']['protocol'] ?? null);
     }
 
-    /** ADR 0649: a página pública do chamado abre com o código certo e não mostra nada com o código errado. */
+    /** ADR 0690: a página pública do chamado abre com o código certo e não mostra nada com o código errado. */
     public function testPublicTicketPageNeedsTheAccessCode(): void
     {
         $_SESSION['csrf_token'] = 'widget-token';

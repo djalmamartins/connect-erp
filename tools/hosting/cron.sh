@@ -55,6 +55,10 @@ case "$group" in
         jobs=("$php_bin tools/notifications-dispatch.php 50")
         # Push do app do morador (ADR 0642): só envia com CONNECT_RESIDENT_PUSH=expo no .env; sem isso marca como não enviado.
         jobs+=("$php_bin tools/resident-push-dispatch.php 100")
+        # Push do app Meu Dia (ADR 0659): tarefa marcada por outra pessoa e resumo das 7h com as atrasadas (põe na fila; o envio é a linha de baixo).
+        jobs+=("$php_bin tools/my-day-push.php")
+        # Push dos apps da equipe, SAC e Meu Dia (ADR 0660): só envia com TEAM_PUSH_DELIVERY=expo no .env.
+        jobs+=("$php_bin tools/team-push-dispatch.php 100")
         if [ "${MAIL_QUEUE_SEND:-0}" = "1" ] || [ "${ERP_MAIL_DELIVERY:-}" = "production" ]; then
             jobs+=("$php_bin service/jobs/sendEmail.php")
         fi
@@ -67,8 +71,8 @@ case "$group" in
     dia)
         # Avisos do checklist de chegada e lembretes do atendimento de cobrança (ADR 0315); PDFs de vistoria já
         # enviados por e-mail (ADR 0335); faxina dos logs e medida do disco (ADR 0336). Boleto que vence hoje e atraso
-        # com 10, 15, 30, 45 e 60 dias para o morador (ADR 0601).
-        jobs=("$php_bin service/jobs/onboarding-alerts.php" "$php_bin tools/collection-reminders.php" "$php_bin tools/resident-charge-emails.php" "$php_bin tools/inspection-tickets.php" "$php_bin tools/inspection-reports-cleanup.php" "$php_bin tools/hosting/housekeeping.php")
+        # com 10, 15, 30, 45 e 60 dias para o morador (ADR 0601). Tarefas atrasadas do Meu Dia no sininho (ADR 0658), depois de criar as das tarefas que se repetem (ADR 0689).
+        jobs=("$php_bin service/jobs/onboarding-alerts.php" "$php_bin tools/collection-reminders.php" "$php_bin tools/resident-charge-emails.php" "$php_bin tools/inspection-tickets.php" "$php_bin tools/my-day-recurrences.php" "$php_bin tools/my-day-alerts.php" "$php_bin tools/inspection-reports-cleanup.php" "$php_bin tools/hosting/housekeeping.php")
         ;;
     backup)
         jobs=("bash tools/hosting/backup.sh")

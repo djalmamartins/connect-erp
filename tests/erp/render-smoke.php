@@ -215,9 +215,16 @@ foreach ($catalog['pages'] as $id => $page) {
         $visit = ['plan_id' => 1, 'condominium_id' => 7, 'condominium' => $evil, 'address' => 'Rua <x>', 'template_id' => 1, 'template' => 'Ronda', 'frequency' => 'biweekly', 'frequency_label' => 'Quinzenal',
             'due_on' => '2026-11-25', 'overdue' => false, 'last_completed_at' => null, 'open_inspection_id' => null];
         $myDay = ['date' => '2026-11-25', 'today' => '2026-11-25', 'person' => ['id' => 1, 'name' => 'Ana'],
-            'summary' => ['commitments' => 1, 'commitment_minutes' => 90, 'done' => 0, 'to_schedule' => 1, 'waiting' => 0, 'overdue' => 1, 'week_visits' => 1, 'week_condominiums' => 1],
-            'week' => $week, 'strip' => array_map(static fn (int $d): array => ['date' => "2026-11-{$d}", 'weekday' => 'Dia', 'day' => $d, 'count' => $d === 25 ? 2 : 0, 'today' => $d === 25, 'selected' => $d === 25], range(22, 28)), 'events' => [$event], 'week_events' => [$event], 'day_visits' => [$visit], 'day_deadlines' => [], 'to_schedule' => [$ticket], 'waiting' => [], 'visits' => [$visit],
-            'deadlines' => [['id' => 4, 'title' => 'AVCB <b>', 'date' => '2026-12-20', 'days' => 25, 'label' => 'Vence em 25 dias', 'condominium_id' => 7, 'condominium' => $evil]]];
+            'summary' => ['commitments' => 1, 'commitment_minutes' => 90, 'done' => 0, 'to_schedule' => 1, 'waiting' => 0, 'overdue' => 1, 'overdue_oldest' => '2026-11-24', 'unassigned' => 1, 'week_visits' => 1, 'week_condominiums' => 1],
+            'week' => $week, 'strip' => array_map(static fn (int $d): array => ['date' => "2026-11-{$d}", 'weekday' => 'Dia', 'day' => $d, 'count' => $d === 25 ? 2 : 0, 'today' => $d === 25, 'selected' => $d === 25, 'overdue' => $d === 24 ? 1 : 0, 'carried' => $d === 25 ? 1 : 0], range(22, 28)), 'events' => [$event], 'week_events' => [$event], 'day_visits' => [$visit], 'day_deadlines' => [], 'to_schedule' => [$ticket], 'waiting' => [], 'visits' => [$visit],
+            'deadlines' => [['id' => 4, 'title' => 'AVCB <b>', 'date' => '2026-12-20', 'days' => 25, 'label' => 'Vence em 25 dias', 'condominium_id' => 7, 'condominium' => $evil]],
+            // ADR 0658: o que ficou para trás e os chamados do SAC sem responsável.
+            'overdue' => [['kind' => 'event', 'id' => 11, 'title' => 'Ligar <script>', 'due_on' => '2026-11-24', 'days_late' => 1, 'time' => '15:00', 'condominium_id' => 7, 'condominium' => $evil, 'ticket_id' => null, 'protocol' => null, 'status' => 'scheduled']],
+            'unassigned' => [['protocol' => 'SAC202611250001', 'subject' => 'Sem dono <i>', 'id' => 12] + $ticket],
+            // ADR 0689: tarefas que se repetem.
+            'recurrences' => [['id' => 21, 'title' => 'Boletos <script>', 'type' => 'task', 'start' => '08:00', 'end' => null, 'frequency' => 'monthly', 'label' => 'Todo dia 28 do mês',
+                'starts_on' => '2026-11-28', 'ends_on' => null, 'next_on' => '2026-11-28', 'condominium_id' => null, 'condominium' => null]]];
+        $myDay['events'][0]['repeat_label'] = 'Toda <b>semana';
         $panelData = ['condominium' => ['id' => 7, 'name' => $evil, 'address' => 'Rua <x>'], 'tickets' => [$ticket], 'urgent' => 1, 'documents' => [], 'pending_from_last_visit' => [],
             'last_visit' => ['id' => 5, 'template' => 'Ronda', 'completed_at' => '2026-11-10 10:00:00', 'issues' => 2]];
         foreach (['dia' => [$panelData, null], 'semana' => [null, $ticket]] as $view => [$visitPanel, $schedule]) {
@@ -231,10 +238,41 @@ foreach ($catalog['pages'] as $id => $page) {
             $assert(preg_match_all('/class="md-week__day[ "]/', $html) === 7 && str_contains($html, 'is-today') && str_contains($html, 'aria-current="date"') && str_contains($html, '<em>Hoje</em>') && substr_count($html, 'md-week__nav') === 2, "CN-010 $view: faixa dos dias com hoje no meio");
             $assert(substr_count($html, "name='csrf'") >= substr_count($html, 'method="post"'), "CN-010 $view: formulários com CSRF");
             $assert(str_contains($html, 'agendar=3') && str_contains($html, 'id="md-person"') && str_contains($html, '/meu-dia/compromissos'), "CN-010 $view: agendar, pessoa e novo compromisso");
+            if ($view === 'dia') {
+                $assert(str_contains($html, 'md-late-box') && str_contains($html, 'Atrasada desde 24/11 (1 dia)') && str_contains($html, '/meu-dia/compromissos/11/situacao'), 'CN-010: quadro Ficou para trás com Concluir');
+                $assert(substr_count($html, 'has-late') === 2 && str_contains($html, 'md-week__dot--late'), 'CN-010: dia atrasado e hoje em vermelho na faixa');
+                $assert(str_contains($html, 'Sem responsável no SAC') && str_contains($html, '/operacional/chamados/12'), 'CN-010: chamados sem responsável');
+            }
             $save('cn-010-' . $view, $html);
         }
         $assert(str_contains($html, 'name="ticket_id" value="3"') && str_contains($html, 'data-erp-modal-auto'), 'CN-010: Agendar abre o formulário com o chamado');
         $assert(!str_contains($html, 'Iniciar visita'), 'CN-010: sem painel, sem Iniciar visita');
+        $assert(!str_contains($html, 'id="md-repeat"'), 'CN-010: horário de chamado não se repete');
+        $dia = $render('pages/my-day/index', $layoutData->invoke($panel, $user, 'CN-010', [
+            'day' => $myDay, 'panel' => null, 'view' => 'dia', 'team' => [], 'condominiums' => [], 'longDate' => 'x', 'flash' => null,
+            'errors' => [], 'old' => [], 'base' => '/meu-dia', 'self' => true, 'schedule' => null,
+        ], 'Meu Dia'));
+        $assert(str_contains($dia, 'id="md-repeat"') && str_contains($dia, 'value="monthly"') && str_contains($dia, 'name="repeat_until"'), 'CN-010: Repetir no Novo compromisso (ADR 0689)');
+        $assert(str_contains($dia, 'Tarefas que se repetem') && str_contains($dia, '/meu-dia/repeticoes/21/parar') && str_contains($dia, 'Toda &lt;b&gt;semana') && !str_contains($dia, 'Boletos <script>'), 'CN-010: lista das tarefas que se repetem com Parar e escape');
+        $assert(str_contains($dia, '/meu-dia/visitas'), 'CN-010: link para Visitas da quinzena');
+        // Visitas da quinzena (ADR 0689).
+        $cycleRow = static fn (string $status, ?array $visit, ?int $inspection = null): array => ['condominium_id' => 7, 'condominium' => $evil, 'address' => 'Rua <x>', 'status' => $status,
+            'status_label' => $status, 'done_at' => $inspection ? '2026-11-18 10:00:00' : null, 'inspection_id' => $inspection, 'open_inspection_id' => null, 'visit' => $visit,
+            'last_visit_at' => '2026-11-02 10:00:00', 'days_since_last' => 23];
+        $cycle = ['period' => ['key' => '2026-11-2', 'half' => 2, 'start' => '2026-11-16', 'end' => '2026-11-30', 'label' => '2ª quinzena de novembro de 2026 (16/11 a 30/11)',
+                'previous' => '2026-11-1', 'next' => '2026-12-1', 'closed' => false, 'current' => true, 'business_days_left' => 3],
+            'summary' => ['total' => 3, 'done' => 1, 'in_progress' => 0, 'scheduled' => 1, 'late' => 0, 'missing' => 1, 'percent' => 33],
+            'rows' => [$cycleRow('missing', null), $cycleRow('scheduled', ['id' => 1, 'starts_at' => '2026-11-27 09:00:00', 'date' => '2026-11-27', 'start' => '09:00', 'person_id' => 2, 'person' => 'Bia <i>']), $cycleRow('done', null, 5)],
+            'can_schedule' => true, 'can_schedule_team' => true];
+        $visits = $render('pages/my-day/visits', $layoutData->invoke($panel, $user, 'CN-010', [
+            'cycle' => $cycle, 'team' => [['id' => 1, 'name' => 'Ana'], ['id' => 2, 'name' => 'Bia <i>']], 'me' => 1, 'flash' => ['type' => 'success', 'text' => 'Ok <x>'],
+            'errors' => [], 'old' => [], 'base' => '/meu-dia',
+        ], 'Visitas da quinzena'));
+        $assert(str_contains($visits, '<aside class="erp-sidebar"') && substr_count($visits, '<main') === 1 && str_contains($visits, 'my-day.css'), 'CN-010 visitas: moldura e assets');
+        $assert(!str_contains($visits, '<b>Residencial') && !str_contains($visits, '<i>') && !str_contains($visits, 'Ok <x>') && !str_contains($visits, 'Rua <x>'), 'CN-010 visitas: escape');
+        $assert(str_contains($visits, '/meu-dia/visitas/agendar') && str_contains($visits, 'name="period" value="2026-11-2"') && substr_count($visits, "name='csrf'") >= substr_count($visits, 'method="post"'), 'CN-010 visitas: agendar com CSRF');
+        $assert(str_contains($visits, 'quinzena=2026-11-1') && str_contains($visits, 'quinzena=2026-12-1') && str_contains($visits, '1 de 3') && str_contains($visits, '/operacional/vistorias/5'), 'CN-010 visitas: navegação, resumo e vistoria feita');
+        $save('cn-010-visitas', $visits);
         continue;
     }
     if ($id === 'CN-004') {
@@ -320,16 +358,37 @@ foreach ($catalog['pages'] as $id => $page) {
         $assert(str_contains($html, 'Honorários indisponíveis'), 'CN-008: sem banco');
         continue;
     }
+    if ($id === 'CN-012') {
+        // Unidades da imobiliária (ADR 0684): só leitura, situação de pagamento, contato mascarado e escape.
+        $pay = static fn (array $over = []): array => $over + ['situation' => 'em_dia', 'overdue_count' => 0, 'overdue_cents' => 0, 'oldest_overdue_on' => null, 'open_cents' => 0, 'last_paid_on' => '2026-11-08'];
+        $partnerData = static fn (array $over = []): array => $over + ['partnerError' => null, 'partnerAsOf' => '2026-11-20', 'partner' => [
+            ['id' => 7, 'name' => '<b>Residencial</b>', 'condominium_id' => 7, 'as_of' => '2026-11-20',
+                'units' => [['id' => 1, 'label' => 'A-101', 'type' => 'apartamento', 'status' => 'active', 'payment' => $pay(['situation' => 'em_atraso', 'overdue_count' => 2, 'overdue_cents' => 130000, 'oldest_overdue_on' => '2026-09-10'])],
+                    ['id' => 2, 'label' => 'A-102', 'type' => 'apartamento', 'status' => 'active', 'payment' => $pay()]],
+                'residents' => [['unit_id' => 1, 'name' => 'Bia <i>', 'relationship' => 'tenant', 'email' => 'b**@x.test', 'phone' => '*******4321', 'document' => null]]],
+            ['id' => 8, 'name' => 'Beta', 'condominium_id' => 8, 'as_of' => '2026-11-20', 'units' => [], 'residents' => []]]];
+        $html = $render('pages/condominiums/partner-units', $layoutData->invoke($panel, $user, 'CN-012', $partnerData()));
+        $common($html, $id, 'Unidades da imobiliária');
+        $save('cn-012', $html);
+        $assert(str_contains($html, 'Em atraso') && str_contains($html, 'Em dia') && str_contains($html, 'R$ 1.300,00') && str_contains($html, '10/09/2026')
+            && str_contains($html, '*******4321') && !str_contains($html, '<b>Residencial') && !str_contains($html, 'Bia <i>') && !str_contains($html, 'action="' . $erpRoot . '/condominios/imobiliaria')
+            && str_contains($html, 'Nenhuma unidade ligada à sua imobiliária'), 'CN-012: situação, máscara, escape e só leitura');
+        $html = $render('pages/condominiums/partner-units', $layoutData->invoke($panel, $user, 'CN-012', $partnerData(['partner' => null])));
+        $assert(str_contains($html, 'Unidades indisponíveis'), 'CN-012: sem banco');
+        continue;
+    }
     if ($id === 'CN-011') {
-        // Propostas do site (ADR 0644): lista com alerta de novas, filtros, escape e o detalhe com CSRF.
+        // Propostas (ADR 0644 e 0653): lista com alerta de novas, filtros, escape, o detalhe com gerar/enviar e a nova proposta.
         $row = ['id' => 7, 'protocol' => 'PROP-261122-ABC123', 'name' => '<b>Ana</b>', 'email' => 'ana@example.test', 'whatsapp' => '(11) 99999-0000', 'condominium' => 'Residencial <i>Teste</i>',
             'units' => 40, 'profile' => 'sindico', 'profile_label' => 'Síndico', 'message' => "Quero <script>x</script>\nproposta", 'status' => 'new', 'status_label' => 'Nova', 'assigned_to' => null,
-            'source_url' => null, 'marketing_consent' => false, 'contacted_at' => null, 'created_at' => '2026-11-22 10:00:00'];
+            'source_url' => null, 'origin' => 'site', 'origin_label' => 'Site (Solicite uma proposta)', 'created_by' => null,
+            'quote' => \Source\Services\Proposals\ProposalComposer::quote(40, 1250, null, 60000), 'marketing_consent' => false, 'contacted_at' => null, 'created_at' => '2026-11-22 10:00:00'];
         $listData = static fn (array $over = []): array => $over + ['proposalSearch' => '', 'proposalStatus' => '', 'proposalError' => null, 'flash' => null,
             'proposalStats' => ['total' => 3, 'new' => 2, 'progress' => 1, 'won' => 0], 'proposalList' => ['data' => [$row], 'total' => 1, 'page' => 1, 'pages' => 1, 'per_page' => 20]];
         $html = $render('pages/communication/proposals', $layoutData->invoke($panel, $user, 'CN-011', $listData()));
-        $common($html, $id, 'Propostas do site');
+        $common($html, $id, 'Propostas');
         $save('cn-011', $html);
+        $assert(str_contains($html, 'comunicacao/propostas/nova"') && !str_contains($html, 'Abrir no Studio'), 'CN-011: botão Nova proposta, sem Studio');
         $assert(str_contains($html, 'data-erp-proposal-alert') && str_contains($html, '2 propostas novas aguardando contato') && str_contains($html, 'comunicacao/propostas/7"')
             && !str_contains($html, '<b>Ana') && !str_contains($html, '<i>Teste') && str_contains($html, 'class="is-new"'), 'CN-011: alerta, link do pedido e escape');
         $html = $render('pages/communication/proposals', $layoutData->invoke($panel, $user, 'CN-011', $listData(['proposalStats' => ['total' => 1, 'new' => 0, 'progress' => 0, 'won' => 1],
@@ -337,11 +396,23 @@ foreach ($catalog['pages'] as $id => $page) {
         $assert(!str_contains($html, 'data-erp-proposal-alert') && str_contains($html, 'Nenhuma proposta encontrada'), 'CN-011: sem novas, sem alerta');
         $html = $render('pages/communication/proposals', $layoutData->invoke($panel, $user, 'CN-011', $listData(['proposalError' => 'Sem banco.', 'proposalList' => null, 'proposalStats' => null])));
         $assert(str_contains($html, 'Propostas indisponíveis'), 'CN-011: sem banco');
+        $reply = \Source\Services\Proposals\ProposalComposer::defaults($row);
         $html = $render('pages/communication/proposal', $layoutData->invoke($panel, $user, 'CN-011', ['proposal' => $row, 'proposalTeam' => [['id' => 3, 'name' => 'Equipe <x>']],
-            'proposalResponses' => [['id' => 1, 'subject' => 'Proposta <x>', 'status' => 'sent', 'created_at' => '2026-11-22 11:00:00']], 'studioUrl' => '/studio/proposals/7', 'flash' => null]));
+            'proposalResponses' => [['id' => 1, 'subject' => 'Proposta <x>', 'template_type' => 'syndic', 'status' => 'sent', 'has_pdf' => true, 'queued_at' => null, 'created_at' => '2026-11-22 11:00:00']],
+            'proposalReply' => $reply, 'proposalErrors' => [], 'flash' => null]));
         $assert(str_contains($html, 'action="' . erp_url('/comunicacao/propostas/7') . '"') && substr_count($html, "name='csrf'") >= substr_count($html, 'method="post"')
-            && !str_contains($html, '<script>x') && !str_contains($html, 'Equipe <x>') && !str_contains($html, 'Proposta <x>') && str_contains($html, '/studio/proposals/7')
-            && str_contains($html, 'name="assigned_to"'), 'CN-011: detalhe com CSRF, escape e Responder no Studio');
+            && !str_contains($html, '<script>x') && !str_contains($html, 'Equipe <x>') && !str_contains($html, 'Proposta <x>') && !str_contains($html, '/studio/proposals/7')
+            && str_contains($html, 'name="assigned_to"') && str_contains($html, 'action="' . erp_url('/comunicacao/propostas/7/resposta') . '"') && str_contains($html, 'enctype="multipart/form-data"')
+            && str_contains($html, 'name="pdf_administrator"') && str_contains($html, 'name="pdf_syndic"') && str_contains($html, 'value="save" data-erp-no-confirm') && str_contains($html, 'value="send"')
+            && str_contains($html, erp_url('/comunicacao/propostas/7/pdf/1')) && str_contains($html, erp_url('/comunicacao/propostas/7/reenviar')) && str_contains($html, 'Síndico profissional'), 'CN-011: detalhe com CSRF, escape, anexar/enviar e PDFs');
+        $assert(str_contains($html, erp_url('/comunicacao/propostas/7/calculo')) && str_contains($html, 'value="12,50"') && str_contains($html, 'R$ 500,00') && str_contains($html, 'R$ 6.000,00')
+            && str_contains($html, 'Não, abaixo do mínimo') && str_contains($html, 'data-proposal-quote'), 'CN-011: conta da proposta');
+        $html = $render('pages/communication/proposal', $layoutData->invoke($panel, $user, 'CN-011', ['proposal' => $row, 'proposalTeam' => [], 'proposalResponses' => [],
+            'proposalReply' => ['subject' => ''] + $reply, 'proposalErrors' => ['subject' => 'Preencha o assunto do e-mail.', 'pdf' => 'Anexe pelo menos um PDF.'], 'flash' => null]));
+        $assert(str_contains($html, 'Preencha o assunto do e-mail.') && str_contains($html, 'aria-invalid="true"') && str_contains($html, 'Nenhum PDF anexado'), 'CN-011: erro do formulário da proposta');
+        $html = $render('pages/communication/proposal-new', $layoutData->invoke($panel, $user, 'CN-011', ['proposalForm' => ['name' => '<b>Zé</b>', 'origin' => 'whatsapp'], 'proposalErrors' => ['email' => 'Informe um e-mail válido.']]));
+        $assert(str_contains($html, 'action="' . erp_url('/comunicacao/propostas/nova') . '"') && substr_count($html, "name='csrf'") >= substr_count($html, 'method="post"')
+            && !str_contains($html, '<b>Zé') && str_contains($html, 'name="requested"') && str_contains($html, 'value="whatsapp" selected') && str_contains($html, 'Informe um e-mail válido.'), 'CN-011: nova proposta com CSRF, escape e aceite');
         continue;
     }
     if ($id === 'CN-009') {
@@ -1752,7 +1823,7 @@ putenv('ERP_DEMO_DATA=true');
 $studio = static fn (): Source\Core\View => new Source\Core\View($root . '/container/cms/studio/v1/', 'php');
 $html = $studio()->render('components/login/login', ['head' => '<title>Entrar</title>', 'cookie' => null, 'adminBase' => $erpPrefix, 'loginEnvironment' => 'erp', 'forgotUrl' => erp_url('/recuperar-senha')]);
 $assert(str_contains($html, 'action="' . $erpRoot . '/login"'), 'login: envia para o login do ERP');
-$assert(str_contains($html, 'CONNECT ERP') && str_contains($html, 'Esqueci minha senha'), 'login: identidade ERP e recuperação');
+$assert(str_contains($html, 'ERP CONNECT CONDOMÍNIOS') && str_contains($html, 'Esqueci minha senha'), 'login: identidade ERP e recuperação');
 $assert((bool)preg_match('~name=[\x27"]csrf[\x27"]~', $html) && str_contains($html, 'type="password"'), 'login: CSRF e senha');
 $save('login', $html);
 $html = $studio()->render('components/login/login', ['head' => '', 'cookie' => null, 'adminBase' => '/studio', 'loginEnvironment' => 'studio']);

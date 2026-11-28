@@ -10,7 +10,7 @@ use Source\Services\Talk\TalkHelpdesk;
 use Source\Support\RichText;
 
 /**
- * Acompanhamento público do chamado pelo link (ADR 0649): protocolo + código de acesso do chamado, sem login.
+ * Acompanhamento público do chamado pelo link (ADR 0690): protocolo + código de acesso do chamado, sem login.
  * É o link que a Jack manda pelo WhatsApp. Mostra só o mínimo (LGPD): assunto, situação, área, datas e as
  * respostas públicas. A descrição da abertura (com telefone, condomínio e a conversa) e as notas internas não saem.
  */

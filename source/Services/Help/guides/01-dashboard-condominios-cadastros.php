@@ -108,13 +108,28 @@ return [
         ],
     ],
 
+    'CN-012' => [
+        'faz' => 'Mostra à imobiliária parceira, só para consulta, as unidades que ela administra em cada condomínio liberado, se o condomínio de cada uma está em dia ou em atraso e quem mora nelas.',
+        'por_tras' => [
+            'Aparecem só as unidades marcadas com a sua imobiliária na ficha da unidade, nos condomínios que a Connect liberou para a sua conta.',
+            'Em atraso é a unidade com conta do condomínio vencida antes de hoje e ainda não paga. A tela olha os últimos 24 meses.',
+            'Não aparecem lançamentos, boletos, pagador nem documentos. E-mail, telefone e documento dos moradores vêm com parte escondida.',
+            'Nada é alterado por esta tela. Se a imobiliária for desativada, a tela deixa de mostrar as unidades.',
+        ],
+    ],
+
     'CN-010' => [
-        'faz' => 'Mostra o seu dia de trabalho num lugar só: os compromissos de hoje e da semana, os chamados que estão com você esperando uma data, os que aguardam o cliente, as vistorias que vencem e os documentos dos condomínios que estão para vencer.',
+        'faz' => 'Mostra o seu dia de trabalho num lugar só: os compromissos de hoje e da semana, os chamados que estão com você esperando uma data, os que aguardam o cliente, as vistorias que vencem, os documentos dos condomínios que estão para vencer, as tarefas que se repetem e as visitas da quinzena em todos os prédios.',
         'por_tras' => [
             'A tela só junta o que já existe no sistema: a agenda, os chamados atribuídos a você, os planos de vistoria em que você é o responsável e os itens do checklist de chegada sob sua responsabilidade. Nada muda quando você só abre a tela.',
             '"Agendar" um chamado cria um compromisso ligado a ele; o chamado sai da lista "Para agendar" enquanto o compromisso estiver marcado.',
             'Quando uma vistoria vence em breve, a rotina das 7h abre um chamado de vistoria para o responsável do plano. Ao concluir a vistoria, esse chamado é resolvido sozinho e os itens com problema viram um chamado de pendências.',
             'No balão do SAC, conta como online quem atende chamados, autorizou aparecer e abriu uma tela do ERP ou do SAC nos últimos 5 minutos. A autorização e a retirada entram no histórico.',
+            'Atrasado é o que tinha data antes de hoje e ainda está aberto. Nada é mudado de data: o item continua no dia original (em vermelho) e só é mostrado de novo em hoje. Um chamado agendado num compromisso atrasado aparece uma vez só.',
+            'A rotina das 7h manda um aviso por dia no sininho para quem tem atraso e marca como lido o aviso do dia anterior, para o sininho não acumular. Nenhum e-mail vai para morador.',
+            'Os chamados sem responsável aparecem só para quem tem a permissão de atender chamados e só dos condomínios do seu acesso.',
+            'Tarefa que se repete: a regra fica guardada e cada data vira um compromisso comum, criado dois meses à frente ao salvar, ao abrir o Meu Dia e pela rotina de todo dia. A mesma data nunca entra duas vezes, e uma data adiada não volta para o dia original. Parar de repetir entra no histórico.',
+            'Visitas da quinzena: a tela só lê as vistorias e as visitas marcadas dos condomínios do seu acesso. "Agendar os que faltam" cria as visitas de uma vez e entra no histórico.',
             'Cada pessoa vê o próprio dia. Ver o dia de outra pessoa ou marcar compromisso para ela exige a permissão "Ver o Meu Dia da equipe". Toda marcação, conclusão e cancelamento entra no histórico.',
         ],
         'mais' => 'Um exemplo: a gerente abre o chamado "Portão quebrado" e atribui a você. Ele aparece em **Para agendar** com a etiqueta Urgente. Clique em {{Agendar}}, escolha o horário, e ele entra na sua agenda do dia.',
@@ -133,13 +148,14 @@ return [
     ],
 
     'CN-011' => [
-        'faz' => 'Mostra os pedidos de proposta feitos no site, avisa quando chega um novo e guarda o andamento de cada um até virar contrato.',
+        'faz' => 'Reúne as propostas pedidas no site e as cadastradas pela equipe, guarda os PDFs prontos (administradora e síndico profissional), envia por e-mail e acompanha cada uma até virar contrato.',
         'por_tras' => [
-            'São os mesmos pedidos do Studio > Gestão > Propostas: mudar a situação ou o responsável aqui muda lá também.',
-            'Cada pedido novo manda um aviso no sino para quem pode abrir esta tela. Enquanto houver pedidos na situação Nova, o menu mostra o número deles e a tela mostra um aviso no alto.',
-            'Na primeira vez que o pedido fica Contatada, a data do primeiro contato é gravada. Toda mudança entra no histórico do sistema.',
-            'O PDF da proposta é gerado e enviado pelo Studio. Aqui aparecem as respostas já geradas.',
-            'Os pedidos não são de um condomínio cadastrado, então a escolha do condomínio na barra superior não muda esta lista.',
+            'Os pedidos do site e as propostas cadastradas aqui ficam na mesma lista; a coluna do condomínio mostra a origem.',
+            'Cada PDF anexado (só PDF, até 20 MB) fica guardado e aparece na lista; os PDFs feitos antes no Studio também continuam lá.',
+            'Enviar põe um e-mail com os PDFs anexados na fila de avisos e muda a situação para Proposta enviada (a não ser que já esteja Fechada, Perdida ou Arquivada).',
+            'A conta da proposta (preço por unidade e mínimo que compensa) fica guardada só para a equipe e não vai no e-mail.',
+            'Cadastrar, fazer a conta, anexar, enviar e mudar a situação entram no histórico do sistema.',
+            'As propostas não são de um condomínio cadastrado, então a escolha do condomínio na barra superior não muda esta lista.',
         ],
     ],
 
@@ -161,7 +177,19 @@ return [
             'Cada condomínio só pode ter um síndico ativo. Para cadastrar o novo, inative o atual antes.',
             'E-mail e telefone são obrigatórios, e o fim do mandato precisa ser depois do início.',
             'O fim do mandato não inativa o membro sozinho: depois da eleição, inative quem saiu.',
+            'A pessoa vem dos moradores do prédio ou dos síndicos profissionais (sugestões ao digitar o nome e quadro Escolher a pessoa); o conselho é só de moradores.',
+            'O mandato é de 1 ou 2 anos: o fim é calculado pelo início e não pode passar do limite da duração.',
+            'A lista de moradores só aparece para quem também pode ver Proprietários e inquilinos. Ao salvar, o servidor confere o vínculo: morador ativo do mesmo prédio, síndico profissional só como síndico ou subsíndico, nunca os dois juntos.',
             ...$registry,
+        ],
+    ],
+
+    'CN-013' => [
+        'faz' => 'Cadastra os síndicos profissionais (pessoa ou empresa) que a Connect indica aos condomínios. O cadastro vale para todos os prédios e aparece para escolher em Síndico e conselho.',
+        'por_tras' => [
+            'O CPF ou CNPJ não pode se repetir: o síndico profissional é cadastrado uma vez só e escolhido em vários condomínios.',
+            'Síndico profissional ligado a um membro ativo de Síndico e conselho não pode ser excluído. Inative-o: ele sai das escolhas e o histórico continua.',
+            'Toda inclusão, alteração e exclusão entra no histórico (quem fez, quando e o que mudou).',
         ],
     ],
 

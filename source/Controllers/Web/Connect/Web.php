@@ -383,15 +383,15 @@ class Web extends Controller
         }
 
         $head = $this->seo->render(
-            "Recuperar Senha - " . CONF_SITE_NAME,
+            "Recuperar senha - " . CONF_SITE_NAME,
             CONF_SITE_DESC,
             url("/forget"),
-            theme("/assets/images/share.jpg")
+            theme("/assets/images/share.jpg"),
+            false
         );
 
-        echo $this->view->render("pages/login/forget", [
-            "head" => $head
-        ]);
+        // Mesma moldura da tela de entrada (ADR 0655): foto, painel e cartão do login.
+        echo $this->loginView()->render("components/login/forget", ["head" => $head] + $this->loginContext());
     }
 
     /**
@@ -428,7 +428,7 @@ class Web extends Controller
             $auth = new Auth();
             if ($auth->resetWithToken((string)($data["code"] ?? ""), $data["password"], $data["password_re"])) {
                 $this->message->success("Senha alterada com sucesso.")->flash();
-                $json["redirect"] = url("/studio/login");
+                $json["redirect"] = $this->loginContext()["loginBack"];
             } else {
                 $json["message"] = $auth->message()->before("Ooops! ")->render();
             }
@@ -451,10 +451,56 @@ class Web extends Controller
             false
         );
 
-        echo $this->view->render("pages/login/reset", [
+        $resetUserId = (new \Source\Services\PasswordResetService())->findValidUserId((string)$data["code"]);
+        echo $this->loginView()->render("components/login/reset", [
             "head" => $head,
-            "code" => $data["code"]
-        ]);
+            "code" => (string)$data["code"],
+        ] + $this->loginContext($resetUserId));
+    }
+
+    /** Views da tela de entrada (Studio), usadas também pelo ERP, Help Desk e app do morador. */
+    private function loginView(): \Source\Core\View
+    {
+        return new \Source\Core\View(dirname(__DIR__, 4) . "/container/cms/studio/v1/");
+    }
+
+    /**
+     * Ambiente da recuperação de senha pelo host (ADR 0655): textos do cartão e o
+     * endereço de "Voltar para o login", para a pessoa voltar à tela de onde veio.
+     * @return array{loginEnvironment: string, loginEyebrow: string, loginBack: string}
+     */
+    private function loginContext(?int $resetUserId = null): array
+    {
+        if (erp_host()) {
+            return ["loginEnvironment" => "erp", "loginEyebrow" => "ERP CONNECT CONDOMÍNIOS", "loginBack" => erp_url("/login")];
+        }
+        if (app_host() || self::residentRecovery($resetUserId)) {
+            return ["loginEnvironment" => "app", "loginEyebrow" => "CONNECT MORADOR", "loginBack" => app_url("/login")];
+        }
+        return ["loginEnvironment" => "studio", "loginEyebrow" => "CONNECT CONDOMÍNIOS", "loginBack" => url("/studio/login")];
+    }
+
+    /**
+     * Recuperação do morador fora do host do app (ADR 0657): o login do app manda ?de=app para
+     * /forget, e o link do e-mail (/forget/{token}) é de morador quando a conta tem unidade e não
+     * entra no ERP. Só muda os textos e o "Voltar para o login"; a troca da senha é a mesma.
+     */
+    private static function residentRecovery(?int $resetUserId): bool
+    {
+        if (($_GET["de"] ?? "") === "app" || ($_POST["de"] ?? "") === "app") {
+            return true;
+        }
+        if ($resetUserId === null || $resetUserId <= 0) {
+            return false;
+        }
+        try {
+            $user = (new \Source\Models\User())->findById($resetUserId);
+            return $user !== null
+                && !\Source\Support\Access::can("erp.access", $user)
+                && (new \Source\Services\Resident\ResidentLinks())->forUser($user) !== [];
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
     /**

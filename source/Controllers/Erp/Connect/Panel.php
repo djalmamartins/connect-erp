@@ -51,7 +51,16 @@ final class Panel extends Controller
         // Dados pessoais (LGPD, ADR 0332).
         'CN-009' => 'erp.privacy.export',
         // Propostas do site (ADR 0644): a mesma permissão do Studio > Gestão > Propostas.
-        'CN-011' => 'proposals.manage'];
+        'CN-011' => 'proposals.manage',
+        // Unidades da imobiliária (ADR 0684): só para a imobiliária parceira.
+        'CN-012' => PartnerUnitScreens::PERMISSION,
+        // Telas que já pediam a permissão nos dados mas apareciam no menu para todos (ADR 0685): agora o menu esconde.
+        'AP-003' => 'erp.units.view', 'AP-167' => 'erp.units.view', 'CN-008' => 'erp.management_fees.view',
+        'AP-030' => 'erp.closing.view', 'AP-032' => 'erp.invoices.view', 'AP-033' => 'erp.agreements.view', 'AP-034' => 'erp.agreements.view',
+        'AP-035' => 'erp.bank_charges.view', 'AP-036' => 'erp.bank_charges.view', 'AP-037' => 'erp.bank_charges.view', 'AP-038' => 'erp.bank_charges.view',
+        'AP-051' => 'erp.entries.view', 'AP-079' => 'erp.entries.view', 'AP-042' => 'erp.meter_readings.view', 'AP-122' => 'erp.documents.view',
+        'AP-123' => 'erp.unit_documents.view', 'AP-124' => 'erp.unit_documents.view', 'AP-125' => 'erp.unit_documents.view', 'AP-130' => 'erp.unit_documents.view',
+        'AP-165' => 'erp.billing_rules.view'];
 
     /** Chave de sessão do condomínio em contexto (0/ausente = todos os do escopo). */
     public const CONTEXT_KEY = CondominiumContext::SESSION_KEY;
@@ -85,6 +94,10 @@ final class Panel extends Controller
     {
         $user = $this->guard();
         if ($user === null) {
+            return;
+        }
+        if (PartnerUnitScreens::partnerOnly($user)) {
+            redirect(erp_url(PartnerUnitScreens::ROUTE));   // a imobiliária não tem painel da equipe (ADR 0684)
             return;
         }
         echo $this->view->render('pages/dashboard/index', $this->layoutData($user, 'AP-001', [
@@ -301,7 +314,11 @@ final class Panel extends Controller
             $this->state($user, 404, 'Página não encontrada', 'O endereço não corresponde a nenhuma página do ERP.');
             return;
         }
-        echo $this->view->render(...$this->pageView($user, $id));
+        [$template, $data] = $this->pageView($user, $id);
+        if ($template === 'pages/system/state') {
+            http_response_code((int)$data['stateCode']);
+        }
+        echo $this->view->render($template, $data);
     }
 
     /**
@@ -356,8 +373,52 @@ final class Panel extends Controller
             $data['columns'] = FieldSpec::parseAll($cols, 'c');
             $data['rows'] = DemoData::rows($id, $cols, 6);
         }
+        $mark = Access::deniedMark();
         $data += $this->screenData($user, $id);
-        return [self::ownTemplate($id, $data) ?? 'pages/modules/' . $kind, $this->layoutData($user, $id, $data)];
+        $template = self::ownTemplate($id, $data);
+        if ($template === null) {
+            // Tela com dados reais que não abriu por falta de permissão (ADR 0681): diz qual falta em vez de
+            // mostrar a interface proposta com dados de demonstração, que parece funcionar e não funciona.
+            $missing = Access::deniedSince($mark);
+            if ($missing !== []) {
+                return ['pages/system/state', $this->layoutData($user, $id, self::forbiddenState($missing, self::permissionNames($missing)))];
+            }
+        }
+        return [$template ?? 'pages/modules/' . $kind, $this->layoutData($user, $id, $data)];
+    }
+
+    /**
+     * Dados do estado 403 de uma tela sem permissão (regra pura, ADR 0681).
+     *
+     * @param list<string> $missing slugs negados, na ordem em que a tela conferiu
+     * @param array<string, string> $names slug => nome mostrado no Studio
+     * @return array{stateCode:int, stateTitle:string, stateMessage:string, withNavigation:bool, stateMissing:list<string>}
+     */
+    public static function forbiddenState(array $missing, array $names): array
+    {
+        $labels = array_map(static fn (string $slug): string => '“' . ($names[$slug] ?? $slug) . '”', $missing);
+        $list = count($labels) > 1 ? implode(', ', array_slice($labels, 0, -1)) . ' e ' . end($labels) : (string)($labels[0] ?? '');
+        return [
+            'stateCode' => 403,
+            'stateTitle' => 'Sem permissão para esta tela',
+            'stateMessage' => 'Sua conta não tem a permissão ' . $list . '. Quem administra pode liberar em Studio › Usuários › Permissões específicas, '
+                . 'ou para o perfil inteiro em Configurações › Permissões de Usuários.',
+            'withNavigation' => true,
+            'stateMissing' => $missing,
+        ];
+    }
+
+    /** @param list<string> $slugs @return array<string, string> slug => nome em access_permissions (vazio sem banco). */
+    private static function permissionNames(array $slugs): array
+    {
+        try {
+            $in = implode(',', array_fill(0, count($slugs), '?'));
+            $stmt = Connect::getInstance()->prepare("SELECT slug, name FROM access_permissions WHERE slug IN ({$in})");
+            $stmt->execute($slugs);
+            return array_column($stmt->fetchAll(\PDO::FETCH_ASSOC), 'name', 'slug');
+        } catch (\Throwable) {
+            return [];
+        }
     }
 
     /**
@@ -553,7 +614,7 @@ final class Panel extends Controller
     {
         $page = $pageId !== null ? ($this->catalog['pages'][$pageId] ?? null) : null;
         $group = $page['group'] ?? ($extra['hubGroup'] ?? null);
-        $title ??= $page['name'] ?? 'Connect ERP';
+        $title ??= $page['name'] ?? 'ERP Connect Condomínios';
         // Menu lateral (ADR 0398): novo ou atual, escolhido pela pessoa; o endereço da página não muda.
         $navMode = ErpNav::mode();
         $nav = ErpNav::build($this->catalog, $navMode);
@@ -563,7 +624,7 @@ final class Panel extends Controller
         (new SacDesk())->touch($user); // balão do SAC (ADR 0631): quem atende e está no ERP conta como online
 
         return array_merge([
-            'head' => $this->seo->render($title . ' · Connect ERP', 'ERP da administradora Connect.', erp_url(), theme('/assets/images/favicon.png'), false),
+            'head' => $this->seo->render($title . ' · ERP Connect Condomínios', 'ERP da administradora Connect.', erp_url(), theme('/assets/images/favicon.png'), false),
             'title' => $title,
             'user' => $user,
             'catalog' => $this->catalog,
@@ -592,7 +653,10 @@ final class Panel extends Controller
             'setupGuide' => $this->setupGuide($user),
             'anchor' => static fn (string $text): string => self::anchor($text),
             // Esconder o item é conveniência: a rota valida a mesma permissão no servidor.
-            'canSee' => static fn (string $pageId): bool => !isset(self::pagePermissions()[$pageId]) || $user->can(self::pagePermissions()[$pageId]),
+            // Conta só de imobiliária (ADR 0684): o menu mostra só as unidades dela; as telas da equipe dariam 403.
+            'canSee' => PartnerUnitScreens::partnerOnly($user)
+                ? static fn (string $pageId): bool => $pageId === PartnerUnitScreens::PAGE_ID
+                : static fn (string $pageId): bool => !isset(self::pagePermissions()[$pageId]) || $user->can(self::pagePermissions()[$pageId]),
             'icon' => static function (string $name, string $class = '') use ($icons): string {
                 $paths = $icons[$name] ?? $icons['info'];
                 return '<svg class="erp-icon ' . htmlspecialchars($class, ENT_QUOTES) . '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' . $paths . '</svg>';
@@ -634,15 +698,44 @@ final class Panel extends Controller
      */
     private function navBadges(User $user): array
     {
-        if (Connect::databaseDisabled() || !$user->can('proposals.manage')) {
+        if (Connect::databaseDisabled()) {
             return [];
+        }
+        $badges = [];
+        if ($user->can('proposals.manage')) {
+            try {
+                $new = (new \Source\Services\Proposals\ProposalDesk())->newCount();
+                if ($new > 0) {
+                    $badges['CN-011'] = $new;
+                }
+            } catch (\Throwable) {
+            }
+        }
+        $late = $this->myDayOverdue($user);
+        if ($late > 0) {
+            $badges['CN-010'] = $late;
+        }
+        return $badges;
+    }
+
+    /**
+     * Selo do Meu Dia no menu (ADR 0658): quantas tarefas ficaram para trás. Guardado na sessão por 2 minutos para não
+     * refazer as consultas a cada tela; concluir no Meu Dia limpa a conta (MyDayScreens::status).
+     */
+    private function myDayOverdue(User $user): int
+    {
+        $session = new Session();
+        $cached = $session->has('erpMyDayLate') ? (array)$session->erpMyDayLate : [];
+        if (($cached['user'] ?? 0) === (int)$user->id && ($cached['at'] ?? 0) > time() - 120) {
+            return (int)($cached['count'] ?? 0);
         }
         try {
-            $new = (new \Source\Services\Proposals\ProposalDesk())->newCount();
+            $count = (new \Source\Services\Erp\MyDay())->overdue($user)['count'];
         } catch (\Throwable) {
-            return [];
+            return 0;
         }
-        return $new > 0 ? ['CN-011' => $new] : [];
+        $session->set('erpMyDayLate', ['user' => (int)$user->id, 'at' => time(), 'count' => $count]);
+        return $count;
     }
 
     /**

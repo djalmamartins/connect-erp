@@ -133,6 +133,10 @@ foreach ($erpBases as $erpIndex => $erpBase) {
     $route->post("/meu-dia/compromissos", "MyDayScreens:store");
     $route->post("/meu-dia/compromissos/{id}/situacao", "MyDayScreens:status");
     $route->post("/meu-dia/sac", "MyDayScreens:sac");
+    // Tarefas que se repetem e visitas da quinzena (ADR 0689).
+    $route->post("/meu-dia/repeticoes/{id}/parar", "MyDayScreens:stopRecurrence");
+    $route->get("/meu-dia/visitas", "MyDayScreens:visits");
+    $route->post("/meu-dia/visitas/agendar", "MyDayScreens:scheduleVisits");
 
     $route->get("/operacional/vistorias", "Inspections:index");
     $route->get("/operacional/vistorias/nova", "Inspections:create");
@@ -176,6 +180,8 @@ foreach ($erpBases as $erpIndex => $erpBase) {
 
     // Honorários (CN-008, ADR 0402): contrato de administração por condomínio e pedido da nota (NFS-e), com CSRF.
     $route->get(\Source\Controllers\Erp\Connect\ManagementFeeScreens::ROUTE, "ManagementFeeScreens:index");
+    // Unidades da imobiliária (CN-012, ADR 0684): só leitura para a imobiliária parceira.
+    $route->get(\Source\Controllers\Erp\Connect\PartnerUnitScreens::ROUTE, "PartnerUnitScreens:index");
     $route->post("/condominios/honorarios/pedidos/{id}/cancelar", "ManagementFeeScreens:cancel");
     $route->post("/condominios/honorarios/{id}", "ManagementFeeScreens:save");
     $route->post("/condominios/honorarios/{id}/nota", "ManagementFeeScreens:request");
@@ -186,9 +192,15 @@ foreach ($erpBases as $erpIndex => $erpBase) {
     $route->post("/configuracoes/dados-pessoais/baixar", "PrivacyScreens:download");
     $route->post("/configuracoes/dados-pessoais/anonimizar", "PrivacyScreens:anonymize");
 
-    // Propostas do site (CN-011, ADR 0644): a mesma tabela do Studio > Gestão > Propostas, com CSRF e padrão PRG.
+    // Propostas (CN-011, ADR 0644 e 0653): criar, anexar os PDFs e enviar ficam só no ERP; CSRF e padrão PRG.
     $route->get(\Source\Controllers\Erp\Connect\ProposalScreens::ROUTE, "ProposalScreens:index");
     $route->get(\Source\Controllers\Erp\Connect\ProposalScreens::ROUTE . "/p/{page}", "ProposalScreens:index");
+    $route->get(\Source\Controllers\Erp\Connect\ProposalScreens::ROUTE . "/nova", "ProposalScreens:create");
+    $route->post(\Source\Controllers\Erp\Connect\ProposalScreens::ROUTE . "/nova", "ProposalScreens:store");
+    $route->get(\Source\Controllers\Erp\Connect\ProposalScreens::ROUTE . "/{id}/pdf/{response}", "ProposalScreens:pdf");
+    $route->post(\Source\Controllers\Erp\Connect\ProposalScreens::ROUTE . "/{id}/resposta", "ProposalScreens:respond");
+    $route->post(\Source\Controllers\Erp\Connect\ProposalScreens::ROUTE . "/{id}/reenviar", "ProposalScreens:resend");
+    $route->post(\Source\Controllers\Erp\Connect\ProposalScreens::ROUTE . "/{id}/calculo", "ProposalScreens:quote");
     $route->get(\Source\Controllers\Erp\Connect\ProposalScreens::ROUTE . "/{id}", "ProposalScreens:show");
     $route->post(\Source\Controllers\Erp\Connect\ProposalScreens::ROUTE . "/{id}", "ProposalScreens:update");
 
@@ -206,7 +218,7 @@ foreach ($erpBases as $erpIndex => $erpBase) {
 
     // Uma rota por página do catálogo (exceto as que têm controller próprio, registradas acima).
     foreach ($erpCatalog['pages'] as $pageId => $page) {
-        if (in_array($page['route'], ['/dashboard', '/meu-dia', '/condominios', '/operacional/vistorias', '/operacional/chamados', '/configuracoes/fila-de-avisos', '/condominios/honorarios', '/comunicacao/propostas', '/configuracoes/dados-pessoais'], true) || in_array($pageId, $erpRegistryPages, true)
+        if (in_array($page['route'], ['/dashboard', '/meu-dia', '/condominios', '/operacional/vistorias', '/operacional/chamados', '/configuracoes/fila-de-avisos', '/condominios/honorarios', '/condominios/imobiliaria', '/comunicacao/propostas', '/configuracoes/dados-pessoais'], true) || in_array($pageId, $erpRegistryPages, true)
             || isset(\Source\Controllers\Erp\Connect\EntryShortcutScreens::NEW_ENTRY_ROUTES[$page['route']])) {
             continue;
         }

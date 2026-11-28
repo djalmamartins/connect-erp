@@ -60,7 +60,7 @@ setor que vai cuidar. Conversa comum, que termina no próprio WhatsApp, fica só
 - origem **WhatsApp (Connect Talk)** (use o filtro de origem para ver só esses);
 - o nome do cadastro do ERP, o condomínio, a unidade e o telefone de quem escreveu;
 - no texto, o link **Conversa no Connect Talk**, que abre a conversa no Talk;
-- o protocolo `SAC...`: quando a conversa do Talk já tem um número SAC, o chamado fica com o mesmo número, e o morador acompanha tudo por ele.
+- o protocolo `SAC...` do chamado e, ligado a ele, o número da conversa no Talk (`TLK...`). A busca dos chamados acha pelos dois.
 
 ### O morador acompanha pelo link
 

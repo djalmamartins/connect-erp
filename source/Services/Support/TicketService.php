@@ -189,9 +189,11 @@ final class TicketService
         } elseif ($data['requester_name'] === null && $actor !== null) {
             $data['requester_id'] = (int)$actor->id;
         }
-        $reachable = $data['requester_email'] !== null || ($data['origin'] === 'talk' && $data['requester_phone'] !== null);
+        // Telefone basta no Talk e quando a equipe registra o pedido de quem ligou ou veio ao escritório (app do SAC, ADR 0661).
+        $byPhone = $data['origin'] === 'talk' || ($data['origin'] === 'helpdesk' && $actor !== null);
+        $reachable = $data['requester_email'] !== null || ($byPhone && $data['requester_phone'] !== null);
         if ($data['requester_id'] === null && ($data['requester_name'] === null || !$reachable)) {
-            throw new TicketError('requester_name', $data['origin'] === 'talk' ? 'Informe nome e telefone do solicitante.' : 'Informe nome e e-mail do solicitante.');
+            throw new TicketError('requester_name', $byPhone ? 'Informe o nome e o telefone ou o e-mail de quem pediu.' : 'Informe nome e e-mail do solicitante.');
         }
         if ($data['assigned_to'] !== null && !(new User())->findById($data['assigned_to'])) {
             $data['assigned_to'] = null;
@@ -243,7 +245,7 @@ final class TicketService
             'unit_id' => $data['unit_id'], 'priority' => $data['priority'], 'due_at' => $dueAt,
         ]);
         try {
-            $this->notifyOpened($ticketId, $protocol, $data, $dueAt);
+            $this->notifyOpened($ticketId, $protocol, $data + ['created_by' => $actor !== null ? (int)$actor->id : null], $dueAt);
         } catch (\Throwable $error) {
             AppLogger::exception($error, 'tickets', ['event_type' => 'ticket_notification_failed', 'ticket_id' => $ticketId]);
         }
@@ -309,12 +311,27 @@ final class TicketService
         } elseif (($filters['kind'] ?? '') === 'other') {
             $terms[] = 'o.id IS NULL';
         }
+        // Só em aberto, direto na consulta, para a página seguinte não vir vazia (ADR 0672).
+        if (!empty($filters['open'])) {
+            $terms[] = "t.status NOT IN ('resolved', 'closed')";
+        }
+        // Página seguinte (ADR 0672): os chamados depois do último já recebido, na mesma ordem da lista.
+        $before = (int)($filters['before'] ?? 0);
+        if ($before > 0) {
+            $terms[] = '(t.created_at < (SELECT b1.created_at FROM studio_support_tickets b1 WHERE b1.id = :before1)'
+                . ' OR (t.created_at = (SELECT b2.created_at FROM studio_support_tickets b2 WHERE b2.id = :before2) AND t.id < :before3))';
+            $params['before1'] = $before;
+            $params['before2'] = $before;
+            $params['before3'] = $before;
+        }
         $search = trim((string)($filters['q'] ?? ''));
         if ($search !== '') {
-            // "sac 2026 1116 0008" acha SAC202611160008; protocolos antigos (CH, OC) também (ADR 0637).
-            $terms[] = '(t.subject LIKE :q OR t.protocol LIKE :q2)';
+            // "sac 2026 1116 0008" acha SAC202611160008; protocolos antigos (CH, OC) também (ADR 0637). O número da
+            // conversa no Connect Talk (TLK202611160004, em external_ref) também acha o chamado (ADR 0690).
+            $terms[] = '(t.subject LIKE :q OR t.protocol LIKE :q2 OR t.external_ref LIKE :q3)';
             $params['q'] = '%' . $search . '%';
             $params['q2'] = '%' . (TicketProtocol::normalize($search) ?? $search) . '%';
+            $params['q3'] = '%' . strtoupper((string)preg_replace('/[^0-9A-Za-z._-]/', '', $search)) . '%';
         }
         $stmt = $this->pdo()->prepare(self::SELECT . ' WHERE ' . implode(' AND ', $terms)
             . ' ORDER BY t.created_at DESC, t.id DESC LIMIT ' . max(1, min(200, $limit)));
@@ -361,6 +378,11 @@ final class TicketService
         $creator = $this->pdo()->prepare('SELECT created_by FROM studio_support_tickets WHERE id = ?');
         $creator->execute([$ticketId]);
         $creatorId = (int)$creator->fetchColumn();
+        // No Help Desk e no app do SAC quem registra é a equipe, em nome de quem ligou ou veio ao escritório
+        // (ADR 0664): as respostas dela são da equipe, não de quem pediu.
+        if (($ticket['origin'] ?? '') === 'helpdesk' && $creatorId !== $requesterId) {
+            $creatorId = -1;
+        }
         $stmt = $this->pdo()->prepare("SELECT m.id, m.user_id, m.message, m.is_internal, m.created_at,
                 NULLIF(TRIM(CONCAT(u.first_name, ' ', u.last_name)), '') AS author
             FROM studio_support_ticket_messages m LEFT JOIN users u ON u.id = m.user_id
@@ -572,6 +594,7 @@ final class TicketService
         $link = Environments::url('helpdesk', self::helpdeskPath((int)$ticket['id']));
         $title = ($reopened ? 'Chamado reaberto ' : 'Nova mensagem no chamado ') . $ticket['protocol'];
         $summary = mb_strimwidth(trim(preg_replace('/\s+/', ' ', $message) ?? ''), 0, 160, '…');
+        (new \Source\Services\Team\TeamPush($this->pdo()))->send(array_values(array_diff(array_map('intval', $recipientIds), [$authorId])), 'sac', $title, $summary, ['path' => '/chamados/' . (int)$ticket['id']]);
         foreach (array_unique(array_filter($recipientIds)) as $recipientId) {
             if ($recipientId === $authorId) {
                 continue;
@@ -765,6 +788,9 @@ final class TicketService
         foreach ((new User())->find('level >= :level', 'level=' . self::ADMIN_LEVEL)->fetch(true) ?: [] as $member) {
             $recipientIds[] = (int)$member->id;
         }
+        // App do SAC no celular (ADR 0660): quem é da equipe e tem o app recebe o push; quem pediu, não.
+        $team = array_values(array_diff(array_map('intval', array_filter($recipientIds)), [(int)($data['requester_id'] ?? 0), (int)($data['created_by'] ?? 0)]));
+        (new \Source\Services\Team\TeamPush($this->pdo()))->send($team, 'sac', "Novo chamado {$protocol}", (string)$data['subject'], ['path' => '/chamados/' . $ticketId]);
         $category = self::notificationCategory();
         $priorityLabel = self::PRIORITY_LABELS[$data['priority']] ?? 'Média';
         $link = Environments::url('helpdesk', self::helpdeskPath($ticketId));

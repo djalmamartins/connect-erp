@@ -143,7 +143,7 @@ final class TalkConversationTest extends TestCase
         self::assertSame('insufficient_scope', $this->call(static fn () => (new Talk())->feed())['error']['code']);
     }
 
-    /** ADR 0649: o link público mostra a situação e as respostas, sem a descrição nem as notas internas. */
+    /** ADR 0690: o link público mostra a situação e as respostas, sem a descrição nem as notas internas. */
     public function testTrackingLinkShowsStatusAndPublicRepliesOnly(): void
     {
         $summary = (new TalkHelpdesk($this->pdo))->summary($this->ticket);
@@ -174,18 +174,22 @@ final class TalkConversationTest extends TestCase
         self::assertNull($tracking->find('CH000000AAAA', $row['access_token']));
     }
 
-    /** ADR 0637 + 0649: o chamado aberto pelo Talk adota o protocolo SAC da conversa, e o link de acompanhamento abre com ele. */
-    public function testTicketAdoptsTheTalkProtocolAndTheLinkOpens(): void
+    /** ADR 0637 + 0690: a conversa do Talk (TLK) vira chamado com o SAC do ERP; a busca do SAC acha pelos dois e o link abre. */
+    public function testTicketGetsItsOwnSacNumberAndIsFoundByTheTalkNumber(): void
     {
         $helpdesk = new TalkHelpdesk($this->pdo);
-        $ref = 'SAC' . date('Ymd') . '0403';
+        $ref = 'TLK' . date('Ymd') . '0403';
         $new = $helpdesk->open($this->agent, ['talk_protocol' => $ref, 'requester_phone' => '31999998888',
             'condominium_id' => $this->alpha, 'subject' => 'Portão da garagem', 'message' => 'O portão não fecha desde ontem.', 'area' => 'technical']);
-        self::assertSame($ref, $new['ticket']['protocol'], 'Mesmo número no Talk e no SAC.');
+        $sac = $new['ticket']['protocol'];
+        self::assertMatchesRegularExpression('/^SAC' . date('Ymd') . '\\d{4,5}$/', $sac, 'O chamado ganha o número do SAC.');
+        self::assertSame($ref, $new['ticket']['talk_protocol'], 'E fica ligado ao número da conversa no Talk.');
         $token = (string)$this->pdo->query('SELECT access_token FROM studio_support_tickets WHERE id = ' . (int)$new['ticket']['id'])->fetchColumn();
-        self::assertSame($ref, (new \Source\Services\Support\TicketTracking($this->pdo))->find(strtolower($ref), $token)['protocol'] ?? null);
+        self::assertSame($sac, (new \Source\Services\Support\TicketTracking($this->pdo))->find(strtolower($sac), $token)['protocol'] ?? null);
 
         $service = new \Source\Services\Support\TicketService($this->pdo, new CondominiumScope($this->pdo));
-        self::assertContains($ref, array_column($service->listFor($this->staff, ['q' => $ref]), 'protocol'), 'A busca do SAC acha pelo número.');
+        foreach ([$sac, $ref, strtolower($ref)] as $q) {
+            self::assertContains($sac, array_column($service->listFor($this->staff, ['q' => $q]), 'protocol'), "A busca do SAC acha por $q.");
+        }
     }
 }

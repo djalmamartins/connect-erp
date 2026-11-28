@@ -1,10 +1,10 @@
-# 0649 — Link público para acompanhar o chamado aberto pelo WhatsApp
+# 0690 — Link público para acompanhar o chamado aberto pelo WhatsApp
 
 - Status: Aceito
 - Data: 22/11/2026
 - Relacionados: ADR 0308 (Talk abre, transfere e encerra chamados), 0634 (conversa dos chamados do Talk), 0631 (SAC),
   0141 (Central de Ajuda), 0365 (telas internas fora da busca). No Talk: ADR 0004 (Jack), revisão de 22/11/2026.
-- Numeração: criada como 0636 em 22/11; renumerada para 0649 em 26/11, porque o 0636 do main ficou com o menu lateral que mantém a rolagem.
+- Numeração: criada como 0636 em 22/11; renumerada para 0649 em 26/11 (o 0636 do main é do menu lateral) e para 0690 em 28/11 (o 0649 ficou reservado para a CondoConta).
 
 ## Contexto
 Pedido do Djalma (22/11/2026): quando a Jack, a assistente do Connect Talk, abre o chamado, ela deve dizer ao cliente

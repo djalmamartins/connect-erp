@@ -105,10 +105,13 @@ class Email
             return false;
         }
 
+        // Lab com ERP_MAIL_DELIVERY=sandbox (ADR 0656): todo envio, da fila ou direto (recuperação de senha, teste
+        // do Studio), vai só para a caixa de teste, com [TESTE] no assunto. Produção não muda.
+        $sandboxTo = MailSandbox::current();
         try {
-            $this->mail->Subject = $this->data->subject;
+            $this->mail->Subject = $sandboxTo !== null ? MailSandbox::subject((string)$this->data->subject) : $this->data->subject;
             $this->mail->msgHTML($this->data->body);
-            $this->mail->addAddress($this->data->recipient_email, $this->data->recipient_name);
+            $this->mail->addAddress($sandboxTo ?? $this->data->recipient_email, $this->data->recipient_name);
             $this->mail->setFrom($from, $fromName);
 
             if (!empty($this->data->attach)) {
@@ -118,13 +121,16 @@ class Email
             }
 
             $this->mail->send();
-            $this->mail->clearAddresses();
-            $this->mail->clearAttachments();
             return true;
         } catch (Exception $exception) {
             AppLogger::exception($exception, 'mail', ['event_type' => 'mail_send_failed', 'recipient_hash' => hash('sha256', (string)$this->data->recipient_email)]);
             $this->message->error($exception->getMessage());
             return false;
+        } finally {
+            // Também na falha (ADR 0656): a fila reaproveita este PHPMailer, e um destinatário que ficasse aqui
+            // seguiria junto no próximo e-mail, para outra pessoa.
+            $this->mail->clearAllRecipients();
+            $this->mail->clearAttachments();
         }
     }
 
@@ -187,6 +193,7 @@ class Email
                 continue;
             }
             $result["processed"]++;
+            // A caixa de teste do lab (ADR 0656) é aplicada no send(), para a fila e para o envio direto.
             $email = $this->bootstrap($send->subject, $send->body, $send->recipient_email, $send->recipient_name);
             $attachments = json_decode((string)($send->attachments_json ?? ''), true);
             foreach (is_array($attachments) ? $attachments : [] as $path => $name) {

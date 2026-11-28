@@ -1,6 +1,6 @@
 ---
 codigo:
-titulo: Entrar no Connect ERP
+titulo: Entrar no ERP Connect Condomínios
 resumo: Como acessar o sistema com o seu e-mail e senha, manter a sessão no computador de confiança e o que fazer se esquecer a senha.
 categoria: primeiros-passos
 rota: /login
@@ -13,7 +13,7 @@ manual: sim
 rascunho: nao
 ---
 
-O Connect ERP é usado no navegador, sem instalar nada. Você entra com o e-mail e a senha que a equipe da Connect cadastrou para você.
+O ERP Connect Condomínios é usado no navegador, sem instalar nada. Você entra com o e-mail e a senha que a equipe da Connect cadastrou para você.
 
 ## Como entrar
 
@@ -24,7 +24,7 @@ O Connect ERP é usado no navegador, sem instalar nada. Você entra com o e-mail
 ```tela entrar-login
 rota: /login
 sessao: nenhuma
-legenda: Tela de entrada do Connect ERP
+legenda: Tela de entrada do ERP Connect Condomínios
 1: input[name=email] | Seu e-mail de acesso
 2: input[name=password] | Sua senha (o olho ao lado mostra o que você digitou)
 3: input[name=save] | Manter conectado neste computador
@@ -53,8 +53,9 @@ Sem o celular? Clique em **Usar código de recuperação** e digite um dos códi
 ## Esqueci a minha senha
 
 1. Na tela de entrada, clique em **Esqueci a senha**.
-2. Informe o e-mail da sua conta e confirme.
-3. Abra o e-mail que chegou e siga o link para criar uma nova senha. O link vale por pouco tempo e só pode ser usado uma vez.
+2. A tela de recuperação abre com o mesmo visual da entrada. Informe o **e-mail ou CPF** da sua conta e clique em **Enviar link**.
+3. Abra o e-mail que chegou (veja também o spam) e siga o link. Na tela **Criar senha nova**, digite a senha duas vezes, com pelo menos 8 caracteres, e clique em **Salvar senha**. O link vale por pouco tempo e só pode ser usado uma vez.
+4. Depois de salvar, você volta para a tela de entrada. Se mudar de ideia antes, use **Voltar para o login**.
 
 >! A equipe da Connect nunca pede a sua senha por telefone, WhatsApp ou e-mail. Se alguém pedir, não informe e avise o atendimento.
 

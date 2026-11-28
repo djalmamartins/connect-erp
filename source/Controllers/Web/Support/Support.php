@@ -184,7 +184,7 @@ class Support extends Controller
 
     /**
      * GET /suporte/chamado/{protocolo}?c={código} — quem escreveu pelo WhatsApp acompanha o chamado pelo link que a Jack
-     * mandou (ADR 0649). Sem login; o código de acesso do chamado é a chave. Fora da busca e sem referer.
+     * mandou (ADR 0690). Sem login; o código de acesso do chamado é a chave. Fora da busca e sem referer.
      */
     public function ticket(array $data): void
     {

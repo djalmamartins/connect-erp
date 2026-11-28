@@ -112,9 +112,9 @@ if [ -f "$(git rev-parse --git-dir)/MERGE_HEAD" ]; then
   fi
 fi
 # Arquivos que o próprio sistema regrava sozinho (bundles minificados a cada acesso local e o tsconfig que o Expo
-# reescreve ao abrir o app). Alterados só por isso, não devem parar o teste: guarda uma cópia nos logs e volta à
+# reescreve ao abrir cada app, e o package-lock que o npm regrava). Alterados só por isso, não devem parar o teste: guarda uma cópia nos logs e volta à
 # versão do repositório (o git pull traz a nova, e o próximo acesso gera de novo).
-generated="container/app/connect/v1/assets/style.css container/app/connect/v1/assets/scripts.js container/erp/connect/v1/assets/erp.min.css container/erp/connect/v1/assets/erp.min.js apps/morador/tsconfig.json"
+generated="container/app/connect/v1/assets/style.css container/app/connect/v1/assets/scripts.js container/erp/connect/v1/assets/erp.min.css container/erp/connect/v1/assets/erp.min.js apps/morador/tsconfig.json apps/meu-dia/tsconfig.json apps/sac/tsconfig.json apps/morador/package-lock.json apps/meu-dia/package-lock.json apps/sac/package-lock.json"
 restored=""
 for file in $generated; do
   if [ -f "$file" ] && ! git diff --quiet -- "$file" 2>/dev/null && git diff --cached --quiet -- "$file" 2>/dev/null; then
@@ -299,6 +299,21 @@ else
       add "2FA no login" OK "já configurado no .env (desde $(grep -E '^CONNECT_2FA_ENFORCE_FROM=' .env | tail -1 | cut -d= -f2-))"
     fi
   fi
+fi
+
+# --- 6b2. Cofre dos bancos do lab (ADR 0688) ---------------------------------------------------
+# Integrações > Banco Inter grava as credenciais do sandbox cifradas com CONNECT_BANK_VAULT_KEY (32 bytes em
+# base64, separada da chave do 2FA). Sem ela, "Testar e gravar" falhava (teste 6.3 do manual). O script cria
+# a chave que faltar no .env local (fora do Git) e nunca troca uma existente: trocar a chave faz as
+# credenciais já gravadas deixarem de abrir. O ERP lê o .env a cada página; não precisa recriar o app.
+if env_has CONNECT_BANK_VAULT_KEY; then
+  add "Cofre dos bancos" OK "chave já está no .env"
+else
+  [ -z "$(tail -c1 .env)" ] || echo >>.env
+  key=$(openssl rand -base64 32)
+  sed -i.bak '/^CONNECT_BANK_VAULT_KEY=/d' .env && rm -f .env.bak
+  printf '\n# Cofre dos bancos, gerado por tools/testar-main.sh. Trocar a chave invalida as credenciais bancárias gravadas.\nCONNECT_BANK_VAULT_KEY=%s\n' "$key" >>.env
+  add "Cofre dos bancos" OK "chave criada no .env; grave de novo as credenciais do Inter em Integrações"
 fi
 
 # --- 6c. Central de Ajuda (ADR 0141): publica os artigos da base no /suporte ---------------

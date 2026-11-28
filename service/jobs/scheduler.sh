@@ -11,6 +11,8 @@
 # - No mesmo horário: boleto que vence hoje e atraso com 10, 15, 30, 45 e 60 dias para o morador
 #   (tools/resident-charge-emails.php, ADR 0601); cada boleto é avisado uma vez por marco.
 # - No mesmo horário: chamado no SAC das vistorias que vencem em breve (tools/inspection-tickets.php, ADR 0630).
+# - Logo depois: as tarefas que se repetem do Meu Dia entram na agenda dos próximos 62 dias (tools/my-day-recurrences.php,
+#   ADR 0689) e o aviso no sininho de quem tem tarefa atrasada no Meu Dia (tools/my-day-alerts.php, ADR 0658).
 # - De hora em hora: consulta dos boletos em aberto nos bancos reais (tools/bank-charges-sync.php, ADR 0156).
 #   Dá baixa do que foi pago sem depender do webhook (que precisa de endereço público).
 set -u
@@ -25,6 +27,8 @@ while true; do
         php tools/collection-reminders.php || echo "collection-reminders falhou com código $?" >&2
         php tools/resident-charge-emails.php || echo "resident-charge-emails falhou com código $?" >&2
         php tools/inspection-tickets.php || echo "inspection-tickets falhou com código $?" >&2
+        php tools/my-day-recurrences.php >/dev/null || echo "my-day-recurrences falhou com código $?" >&2
+        php tools/my-day-alerts.php || echo "my-day-alerts falhou com código $?" >&2
         last_daily=$today
     fi
     hour_key=$(date +%Y-%m-%dT%H)
@@ -33,6 +37,10 @@ while true; do
         last_hourly=$hour_key
     fi
     php tools/notifications-dispatch.php 50 || echo "notifications-dispatch falhou com código $?" >&2
+    # Push do app Meu Dia (ADR 0659): tarefa marcada por outra pessoa e resumo das 7h. Sem TEAM_PUSH_DELIVERY=expo, só log.
+    php tools/my-day-push.php >/dev/null || echo "my-day-push falhou com código $?" >&2
+    # Envio da fila de push dos apps da equipe (ADR 0660); sem TEAM_PUSH_DELIVERY=expo só marca como não enviado.
+    php tools/team-push-dispatch.php 100 >/dev/null || echo "team-push-dispatch falhou com código $?" >&2
     if [ "${LAB_MAIL_QUEUE_SEND:-0}" = "1" ]; then
         php service/jobs/sendEmail.php || echo "sendEmail falhou com código $?" >&2
     fi

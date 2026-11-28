@@ -56,6 +56,10 @@ $route->post("/resident/app-sessions/verify", "ResidentAppSessions:verify");
 $route->delete("/resident/app-sessions/current", "ResidentAppSessions:destroy");
 // Recuperação de senha pelo app nativo (revisão de 15/11): resposta sempre igual e limite por conta e IP no banco.
 $route->post("/resident/password/forgot", "ResidentAppSessions:forgot");
+// Sessão dos apps da equipe, SAC e Meu Dia (ADR 0660): token Bearer, sem cookie nem CSRF; mesmo limite e 2FA do login web.
+$route->post("/team/app-sessions", "TeamApp:store");
+$route->post("/team/app-sessions/verify", "TeamApp:verify");
+$route->delete("/team/app-sessions/current", "TeamApp:destroy");
 // Webhook de cobrança do banco (ADR 0156): sem sessão; protegido pelo segredo do endereço e pela
 // consulta de cada título no banco antes de mudar qualquer estado.
 $route->post("/webhooks/bank/{adapter}/{secret}", "BankWebhook:receive");
@@ -84,6 +88,9 @@ $route->get("/talk/residents/{id}/assemblies", "Talk:residentAssemblies", null, 
 $route->get("/talk/residents/{id}/assemblies/{assembly}", "Talk:residentAssembly", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/residents/{id}/documents", "Talk:residentDocuments", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/me", "Me:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/team/me", "TeamApp:me", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/team/push-devices", "TeamApp:registerPush", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->delete("/team/push-devices", "TeamApp:forgetPush", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/condominiums", "Condominiums:index", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/condominiums/{id}", "Condominiums:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/condominiums/{id}/onboarding", "CondominiumOnboarding:index", null, \Source\Support\Middleware\ApiAuthenticated::class);
@@ -607,11 +614,16 @@ $route->get("/units/{id}/collection-contacts", "Collections:contacts", null, \So
 // ADR 0162: busca e vínculo de pessoas (proprietário e inquilino)
 $route->get("/people/search", "People:search", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/people/{id}/links", "People:links", null, \Source\Support\Middleware\ApiAuthenticated::class);
+// ADR 0687: sugestões de pessoa e e-mail ao digitar, o campo padrão de todo o sistema (ERP, Studio e Help Desk)
+$route->get("/suggest/people", "PeopleSuggest:search", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/collection-contacts", "Collections:storeContact", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/legal-cases", "Collections:cases", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/legal-cases", "Collections:storeCase", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/legal-cases/{id}", "Collections:showCase", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/legal-cases/{id}/events", "Collections:caseEvent", null, \Source\Support\Middleware\ApiAuthenticated::class);
+
+// Moradores e síndicos profissionais para escolher síndico e conselho (ADR 0686). Antes do laço: /board-members/{id}.
+$route->get("/board-members/candidates", "BoardCandidates:index", null, \Source\Support\Middleware\ApiAuthenticated::class);
 
 // Cadastros do ERP (ADR 0014): um recurso por cadastro, mesmo RegistryService das telas.
 foreach (\Source\Services\Erp\Registry\Definitions::all() as $registrySlug => $registryDefinition) {
@@ -634,22 +646,49 @@ $route->post("/inspections", "Inspections:store", null, \Source\Support\Middlewa
 $route->get("/inspections/{id}", "Inspections:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->put("/inspections/{id}/items/{item}", "Inspections:answer", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/inspections/{id}/items/{item}/photos", "Inspections:photo", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/inspections/{id}/photos/{photo}", "Inspections:photoFile", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->delete("/inspections/{id}/photos/{photo}", "Inspections:deletePhoto", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/inspections/{id}/complete", "Inspections:complete", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/inspections/{id}/cancel", "Inspections:cancel", null, \Source\Support\Middleware\ApiAuthenticated::class);
 // Meu Dia (CN-010, ADR 0630): agenda e tarefas do dia de quem está logado.
 $route->get("/my-day", "MyDay:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/my-day/visit/{condominium_id}", "MyDay:visit", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/my-day/events", "MyDay:store", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/my-day/events/{id}/status", "MyDay:status", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/my-day/events/{id}/move", "MyDay:move", null, \Source\Support\Middleware\ApiAuthenticated::class);
+// Ficou para trás (ADR 0658): o que não foi feito em dia anterior, levado para hoje até fechar.
+$route->get("/my-day/overdue", "MyDay:overdue", null, \Source\Support\Middleware\ApiAuthenticated::class);
+// Quem aparece em "Para quem" no app Meu Dia (ADR 0659): só para quem pode ver o dia da equipe (erp.myday.team).
+$route->get("/my-day/team", "MyDay:team", null, \Source\Support\Middleware\ApiAuthenticated::class);
+// Tarefas que se repetem e visitas da quinzena (ADR 0689).
+$route->get("/my-day/recurrences", "MyDay:recurrences", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/my-day/recurrences/{id}/stop", "MyDay:stopRecurrence", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/my-day/visit-cycle", "MyDay:visitCycle", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/my-day/visit-cycle/schedule", "MyDay:scheduleVisits", null, \Source\Support\Middleware\ApiAuthenticated::class);
 // Propostas do site (CN-011, ADR 0644): as mesmas do Studio > Gestão > Propostas; só com proposals.manage.
 $route->get("/proposals", "Proposals:index", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/proposals/{id}", "Proposals:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/proposals", "Proposals:store", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/proposals/{id}/status", "Proposals:status", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/proposals/{id}/responses", "Proposals:respond", null, \Source\Support\Middleware\ApiAuthenticated::class);
 // Chamados (ADR 0034): todo chamado cai na fila do Help Desk, com condomínio e unidade.
+// Atendimento do SAC pelo app do celular (ADR 0660): mesmas regras da tela de chamados; atender exige support.manage.
+$route->get("/sac/summary", "SacDesk:summary", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/sac/options", "SacDesk:options", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/sac/tickets", "SacDesk:index", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/sac/presence", "SacDesk:presence", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/sac/presence", "SacDesk:presence", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/sac/units", "SacDesk:units", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/sac/tickets", "SacDesk:store", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/sac/tickets/{id}", "SacDesk:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/sac/tickets/{id}/take", "SacDesk:take", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/sac/tickets/{id}/triage", "SacDesk:triage", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/sac/tickets/{id}/answers", "SacDesk:answer", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/tickets", "Tickets:index", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/tickets", "Tickets:store", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/tickets/{id}", "Tickets:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/tickets/{id}/messages", "Tickets:messages", null, \Source\Support\Middleware\ApiAuthenticated::class);
-$route->get("/ticket-attachments/{id}", "TicketAttachments:show", null, \Source\Support\Middleware\ResidentApiAuthenticated::class); // ADR 0339: ResidentApiAuthenticated aceita sessão ou Bearer
+$route->get("/ticket-attachments/{id}", "TicketAttachments:show", null, \Source\Support\Middleware\AppAttachmentApiAuthenticated::class); // ADR 0339/0660: sessão, Bearer do morador ou Bearer da equipe
 $route->get("/help/articles", "Help:articles", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/tickets/{id}/messages", "Tickets:reply", null, \Source\Support\Middleware\ApiAuthenticated::class);
 // Aplicativo do morador (ADR 0302): tudo preso ao vínculo morador-unidade e à matriz do portal.

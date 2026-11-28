@@ -269,12 +269,24 @@ return [
         ],
     ],
     'AP-014' => [
-        'faz' => 'Registre quem é síndico, subsíndico e membro dos conselhos fiscal e consultivo, com o início e o fim do mandato. O síndico aparece nos documentos e nas assinaturas da prestação de contas.',
+        'faz' => 'Registre quem é síndico, subsíndico e membro dos conselhos fiscal e consultivo, escolhendo entre os moradores do prédio ou os síndicos profissionais, com mandato de 1 ou 2 anos. O síndico aparece nos documentos e nas assinaturas da prestação de contas.',
         'artigo' => 'sindico-e-conselho',
         'topicos' => [
             [
                 'id' => 'como-cadastrar',
                 'title' => 'Como cadastrar',
+            ],
+            [
+                'id' => 'sindico-morador-ou-sindico-profissional',
+                'title' => 'Síndico morador ou síndico profissional',
+            ],
+            [
+                'id' => 'conselho-fiscal-e-consultivo',
+                'title' => 'Conselho fiscal e consultivo',
+            ],
+            [
+                'id' => 'duracao-do-mandato',
+                'title' => 'Duração do mandato',
             ],
             [
                 'id' => 'pesquisar-e-filtrar',
@@ -283,10 +295,6 @@ return [
             [
                 'id' => 'o-que-a-lista-mostra',
                 'title' => 'O que a lista mostra',
-            ],
-            [
-                'id' => 'acoes-de-cada-linha',
-                'title' => 'Ações de cada linha',
             ],
         ],
     ],
@@ -3153,7 +3161,7 @@ return [
         ],
     ],
     'CN-010' => [
-        'faz' => 'Veja num lugar só os compromissos do dia e da semana, os chamados que estão com você, as vistorias que vencem e os documentos para vencer.',
+        'faz' => 'Veja num lugar só os compromissos do dia e da semana, os chamados que estão com você, as vistorias que vencem, as tarefas que se repetem e as visitas da quinzena em todos os prédios.',
         'artigo' => 'meu-dia',
         'topicos' => [
             [
@@ -3165,34 +3173,82 @@ return [
                 'title' => 'Como marcar um compromisso',
             ],
             [
+                'id' => 'tarefa-que-se-repete',
+                'title' => 'Tarefa que se repete',
+            ],
+            [
+                'id' => 'visitas-da-quinzena',
+                'title' => 'Visitas da quinzena',
+            ],
+            [
                 'id' => 'como-agendar-um-chamado',
                 'title' => 'Como agendar um chamado',
             ],
             [
-                'id' => 'vistoria-que-vira-chamado',
-                'title' => 'Vistoria que vira chamado',
-            ],
-            [
-                'id' => 'aparecer-no-balao-do-sac',
-                'title' => 'Aparecer no balão do SAC',
+                'id' => 'tarefa-que-ficou-para-tras',
+                'title' => 'Tarefa que ficou para trás',
             ],
         ],
     ],
     'CN-011' => [
-        'faz' => 'Veja no ERP os pedidos de proposta feitos no site, saiba quando chega um novo e acompanhe cada um até virar contrato.',
+        'faz' => 'Cadastre a proposta, anexe os PDFs prontos (administradora e síndico profissional) e envie por e-mail, tudo no ERP. Os pedidos do site chegam aqui com aviso no sino.',
         'artigo' => 'propostas-do-site-no-erp',
         'topicos' => [
             [
-                'id' => 'como-saber-que-chegou-uma-proposta',
-                'title' => 'Como saber que chegou uma proposta',
+                'id' => 'como-saber-que-chegou-uma-proposta-do-site',
+                'title' => 'Como saber que chegou uma proposta do site',
             ],
             [
-                'id' => 'acompanhar-um-pedido',
-                'title' => 'Acompanhar um pedido',
+                'id' => 'cadastrar-uma-proposta-pedida-por-telefone-ou-whatsapp',
+                'title' => 'Cadastrar uma proposta pedida por telefone ou WhatsApp',
             ],
             [
-                'id' => 'responder-com-a-proposta-em-pdf',
-                'title' => 'Responder com a proposta em PDF',
+                'id' => 'anexar-e-enviar-a-proposta',
+                'title' => 'Anexar e enviar a proposta',
+            ],
+            [
+                'id' => 'fazer-a-conta-da-proposta',
+                'title' => 'Fazer a conta da proposta',
+            ],
+            [
+                'id' => 'acompanhar',
+                'title' => 'Acompanhar',
+            ],
+        ],
+    ],
+    'CN-012' => [
+        'faz' => 'Tela da imobiliária parceira, só de consulta: as unidades que ela administra em cada condomínio, se o condomínio está em dia ou em atraso e quem mora em cada uma.',
+        'artigo' => 'unidades-da-imobiliaria',
+        'topicos' => [
+            [
+                'id' => 'quem-ve-esta-tela',
+                'title' => 'Quem vê esta tela',
+            ],
+            [
+                'id' => 'o-que-cada-coluna-mostra',
+                'title' => 'O que cada coluna mostra',
+            ],
+            [
+                'id' => 'como-a-connect-libera-as-unidades',
+                'title' => 'Como a Connect libera as unidades',
+            ],
+            [
+                'id' => 'cuidados',
+                'title' => 'Cuidados',
+            ],
+        ],
+    ],
+    'CN-013' => [
+        'faz' => 'Síndicos profissionais (pessoa ou empresa) que a Connect indica aos condomínios. Cadastre uma vez e escolha-os em Síndico e conselho, em qualquer prédio.',
+        'artigo' => 'sindicos-profissionais',
+        'topicos' => [
+            [
+                'id' => 'como-cadastrar',
+                'title' => 'Como cadastrar',
+            ],
+            [
+                'id' => 'escolher-o-sindico-profissional-de-um-predio',
+                'title' => 'Escolher o síndico profissional de um prédio',
             ],
         ],
     ],
