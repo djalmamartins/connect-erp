@@ -2672,6 +2672,33 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: erpUsersCreate
+      summary: Cria a conta da equipe com papel e condomínios e manda o link de criar senha (erp.users.manage, ADR 0691)
+      description: Ninguém digita a senha; a pessoa cria a própria pelo link (72 horas). Só se dá papel de nível menor que o seu.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [first_name, last_name, email, document, role, condominium_ids]
+              properties:
+                first_name: { type: string, maxLength: 100 }
+                last_name: { type: string, maxLength: 100 }
+                email: { type: string, format: email }
+                document: { type: string, description: 'CPF (só dígitos), único' }
+                phone_cell: { type: string, description: 'Celular com DDD, opcional' }
+                role: { type: string, enum: [super_admin, manager, financial, operator, attendant] }
+                condominium_ids: { type: array, items: { type: integer }, maxItems: 200 }
+      responses:
+        '200': { description: '{ data: { user_id, role, condominiums[], link_sent } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
   /erp-users/invite:
     post:
       operationId: erpUsersInvite
@@ -2695,6 +2722,150 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '419': { $ref: '#/components/responses/CsrfInvalid' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+  /erp-users/{id}:
+    get:
+      operationId: erpUserShow
+      summary: Ficha da conta da equipe, com papel, condomínios, acessos por pessoa e bloqueio (erp.users.view, ADR 0691)
+      description: Sem erp.users.manage, e-mail, CPF e celular vêm mascarados.
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: '{ data: { id, first_name, last_name, email, document, phone_cell, role, manageable, condominiums[], access[{slug, name, group, description, role, override, effective}], blocked } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /erp-users/{id}/profile:
+    post:
+      operationId: erpUserUpdateProfile
+      summary: Muda nome, e-mail, CPF, celular e papel da conta da equipe (erp.users.manage, ADR 0691)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [first_name, last_name, email, document, role]
+              properties:
+                first_name: { type: string, maxLength: 100 }
+                last_name: { type: string, maxLength: 100 }
+                email: { type: string, format: email }
+                document: { type: string, description: 'CPF (só dígitos), único' }
+                phone_cell: { type: string, description: 'Celular com DDD, opcional' }
+                role: { type: string, enum: [super_admin, manager, financial, operator, attendant] }
+      responses:
+        '200': { description: '{ data: { user_id, changed } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /erp-users/{id}/condominiums:
+    post:
+      operationId: erpUserSetCondominiums
+      summary: Condomínios da pessoa no escopo de quem administra; marcados entram, desmarcados saem (erp.users.manage, ADR 0691)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [condominium_ids]
+              properties:
+                condominium_ids: { type: array, items: { type: integer }, maxItems: 200 }
+      responses:
+        '200': { description: '{ data: { user_id, granted[], revoked[] } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /erp-users/{id}/access:
+    post:
+      operationId: erpUserSetAccess
+      summary: Acesso por pessoa ao ERP, SAC, Talk ou a uma parte do Studio (erp.permissions.manage, ADR 0691)
+      description: Liberar uma parte do Studio libera também studio.access. Bloquear sempre vence o papel.
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [permission, effect]
+              properties:
+                permission: { type: string, example: pages.manage }
+                effect: { type: string, enum: [allow, deny, inherit] }
+      responses:
+        '200': { description: '{ data: { user_id, permission, effect, changed, also[] } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /erp-users/{id}/block:
+    post:
+      operationId: erpUserBlock
+      summary: Bloqueia a conta inteira (ERP, SAC, Talk, Studio e app) e encerra as sessões (erp.users.manage, ADR 0691)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: '{ data: { user_id, blocked } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+  /erp-users/{id}/unblock:
+    post:
+      operationId: erpUserUnblock
+      summary: Desbloqueia a conta; tudo volta a seguir o papel e as outras exceções (erp.users.manage, ADR 0691)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: '{ data: { user_id, blocked } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+  /erp-users/{id}/password-link:
+    post:
+      operationId: erpUserPasswordLink
+      summary: Manda à pessoa o link para criar ou trocar a senha (erp.users.manage, ADR 0691)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: '{ data: { user_id, link_sent } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '429': { description: Muitos envios em pouco tempo }
+  /erp-users/{id}/two-factor/reset:
+    post:
+      operationId: erpUserTwoFactorReset
+      summary: Zera o 2FA de outra pessoa pela tela de usuários do ERP; o mesmo de DELETE /users/{id}/2fa (security.2fa.manage, ADR 0691)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: '{ data: { user_id, two_factor_enabled } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '409': { description: A pessoa não tem 2FA ativo }
+        '429': { description: Muitas tentativas }
   /erp-users/{id}/deactivate:
     post:
       operationId: erpUsersDeactivate

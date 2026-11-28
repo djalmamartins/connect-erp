@@ -39,7 +39,9 @@ final class ErpAdminScreensTest extends TestCase
         foreach (['/erp-users/invite', '/erp-permissions', "/erp-users/' . (int)\$u['id'] . '/deactivate", "/permissions'"] as $path) {
             self::assertStringContainsString($path, $html);
         }
-        self::assertStringNotContainsString('password', $html, 'senha fica no Studio');
+        // ADR 0691: a senha nunca é digitada por outra pessoa; só se manda o link para a pessoa criar a dela.
+        self::assertDoesNotMatchRegularExpression('/type="password"|name="password"/', $html, 'sem campo de senha');
+        self::assertStringContainsString('/password-link', $html);
     }
 
     public function testPureRules(): void

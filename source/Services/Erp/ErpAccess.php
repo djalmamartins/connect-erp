@@ -20,10 +20,10 @@ use Source\Support\Audit;
  * que já existe (access_roles, access_permissions, access_role_permissions, access_user_overrides e
  * user_condominium_access) e decide de forma fail-closed:
  *
- * - O ERP não cria conta, não troca papel, não mexe em senha, login nem 2FA: isso continua no Studio
- *   (Usuários), porque os papéis também carregam permissões do Studio. "Convidar" aqui é dar acesso a
- *   condomínios do escopo para uma conta que já existe e cujo papel já tem erp.access. "Desativar" é tirar o
- *   acesso a condomínios do escopo.
+ * - Criar conta, trocar papel, mandar o link de senha e dar acesso ao SAC, ao Talk e às partes do Studio ficam em
+ *   StaffAccounts (ADR 0691), sobre as mesmas regras daqui. "Convidar" aqui é dar acesso a condomínios do escopo
+ *   para uma conta que já existe e cujo papel já tem erp.access. "Desativar" é tirar o acesso a condomínios do
+ *   escopo.
  * - Só se mexe em quem tem papel de nível menor que o de quem administra (o desenvolvedor mexe em todos) e
  *   nunca em si mesmo.
  * - Só se editam permissões erp.*, e nunca erp.condominiums.all (só o desenvolvedor). Conceder exige que quem
@@ -95,6 +95,19 @@ final class ErpAccess
             LEFT JOIN access_user_roles ur ON ur.user_id = a.user_id LEFT JOIN access_roles r ON r.id = ur.role_id
             WHERE a.condominium_id IN ({$in}) ORDER BY u.first_name, u.last_name, a.user_id, c.name LIMIT " . (self::MAX_ROWS + 1));
         $raw = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $withoutCondo = false;
+        if ($condominiumId === null && $this->scope->hasGlobalAccess($admin)) {
+            // Quem acessa todos os condomínios vê também a equipe ainda sem condomínio (ex.: conta recém-criada, ADR 0691).
+            $roles = "'" . implode("','", StaffAccounts::ROLES) . "'";
+            foreach ($this->pdo->query("SELECT u.id AS user_id, NULL AS condominium_id, NULL AS condominium_name, u.first_name, u.last_name, u.email, u.status,
+                    r.slug AS role_slug, r.name AS role_name, r.level AS role_level
+                FROM users u JOIN access_user_roles ur ON ur.user_id = u.id JOIN access_roles r ON r.id = ur.role_id
+                WHERE r.slug IN ({$roles}) AND NOT EXISTS (SELECT 1 FROM user_condominium_access a WHERE a.user_id = u.id)
+                ORDER BY u.first_name, u.last_name LIMIT " . (self::MAX_ROWS + 1))->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                $raw[] = $row;
+                $withoutCondo = true;
+            }
+        }
         $truncated = count($raw) > self::MAX_ROWS;
         $users = [];
         foreach (array_slice($raw, 0, self::MAX_ROWS) as $r) {
@@ -103,9 +116,13 @@ final class ErpAccess
             $users[$id] ??= ['id' => $id, 'name' => trim($r['first_name'] . ' ' . $r['last_name']), 'email' => RegistryReports::maskEmail($r['email']),
                 'status' => (string)$r['status'], 'role' => $r['role_slug'], 'role_name' => $r['role_name'],
                 'manageable' => self::canManage($actor, $target, $id === (int)$admin->id), 'condominiums' => []];
-            $users[$id]['condominiums'][] = ['id' => (int)$r['condominium_id'], 'name' => (string)$r['condominium_name']];
+            if ($r['condominium_id'] !== null) {
+                $users[$id]['condominiums'][] = ['id' => (int)$r['condominium_id'], 'name' => (string)$r['condominium_name']];
+            }
         }
-        return $base + ['truncated' => $truncated, 'rows' => array_values($users)];
+        $rows = array_values($users);
+        $withoutCondo && usort($rows, static fn (array $a, array $b): int => [mb_strtolower($a['name']), $a['id']] <=> [mb_strtolower($b['name']), $b['id']]);
+        return $base + ['truncated' => $truncated, 'rows' => $rows];
     }
 
     /**
@@ -266,7 +283,7 @@ final class ErpAccess
             throw new InvalidArgumentException('Efeito inválido: use allow, deny ou inherit.');
         }
         $this->assertManageable($admin, $userId);
-        $permissionId = $this->permissionId($admin, $permission, $effect === 'allow');
+        $permissionId = $this->permissionId($admin, $permission, $effect === 'allow', true);
         $old = $this->pdo->prepare('SELECT effect FROM access_user_overrides WHERE user_id = :u AND permission_id = :p');
         $old->execute(['u' => $userId, 'p' => $permissionId]);
         $before = $old->fetchColumn();
@@ -374,9 +391,10 @@ final class ErpAccess
     }
 
     /** Permissão erp.* cadastrada, delegável e, para conceder, que quem concede tenha. */
-    private function permissionId(User $admin, mixed $permission, bool $granting): int
+    private function permissionId(User $admin, mixed $permission, bool $granting, bool $personal = false): int
     {
-        if (!is_string($permission) || preg_match('/^erp\.[a-z0-9_.]{1,90}$/', $permission) !== 1) {
+        // Além das erp.*, só na exceção da pessoa: as entradas e as partes do Studio da ficha (ADR 0691). O papel segue só erp.*.
+        if (!is_string($permission) || (preg_match('/^erp\.[a-z0-9_.]{1,90}$/', $permission) !== 1 && !($personal && StaffAccounts::delegable($permission)))) {
             throw new InvalidArgumentException('Escolha uma permissão do ERP (erp.*).');
         }
         $stmt = $this->pdo->prepare('SELECT id FROM access_permissions WHERE slug = :s');

@@ -15,7 +15,7 @@ use Source\Support\Access;
 /**
  * Reatribuição em lote dos chamados de um responsável para outro (ADR 0227):
  *  POST /api/v1/tickets/reassign {condominium_id, from_user_id, to_user_id, reason, ticket_ids?, dry_run?}
- * Exige studio.access e support.manage, as mesmas da edição de chamados no Help Desk (fail-closed); CSRF pelo
+ * Exige support.manage, a mesma da edição de chamados no Help Desk (o SAC não depende do Studio, ADR 0691; fail-closed); CSRF pelo
  * ApiAuthenticated. Fora do escopo = 404; entrada inválida ou chamado recusado = 422 (nada é gravado). Nenhum aviso é
  * enviado.
  */
@@ -28,7 +28,7 @@ final class TicketReassignment
             JsonResponse::send(401, ['error' => ['code' => 'unauthenticated', 'message' => 'Autenticação necessária.']]);
             return;
         }
-        if (!Access::can('studio.access', $user) || !Access::can('support.manage', $user)) {
+        if (!Access::can('support.manage', $user)) {
             JsonResponse::send(403, ['error' => ['code' => 'forbidden', 'message' => 'Sem permissão.']]);
             return;
         }
