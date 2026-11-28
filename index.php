@@ -97,6 +97,12 @@ $route->get("/condominiums/{id}/onboarding", "CondominiumOnboarding:index", null
 $route->post("/condominiums/{id}/onboarding", "CondominiumOnboarding:start", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/condominiums/{id}/onboarding/items", "CondominiumOnboarding:add", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->patch("/condominiums/{id}/onboarding/items/{item}", "CondominiumOnboarding:update", null, \Source\Support\Middleware\ApiAuthenticated::class);
+// Quadro da equipe do checklist (ADR 0694): anexos (Disco Virtual + app do morador) e conversa do item.
+$route->post("/condominiums/{id}/onboarding/items/{item}/attachments", "CondominiumOnboarding:attach", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->patch("/condominiums/{id}/onboarding/items/{item}/attachments/{attachment}", "CondominiumOnboarding:share", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->delete("/condominiums/{id}/onboarding/items/{item}/attachments/{attachment}", "CondominiumOnboarding:detach", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/condominiums/{id}/onboarding/items/{item}/comments", "CondominiumOnboarding:comments", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/condominiums/{id}/onboarding/items/{item}/comments", "CondominiumOnboarding:comment", null, \Source\Support\Middleware\ApiAuthenticated::class);
 // Renovação em lote do checklist de chegada (ADR 0219).
 $route->post("/condominiums/{id}/onboarding/renew", "OnboardingRenewal:store", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/onboarding/templates", "OnboardingTemplates:index", null, \Source\Support\Middleware\ApiAuthenticated::class);

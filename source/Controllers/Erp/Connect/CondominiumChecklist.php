@@ -9,7 +9,10 @@ use Source\Models\Auth;
 use Source\Models\User;
 use Source\Services\CondominiumAccessDenied;
 use Source\Services\CondominiumScope;
+use Source\Services\Erp\Antivirus\UploadScanUnavailable;
+use Source\Services\OnboardingAttachments;
 use Source\Services\OnboardingChecklist;
+use Source\Services\OnboardingComments;
 use Source\Services\OnboardingItemNotFound;
 use Source\Services\OnboardingValidationError;
 use Source\Support\Access;
@@ -20,6 +23,11 @@ use Source\Support\Access;
  * Leitura com erp.condominiums.view; alterações com erp.condominiums.manage e CSRF.
  * O escopo do condomínio é sempre verificado no servidor (CondominiumScope) e, fora
  * dele, a resposta é 404 para não revelar condomínios de outros usuários.
+ *
+ * Quadro da equipe (ADR 0694): tabela por categoria com a situação colorida, ficha do item ao lado (?item=ID),
+ * anexo que vai para Documentos do prédio (e para o app do morador quando marcado), conversa da equipe e o
+ * dia de trabalho que entra no Meu Dia do responsável. Anexar exige também erp.documents.manage; conversar
+ * exige só ver o checklist.
  */
 final class CondominiumChecklist extends Controller
 {
@@ -38,6 +46,13 @@ final class CondominiumChecklist extends Controller
         $service = new OnboardingChecklist();
         $items = $service->items($condominium['id']);
         $canManage = Access::can('erp.condominiums.manage', $user);
+        $editing = (int)($_GET['item'] ?? 0);
+        $comments = [];
+        if ($editing > 0 && in_array($editing, array_column($items, 'id'), true)) {
+            $comments = (new OnboardingComments())->list($condominium['id'], $editing);
+        } else {
+            $editing = 0;
+        }
         echo $this->view->render('pages/condominiums/checklist', $this->layoutData($user, "Checklist de chegada — {$condominium['name']}", [
             'condominium' => $condominium,
             'items' => $items,
@@ -45,7 +60,11 @@ final class CondominiumChecklist extends Controller
             'canManage' => $canManage,
             'canCatalog' => Access::can('erp.onboarding.catalog', $user),
             'responsibles' => $canManage ? $service->responsibleOptions() : [],
-            'editing' => (int)($_GET['item'] ?? 0),
+            'editing' => $editing,
+            'comments' => $comments,
+            'canAttach' => $canManage && Access::can('erp.documents.manage', $user),
+            'filter' => is_string($_GET['ver'] ?? null) ? (string)$_GET['ver'] : 'todos',
+            'userId' => (int)$user->id,
         ]));
     }
 
@@ -69,7 +88,7 @@ final class CondominiumChecklist extends Controller
             return;
         }
         $itemId = (int)(filter_var($data['item'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0);
-        $input = array_intersect_key($_POST, array_flip(['status', 'due_date', 'expires_at', 'notes', 'responsible_user_id']));
+        $input = array_intersect_key($_POST, array_flip(OnboardingChecklist::EDITABLE));
         try {
             $item = (new OnboardingChecklist())->update($condominium['id'], $itemId, $input, (int)$user->id);
         } catch (OnboardingItemNotFound) {
@@ -82,7 +101,95 @@ final class CondominiumChecklist extends Controller
         }
         $suffix = $item['protocol'] && in_array($item['status'], OnboardingChecklist::OPEN_STATUSES, true) ? " Protocolo {$item['protocol']}." : '';
         $this->message->success("Item “{$item['title']}” atualizado.{$suffix}")->flash();
-        redirect($this->checklistUrl($condominium['id']) . '#item-' . $itemId);
+        // Mudança rápida pela tabela volta para a tabela; a ficha continua aberta quando veio dela.
+        redirect($this->checklistUrl($condominium['id']) . (isset($_POST['keep_open']) ? '?item=' . $itemId : '') . '#item-' . $itemId);
+    }
+
+    public function attach(array $data): void
+    {
+        $user = $this->authorize('erp.condominiums.manage', 'erp.documents.manage');
+        $condominium = $user ? $this->condominium($user, $data) : null;
+        if ($condominium === null || !$this->csrf($user)) {
+            return;
+        }
+        $itemId = self::id($data, 'item');
+        $upload = is_array($_FILES['file'] ?? null) ? $_FILES['file'] : [];
+        $input = array_intersect_key($_POST, array_flip(['title', 'folder']));
+        $input['shared'] = ($_POST['shared'] ?? '') === '1';
+        try {
+            $attachment = (new OnboardingAttachments())->attach($user, $condominium['id'], $itemId, $upload, $input);
+            $this->message->success("Arquivo “{$attachment['title']}” guardado em {$attachment['folder_label']}"
+                . ($attachment['shared_with_residents'] ? ' e disponível no app do morador.' : '.'))->flash();
+        } catch (OnboardingItemNotFound) {
+            $this->state($user, 404, 'Item não encontrado', 'O item não existe neste checklist.');
+            return;
+        } catch (OnboardingValidationError $error) {
+            $this->message->error(implode(' ', $error->errors))->flash();
+        } catch (UploadScanUnavailable $error) {
+            $this->message->error($error->getMessage())->flash();
+        }
+        redirect($this->checklistUrl($condominium['id']) . '?item=' . $itemId . '#anexos');
+    }
+
+    public function share(array $data): void
+    {
+        $user = $this->authorize('erp.condominiums.manage', 'erp.documents.manage');
+        $condominium = $user ? $this->condominium($user, $data) : null;
+        if ($condominium === null || !$this->csrf($user)) {
+            return;
+        }
+        $itemId = self::id($data, 'item');
+        $shared = ($_POST['shared'] ?? '') === '1';
+        try {
+            (new OnboardingAttachments())->share($user, $condominium['id'], $itemId, self::id($data, 'attachment'), $shared);
+        } catch (OnboardingItemNotFound) {
+            $this->state($user, 404, 'Anexo não encontrado', 'O anexo não existe neste item.');
+            return;
+        }
+        $this->message->success($shared ? 'O arquivo agora aparece no app do morador.' : 'O arquivo saiu do app do morador.')->flash();
+        redirect($this->checklistUrl($condominium['id']) . '?item=' . $itemId . '#anexos');
+    }
+
+    public function detach(array $data): void
+    {
+        $user = $this->authorize('erp.condominiums.manage');
+        $condominium = $user ? $this->condominium($user, $data) : null;
+        if ($condominium === null || !$this->csrf($user)) {
+            return;
+        }
+        $itemId = self::id($data, 'item');
+        try {
+            (new OnboardingAttachments())->detach($user, $condominium['id'], $itemId, self::id($data, 'attachment'));
+        } catch (OnboardingItemNotFound) {
+            $this->state($user, 404, 'Anexo não encontrado', 'O anexo não existe neste item.');
+            return;
+        }
+        $this->message->success('Anexo tirado do item. O arquivo continua em Documentos.')->flash();
+        redirect($this->checklistUrl($condominium['id']) . '?item=' . $itemId . '#anexos');
+    }
+
+    public function comment(array $data): void
+    {
+        $user = $this->authorize('erp.condominiums.view');
+        $condominium = $user ? $this->condominium($user, $data) : null;
+        if ($condominium === null || !$this->csrf($user)) {
+            return;
+        }
+        $itemId = self::id($data, 'item');
+        try {
+            (new OnboardingComments())->add($user, $condominium['id'], $itemId, (string)($_POST['body'] ?? ''));
+        } catch (OnboardingItemNotFound) {
+            $this->state($user, 404, 'Item não encontrado', 'O item não existe neste checklist.');
+            return;
+        } catch (OnboardingValidationError $error) {
+            $this->message->error(implode(' ', $error->errors))->flash();
+        }
+        redirect($this->checklistUrl($condominium['id']) . '?item=' . $itemId . '#conversa');
+    }
+
+    private static function id(array $data, string $key): int
+    {
+        return (int)(filter_var($data[$key] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0);
     }
 
     public function add(array $data): void
@@ -133,14 +240,14 @@ final class CondominiumChecklist extends Controller
     }
 
     /** Mesma regra do módulo Condomínios: sessão com 2FA concluído, erp.access e a permissão da ação. */
-    private function authorize(string $permission): ?User
+    private function authorize(string $permission, ?string $also = null): ?User
     {
         $user = Auth::user();
         if ($user === null) {
             redirect('/studio/login');
             return null;
         }
-        if (!Access::can('erp.access', $user) || !Access::can($permission, $user)) {
+        if (!Access::can('erp.access', $user) || !Access::can($permission, $user) || ($also !== null && !Access::can($also, $user))) {
             $this->state($user, 403, 'Acesso negado', 'Você não tem permissão para acessar esta área do ERP.');
             return null;
         }

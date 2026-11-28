@@ -62,7 +62,7 @@ final class VirtualDiskInventoryTest extends TestCase
         $before = (int)$this->pdo->query('SELECT COUNT(*) FROM system_audit_logs')->fetchColumn();
 
         $report = (new VirtualDiskInventory($this->pdo))->build($this->admin, $this->condominium);
-        self::assertSame(['atas' => 1, 'contratos' => 1, 'plantas' => 1, 'notas_fiscais' => 0, 'comprovantes' => 0, 'outros' => 0],
+        self::assertSame(['atas' => 1, 'contratos' => 1, 'plantas' => 1, 'notas_fiscais' => 0, 'comprovantes' => 0, 'documentos' => 0, 'outros' => 0],
             array_combine(array_column($report['rows'], 'folder'), array_column($report['rows'], 'documents')));
         self::assertSame(3, $report['totals']['documents']);
         self::assertSame((int)$ata['size_bytes'] * 2 + (int)$old['size_bytes'], $report['totals']['bytes']);

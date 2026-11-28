@@ -24,6 +24,10 @@ final class OnboardingChecklistViewTest extends TestCase
         self::assertContains(['post', '/condominios/{id}/checklist/iniciar', 'CondominiumChecklist:start'], $route->calls);
         self::assertContains(['post', '/condominios/{id}/checklist/itens', 'CondominiumChecklist:add'], $route->calls);
         self::assertContains(['post', '/condominios/{id}/checklist/itens/{item}', 'CondominiumChecklist:update'], $route->calls);
+        self::assertContains(['post', '/condominios/{id}/checklist/itens/{item}/anexos', 'CondominiumChecklist:attach'], $route->calls);
+        self::assertContains(['post', '/condominios/{id}/checklist/itens/{item}/anexos/{attachment}/app', 'CondominiumChecklist:share'], $route->calls);
+        self::assertContains(['post', '/condominios/{id}/checklist/itens/{item}/anexos/{attachment}/remover', 'CondominiumChecklist:detach'], $route->calls);
+        self::assertContains(['post', '/condominios/{id}/checklist/itens/{item}/conversa', 'CondominiumChecklist:comment'], $route->calls);
         self::assertTrue(class_exists(\Source\Controllers\Erp\Connect\CondominiumChecklist::class));
         self::assertTrue(class_exists(\Source\Controllers\Api\V1\CondominiumOnboarding::class));
         self::assertContains(['get', '/checklist/catalogo', 'OnboardingCatalog:index'], $route->calls);
@@ -92,12 +96,46 @@ final class OnboardingChecklistViewTest extends TestCase
         self::assertStringContainsString('Prazo vencido', $html);
         self::assertStringContainsString('Vence em breve', $html);
         self::assertStringContainsString('Segurança e Bombeiros', $html);
-        self::assertStringContainsString('renova a cada 12 meses', $html);
-        self::assertStringContainsString('/checklist/itens/11', $html, 'Formulário de edição do item selecionado.');
-        self::assertStringNotContainsString('/checklist/itens/12"', $html);
+        self::assertStringContainsString('id="ficha"', $html, 'Ficha do item selecionado ao lado da tabela.');
+        self::assertStringContainsString('/checklist/itens/11/anexos', $html);
+        self::assertStringContainsString('/checklist/itens/11/conversa', $html);
+        self::assertStringNotContainsString('/checklist/itens/12/anexos', $html, 'Só o item aberto mostra a ficha.');
+        self::assertStringContainsString('name="work_date"', $html, 'Dia no Meu Dia do responsável (ADR 0694).');
 
         $viewer = $this->render($items, false, 11);
-        self::assertStringNotContainsString('/checklist/itens', $viewer, 'Quem só visualiza não vê formulários.');
+        self::assertStringNotContainsString('name="status"', $viewer, 'Quem só visualiza não troca a situação.');
+        self::assertStringNotContainsString('/anexos"', $viewer, 'Nem anexa.');
+        self::assertStringContainsString('/checklist/itens/11/conversa', $viewer, 'Mas conversa com a equipe.');
+    }
+
+    public function testBoardShowsAttachmentAppFlagMyDayAndFilters(): void
+    {
+        $items = [
+            $this->item(['id' => 21, 'title' => 'Convenção', 'status' => 'regular', 'situation' => 'regular', 'responsible' => ['id' => 9, 'name' => 'Ana Teste'],
+                'attachments' => [['id' => 3, 'document_id' => 40, 'title' => 'Convenção <registrada>', 'original_name' => 'convencao.pdf', 'mime' => 'application/pdf',
+                    'size_bytes' => 2048, 'folder' => 'documentos', 'folder_label' => 'Documentos do condomínio', 'shared_with_residents' => true,
+                    'downloadable' => true, 'created_at' => '2026-11-28 10:00:00', 'created_by' => 'Ana Teste']], 'comments_count' => 2]),
+            $this->item(['id' => 22, 'title' => 'CNPJ', 'status' => 'action_required', 'situation' => 'action_required', 'due_date' => '2099-12-10',
+                'work_date' => '2099-12-07', 'in_my_day' => true, 'responsible' => ['id' => 9, 'name' => 'Ana Teste']]),
+        ];
+        $html = $this->render($items, true, 21, true, [['id' => 1, 'body' => 'Assinado <ok>', 'author' => 'Ana Teste', 'author_id' => 9, 'created_at' => '2026-11-28 09:12:00']]);
+
+        self::assertStringContainsString('Convenção &lt;registrada&gt;', $html);
+        self::assertStringContainsString('/api/v1/documents/40/download', $html);
+        self::assertStringContainsString('no app do morador', $html);
+        self::assertStringContainsString('Tirar do app', $html);
+        self::assertStringContainsString('Meu Dia 07/12', $html);
+        self::assertStringContainsString('Assinado &lt;ok&gt;', $html);
+        self::assertStringContainsString('chk-s-action_required', $html);
+        self::assertStringContainsString('?ver=sem-anexo', $html);
+        self::assertStringContainsString('1 de 2 com arquivo', $html);
+
+        $filtered = $this->render($items, true, 0, true, [], 'sem-anexo');
+        self::assertStringContainsString('>CNPJ<', $filtered);
+        self::assertStringNotContainsString('>Convenção<', $filtered, 'Filtro Sem anexo esconde o item com documento.');
+
+        $noDocs = $this->render($items, true, 22, false);
+        self::assertStringNotContainsString('/anexos"', $noDocs, 'Sem erp.documents.manage não aparece o envio.');
     }
 
     private function item(array $overrides): array
@@ -106,10 +144,11 @@ final class OnboardingChecklistViewTest extends TestCase
             'id' => 1, 'code' => null, 'custom' => false, 'category' => 'documentacao', 'title' => 'Item', 'description' => null,
             'status' => 'pending', 'situation' => 'pending', 'protocol' => null, 'due_date' => null, 'expires_at' => null,
             'renewal_months' => null, 'notes' => null, 'responsible' => null, 'resolved_at' => null, 'updated_at' => '2026-11-08 10:00:00',
+            'work_date' => null, 'in_my_day' => false, 'attachments' => [], 'comments_count' => 0,
         ], $overrides);
     }
 
-    private function render(array $items, bool $canManage, int $editing = 0): string
+    private function render(array $items, bool $canManage, int $editing = 0, ?bool $canAttach = null, array $comments = [], string $filter = 'todos'): string
     {
         $user = new User();
         $user->id = 1;
@@ -122,6 +161,7 @@ final class OnboardingChecklistViewTest extends TestCase
             'items' => $items,
             'summary' => ['total' => $total, 'done' => 0, 'open' => 1, 'pending' => 0, 'attention' => 2, 'progress' => 0, 'by_situation' => []],
             'canManage' => $canManage, 'responsibles' => [['id' => 9, 'name' => 'Ana Teste']], 'editing' => $editing,
+            'canAttach' => $canAttach ?? $canManage, 'comments' => $comments, 'filter' => $filter, 'userId' => 1,
         ], 'Teste'));
     }
 }
