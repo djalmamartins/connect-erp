@@ -22,8 +22,8 @@ final class PasswordResetService
         $this->pdo = $pdo ?? Connect::getInstance();
     }
 
-    /** Invalida pedidos anteriores do usuário e devolve um token novo em texto. */
-    public function issue(int $userId, ?string $ip = null, ?int $now = null): string
+    /** Invalida pedidos anteriores do usuário e devolve um token novo em texto ($ttl maior só no convite da equipe, ADR 0691). */
+    public function issue(int $userId, ?string $ip = null, ?int $now = null, int $ttl = PasswordResetToken::TTL_SECONDS): string
     {
         $token = PasswordResetToken::generate();
         $this->pdo->prepare('UPDATE user_password_resets SET used_at = NOW() WHERE user_id = :user AND used_at IS NULL')
@@ -32,7 +32,7 @@ final class PasswordResetService
             ->execute([
                 'user' => $userId,
                 'hash' => PasswordResetToken::hash($token),
-                'expires' => PasswordResetToken::expiresAt($now),
+                'expires' => PasswordResetToken::expiresAt($now, $ttl),
                 'ip' => $ip !== null ? substr($ip, 0, 45) : null,
             ]);
         return $token;

@@ -67,13 +67,16 @@ final class TwoFactor extends Controller
             }
             // App do morador (ADR 0302): a permissão é ter vínculo de morador válido, não um papel.
             $allowed = $next === "/app" ? (new \Source\Services\Resident\ResidentLinks())->forUser(Auth::user()) !== []
-                : AccessControl::can($next === "/erp" ? "erp.access" : "studio.access", Auth::user());
+                : ($next === "/erp" ? AccessControl::can("erp.access", Auth::user())
+                    // ADR 0691: o SAC abre com support.manage; o Studio, com studio.access ou, sem ele, leva ao SAC.
+                    : \Source\Support\StudioAccess::home(\Source\Support\StudioAccess::checker(Auth::user())) !== null
+                        && ($next !== "/helpdesk" || AccessControl::can("support.manage", Auth::user())));
             if (!$allowed) {
                 Auth::logout();
                 echo json_encode(["message" => $this->message->warning("Sua conta não possui acesso a este ambiente.")->render()]);
                 return;
             }
-            echo json_encode(["redirect" => match ($next) { "/erp" => erp_url("/dashboard"), "/app" => app_url("/"), "/helpdesk" => url("/helpdesk/tickets"), default => url("/studio/dash") }]);
+            echo json_encode(["redirect" => match ($next) { "/erp" => erp_url("/dashboard"), "/app" => app_url("/"), "/helpdesk" => url("/helpdesk/tickets"), default => url(\Source\Support\StudioAccess::home(\Source\Support\StudioAccess::checker(Auth::user())) ?? "/studio/dash") }]);
             return;
         }
 
@@ -103,7 +106,8 @@ final class TwoFactor extends Controller
     public function manage(?array $data): void
     {
         $user = Auth::user();
-        if (!$user || !AccessControl::can("studio.access", $user)) {
+        // A segurança da própria conta vale para quem entra no Studio ou só no SAC (ADR 0691).
+        if (!$user || !\Source\Support\StudioAccess::canEnter(\Source\Support\StudioAccess::checker($user), false, true)) {
             Auth::logout();
             redirect("/studio/login");
         }
