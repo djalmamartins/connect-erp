@@ -4,7 +4,7 @@
 - Data: 28/11/2026
 - Pedido: Djalma, 28/11/2026 13:37 (Brasília): "Preciso de um outro app iOS e Android para ponto de funcionário, faz uma
   busca e pesquisa a melhor forma de fazer que só possa bater no local de trabalho". Pesquisa e prévias em
-  `/mnt/project-files/app-ponto/` (PLANO.md). Depois: ícone "uma digital e o fundo dourado" (opção C, digital roxa),
+  `/mnt/project-files/app-ponto/` (PLANO.md). Depois: ícone "uma digital e o fundo dourado" (prévias C roxa e D branca; às 14:21 escolheu a D, "dourado com branco"),
   quem bate é "os dois" (funcionários dos condomínios e equipe da Connect) e **controle interno primeiro**.
 - Número: 0696 ficou com o app Portaria (PR #780, migration 20261128_1700), por isso esta é a 0697, a migration
   é a `20261128_1800` e a tela é a CN-015 (CN-014 é a do app da Portaria).
@@ -12,7 +12,7 @@
 ## Decisão
 
 1. **App novo `apps/ponto`** (Expo 58, mesma base dos apps da equipe): Ativar, Ponto, Mês, Comprovantes, Conta, QR e
-   Pedir ajuste. Ícone C: digital `#38206f` sobre o dourado `#ecd27a→#b8901f` com o floral Connect. Fonte do ícone em
+   Pedir ajuste. Ícone D: digital branca sobre o dourado `#ecd27a→#b8901f` com o floral Connect. Fonte do ícone em
    `/mnt/project-files/app-ponto/fonte/icone.js`.
 2. **Quem bate e onde**: funcionário do condomínio (`erp_employees`) só no prédio dele, empregador = condomínio; equipe
    da Connect (conta com `erp.access` nos papéis da equipe) no escritório (`erp_time_clock_offices`) ou em prédio do

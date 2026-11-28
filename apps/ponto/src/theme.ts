@@ -1,5 +1,5 @@
 /**
- * Tokens do app Connect Ponto (ADR 0697): o ícone escolhido pelo Djalma em 28/11/2026 é uma digital roxa sobre o
+ * Tokens do app Connect Ponto (ADR 0697): o ícone escolhido pelo Djalma em 28/11/2026 é a D, digital branca sobre o
  * dourado com o floral Connect. Botões roxos, destaques dourados. Fonte Inter. Os nomes (brand, accent...) são os do
  * kit compartilhado dos apps da equipe.
  */
