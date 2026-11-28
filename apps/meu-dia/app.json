@@ -14,7 +14,7 @@
     "android": {
       "package": "br.com.connectcondominios.meudia",
       "adaptiveIcon": {
-        "backgroundColor": "#0d2e27",
+        "backgroundColor": "#1b4d8c",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -31,10 +31,10 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/intro-symbol.png",
-          "imageWidth": 58,
+          "image": "./assets/intro-mark.png",
+          "imageWidth": 130,
           "resizeMode": "contain",
-          "backgroundColor": "#0d2e27"
+          "backgroundColor": "#1b4d8c"
         }
       ],
       [

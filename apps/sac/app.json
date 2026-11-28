@@ -34,6 +34,15 @@
       "expo-secure-store",
       "expo-font",
       [
+        "expo-splash-screen",
+        {
+          "image": "./assets/intro-mark.png",
+          "imageWidth": 64,
+          "resizeMode": "contain",
+          "backgroundColor": "#eceeed"
+        }
+      ],
+      [
         "expo-notifications",
         {
           "icon": "./assets/notification-icon.png",
