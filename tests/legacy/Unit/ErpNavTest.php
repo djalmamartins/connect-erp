@@ -51,7 +51,7 @@ final class ErpNavTest extends TestCase
         $names = static fn (string $key): array => array_map(static fn (array $item): string => $catalog['pages'][$item[0]]['name'], $nav[$key]['items']);
         self::assertSame(['Chamados', 'Ocorrências', 'Manutenções', 'Vistorias', 'Reservas Áreas Comuns', 'Agendamentos Pendentes', 'Lista de espera', 'Agendamentos', 'Configurações', 'Seguros', 'Contratos'], $names('agenda'));
         self::assertSame(['Relógios', 'Leituras', 'Tarifas', 'Importação de Leituras'], $names('leituras'));
-        self::assertCount(6, $nav['portaria']['items']);
+        self::assertCount(7, $nav['portaria']['items']);
         // Mudanças aparece como seção: "Agendamentos" e "Configurações" deixam de ficar sem contexto.
         self::assertSame(['AP-120', 'Mudanças'], $nav['agenda']['items'][7]);
         // Grupo só de menu não tem visão geral; os módulos do catálogo continuam com a deles.
