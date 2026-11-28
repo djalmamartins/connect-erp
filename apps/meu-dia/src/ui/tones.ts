@@ -9,4 +9,5 @@ export const EVENT_TONE: Record<EventTone, { bar: string; icon: string; bg: stri
   task: { bar: colors.brand, icon: colors.brandStrong, bg: colors.brandSoft },
   deadline: { bar: colors.warning, icon: colors.warning, bg: colors.warningSoft },
   support: { bar: colors.accent, icon: colors.warning, bg: colors.accentSoft },
+  visit: { bar: colors.sidebar, icon: colors.sidebar, bg: colors.surfaceMuted },
 };

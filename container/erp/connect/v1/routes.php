@@ -133,6 +133,10 @@ foreach ($erpBases as $erpIndex => $erpBase) {
     $route->post("/meu-dia/compromissos", "MyDayScreens:store");
     $route->post("/meu-dia/compromissos/{id}/situacao", "MyDayScreens:status");
     $route->post("/meu-dia/sac", "MyDayScreens:sac");
+    // Tarefas que se repetem e visitas da quinzena (ADR 0689).
+    $route->post("/meu-dia/repeticoes/{id}/parar", "MyDayScreens:stopRecurrence");
+    $route->get("/meu-dia/visitas", "MyDayScreens:visits");
+    $route->post("/meu-dia/visitas/agendar", "MyDayScreens:scheduleVisits");
 
     $route->get("/operacional/vistorias", "Inspections:index");
     $route->get("/operacional/vistorias/nova", "Inspections:create");

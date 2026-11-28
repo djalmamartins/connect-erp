@@ -207,7 +207,7 @@ export function dayProgress(d: Pick<Day, 'events'>, late: number, now: string): 
 }
 
 /** Cor da borda do compromisso: verde feito, vermelho atrasado, e no resto uma cor por tipo. */
-export type EventTone = 'done' | 'late' | 'meeting' | 'task' | 'deadline' | 'support';
+export type EventTone = 'done' | 'late' | 'meeting' | 'task' | 'deadline' | 'support' | 'visit';
 
 export function eventTone(e: Pick<DayEvent, 'status' | 'type' | 'starts_at' | 'overdue'>, today: string): EventTone {
   if (e.status === 'completed') return 'done';

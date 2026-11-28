@@ -49,6 +49,7 @@ function RootStack() {
         <Stack.Screen name="visita/[id]" />
         <Stack.Screen name="vistoria/[id]" />
         <Stack.Screen name="adiar/[id]" />
+        <Stack.Screen name="visitas" />
       </Stack.Protected>
     </Stack>
   );
