@@ -358,6 +358,26 @@ foreach ($catalog['pages'] as $id => $page) {
         $assert(str_contains($html, 'Honorários indisponíveis'), 'CN-008: sem banco');
         continue;
     }
+    if ($id === 'CN-014') {
+        // App da portaria (ADR 0696): aparelhos e porteiros, código de ativação uma vez, escape e CSRF.
+        $ghData = static fn (array $over = []): array => $over + ['gatehouseContext' => 7, 'gatehouseError' => null, 'canManage' => true, 'flash' => null,
+            'gatehouseCode' => ['code' => 'ABCD-EF23', 'expires_at' => '2026-11-29 10:00:00', 'device_id' => 1],
+            'gatehouseApp' => ['gatehouses' => [['id' => 3, 'name' => 'Portaria <b>principal</b>']],
+                'devices' => [['id' => 1, 'label' => 'Tablet <script>', 'state' => 'active', 'gatehouse_name' => 'Portaria <b>principal</b>', 'last_seen_at' => '2026-11-28 09:00:00'],
+                    ['id' => 2, 'label' => 'Celular', 'state' => 'revoked', 'gatehouse_name' => null, 'last_seen_at' => null]],
+                'staff' => [['id' => 5, 'name' => 'José <i>Carlos</i>', 'status' => 'active', 'locked' => true, 'last_shift' => '2026-11-28 07:00:00']]]];
+        $html = $render('pages/operational/gatehouse-app', $layoutData->invoke($panel, $user, 'CN-014', $ghData()));
+        $common($html, $id, 'App da portaria');
+        $save('cn-014', $html);
+        $assert(str_contains($html, 'ABCD-EF23') && !str_contains($html, 'Tablet <script>') && !str_contains($html, 'José <i>') && !str_contains($html, 'Portaria <b>')
+            && substr_count($html, "name='csrf'") >= substr_count($html, 'method="post"') && substr_count($html, 'method="post"') >= 3, 'CN-014: código, escape e CSRF');
+        $html = $render('pages/operational/gatehouse-app', $layoutData->invoke($panel, $user, 'CN-014', $ghData(['gatehouseCode' => null, 'canManage' => false])));
+        $assert(!str_contains($html, 'ABCD-EF23') && !str_contains($html, 'app-da-portaria/aparelhos') && !str_contains($html, 'app-da-portaria/porteiros')
+            && str_contains($html, 'Tablet &lt;script&gt;'), 'CN-014: sem gerenciar, só leitura');
+        $html = $render('pages/operational/gatehouse-app', $layoutData->invoke($panel, $user, 'CN-014', $ghData(['gatehouseContext' => null, 'gatehouseApp' => null, 'gatehouseCode' => null])));
+        $assert(str_contains($html, 'Escolha um condomínio'), 'CN-014: sem condomínio na barra');
+        continue;
+    }
     if ($id === 'CN-012') {
         // Unidades da imobiliária (ADR 0684): só leitura, situação de pagamento, contato mascarado e escape.
         $pay = static fn (array $over = []): array => $over + ['situation' => 'em_dia', 'overdue_count' => 0, 'overdue_cents' => 0, 'oldest_overdue_on' => null, 'open_cents' => 0, 'last_paid_on' => '2026-11-08'];

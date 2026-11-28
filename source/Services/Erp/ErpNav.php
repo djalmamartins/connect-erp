@@ -59,6 +59,7 @@ final class ErpNav
         'AP-135' => ['portaria', ''],
         'AP-136' => ['portaria', ''],
         'AP-134' => ['portaria', ''],
+        'CN-014' => ['portaria', ''],
         'AP-041' => ['leituras', ''],
         'AP-042' => ['leituras', ''],
         'AP-043' => ['leituras', ''],

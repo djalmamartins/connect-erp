@@ -37,14 +37,14 @@ use Source\Support\RichText;
  */
 final class TicketService
 {
-    public const ORIGINS = ['helpdesk', 'erp', 'site', 'residents', 'api', 'talk'];
+    public const ORIGINS = ['helpdesk', 'erp', 'site', 'residents', 'api', 'talk', 'portaria'];
     public const AREAS = ['general', 'technical', 'financial'];
     public const PRIORITIES = ['low', 'medium', 'high', 'urgent'];
     public const STATUSES = ['open', 'in_progress', 'waiting_customer', 'resolved', 'closed'];
     /** Filtro "tipo" da lista de chamados (ADR 0305): só as ocorrências, ou os outros chamados. */
     public const KIND_LABELS = ['occurrence' => 'Ocorrências', 'other' => 'Outros chamados'];
 
-    public const ORIGIN_LABELS = ['helpdesk' => 'SAC', 'erp' => 'ERP', 'site' => 'Site', 'residents' => 'Portal dos moradores', 'api' => 'API', 'talk' => 'WhatsApp (Connect Talk)'];
+    public const ORIGIN_LABELS = ['helpdesk' => 'SAC', 'erp' => 'ERP', 'site' => 'Site', 'residents' => 'Portal dos moradores', 'api' => 'API', 'talk' => 'WhatsApp (Connect Talk)', 'portaria' => 'App Portaria'];
     public const AREA_LABELS = ['general' => 'Geral', 'technical' => 'Técnico', 'financial' => 'Financeiro'];
     public const PRIORITY_LABELS = ['low' => 'Baixa', 'medium' => 'Média', 'high' => 'Alta', 'urgent' => 'Urgente'];
     /** Equipe que atende o chamado (ADR 0642): lista fixa, guardada pelo nome. */
@@ -191,7 +191,8 @@ final class TicketService
         }
         // Telefone basta no Talk e quando a equipe registra o pedido de quem ligou ou veio ao escritório (app do SAC, ADR 0661).
         $byPhone = $data['origin'] === 'talk' || ($data['origin'] === 'helpdesk' && $actor !== null);
-        $reachable = $data['requester_email'] !== null || ($byPhone && $data['requester_phone'] !== null);
+        // Ocorrência do app Portaria (ADR 0696): quem pede é o porteiro do turno, sem conta; a equipe acompanha pelo SAC.
+        $reachable = $data['requester_email'] !== null || ($byPhone && $data['requester_phone'] !== null) || $data['origin'] === 'portaria';
         if ($data['requester_id'] === null && ($data['requester_name'] === null || !$reachable)) {
             throw new TicketError('requester_name', $byPhone ? 'Informe o nome e o telefone ou o e-mail de quem pediu.' : 'Informe nome e e-mail do solicitante.');
         }
