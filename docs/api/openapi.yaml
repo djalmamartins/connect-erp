@@ -292,9 +292,37 @@ components:
         responsible:
           type: [object, 'null']
           properties: { id: { type: integer }, name: { type: string } }
+        work_date: { type: [string, 'null'], format: date, description: Dia de trabalho no Meu Dia do responsável (ADR 0691) }
+        in_my_day: { type: boolean, description: Há tarefa no Meu Dia ligada ao item (ADR 0691) }
+        attachments: { type: array, items: { $ref: '#/components/schemas/OnboardingAttachment' } }
+        comments_count: { type: integer, minimum: 0 }
         resolved_at: { type: [string, 'null'] }
         alerted_situation: { type: [string, 'null'], description: Última situação já avisada pelo job diário }
         updated_at: { type: string }
+    OnboardingAttachment:
+      type: object
+      description: Documento ligado a um item do checklist; o arquivo fica no Disco Virtual (ADR 0691)
+      properties:
+        id: { type: integer }
+        document_id: { type: integer, description: 'Id em /documents (download em /documents/{id}/download)' }
+        title: { type: string }
+        original_name: { type: string }
+        mime: { type: string }
+        size_bytes: { type: integer }
+        folder: { type: string, enum: [atas, contratos, plantas, notas_fiscais, comprovantes, documentos, outros] }
+        folder_label: { type: string }
+        shared_with_residents: { type: boolean, description: Visível para download no app do morador }
+        downloadable: { type: boolean }
+        created_at: { type: string }
+        created_by: { type: [string, 'null'] }
+    OnboardingComment:
+      type: object
+      properties:
+        id: { type: integer }
+        body: { type: string, maxLength: 2000 }
+        author: { type: [string, 'null'] }
+        author_id: { type: [integer, 'null'] }
+        created_at: { type: string }
     OnboardingTemplate:
       type: object
       required: [id, code, category, title, default_due_days, active]
@@ -555,7 +583,7 @@ components:
       type: object
       properties:
         id: { type: integer }
-        folder: { type: string, enum: [atas, contratos, plantas, notas_fiscais, outros] }
+        folder: { type: string, enum: [atas, contratos, plantas, notas_fiscais, comprovantes, documentos, outros] }
         folder_label: { type: string }
         title: { type: string }
         mime: { type: string }
@@ -1317,12 +1345,106 @@ paths:
                 status: { type: string, enum: [pending, regular, action_required, in_progress, not_applicable] }
                 due_date: { type: [string, 'null'], format: date }
                 expires_at: { type: [string, 'null'], format: date }
+                work_date: { type: [string, 'null'], format: date, description: 'Dia no Meu Dia do responsável; em aberto e sem dia, o sistema escolhe 3 dias antes do prazo (ADR 0691)' }
                 notes: { type: [string, 'null'], maxLength: 2000 }
                 responsible_user_id: { type: [integer, 'null'] }
       responses:
         '200':
           description: Item atualizado
           content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/OnboardingItem' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /condominiums/{id}/onboarding/items/{item}/attachments:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      - { name: item, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    post:
+      operationId: attachOnboardingDocument
+      summary: Anexa um arquivo ao item; vai para o Disco Virtual e, com shared, para o app do morador (erp.condominiums.manage + erp.documents.manage, ADR 0691)
+      description: >-
+        Mesmas regras do POST /documents (tipo pelo conteúdo, 20 MB, antivírus). Pasta padrão pela categoria do item e shared
+        padrão ligado em documentacao, seguranca e seguros. Arquivo igual na mesma pasta é reaproveitado. Nenhum e-mail ao morador.
+      security: [{ session: [], csrf: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+                title: { type: string, maxLength: 160 }
+                folder: { type: string, enum: [atas, contratos, plantas, notas_fiscais, comprovantes, documentos, outros] }
+                shared: { type: boolean }
+      responses:
+        '201':
+          description: Anexo criado
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/OnboardingAttachment' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '503': { description: Antivírus indisponível no modo enforce }
+  /condominiums/{id}/onboarding/items/{item}/attachments/{attachment}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      - { name: item, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      - { name: attachment, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    patch:
+      operationId: shareOnboardingDocument
+      summary: Mostra ou esconde o arquivo do anexo no app do morador (erp.condominiums.manage + erp.documents.manage, ADR 0691)
+      security: [{ session: [], csrf: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [shared], properties: { shared: { type: boolean } } } } }
+      responses:
+        '200': { description: Visibilidade atualizada }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    delete:
+      operationId: detachOnboardingDocument
+      summary: Tira o anexo do item; o arquivo continua no Disco Virtual (erp.condominiums.manage, ADR 0691)
+      security: [{ session: [], csrf: [] }]
+      responses:
+        '204': { description: Anexo removido do item }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+  /condominiums/{id}/onboarding/items/{item}/comments:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      - { name: item, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    get:
+      operationId: listOnboardingComments
+      summary: Conversa da equipe no item, mais antigas primeiro (erp.condominiums.view, ADR 0691)
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: Mensagens
+          content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/OnboardingComment' } } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: addOnboardingComment
+      summary: Escreve na conversa da equipe do item (erp.condominiums.view, ADR 0691)
+      security: [{ session: [], csrf: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [body], properties: { body: { type: string, minLength: 1, maxLength: 2000 } } } } }
+      responses:
+        '201':
+          description: Mensagem criada
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/OnboardingComment' } } } } }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -6450,7 +6572,7 @@ paths:
       security: [{ session: [] }]
       parameters:
         - { name: condominium_id, in: query, schema: { type: integer }, description: 'Vazio = todos os condomínios do escopo' }
-        - { name: folder, in: query, schema: { type: string, enum: [atas, contratos, plantas, notas_fiscais, outros] } }
+        - { name: folder, in: query, schema: { type: string, enum: [atas, contratos, plantas, notas_fiscais, comprovantes, documentos, outros] } }
         - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: Título ou nome do arquivo }
         - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
       responses:
@@ -6467,7 +6589,7 @@ paths:
       security: [{ session: [], csrf: [] }]
       requestBody:
         required: true
-        content: { multipart/form-data: { schema: { type: object, required: [condominium_id, folder, file], properties: { condominium_id: { type: integer }, folder: { type: string, enum: [atas, contratos, plantas, notas_fiscais, outros] }, title: { type: string, maxLength: 160 }, file: { type: string, format: binary } } } } }
+        content: { multipart/form-data: { schema: { type: object, required: [condominium_id, folder, file], properties: { condominium_id: { type: integer }, folder: { type: string, enum: [atas, contratos, plantas, notas_fiscais, comprovantes, documentos, outros] }, title: { type: string, maxLength: 160 }, file: { type: string, format: binary } } } } }
       responses:
         '201': { description: Arquivo enviado }
         '401': { $ref: '#/components/responses/Unauthenticated' }

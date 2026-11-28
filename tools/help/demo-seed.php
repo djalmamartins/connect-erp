@@ -255,6 +255,39 @@ $assembly = $assemblies->create($admin, ['condominium_id' => $alpha, 'kind' => '
         ['title' => 'Eleição do síndico', 'vote_basis' => 'unit', 'quorum' => 'simple']]]);
 $pdo->prepare("UPDATE erp_assemblies SET status = 'convened', convened_at = NOW() WHERE id = ?")->execute([(int)$assembly['id']]);
 
+// Checklist de chegada em quadro de equipe (ADR 0691): itens com responsável, dia no Meu Dia, documentos
+// fictícios (um no app do morador) e uma conversa curta. Arquivos em pasta temporária, fora do projeto.
+$pdo->prepare("INSERT INTO users (first_name, last_name, email, document, password, level, status) VALUES ('Rafael', 'Equipe', 'equipe@connect.demo', ?, ?, 5, 'confirmed')")
+    ->execute([cpf(3), password_hash($password, PASSWORD_DEFAULT)]);
+$teamUser = (int)$pdo->lastInsertId();
+$checklist = new \Source\Services\OnboardingChecklist($pdo);
+// A base de demonstração começa vazia: o catálogo inicial vem do INSERT da migration do checklist (ADR 0013).
+if ((int)$pdo->query('SELECT COUNT(*) FROM onboarding_item_templates')->fetchColumn() === 0
+    && preg_match('/INSERT IGNORE INTO `onboarding_item_templates`.*?\);\s*$/ms', (string)file_get_contents(dirname(__DIR__, 2) . '/database/migrations/20261108_0010_condominium_onboarding.sql'), $catalog)) {
+    $pdo->exec($catalog[0]);
+}
+$checklist->start($alpha, $userId);
+$byCode = [];
+foreach ($checklist->items($alpha) as $item) {
+    $byCode[(string)$item['code']] = $item['id'];
+}
+$checklist->update($alpha, $byCode['cnpj'], ['status' => 'action_required', 'responsible_user_id' => (string)$userId, 'notes' => 'Pedir o cartão CNPJ atualizado ao síndico.'], $userId);
+$checklist->update($alpha, $byCode['convencao'], ['status' => 'regular', 'responsible_user_id' => (string)$userId], $userId);
+$checklist->update($alpha, $byCode['ata_sindico'], ['status' => 'regular', 'expires_at' => $date(420), 'responsible_user_id' => (string)$teamUser], $userId);
+$checklist->update($alpha, $byCode['avcb'], ['status' => 'action_required', 'due_date' => $date(-12), 'responsible_user_id' => (string)$teamUser], $userId);
+$checklist->update($alpha, $byCode['extintores'], ['status' => 'regular', 'expires_at' => $date(9), 'responsible_user_id' => (string)$teamUser], $userId);
+$checklist->update($alpha, $byCode['regimento'], ['status' => 'in_progress', 'due_date' => $date(20), 'responsible_user_id' => (string)$userId], $userId);
+$demoDisk = new \Source\Services\Erp\VirtualDisk($pdo, null, sys_get_temp_dir() . '/connect-ajuda-documentos', true);
+$onboardingFiles = new \Source\Services\OnboardingAttachments($pdo, $demoDisk);
+foreach ([['convencao', 'convencao-registrada.pdf', true], ['ata_sindico', 'ata-eleicao-sindico.pdf', true], ['extintores', 'laudo-extintores.pdf', false]] as [$code, $file, $shared]) {
+    $tmp = (string)tempnam(sys_get_temp_dir(), 'ajuda');
+    file_put_contents($tmp, "%PDF-1.4\n% documento fictício {$file}\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
+    $onboardingFiles->attach($admin, $alpha, $byCode[$code], ['name' => $file, 'tmp_name' => $tmp, 'error' => UPLOAD_ERR_OK], ['shared' => $shared]);
+}
+$talk = new \Source\Services\OnboardingComments($pdo);
+$talk->add($admin, $alpha, $byCode['cnpj'], 'Falei com o síndico: ele manda o cartão CNPJ até sexta.');
+$talk->add($admin, $alpha, $byCode['cnpj'], 'Quando chegar, anexo aqui e já vai para o app dos moradores.');
+
 echo "Base de demonstração pronta em {$database}: " . count($ids) . " condomínios fictícios.\n";
 // Feriados locais de exemplo no prazo da prestação de contas (ADR 0306): o estadual de SP e um municipal fictício.
 $holiday = $pdo->prepare('INSERT IGNORE INTO erp_local_holidays (state, city, city_key, month, day, year, name, created_by) VALUES (?, ?, ?, ?, ?, 0, ?, ?)');

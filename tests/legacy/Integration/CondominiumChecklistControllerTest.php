@@ -53,7 +53,26 @@ final class CondominiumChecklistControllerTest extends TestCase
         $html = $this->show($condo);
         unset($_GET['item']);
         self::assertStringContainsString("/checklist/itens/{$item['id']}", $html);
-        self::assertStringContainsString('Registrar outra pendência', $html);
+        self::assertStringContainsString('Nova pendência', $html);
+        self::assertStringContainsString('id="ficha"', $html, 'Ficha do item ao lado (ADR 0691).');
+        self::assertStringNotContainsString("/checklist/itens/{$item['id']}/anexos\"", $html, 'Anexar exige também erp.documents.manage.');
+        self::assertStringContainsString("/checklist/itens/{$item['id']}/conversa", $html);
+    }
+
+    public function testDocumentsManagerSeesUploadInTheItemPanel(): void
+    {
+        $condo = $this->condominium('Residencial Aurora');
+        $userId = $this->userWith(['erp.access', 'erp.condominiums.view', 'erp.condominiums.manage', 'erp.documents.manage']);
+        (new CondominiumScope($this->pdo))->grant($userId, $condo);
+        $_SESSION['authUser'] = $userId;
+        (new OnboardingChecklist($this->pdo))->start($condo);
+        $item = (new OnboardingChecklist($this->pdo))->items($condo)[0];
+        $_GET['item'] = (string)$item['id'];
+        $html = $this->show($condo);
+        unset($_GET['item']);
+        self::assertStringContainsString("/checklist/itens/{$item['id']}/anexos\"", $html);
+        self::assertStringContainsString('enctype="multipart/form-data"', $html);
+        self::assertStringContainsString('Mostrar no app do morador', $html);
     }
 
     public function testWithoutViewPermissionIsForbidden(): void
@@ -80,7 +99,7 @@ final class CondominiumChecklistControllerTest extends TestCase
         $userId = $this->createUser(['level' => 2]);
         $this->pdo->exec("INSERT IGNORE INTO access_roles (name, slug, level) VALUES ('Operador', 'operador', 20)");
         $roleId = (int)$this->pdo->query("SELECT id FROM access_roles WHERE slug = 'operador'")->fetchColumn();
-        foreach (['erp.access', 'erp.condominiums.view', 'erp.condominiums.manage'] as $slug) {
+        foreach (['erp.access', 'erp.condominiums.view', 'erp.condominiums.manage', 'erp.documents.manage'] as $slug) {
             $this->pdo->prepare("INSERT IGNORE INTO access_permissions (name, slug, group_name) VALUES (?, ?, 'ERP')")->execute([$slug, $slug]);
         }
         foreach ($permissions as $slug) {
