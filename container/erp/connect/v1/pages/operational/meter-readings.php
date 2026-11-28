@@ -3,8 +3,10 @@
  * Leituras do mês (AP-042, ADR 0045 e 0047) com dados reais, no contexto da barra superior: uma linha
  * por relógio ativo do tipo ($meterSheet de UnitScreens::meterReadingData), com a leitura anterior, a da
  * competência, o consumo e o valor. Lançar em lote e faturar usam a API /api/v1/meter-readings
- * (erp.js, data-erp-meter-readings). Leitura já cobrada não muda.
+ * (erp.js, data-erp-meter-readings). Leitura já cobrada não muda. Leitura feita pelo app Leituras (ADR 0695) mostra o
+ * link da foto do relógio.
  * @var array $currentPage @var list<array> $meterSheet @var string $meterCompetence @var string $meterKind @var bool $canManageReadings
+ * @var array<int, array{issues:list<string>, ratio:?float}> $meterIssues
  */
 $this->layout('default');
 $route = erp_url($currentPage['route']);
@@ -14,6 +16,18 @@ $brl = static fn (int $cents): string => 'R$ ' . number_format($cents / 100, 2, 
 $qty = static fn (float $value): string => number_format($value, 3, ',', '.');
 $month = static fn (string $value): string => substr($value, 5, 2) . '/' . substr($value, 0, 4);
 $canManageReadings ??= false;
+$meterIssues ??= [];
+// Conferência das leituras (ADR 0220/0695): o que foge do normal aparece na Situação.
+$issueLabel = static function (array $found): string {
+    $issue = $found['issues'][0];
+    return match ($issue) {
+        'spike' => $found['ratio'] !== null ? 'Consumo ' . number_format((float)$found['ratio'], 1, ',', '') . '× a média' : 'Acima da média',
+        'drop' => 'Abaixo da média',
+        'zero' => 'Consumo zero',
+        default => 'Fora da sequência',
+    };
+};
+$toReview = count(array_filter($meterSheet, static fn (array $r): bool => $r['reading'] !== null && isset($meterIssues[(int)$r['meter_id']])));
 $context = \Source\Support\Erp\CondominiumContext::id();
 $rows = $meterSheet;
 $read = array_values(array_filter($rows, static fn (array $r): bool => $r['reading'] !== null));
@@ -53,6 +67,10 @@ $this->insert('components/layout/page-head', [
         ] as $i => $kpi): $this->insert('components/cards/kpi', ['kpi' => $kpi, 'delay' => $i * 40]); endforeach; ?>
     </section>
 
+    <?php if ($toReview > 0): ?>
+        <div class="erp-alert erp-alert--warning" role="status"><?= $icon('alert') ?><div><strong><?= $toReview ?> leitura(s) fora do normal</strong>Consumo muito acima ou abaixo da média da unidade, consumo zero ou leitura fora da sequência. Abra a foto, quando houver, e corrija antes de faturar.</div></div>
+    <?php endif; ?>
+
     <?php if ($noTariff > 0): ?>
         <div class="erp-alert erp-alert--warning" role="status"><?= $icon('alert') ?><div><strong><?= $noTariff ?> leitura(s) sem tarifa vigente</strong>O valor ficou zero e elas não entram na cobrança. Cadastre as faixas em <a href="<?= $this->e($routes('AP-043')) ?>">Tarifas</a> e lance a leitura de novo.</div></div>
     <?php endif; ?>
@@ -75,12 +93,12 @@ $this->insert('components/layout/page-head', [
                     <tbody><?php foreach ($rows as $r): $reading = $r['reading']; $locked = $reading !== null && !empty($reading['billed']); ?>
                         <tr data-meter-row="<?= (int)$r['meter_id'] ?>" data-previous="<?= $this->e(number_format((float)$r['previous'], 3, '.', '')) ?>">
                             <td><strong class="erp-nowrap"><?= $this->e($r['unit_label']) ?></strong><?php if ($manyCondos || $context === null): ?><br><span class="erp-muted"><?= $this->e((string)$r['condominium_name']) ?></span><?php endif; ?></td>
-                            <td><?= $this->e($r['number']) ?></td>
+                            <td><?= $this->e($r['number']) ?><?php if ($reading !== null && !empty($reading['has_photo'])): ?><br><a class="erp-link erp-nowrap" href="<?= $this->e(url('/api/v1/meter-readings/' . (int)$reading['id'] . '/photo')) ?>" target="_blank" rel="noopener"><?= $icon('eye', 'erp-icon--sm') ?>Foto<?= ($reading['source'] ?? '') === 'app' ? ' do app' : '' ?></a><?php elseif ($reading !== null && ($reading['source'] ?? '') === 'app'): ?><br><span class="erp-muted">Pelo app</span><?php endif; ?></td>
                             <td class="is-num"><?= $qty((float)$r['previous']) ?></td>
                             <td class="is-num"><?php if ($canManageReadings && !$locked): ?><input class="erp-input erp-meter-input" name="reading" inputmode="decimal" autocomplete="off" aria-label="Leitura de <?= $this->e($r['unit_label'] . ', relógio ' . $r['number']) ?>" data-meter-id="<?= (int)$r['meter_id'] ?>" data-original="<?= $reading !== null ? $this->e(number_format((float)$reading['reading'], 3, ',', '')) : '' ?>" value="<?= $reading !== null ? $this->e(number_format((float)$reading['reading'], 3, ',', '')) : '' ?>" placeholder="<?= $this->e(number_format((float)$r['previous'], 3, ',', '')) ?>" pattern="^\d{1,9}([.,]\d{1,3})?$"><?php else: ?><?= $reading !== null ? $qty((float)$reading['reading']) : '—' ?><?php endif; ?></td>
                             <td class="is-num" data-meter-consumption><?= $reading !== null ? $qty((float)$reading['consumption']) . ' ' . $unitOf : '—' ?></td>
                             <td class="is-num"><?= $reading !== null ? $this->e($brl((int)$reading['amount_cents'])) : '—' ?></td>
-                            <td data-meter-state><?php if ($reading === null): ?><span class="erp-badge erp-badge--plain">Sem leitura</span><?php elseif ($locked): ?><span class="erp-badge erp-badge--success">Cobrada</span><?php elseif ($reading['tariff_valid_from'] === null && (float)$reading['consumption'] > 0): ?><span class="erp-badge erp-badge--warning">Sem tarifa</span><?php else: ?><span class="erp-badge erp-badge--info">Lançada</span><?php endif; ?></td>
+                            <td data-meter-state><?php if ($reading === null): ?><span class="erp-badge erp-badge--plain">Sem leitura</span><?php elseif ($locked): ?><span class="erp-badge erp-badge--success">Cobrada</span><?php elseif ($reading['tariff_valid_from'] === null && (float)$reading['consumption'] > 0): ?><span class="erp-badge erp-badge--warning">Sem tarifa</span><?php elseif (isset($meterIssues[(int)$r['meter_id']])): ?><span class="erp-badge erp-badge--warning"><?= $this->e($issueLabel($meterIssues[(int)$r['meter_id']])) ?></span><?php else: ?><span class="erp-badge erp-badge--info">Lançada</span><?php endif; ?></td>
                         </tr>
                     <?php endforeach; ?></tbody>
                 </table></div>

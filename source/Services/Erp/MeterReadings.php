@@ -293,6 +293,8 @@ final class MeterReadings
             'previous_reading' => (float)$row['previous_reading'], 'reading' => (float)$row['reading'], 'consumption' => (float)$row['consumption'],
             'amount_cents' => (int)$row['amount_cents'], 'tariff_valid_from' => $row['tariff_valid_from'],
             'entry_id' => $row['entry_id'] !== null ? (int)$row['entry_id'] : null, 'billed' => $row['entry_id'] !== null,
+            // App Leituras (ADR 0695): de onde veio e se tem a foto do relógio.
+            'source' => (string)($row['source'] ?? 'erp'), 'has_photo' => ($row['photo_path'] ?? null) !== null,
         ];
     }
 }

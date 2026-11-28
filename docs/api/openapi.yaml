@@ -1137,6 +1137,8 @@ paths:
                       can_see_team: { type: boolean, description: 'erp.myday.team: vê e marca o Meu Dia de outra pessoa' }
                       can_attend_sac: { type: boolean, description: 'support.manage: atende chamados (triagem, resposta, nota interna)' }
                       can_inspect: { type: boolean, description: 'erp.inspections.perform: faz a vistoria pelo app Meu Dia (ADR 0663)' }
+                      can_view_meters: { type: boolean, description: 'erp.meter_readings.view: abre o app Leituras (ADR 0695)' }
+                      can_record_meters: { type: boolean, description: 'erp.meter_readings.manage: grava leituras pelo app Leituras (ADR 0695)' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
   /team/push-devices:
@@ -6371,6 +6373,104 @@ paths:
         '409': { description: Cobrada em paralelo }
         '419': { $ref: '#/components/responses/CsrfInvalid' }
         '422': { description: 'Dados inválidos ou um lançamento fora das regras (fields), ex.: competência fechada' }
+  /meter-readings/app/buildings:
+    get:
+      operationId: listMeterReadingBuildings
+      tags: [Leituras]
+      summary: Prédios com relógio, do mais perto para o mais longe (app Leituras, ADR 0695)
+      description: >-
+        Condomínios do escopo com relógio ativo. A distância usa a posição do aparelho e o ponto do condomínio da
+        vistoria (condominium_geolocations); sem ponto, vem no fim. here = dentro do raio do ponto (mínimo 300 m).
+      security: [{ teamApp: [] }, { session: [] }]
+      parameters:
+        - { name: latitude, in: query, schema: { type: number } }
+        - { name: longitude, in: query, schema: { type: number } }
+        - { name: competence, in: query, schema: { type: string, example: '2026-11' }, description: 'Padrão: mês atual' }
+      responses:
+        '200': { description: '{ data: [{ id, name, address, has_point, distance_m, here, kinds: { agua: { total, done } } }] }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /meter-readings/app/buildings/{id}/location:
+    post:
+      operationId: markMeterReadingBuildingLocation
+      tags: [Leituras]
+      summary: Guarda a posição do aparelho como ponto do prédio, só se ele ainda não tem ponto (erp.meter_readings.manage, ADR 0695)
+      security: [{ teamApp: [] }, { session: [], csrf: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [latitude, longitude], properties: { latitude: { type: number }, longitude: { type: number } } } } }
+      responses:
+        '200': { description: '{ data: { saved: bool } } (false = o prédio já tinha ponto, que não muda por aqui)' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /meter-readings/app/route:
+    get:
+      operationId: getMeterReadingRoute
+      tags: [Leituras]
+      summary: Relógios ativos do prédio no mês, com a leitura anterior, a média e a leitura do mês (ADR 0695)
+      security: [{ teamApp: [] }, { session: [] }]
+      parameters:
+        - { name: condominium_id, in: query, required: true, schema: { type: integer } }
+        - { name: competence, in: query, schema: { type: string, example: '2026-11' } }
+      responses:
+        '200': { description: '{ data: { condominium: { id, name, address, has_point }, competence, closed, kinds: { agua: { total, done } }, meters: [{ meter_id, kind, unit, number, where, unit_id, unit_label, previous_reading, previous_read_on, average, reading: { id, read_on, reading, consumption, billed, source, ocr_reading, notes, has_photo } | null, issues: [sequence_break|zero|spike|drop] }] } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /meter-readings/app/readings:
+    post:
+      operationId: recordMeterReadingFromApp
+      tags: [Leituras]
+      summary: Grava a leitura feita pelo app, com a foto do relógio (erp.meter_readings.manage, ADR 0695)
+      description: >-
+        Mesma regra do POST /meter-readings (consumo, tarifa, mês fechado, cobrada não muda). Guarda a foto (regravada
+        como JPEG sem EXIF), o número que o app leu na foto, a observação e a posição do aparelho. Mandar de novo corrige.
+      security: [{ teamApp: [] }, { session: [], csrf: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [meter_id, competence, reading]
+              properties:
+                meter_id: { type: integer }
+                competence: { type: string }
+                reading: { type: string, example: '1234,567' }
+                read_on: { type: string, format: date }
+                ocr_reading: { type: string, description: 'Número lido na foto, antes da conferência' }
+                notes: { type: string, maxLength: 255 }
+                latitude: { type: number }
+                longitude: { type: number }
+                photo: { type: string, format: binary, description: 'JPG, PNG ou WebP até 15 MB' }
+      responses:
+        '201': { description: 'Leitura com consumo e valor, mais source, ocr_reading, notes e has_photo' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'Leitura já cobrada, há leitura posterior ou mês fechado' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /meter-readings/{id}/photo:
+    get:
+      operationId: getMeterReadingPhoto
+      tags: [Leituras]
+      summary: Foto do relógio guardada com a leitura (erp.meter_readings.view, ADR 0695)
+      security: [{ teamApp: [] }, { session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Foto JPEG, content: { image/jpeg: { schema: { type: string, format: binary } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /unit-batches/preview:
     post:
       operationId: previewUnitBatch

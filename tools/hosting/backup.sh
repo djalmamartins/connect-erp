@@ -5,7 +5,7 @@
 #
 # 1. Banco: mariadb-dump (ou mysqldump) com --single-transaction, senha num arquivo 0600 temporário
 #    (nunca na linha de comando).
-# 2. Arquivos: storage/private/{documents,imports} (o banco só guarda os metadados).
+# 2. Arquivos: storage/private/{documents,imports,meter-readings} (o banco só guarda os metadados).
 # 3. Envio: se BACKUP_RCLONE_REMOTE estiver no ambiente (ex.: connect-backup:, um remote "crypt" do
 #    rclone por cima do OneDrive da Connect), copia para <remote>/diario/<data>/ e, no dia 1, também
 #    para <remote>/mensal/<AAAA-MM>/. Apaga do remoto o diário com mais de BACKUP_KEEP_DAYS (30) dias e o
@@ -60,7 +60,7 @@ db_file="$backup_dir/connect-erp-db-$stamp.sql.gz"
 
 files_file="$backup_dir/connect-erp-files-$stamp.tar.gz"
 dirs=()
-for d in documents imports; do
+for d in documents imports meter-readings; do
     [ -d "$project/storage/private/$d" ] && dirs+=("$d")
 done
 if [ "${#dirs[@]}" -gt 0 ]; then

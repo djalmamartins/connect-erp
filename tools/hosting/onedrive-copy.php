@@ -34,7 +34,7 @@ if (($problem = DocumentStores::oneDrive('documents', $env)->probe()) !== null) 
     fwrite(STDERR, 'OneDrive: ' . $problem . "\n");
     exit(2);
 }
-$folders = ['documents' => 'storage/private/documents', 'inspections' => 'storage/private/inspections', 'resident-photos' => 'storage/private/resident-photos'];
+$folders = ['documents' => 'storage/private/documents', 'inspections' => 'storage/private/inspections', 'resident-photos' => 'storage/private/resident-photos', 'meter-readings' => 'storage/private/meter-readings'];
 @mkdir($root . '/storage/temp', 0775, true);
 $failed = 0;
 foreach ($folders as $area => $folder) {
