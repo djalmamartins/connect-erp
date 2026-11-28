@@ -112,9 +112,9 @@ if [ -f "$(git rev-parse --git-dir)/MERGE_HEAD" ]; then
   fi
 fi
 # Arquivos que o próprio sistema regrava sozinho (bundles minificados a cada acesso local e o tsconfig que o Expo
-# reescreve ao abrir o app). Alterados só por isso, não devem parar o teste: guarda uma cópia nos logs e volta à
+# reescreve ao abrir cada app, e o package-lock que o npm regrava). Alterados só por isso, não devem parar o teste: guarda uma cópia nos logs e volta à
 # versão do repositório (o git pull traz a nova, e o próximo acesso gera de novo).
-generated="container/app/connect/v1/assets/style.css container/app/connect/v1/assets/scripts.js container/erp/connect/v1/assets/erp.min.css container/erp/connect/v1/assets/erp.min.js apps/morador/tsconfig.json"
+generated="container/app/connect/v1/assets/style.css container/app/connect/v1/assets/scripts.js container/erp/connect/v1/assets/erp.min.css container/erp/connect/v1/assets/erp.min.js apps/morador/tsconfig.json apps/meu-dia/tsconfig.json apps/sac/tsconfig.json apps/morador/package-lock.json apps/meu-dia/package-lock.json apps/sac/package-lock.json"
 restored=""
 for file in $generated; do
   if [ -f "$file" ] && ! git diff --quiet -- "$file" 2>/dev/null && git diff --cached --quiet -- "$file" 2>/dev/null; then
