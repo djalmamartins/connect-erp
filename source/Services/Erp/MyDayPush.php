@@ -84,6 +84,10 @@ final class MyDayPush
             LEFT JOIN condominiums c ON c.id = e.condominium_id
             WHERE e.assigned_to IS NOT NULL AND e.assigned_to <> e.created_by AND e.status = 'scheduled'
               AND e.created_at >= :since
+              -- Tarefa que se repete (ADR 0689): avisa só a primeira ocorrência. Visitas da quinzena em lote: um aviso só,
+              -- enviado pelo VisitCycle.
+              AND (e.recurrence_id IS NULL OR e.occurs_on = (SELECT MIN(f.occurs_on) FROM studio_calendar_events f WHERE f.recurrence_id = e.recurrence_id))
+              AND e.type <> 'visit'
               AND NOT EXISTS (SELECT 1 FROM my_day_push_log l WHERE l.user_id = e.assigned_to AND l.kind = 'assigned' AND l.ref = e.id)
             ORDER BY e.id LIMIT 200");
         $stmt->execute(['since' => $now->modify('-1 day')->format('Y-m-d H:i:s')]);

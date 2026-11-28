@@ -615,6 +615,12 @@ final class InspectionService
         } catch (\Throwable $error) {
             AppLogger::exception($error, 'inspections', ['event_type' => 'inspection_ticket_close_failed', 'inspection_id' => $inspectionId]);
         }
+        // Conclui a visita da quinzena marcada para o condomínio (ADR 0689). Falha aqui também não desfaz a conclusão.
+        try {
+            (new \Source\Services\Erp\VisitCycle($this->pdo))->inspectionCompleted($inspectionId);
+        } catch (\Throwable $error) {
+            AppLogger::exception($error, 'inspections', ['event_type' => 'inspection_visit_close_failed', 'inspection_id' => $inspectionId]);
+        }
     }
 
     public function cancel(User $user, int $inspectionId, string $reason): void

@@ -8,7 +8,7 @@ menu:
 icone: phone-portrait-outline
 situacao: guia
 relacionados: meu-dia, chamados
-palavras: app, aplicativo, sem internet, offline, sem conexão, adiar, remarcar, mudar horário, face id, digital, biometria, touch id, vistoria pelo celular, fazer vistoria no app, check-in, painel da visita, checklist de chegada, visita ao condomínio, celular, iphone, android, meu dia, lembrete, notificação, push, tarefa atrasada, atrasada, agenda no celular, marcar tarefa para outra pessoa
+palavras: app, aplicativo, sem internet, offline, sem conexão, adiar, remarcar, mudar horário, face id, digital, biometria, touch id, vistoria pelo celular, fazer vistoria no app, check-in, painel da visita, checklist de chegada, visita ao condomínio, celular, iphone, android, meu dia, lembrete, notificação, push, tarefa atrasada, atrasada, agenda no celular, marcar tarefa para outra pessoa, repetir, tarefa que se repete, recorrente, todo mês, todo dia 28, visitas da quinzena, 15 dias, todos os prédios
 manual: sim
 rascunho: nao
 ---
@@ -87,6 +87,16 @@ Para fazer de novo a mesma tarefa (por exemplo, a ronda da semana que vem), toqu
 4. Toque em {{Salvar tarefa}}.
 
 Num chamado de **Para agendar**, toque nele para marcar o horário de atender: a tarefa já vem com o assunto do chamado.
+
+## Tarefa que se repete
+
+Na aba **Nova tarefa**, escolha em **Repetir**: **Todo dia**, **De segunda a sexta**, toda semana no mesmo dia, a cada 2 semanas ou **Todo dia 28 do mês** (o dia do mês é o que você escolheu em **Dia**). Se tiver fim, preencha **Repetir até**. As próximas datas entram sozinhas na agenda, no app e no ERP, com o lembrete de 15 minutos antes. Exemplos: emissão dos boletos todo dia 28 para o Financeiro, leitura de água e gás todo dia 28 para o zelador.
+
+Embaixo da aba **Nova tarefa** fica a lista **Suas tarefas que se repetem**. Toque numa delas, ou no compromisso, e escolha **Parar de repetir**: as datas de amanhã em diante saem da agenda e o que já passou fica.
+
+## Visitas da quinzena
+
+Em **Hoje**, toque em **Visitas da quinzena** para ver todos os prédios do seu acesso: quais já foram visitados na quinzena (dia 1 ao 15 e 16 ao fim do mês), quais estão agendados, atrasados ou faltam. Toque em {{Agendar os que faltam}} para marcar uma visita em cada prédio que falta, nos dias úteis que restam, com quantas visitas por dia você quiser. Cada prédio abre o Painel da visita; ao concluir a vistoria, o prédio fica como feito. As setas mostram as quinzenas que passaram, com o fechamento.
 
 ## Marcar uma tarefa para outra pessoa
 

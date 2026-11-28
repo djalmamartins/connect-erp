@@ -8,6 +8,8 @@
  *   só quem tem "ver a equipe" (erp.myday.team) vê o dia de outra pessoa ou marca tarefa para ela.
  * - Vistoria (ADR 0663): POST /inspections (check-in), GET /inspections/{id}, PUT /inspections/{id}/items/{item},
  *   POST /inspections/{id}/items/{item}/photos e POST /inspections/{id}/complete, com as regras da tela de vistoria.
+ * - Tarefas que se repetem e visitas da quinzena (ADR 0689): repeat/repeat_until em POST /my-day/events, GET /my-day/recurrences,
+ *   POST /my-day/recurrences/{id}/stop, GET /my-day/visit-cycle e POST /my-day/visit-cycle/schedule.
  * Datas AAAA-MM-DD, horas HH:MM.
  */
 import type { ApiClient, UploadFile } from './client';
@@ -28,7 +30,7 @@ export type Me = {
 
 export type Person = { id: number; name: string };
 
-export type EventType = 'meeting' | 'task' | 'deadline' | 'support';
+export type EventType = 'meeting' | 'task' | 'deadline' | 'support' | 'visit';
 export type EventStatus = 'scheduled' | 'completed' | 'cancelled';
 
 export type DayEvent = {
@@ -49,7 +51,53 @@ export type DayEvent = {
   protocol: string | null;
   /** Dia passou e ainda está marcado (ADR 0658). */
   overdue?: boolean;
+  /** Tarefa que se repete (ADR 0689): a regra e o rótulo ("Todo dia 28 do mês"). */
+  recurrence_id?: number | null;
+  repeat_label?: string | null;
 };
+
+export type RepeatFrequency = 'daily' | 'weekdays' | 'weekly' | 'biweekly' | 'monthly';
+
+/** Regra de uma tarefa que se repete (GET /my-day/recurrences, ADR 0689). */
+export type Recurrence = {
+  id: number;
+  title: string;
+  type: EventType;
+  start: string;
+  end: string | null;
+  frequency: RepeatFrequency;
+  label: string;
+  starts_on: string;
+  ends_on: string | null;
+  next_on: string | null;
+  condominium_id: number | null;
+  condominium: string | null;
+};
+
+export type VisitStatus = 'done' | 'in_progress' | 'scheduled' | 'late' | 'missing' | 'missed';
+
+/** Visitas da quinzena (GET /my-day/visit-cycle, ADR 0689): todos os prédios do acesso. */
+export type VisitCycle = {
+  period: { key: string; half: 1 | 2; start: string; end: string; label: string; previous: string; next: string; closed: boolean; current: boolean; business_days_left: number };
+  summary: { total: number; done: number; in_progress: number; scheduled: number; late: number; missing: number; percent: number };
+  rows: {
+    condominium_id: number;
+    condominium: string;
+    address: string;
+    status: VisitStatus;
+    status_label: string;
+    done_at: string | null;
+    inspection_id: number | null;
+    open_inspection_id: number | null;
+    visit: { id: number; date: string; start: string; person_id: number | null; person: string | null } | null;
+    last_visit_at: string | null;
+    days_since_last: number | null;
+  }[];
+  can_schedule: boolean;
+  can_schedule_team: boolean;
+};
+
+export type ScheduleVisits = { period?: string; assigned_to?: number; start?: string; per_day?: number; minutes?: number };
 
 export type Ticket = {
   id: number;
@@ -130,6 +178,7 @@ export type Day = {
   deadlines: Deadline[];
   overdue?: OverdueItem[];
   unassigned?: Ticket[];
+  recurrences?: Recurrence[];
 };
 
 /** Painel da visita (GET /my-day/visit/{condominium_id}): o que acompanhar no prédio antes de entrar. */
@@ -183,6 +232,8 @@ export type NewTask = {
   description?: string;
   assigned_to?: number;
   ticket_id?: number;
+  repeat?: RepeatFrequency;
+  repeat_until?: string;
 };
 
 /** Foto do item; api_path é o GET /inspections/{id}/photos/{photo} (ADR 0674), que aceita o token do app. */
@@ -224,7 +275,11 @@ export function teamApi(client: ApiClient) {
     photoSource: (path: string) => ({ uri: client.url(path), headers: client.authHeaders() }),
     cancelInspection: (id: number, reason: string) => client.post<Inspection>(`/inspections/${id}/cancel`, { reason }),
     completeInspection: (id: number, summary: string) => client.post<Inspection>(`/inspections/${id}/complete`, { summary }),
-    createTask: (task: NewTask) => client.post<{ id: number }>('/my-day/events', task),
+    createTask: (task: NewTask) => client.post<{ id: number; recurrence_id?: number | null; created?: number }>('/my-day/events', task),
+    recurrences: (personId?: number | null) => client.get<Recurrence[]>('/my-day/recurrences', { person_id: personId ?? undefined }),
+    stopRecurrence: (id: number) => client.post<{ id: number; removed: number }>(`/my-day/recurrences/${id}/stop`, {}),
+    visitCycle: (period?: string) => client.get<VisitCycle>('/my-day/visit-cycle', { period }),
+    scheduleVisits: (body: ScheduleVisits) => client.post<{ created: number; days: string[]; assigned_to: number }>('/my-day/visit-cycle/schedule', body),
     moveEvent: (id: number, date: string, start: string, end?: string) =>
       client.post<{ id: number; starts_at: string; ends_at: string | null }>(`/my-day/events/${id}/move`, end ? { date, start, end } : { date, start }),
     setStatus: (id: number, status: EventStatus) => client.post<{ id: number; status: EventStatus }>(`/my-day/events/${id}/status`, { status }),

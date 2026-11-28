@@ -3173,7 +3173,7 @@ return [
         ],
     ],
     'CN-010' => [
-        'faz' => 'Veja num lugar só os compromissos do dia e da semana, os chamados que estão com você, as vistorias que vencem e os documentos para vencer.',
+        'faz' => 'Veja num lugar só os compromissos do dia e da semana, os chamados que estão com você, as vistorias que vencem, as tarefas que se repetem e as visitas da quinzena em todos os prédios.',
         'artigo' => 'meu-dia',
         'topicos' => [
             [
@@ -3185,20 +3185,20 @@ return [
                 'title' => 'Como marcar um compromisso',
             ],
             [
+                'id' => 'tarefa-que-se-repete',
+                'title' => 'Tarefa que se repete',
+            ],
+            [
+                'id' => 'visitas-da-quinzena',
+                'title' => 'Visitas da quinzena',
+            ],
+            [
                 'id' => 'como-agendar-um-chamado',
                 'title' => 'Como agendar um chamado',
             ],
             [
                 'id' => 'tarefa-que-ficou-para-tras',
                 'title' => 'Tarefa que ficou para trás',
-            ],
-            [
-                'id' => 'vistoria-que-vira-chamado',
-                'title' => 'Vistoria que vira chamado',
-            ],
-            [
-                'id' => 'aparecer-no-balao-do-sac',
-                'title' => 'Aparecer no balão do SAC',
             ],
         ],
     ],

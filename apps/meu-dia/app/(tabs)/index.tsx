@@ -240,6 +240,18 @@ function DayBody({
       ) : null}
 
       {isToday ? (
+        <IconRow
+          icon="business-outline"
+          tint={colors.sidebar}
+          bg={colors.surfaceMuted}
+          title="Visitas da quinzena"
+          subtitle="Todos os prédios: o que já foi visitado e o que falta"
+          onPress={() => router.push('/visitas')}
+          accessibilityLabel="Visitas da quinzena. Toque para ver todos os prédios"
+        />
+      ) : null}
+
+      {isToday ? (
         <>
           <SectionTitle>Para agendar</SectionTitle>
           {d.to_schedule.length === 0 ? <Empty text="Nenhum chamado esperando horário." /> : null}
@@ -305,7 +317,7 @@ function Progress({ d, late }: { d: Day; late: number }) {
 function EventCard({ e, tone, onPress }: { e: DayEvent; tone: EventTone; onPress: () => void }) {
   const t = TONE[tone];
   const done = tone === 'done';
-  const icon = done ? 'checkmark-circle' : tone === 'late' ? 'alert-circle' : e.type === 'support' ? 'chatbubbles-outline' : e.type === 'deadline' ? 'flag-outline' : e.type === 'task' ? 'checkbox-outline' : 'people-outline';
+  const icon = done ? 'checkmark-circle' : tone === 'late' ? 'alert-circle' : e.type === 'support' ? 'chatbubbles-outline' : e.type === 'deadline' ? 'flag-outline' : e.type === 'task' ? 'checkbox-outline' : e.type === 'visit' ? 'business-outline' : 'people-outline';
   return (
     <Pressable
       onPress={onPress}
@@ -322,7 +334,7 @@ function EventCard({ e, tone, onPress }: { e: DayEvent; tone: EventTone; onPress
           {e.title}
         </Text>
         <Text style={[styles.eventMeta, tone === 'late' && { color: colors.danger }]} numberOfLines={2}>
-          {[e.type_label, e.condominium, e.protocol, done ? 'Concluída' : tone === 'late' ? 'Atrasada' : null].filter(Boolean).join(' · ')}
+          {[e.type_label, e.repeat_label ? `↻ ${e.repeat_label}` : null, e.condominium, e.protocol, done ? 'Concluída' : tone === 'late' ? 'Atrasada' : null].filter(Boolean).join(' · ')}
         </Text>
       </View>
       <View style={[styles.eventIcon, { backgroundColor: t.bg }]}>

@@ -29,13 +29,18 @@ use Source\Support\Audit;
  *   concluído, cancelado ou o chamado ser resolvido; aí volta ao normal. Olha até OVERDUE_DAYS dias para trás.
  * - Sem responsável (ADR 0658): chamados do SAC em aberto sem ninguém atribuído, para quem atende (support.manage).
  *
+ * - Tarefas que se repetem (ADR 0689): "todo dia 28", "de segunda a sexta"... Cada ocorrência é um compromisso comum,
+ *   criado com antecedência por MyDayRecurrence. Uma ocorrência que passou sem ser feita fica em vermelho só até a
+ *   próxima chegar (a tarefa de todo dia não acumula 30 vermelhas).
+ * - Visitas da quinzena (ADR 0689): o tipo Visita, marcado à mão ou em lote pelo VisitCycle.
+ *
  * Cada pessoa vê o próprio dia; ver o de outra pessoa ou marcar compromisso para ela exige erp.myday.team.
  * Nada aqui muda chamado, vistoria ou checklist: cada linha leva à tela que resolve.
  */
 final class MyDay
 {
     public const TEAM = 'erp.myday.team';
-    public const TYPES = ['meeting' => 'Compromisso', 'task' => 'Tarefa', 'deadline' => 'Prazo', 'support' => 'Atendimento'];
+    public const TYPES = ['meeting' => 'Compromisso', 'task' => 'Tarefa', 'deadline' => 'Prazo', 'support' => 'Atendimento', 'visit' => 'Visita'];
     private const OPEN = ['open', 'in_progress'];
     private const CLOSED = ['resolved', 'closed'];
     private const PRIORITY_ORDER = ['urgent' => 0, 'high' => 1, 'medium' => 2, 'low' => 3];
@@ -103,6 +108,9 @@ final class MyDay
         $stripStart = $date->modify('-3 days');
         $stripEnd = $date->modify('+3 days');
         $userId = (int)$owner->id;
+        // Tarefas que se repetem (ADR 0689): garante as ocorrências do que vai aparecer na tela.
+        $recurrence = new MyDayRecurrence($this->pdo);
+        $recurrence->extendFor($userId, max($weekEnd, $stripEnd, $today->modify('+' . MyDayRecurrence::HORIZON_DAYS . ' days')));
 
         $allEvents = $this->events($userId, min($weekStart, $stripStart), max($weekEnd, $stripEnd), $today);
         $events = array_values(array_filter($allEvents, static fn(array $e): bool => substr($e['starts_at'], 0, 10) >= $weekStart->format('Y-m-d') && substr($e['starts_at'], 0, 10) <= $weekEnd->format('Y-m-d')));
@@ -170,6 +178,7 @@ final class MyDay
             'deadlines' => $deadlines,
             'overdue' => $overdue,
             'unassigned' => $unassigned,
+            'recurrences' => $recurrence->listFor($userId, $today),
         ];
     }
 
@@ -249,6 +258,20 @@ final class MyDay
      */
     public function createEvent(User $viewer, array $input): int
     {
+        return $this->create($viewer, $input)['id'];
+    }
+
+    /**
+     * Igual ao createEvent, com a repetição (ADR 0689): repeat (daily|weekdays|weekly|biweekly|monthly) e repeat_until.
+     * Com repetição, id é a primeira ocorrência e recurrence_id a regra.
+     *
+     * @param array<string, mixed> $input
+     * @return array{id:int, recurrence_id:?int, created:int}
+     * @throws MyDayError
+     */
+    public function create(User $viewer, array $input, ?DateTimeImmutable $today = null): array
+    {
+        $today = ($today ?? new DateTimeImmutable('today'))->setTime(0, 0);
         $text = static fn(string $key, int $max): string => mb_substr(trim(strip_tags((string)($input[$key] ?? ''))), 0, $max);
         $int = static fn(string $key): ?int => ($v = filter_var($input[$key] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])) === false ? null : (int)$v;
         $errors = [];
@@ -295,10 +318,26 @@ final class MyDay
                 $condominiumId = (int)$found['condominium_id'];
             }
         }
+        [$rule, $repeatErrors] = MyDayRecurrence::parse($input, $date ?: null);
+        $errors += $repeatErrors;
+        if ($rule !== null && $ticketId !== null) {
+            $errors['repeat'] = 'O horário de um chamado não se repete. Marque sem repetir.';
+        }
+        if ($rule !== null && $date !== false && MyDayRecurrence::dates($rule['frequency'], $date, null, max($date, $today),
+                max($date, $today)->modify('+' . MyDayRecurrence::HORIZON_DAYS . ' days'), $rule['until'] !== null ? new DateTimeImmutable($rule['until']) : null) === []) {
+            $errors['repeat_until'] = 'Com essa regra não cai nenhum dia até a data final.';
+        }
         if ($errors !== []) {
             throw MyDayError::invalid($errors);
         }
         $day = $date->format('Y-m-d');
+        if ($rule !== null) {
+            $made = (new MyDayRecurrence($this->pdo))->create($viewer, [
+                'title' => $title, 'description' => $text('description', 2000) ?: null, 'type' => $type, 'start' => $start, 'end' => $end,
+                'date' => $day, 'assigned_to' => $assignee, 'condominium_id' => $condominiumId,
+            ], $rule, $today);
+            return ['id' => (int)$made['first_event_id'], 'recurrence_id' => $made['recurrence_id'], 'created' => $made['created']];
+        }
         $this->pdo->prepare('INSERT INTO studio_calendar_events (title, description, starts_at, ends_at, type, status, assigned_to, condominium_id, ticket_id, created_by)
             VALUES (?, ?, ?, ?, ?, \'scheduled\', ?, ?, ?, ?)')->execute([
             $title, $text('description', 2000) ?: null, "{$day} {$start}:00", $end !== null ? "{$day} {$end}:00" : null, $type,
@@ -307,7 +346,7 @@ final class MyDay
         $id = (int)$this->pdo->lastInsertId();
         Audit::record('create', 'studio_calendar_events', $id, null, ['title' => $title, 'starts_at' => "{$day} {$start}:00",
             'assigned_to' => $assignee, 'condominium_id' => $condominiumId, 'ticket_id' => $ticketId]);
-        return $id;
+        return ['id' => $id, 'recurrence_id' => null, 'created' => 1];
     }
 
     /**
@@ -393,7 +432,7 @@ final class MyDay
     {
         $todayKey = $today->format('Y-m-d');
         $stmt = $this->pdo->prepare("SELECT e.id, e.title, e.description, e.starts_at, e.ends_at, e.type, e.status, e.condominium_id, e.ticket_id,
-                c.name AS condominium, t.protocol, t.status AS ticket_status
+                e.recurrence_id, c.name AS condominium, t.protocol, t.status AS ticket_status
             FROM studio_calendar_events e
             LEFT JOIN condominiums c ON c.id = e.condominium_id
             LEFT JOIN studio_support_tickets t ON t.id = e.ticket_id
@@ -401,7 +440,9 @@ final class MyDay
               AND e.starts_at >= :from AND e.starts_at < :to
             ORDER BY e.starts_at, e.id");
         $stmt->execute(['user' => $userId, 'creator' => $userId, 'from' => $from->format('Y-m-d 00:00:00'), 'to' => $to->modify('+1 day')->format('Y-m-d 00:00:00')]);
-        return array_map(static function (array $e) use ($todayKey): array {
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        $labels = (new MyDayRecurrence($this->pdo))->labels(array_column($rows, 'recurrence_id'));
+        return array_map(static function (array $e) use ($todayKey, $labels): array {
             $start = strtotime((string)$e['starts_at']);
             $end = $e['ends_at'] !== null ? strtotime((string)$e['ends_at']) : null;
             return [
@@ -412,11 +453,13 @@ final class MyDay
                 'type' => (string)$e['type'], 'type_label' => self::TYPES[$e['type']] ?? 'Compromisso', 'status' => (string)$e['status'],
                 'condominium_id' => $e['condominium_id'] !== null ? (int)$e['condominium_id'] : null, 'condominium' => $e['condominium'] !== null ? (string)$e['condominium'] : null,
                 'ticket_id' => $e['ticket_id'] !== null ? (int)$e['ticket_id'] : null, 'protocol' => $e['protocol'] !== null ? (string)$e['protocol'] : null,
+                'recurrence_id' => $e['recurrence_id'] !== null ? (int)$e['recurrence_id'] : null,
+                'repeat_label' => $e['recurrence_id'] !== null ? ($labels[(int)$e['recurrence_id']] ?? null) : null,
                 // Ficou para trás (ADR 0658): dia passou, não foi concluído nem cancelado e o chamado dele não foi resolvido.
                 'overdue' => $e['status'] === 'scheduled' && substr((string)$e['starts_at'], 0, 10) < $todayKey
                     && !in_array((string)($e['ticket_status'] ?? ''), self::CLOSED, true),
             ];
-        }, $stmt->fetchAll(PDO::FETCH_ASSOC) ?: []);
+        }, $rows);
     }
 
     /**
@@ -443,8 +486,10 @@ final class MyDay
             WHERE (e.assigned_to = :user OR (e.assigned_to IS NULL AND e.created_by = :creator))
               AND e.status = 'scheduled' AND e.starts_at >= :from AND e.starts_at < :today
               AND (t.id IS NULL OR t.status NOT IN ('resolved', 'closed'))
+              AND (e.recurrence_id IS NULL OR NOT EXISTS (SELECT 1 FROM studio_calendar_events n
+                    WHERE n.recurrence_id = e.recurrence_id AND n.occurs_on > e.occurs_on AND n.occurs_on <= :todayDate))
             ORDER BY e.starts_at, e.id");
-        $stmt->execute(['user' => $userId, 'creator' => $userId, 'from' => $today->modify('-' . self::OVERDUE_DAYS . ' days')->format('Y-m-d 00:00:00'), 'today' => $todayKey . ' 00:00:00']);
+        $stmt->execute(['user' => $userId, 'creator' => $userId, 'todayDate' => $todayKey, 'from' => $today->modify('-' . self::OVERDUE_DAYS . ' days')->format('Y-m-d 00:00:00'), 'today' => $todayKey . ' 00:00:00']);
         $items = [];
         $covered = [];
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $e) {

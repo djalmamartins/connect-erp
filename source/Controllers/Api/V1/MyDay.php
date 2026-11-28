@@ -10,6 +10,8 @@ use Source\Models\Auth;
 use Source\Models\User;
 use Source\Services\Erp\MyDay as MyDayService;
 use Source\Services\Erp\MyDayError;
+use Source\Services\Erp\MyDayRecurrence;
+use Source\Services\Erp\VisitCycle;
 use Source\Support\Access;
 
 /**
@@ -46,10 +48,45 @@ final class MyDay
         $this->run(fn (User $user, MyDayService $service): array => [200, ['data' => $service->visitPanel($user, (int)($data['condominium_id'] ?? 0))]]);
     }
 
-    /** POST /api/v1/my-day/events */
+    /** POST /api/v1/my-day/events — com repeat/repeat_until vira tarefa que se repete (ADR 0689). */
     public function store(): void
     {
-        $this->run(fn (User $user, MyDayService $service): array => [201, ['data' => ['id' => $service->createEvent($user, $this->body())]]]);
+        $this->run(fn (User $user, MyDayService $service): array => [201, ['data' => $service->create($user, $this->body())]]);
+    }
+
+    /** GET /api/v1/my-day/recurrences?person_id= — as tarefas que se repetem da pessoa (ADR 0689). */
+    public function recurrences(): void
+    {
+        $this->run(function (User $user, MyDayService $service): array {
+            $owner = $service->owner($user, (int)($_GET['person_id'] ?? 0) ?: null);
+            return [200, ['data' => (new MyDayRecurrence())->listFor((int)$owner->id)]];
+        });
+    }
+
+    /** POST /api/v1/my-day/recurrences/{id}/stop — parar de repetir: some das datas futuras (ADR 0689). */
+    public function stopRecurrence(array $data): void
+    {
+        $id = (int)($data['id'] ?? 0);
+        $this->run(fn (User $user): array => [200, ['data' => ['id' => $id, 'removed' => (new MyDayRecurrence())->stop($user, $id)]]]);
+    }
+
+    /** GET /api/v1/my-day/visit-cycle?period=AAAA-MM-1|2 — visitas da quinzena em todos os prédios (ADR 0689). */
+    public function visitCycle(): void
+    {
+        $this->run(function (User $user): array {
+            $key = (string)($_GET['period'] ?? '');
+            $date = $key === '' ? new DateTimeImmutable('today') : VisitCycle::fromKey($key);
+            if ($date === null) {
+                throw MyDayError::invalid(['period' => 'Use a quinzena no formato AAAA-MM-1 ou AAAA-MM-2.']);
+            }
+            return [200, ['data' => (new VisitCycle())->overview($user, $date)]];
+        });
+    }
+
+    /** POST /api/v1/my-day/visit-cycle/schedule — agenda os prédios que faltam na quinzena (ADR 0689). */
+    public function scheduleVisits(): void
+    {
+        $this->run(fn (User $user): array => [201, ['data' => (new VisitCycle())->schedule($user, $this->body())]]);
     }
 
     /** POST /api/v1/my-day/events/{id}/status */
