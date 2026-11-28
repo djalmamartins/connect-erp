@@ -220,7 +220,11 @@ foreach ($catalog['pages'] as $id => $page) {
             'deadlines' => [['id' => 4, 'title' => 'AVCB <b>', 'date' => '2026-12-20', 'days' => 25, 'label' => 'Vence em 25 dias', 'condominium_id' => 7, 'condominium' => $evil]],
             // ADR 0658: o que ficou para trás e os chamados do SAC sem responsável.
             'overdue' => [['kind' => 'event', 'id' => 11, 'title' => 'Ligar <script>', 'due_on' => '2026-11-24', 'days_late' => 1, 'time' => '15:00', 'condominium_id' => 7, 'condominium' => $evil, 'ticket_id' => null, 'protocol' => null, 'status' => 'scheduled']],
-            'unassigned' => [['protocol' => 'SAC202611250001', 'subject' => 'Sem dono <i>', 'id' => 12] + $ticket]];
+            'unassigned' => [['protocol' => 'SAC202611250001', 'subject' => 'Sem dono <i>', 'id' => 12] + $ticket],
+            // ADR 0689: tarefas que se repetem.
+            'recurrences' => [['id' => 21, 'title' => 'Boletos <script>', 'type' => 'task', 'start' => '08:00', 'end' => null, 'frequency' => 'monthly', 'label' => 'Todo dia 28 do mês',
+                'starts_on' => '2026-11-28', 'ends_on' => null, 'next_on' => '2026-11-28', 'condominium_id' => null, 'condominium' => null]]];
+        $myDay['events'][0]['repeat_label'] = 'Toda <b>semana';
         $panelData = ['condominium' => ['id' => 7, 'name' => $evil, 'address' => 'Rua <x>'], 'tickets' => [$ticket], 'urgent' => 1, 'documents' => [], 'pending_from_last_visit' => [],
             'last_visit' => ['id' => 5, 'template' => 'Ronda', 'completed_at' => '2026-11-10 10:00:00', 'issues' => 2]];
         foreach (['dia' => [$panelData, null], 'semana' => [null, $ticket]] as $view => [$visitPanel, $schedule]) {
@@ -243,6 +247,32 @@ foreach ($catalog['pages'] as $id => $page) {
         }
         $assert(str_contains($html, 'name="ticket_id" value="3"') && str_contains($html, 'data-erp-modal-auto'), 'CN-010: Agendar abre o formulário com o chamado');
         $assert(!str_contains($html, 'Iniciar visita'), 'CN-010: sem painel, sem Iniciar visita');
+        $assert(!str_contains($html, 'id="md-repeat"'), 'CN-010: horário de chamado não se repete');
+        $dia = $render('pages/my-day/index', $layoutData->invoke($panel, $user, 'CN-010', [
+            'day' => $myDay, 'panel' => null, 'view' => 'dia', 'team' => [], 'condominiums' => [], 'longDate' => 'x', 'flash' => null,
+            'errors' => [], 'old' => [], 'base' => '/meu-dia', 'self' => true, 'schedule' => null,
+        ], 'Meu Dia'));
+        $assert(str_contains($dia, 'id="md-repeat"') && str_contains($dia, 'value="monthly"') && str_contains($dia, 'name="repeat_until"'), 'CN-010: Repetir no Novo compromisso (ADR 0689)');
+        $assert(str_contains($dia, 'Tarefas que se repetem') && str_contains($dia, '/meu-dia/repeticoes/21/parar') && str_contains($dia, 'Toda &lt;b&gt;semana') && !str_contains($dia, 'Boletos <script>'), 'CN-010: lista das tarefas que se repetem com Parar e escape');
+        $assert(str_contains($dia, '/meu-dia/visitas'), 'CN-010: link para Visitas da quinzena');
+        // Visitas da quinzena (ADR 0689).
+        $cycleRow = static fn (string $status, ?array $visit, ?int $inspection = null): array => ['condominium_id' => 7, 'condominium' => $evil, 'address' => 'Rua <x>', 'status' => $status,
+            'status_label' => $status, 'done_at' => $inspection ? '2026-11-18 10:00:00' : null, 'inspection_id' => $inspection, 'open_inspection_id' => null, 'visit' => $visit,
+            'last_visit_at' => '2026-11-02 10:00:00', 'days_since_last' => 23];
+        $cycle = ['period' => ['key' => '2026-11-2', 'half' => 2, 'start' => '2026-11-16', 'end' => '2026-11-30', 'label' => '2ª quinzena de novembro de 2026 (16/11 a 30/11)',
+                'previous' => '2026-11-1', 'next' => '2026-12-1', 'closed' => false, 'current' => true, 'business_days_left' => 3],
+            'summary' => ['total' => 3, 'done' => 1, 'in_progress' => 0, 'scheduled' => 1, 'late' => 0, 'missing' => 1, 'percent' => 33],
+            'rows' => [$cycleRow('missing', null), $cycleRow('scheduled', ['id' => 1, 'starts_at' => '2026-11-27 09:00:00', 'date' => '2026-11-27', 'start' => '09:00', 'person_id' => 2, 'person' => 'Bia <i>']), $cycleRow('done', null, 5)],
+            'can_schedule' => true, 'can_schedule_team' => true];
+        $visits = $render('pages/my-day/visits', $layoutData->invoke($panel, $user, 'CN-010', [
+            'cycle' => $cycle, 'team' => [['id' => 1, 'name' => 'Ana'], ['id' => 2, 'name' => 'Bia <i>']], 'me' => 1, 'flash' => ['type' => 'success', 'text' => 'Ok <x>'],
+            'errors' => [], 'old' => [], 'base' => '/meu-dia',
+        ], 'Visitas da quinzena'));
+        $assert(str_contains($visits, '<aside class="erp-sidebar"') && substr_count($visits, '<main') === 1 && str_contains($visits, 'my-day.css'), 'CN-010 visitas: moldura e assets');
+        $assert(!str_contains($visits, '<b>Residencial') && !str_contains($visits, '<i>') && !str_contains($visits, 'Ok <x>') && !str_contains($visits, 'Rua <x>'), 'CN-010 visitas: escape');
+        $assert(str_contains($visits, '/meu-dia/visitas/agendar') && str_contains($visits, 'name="period" value="2026-11-2"') && substr_count($visits, "name='csrf'") >= substr_count($visits, 'method="post"'), 'CN-010 visitas: agendar com CSRF');
+        $assert(str_contains($visits, 'quinzena=2026-11-1') && str_contains($visits, 'quinzena=2026-12-1') && str_contains($visits, '1 de 3') && str_contains($visits, '/operacional/vistorias/5'), 'CN-010 visitas: navegação, resumo e vistoria feita');
+        $save('cn-010-visitas', $visits);
         continue;
     }
     if ($id === 'CN-004') {

@@ -1,14 +1,14 @@
 ---
 codigo: CN-010
 titulo: Meu Dia: a sua agenda e as suas tarefas
-resumo: Veja num lugar só os compromissos do dia e da semana, os chamados que estão com você, as vistorias que vencem e os documentos para vencer.
+resumo: Veja num lugar só os compromissos do dia e da semana, os chamados que estão com você, as vistorias que vencem, as tarefas que se repetem e as visitas da quinzena em todos os prédios.
 categoria: operacional
 rota: /meu-dia
 menu: Meu Dia
 icone: time-outline
 situacao: funciona
 relacionados: vistorias, chamados
-palavras: meu dia, agenda, calendário, tarefas, compromisso, agendar, semana, hoje, atrasada, atrasado, ficou para trás, vermelho, SAC, sem responsável, CN-010
+palavras: meu dia, agenda, calendário, tarefas, compromisso, agendar, semana, hoje, atrasada, atrasado, ficou para trás, vermelho, SAC, sem responsável, repetir, recorrente, todo mês, todo dia 28, boletos, leitura de água, gás, visitas, quinzena, 15 dias, fechamento, CN-010
 rascunho: nao
 ---
 
@@ -33,7 +33,44 @@ No menu lateral, clique em [[Meu Dia]], logo abaixo do Dashboard. A tela abre se
 1. Clique em {{Novo compromisso}}.
 2. Preencha **O que é**, o **Dia**, o **Início** e, se quiser, o **Fim**.
 3. Escolha o **Tipo** e, se for num condomínio, o **Condomínio**.
+4. Se a tarefa se repete, escolha em **Repetir** (veja abaixo).
+5. Clique em {{Marcar}}.
+
+## Tarefa que se repete
+
+Para o que acontece sempre, como a emissão dos boletos todo dia 28 ou a leitura de água e gás, marque uma vez só:
+
+1. Clique em {{Novo compromisso}} e escolha o **Dia** da primeira vez (por exemplo, 28).
+2. Em **Repetir**, escolha **Todo dia**, **De segunda a sexta**, **Toda semana**, **A cada 2 semanas** ou **Todo mês, no mesmo dia**.
+3. Se tiver fim, preencha **Repetir até**. Vazio, repete até você parar.
 4. Clique em {{Marcar}}.
+
+As próximas datas entram sozinhas na agenda (sempre dois meses à frente), no ERP e no app Meu Dia, com o lembrete de 15 minutos antes. No compromisso aparece a regra, como **Todo dia 28 do mês**. Em mês sem dia 29, 30 ou 31, a tarefa cai no último dia do mês. Cada data é um compromisso normal: dá para concluir, cancelar ou adiar só aquela. Se passar sem ser feita, fica em vermelho só até chegar a próxima, para não acumular.
+
+A lista **Tarefas que se repetem**, na coluna do meio, mostra as suas regras e a próxima data. Para parar, clique em {{Parar de repetir}}: as datas de amanhã em diante saem da agenda e o que já passou fica.
+
+Quem tem a permissão **Ver o Meu Dia da equipe** pode marcar a tarefa que se repete para outra pessoa, em **Para quem**. O horário de um chamado não se repete.
+
+## Visitas da quinzena
+
+De 15 em 15 dias é preciso passar em todos os prédios. No alto do Meu Dia, clique em {{Visitas da quinzena}}. A quinzena vai do dia 1 ao 15 e do 16 ao fim do mês.
+
+A tela mostra quantos prédios já foram visitados, quantos estão agendados, quantos estão atrasados e quantos faltam, e a lista de todos os condomínios do seu acesso com a situação de cada um:
+
+- **Feita:** teve vistoria concluída no condomínio na quinzena, ou a visita marcada foi concluída.
+- **Em andamento:** a vistoria foi começada e ainda não terminou.
+- **Agendada:** tem visita marcada, com dia, hora e quem vai. Se o dia passou, fica **Agendada, atrasada**.
+- **Falta:** ainda sem visita.
+
+Para agendar todos de uma vez:
+
+1. Clique em {{Agendar os que faltam}}.
+2. Escolha **Quem vai** (se você vê a equipe), o horário da primeira visita, quantas visitas por dia e quantos minutos em cada.
+3. Clique em {{Agendar}}.
+
+O sistema marca uma **Visita** para cada prédio que falta, nos dias úteis que restam da quinzena (sem sábado, domingo e feriado nacional), uma depois da outra, com 30 minutos entre elas para o deslocamento. Se não couber, põe mais visitas por dia. Elas entram no Meu Dia de quem vai, que recebe um aviso no celular. Dá para adiar cada uma depois. Ao concluir a vistoria do prédio, a visita marcada é concluída sozinha.
+
+Use as setas para ver as quinzenas anteriores: é o **fechamento**, com quais prédios foram visitados e quais **Ficaram sem visita**.
 
 ## Como agendar um chamado
 
@@ -77,6 +114,8 @@ Quando você usa esta tela, o sistema faz o seguinte:
 - Atrasado é o que tinha data antes de hoje e ainda está aberto. Nada é mudado de data: o item continua no dia original (em vermelho) e só é mostrado de novo em hoje. Um chamado agendado num compromisso atrasado aparece uma vez só.
 - A rotina das 7h manda um aviso por dia no sininho para quem tem atraso e marca como lido o aviso do dia anterior, para o sininho não acumular. Nenhum e-mail vai para morador.
 - Os chamados sem responsável aparecem só para quem tem a permissão de atender chamados e só dos condomínios do seu acesso.
+- Tarefa que se repete: a regra fica guardada e cada data vira um compromisso comum, criado dois meses à frente ao salvar, ao abrir o Meu Dia e pela rotina de todo dia. A mesma data nunca entra duas vezes, e uma data adiada não volta para o dia original. Parar de repetir entra no histórico.
+- Visitas da quinzena: a tela só lê as vistorias e as visitas marcadas dos condomínios do seu acesso. "Agendar os que faltam" cria as visitas de uma vez e entra no histórico.
 - Cada pessoa vê o próprio dia. Ver o dia de outra pessoa ou marcar compromisso para ela exige a permissão "Ver o Meu Dia da equipe". Toda marcação, conclusão e cancelamento entra no histórico.
 
 Um exemplo: a gerente abre o chamado "Portão quebrado" e atribui a você. Ele aparece em **Para agendar** com a etiqueta Urgente. Clique em {{Agendar}}, escolha o horário, e ele entra na sua agenda do dia.

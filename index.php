@@ -660,6 +660,11 @@ $route->post("/my-day/events/{id}/move", "MyDay:move", null, \Source\Support\Mid
 $route->get("/my-day/overdue", "MyDay:overdue", null, \Source\Support\Middleware\ApiAuthenticated::class);
 // Quem aparece em "Para quem" no app Meu Dia (ADR 0659): só para quem pode ver o dia da equipe (erp.myday.team).
 $route->get("/my-day/team", "MyDay:team", null, \Source\Support\Middleware\ApiAuthenticated::class);
+// Tarefas que se repetem e visitas da quinzena (ADR 0689).
+$route->get("/my-day/recurrences", "MyDay:recurrences", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/my-day/recurrences/{id}/stop", "MyDay:stopRecurrence", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/my-day/visit-cycle", "MyDay:visitCycle", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/my-day/visit-cycle/schedule", "MyDay:scheduleVisits", null, \Source\Support\Middleware\ApiAuthenticated::class);
 // Propostas do site (CN-011, ADR 0644): as mesmas do Studio > Gestão > Propostas; só com proposals.manage.
 $route->get("/proposals", "Proposals:index", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/proposals/{id}", "Proposals:show", null, \Source\Support\Middleware\ApiAuthenticated::class);

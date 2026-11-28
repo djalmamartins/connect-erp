@@ -2,19 +2,21 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Text } from 'react-native';
 import { ApiError, type FieldErrors } from '../../src/api/client';
-import type { EventType, Person } from '../../src/api/team';
+import type { EventType, Person, Recurrence, RepeatFrequency } from '../../src/api/team';
 import { useAuth } from '../../src/auth/AuthContext';
 import { addDays, dayKey } from '../../src/lib/day';
 import { parseDate, parseTime } from '../../src/lib/format';
+import { repeatOptions } from '../../src/lib/repeat';
 import { colors, fonts } from '../../src/theme';
 import { dialog } from '../../src/ui/Dialog';
-import { Body, Button, Card, Choice, Field, Screen } from '../../src/ui/kit';
+import { Body, Button, Card, Choice, Field, IconRow, Screen, SectionTitle } from '../../src/ui/kit';
 
 const TYPES: { value: EventType; label: string }[] = [
   { value: 'task', label: 'Tarefa' },
   { value: 'meeting', label: 'Compromisso' },
   { value: 'support', label: 'Atendimento' },
   { value: 'deadline', label: 'Prazo' },
+  { value: 'visit', label: 'Visita' },
 ];
 
 function br(iso: string): string {
@@ -25,6 +27,8 @@ function br(iso: string): string {
 /**
  * Nova tarefa na agenda (POST /api/v1/my-day/events). Para você ou, com "ver a equipe", para outra pessoa: ela recebe
  * um aviso no celular e a tarefa aparece no Meu Dia dela. Vindo de um chamado em "Para agendar", já chega preenchida.
+ * Repetir (ADR 0689): todo dia, de segunda a sexta, toda semana, a cada 2 semanas ou todo mês no mesmo dia; as próximas
+ * entram sozinhas na agenda. Embaixo, a lista das suas tarefas que se repetem, com Parar de repetir.
  */
 export default function NewTask() {
   const { api, me } = useAuth();
@@ -41,6 +45,14 @@ export default function NewTask() {
   const [team, setTeam] = useState<Person[]>([]);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
+  const [repeat, setRepeat] = useState<RepeatFrequency | 'none'>('none');
+  const [until, setUntil] = useState('');
+  const [rules, setRules] = useState<Recurrence[]>([]);
+
+  function loadRules() {
+    api.recurrences().then(setRules, () => setRules([]));
+  }
+  useEffect(loadRules, [api]);
 
   useEffect(() => {
     if (params.ticket_id) {
@@ -56,7 +68,7 @@ export default function NewTask() {
     if (params.copy !== '1') return;
     setTicketId(null);
     setTitle(typeof params.title === 'string' ? params.title.slice(0, 180) : '');
-    if (params.type === 'meeting' || params.type === 'task' || params.type === 'deadline' || params.type === 'support') setType(params.type);
+    if (params.type === 'meeting' || params.type === 'task' || params.type === 'deadline' || params.type === 'support' || params.type === 'visit') setType(params.type);
     setDescription(typeof params.description === 'string' ? params.description : '');
     if (typeof params.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(params.date)) setDate(br(params.date));
     if (typeof params.start === 'string' && /^\d{2}:\d{2}$/.test(params.start)) setStart(params.start);
@@ -78,6 +90,8 @@ export default function NewTask() {
     setDescription('');
     setAssignee(null);
     setTicketId(null);
+    setRepeat('none');
+    setUntil('');
     setErrors({});
     router.setParams({ ticket_id: '', title: '', type: '', for: '' });
   }
@@ -92,11 +106,13 @@ export default function NewTask() {
     if (!s) local.start = 'Hora inválida (ex.: 09:00).';
     if (end.trim() !== '' && !e) local.end = 'Hora inválida.';
     if (s && e && e <= s) local.end = 'O fim precisa ser depois do início.';
+    const untilIso = repeat !== 'none' && until.trim() !== '' ? parseDate(until) : null;
+    if (repeat !== 'none' && until.trim() !== '' && !untilIso) local.repeat_until = 'Data inválida. Use DD/MM/AAAA.';
     setErrors(local);
     if (Object.keys(local).length) return;
     setBusy(true);
     try {
-      await api.createTask({
+      const made = await api.createTask({
         title: title.trim(),
         date: iso!,
         start: s!,
@@ -105,16 +121,35 @@ export default function NewTask() {
         ...(description.trim() ? { description: description.trim() } : {}),
         ...(assignee && assignee !== me?.id ? { assigned_to: assignee } : {}),
         ...(ticketId ? { ticket_id: ticketId } : {}),
+        ...(repeat !== 'none' && !ticketId ? { repeat, ...(untilIso ? { repeat_until: untilIso } : {}) } : {}),
       });
       const other = assignee && assignee !== me?.id ? team.find((p) => p.id === assignee)?.name : null;
+      const repeated = !!made?.recurrence_id;
       reset();
-      dialog.toast(other ? `Tarefa enviada para ${other}` : 'Tarefa marcada');
+      if (repeated) loadRules();
+      dialog.toast(repeated ? (other ? `Tarefa que se repete enviada para ${other}` : 'Tarefa que se repete criada') : other ? `Tarefa enviada para ${other}` : 'Tarefa marcada');
       router.navigate({ pathname: '/', params: { date: iso! } });
     } catch (err) {
       if (err instanceof ApiError && Object.keys(err.fields).length) setErrors(err.fields);
       else await dialog.notice({ title: 'Não deu para salvar', message: err instanceof ApiError ? err.message : 'Tente de novo.', tone: 'error' });
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function stop(r: Recurrence) {
+    const ok = await dialog.confirm({
+      title: 'Parar de repetir?',
+      message: `"${r.title}" (${r.label.toLowerCase()}) deixa de entrar sozinha. As datas de amanhã em diante saem da agenda; o que já passou fica.`,
+      confirm: 'Parar de repetir',
+    });
+    if (!ok) return;
+    try {
+      await api.stopRecurrence(r.id);
+      dialog.toast('Não se repete mais');
+      loadRules();
+    } catch (err) {
+      await dialog.notice({ title: 'Não deu certo', message: err instanceof ApiError ? err.message : 'Tente de novo.', tone: 'error' });
     }
   }
 
@@ -149,11 +184,35 @@ export default function NewTask() {
         ) : (
           <Body muted>A tarefa entra no seu dia. Para marcar para outra pessoa, peça a permissão "Ver o dia da equipe" no ERP.</Body>
         )}
+        {!ticketId ? (
+          <>
+            <Choice label="Repetir" options={repeatOptions(parseDate(date))} value={repeat} onChange={setRepeat} />
+            {errors.repeat ? <Text style={{ color: colors.danger, fontFamily: fonts.medium }}>{errors.repeat}</Text> : null}
+            {repeat !== 'none' ? (
+              <Field label="Repetir até (opcional)" hint="Vazio: repete até você parar." value={until} onChangeText={setUntil} mask="date" error={errors.repeat_until} />
+            ) : null}
+          </>
+        ) : null}
         <Field label="Detalhes (opcional)" value={description} onChangeText={setDescription} multiline maxLength={2000} />
         {errors.ticket_id ? <Text style={{ color: colors.danger, fontFamily: fonts.medium }}>{errors.ticket_id}</Text> : null}
         <Button title="Salvar tarefa" onPress={save} busy={busy} />
         {ticketId || title ? <Button title="Limpar" variant="secondary" onPress={reset} /> : null}
       </Card>
+      {rules.length > 0 ? (
+        <>
+          <SectionTitle>Suas tarefas que se repetem</SectionTitle>
+          {rules.map((r) => (
+            <IconRow
+              key={r.id}
+              icon="repeat"
+              title={r.title}
+              subtitle={[`${r.label}, às ${r.start}`, r.condominium, r.next_on ? `próxima ${br(r.next_on).slice(0, 5)}` : null, r.ends_on ? `até ${br(r.ends_on)}` : null].filter(Boolean).join(' · ')}
+              onPress={() => void stop(r)}
+              accessibilityLabel={`${r.title}, ${r.label}. Toque para parar de repetir`}
+            />
+          ))}
+        </>
+      ) : null}
     </Screen>
   );
 }

@@ -13,6 +13,7 @@
  * @var ?bool $sacPublic null quando a pessoa não atende chamados (ADR 0631)
  */
 use Source\Services\Erp\MyDay;
+use Source\Services\Erp\MyDayRecurrence;
 
 $this->layout('default');
 $asset = static function (string $path): string {
@@ -31,7 +32,7 @@ $fmt = static fn (string $ymd): string => date('d/m', strtotime($ymd));
 $error = static fn (string $key): string => (string)($errors[$key] ?? '');
 $value = static fn (string $key, $default = '') => $old[$key] ?? $default;
 $schedule ??= null;
-$typeTone = ['meeting' => 'info', 'task' => 'brand', 'deadline' => 'warning', 'support' => 'danger'];
+$typeTone = ['meeting' => 'info', 'task' => 'brand', 'deadline' => 'warning', 'support' => 'danger', 'visit' => 'success'];
 $back = static function () use ($day, $self, $personId, $view): string {
     return csrf_input() . '<input type="hidden" name="back_date" value="' . htmlspecialchars($day['date'], ENT_QUOTES) . '">'
         . ($self ? '' : '<input type="hidden" name="back_person" value="' . $personId . '">')
@@ -59,6 +60,7 @@ $summary = $day['summary'];
             <button class="erp-btn erp-btn--sm" type="submit">Ver</button>
         </form>
     <?php endif; ?>
+    <a class="erp-btn" href="<?= erp_url($base . '/visitas') ?>"><?= $icon('building', 'erp-icon--sm') ?>Visitas da quinzena</a>
     <button class="erp-btn erp-btn--primary" type="button" data-erp-modal-open="md-new"><?= $icon('plus', 'erp-icon--sm') ?>Novo compromisso</button>
 <?php $actions = (string)ob_get_clean();
 $this->insert('components/layout/page-head', [
@@ -179,6 +181,7 @@ $this->insert('components/layout/page-head', [
                                 <strong><?= $this->e($event['title']) ?></strong>
                                 <small>
                                     <?= $this->e($event['type_label']) ?><?= $event['condominium'] ? ' · ' . $this->e($event['condominium']) : '' ?>
+                                    <?php if (!empty($event['repeat_label'])): ?> · <span class="erp-badge erp-badge--plain" title="Tarefa que se repete"><?= $icon('repeat', 'erp-icon--sm') ?><?= $this->e($event['repeat_label']) ?></span><?php endif; ?>
                                     <?php if ($event['ticket_id']): ?> · <a href="<?= erp_url('/operacional/chamados/' . $event['ticket_id']) ?>">Chamado <?= $this->e((string)$event['protocol']) ?></a><?php endif; ?>
                                     <?php if (!empty($event['overdue'])): ?> · <span class="erp-badge erp-badge--danger">Atrasada, levada para hoje</span><?php endif; ?>
                                     <?php if ($event['status'] === 'completed'): ?> · <span class="erp-badge erp-badge--success">Feito</span><?php elseif ($event['status'] === 'cancelled'): ?> · <span class="erp-badge erp-badge--plain">Cancelado</span><?php endif; ?>
@@ -266,6 +269,22 @@ $this->insert('components/layout/page-head', [
                     <li class="md-task">
                         <div><a href="<?= $link(['visita' => $visit['condominium_id']]) ?>"><strong><?= $this->e($visit['condominium']) ?></strong></a><small><?= $this->e($visit['template']) ?> · <?= $this->e($visit['frequency_label']) ?></small></div>
                         <div class="md-task__side"><small class="<?= $visit['overdue'] ? 'md-late' : '' ?>"><?= $visit['overdue'] ? 'Atrasada (' . $fmt($visit['due_on']) . ')' : MyDay::weekday(new DateTimeImmutable($visit['due_on'])) . ', ' . $fmt($visit['due_on']) ?></small></div>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+
+        <?php // Tarefas que se repetem (ADR 0689): as regras ativas, com o próximo dia e "Parar de repetir".
+        $recurrences = $day['recurrences'] ?? [];
+        if ($recurrences !== []): ?>
+            <h3 class="md-subtitle">Tarefas que se repetem <span class="erp-badge erp-badge--plain"><?= count($recurrences) ?></span></h3>
+            <ul class="md-list">
+                <?php foreach ($recurrences as $rule): ?>
+                    <li class="md-task">
+                        <div><strong><?= $this->e($rule['title']) ?></strong><small><?= $this->e($rule['label']) ?>, às <?= $this->e($rule['start']) ?><?= $rule['condominium'] ? ' · ' . $this->e($rule['condominium']) : '' ?><?= $rule['next_on'] ? ' · próxima ' . $fmt($rule['next_on']) : '' ?><?= $rule['ends_on'] ? ' · até ' . $fmt($rule['ends_on']) : '' ?></small></div>
+                        <div class="md-task__side">
+                            <form method="post" action="<?= erp_url($base . '/repeticoes/' . (int)$rule['id'] . '/parar') ?>"><?= $back() ?><button class="erp-btn erp-btn--sm erp-btn--ghost" type="submit" aria-label="Parar de repetir <?= $this->e($rule['title']) ?>">Parar de repetir</button></form>
+                        </div>
                     </li>
                 <?php endforeach; ?>
             </ul>
@@ -381,6 +400,23 @@ $this->insert('components/layout/page-head', [
             </select>
             <span class="erp-field__error"><?= $this->e($error('condominium_id')) ?></span>
         </div>
+        <?php if ($schedule === null): // O horário de um chamado não se repete. ?>
+            <div class="erp-field erp-col-6">
+                <label for="md-repeat">Repetir</label>
+                <select class="erp-select" id="md-repeat" name="repeat"<?= $error('repeat') !== '' ? ' aria-invalid="true"' : '' ?>>
+                    <option value="">Não repete</option>
+                    <?php foreach (MyDayRecurrence::FREQUENCIES as $key => $label): ?><option value="<?= $key ?>"<?= $value('repeat') === $key ? ' selected' : '' ?>><?= $this->e($key === 'monthly' ? 'Todo mês, no mesmo dia' : $label) ?></option><?php endforeach; ?>
+                </select>
+                <small class="erp-field__hint">Ex.: dia 28 com "Todo mês, no mesmo dia" entra sozinha todo dia 28.</small>
+                <span class="erp-field__error"><?= $this->e($error('repeat')) ?></span>
+            </div>
+            <div class="erp-field erp-col-6">
+                <label for="md-repeat-until">Repetir até (opcional)</label>
+                <input class="erp-input" type="date" id="md-repeat-until" name="repeat_until" value="<?= $this->e((string)$value('repeat_until')) ?>">
+                <small class="erp-field__hint">Vazio: repete até você parar.</small>
+                <span class="erp-field__error"><?= $this->e($error('repeat_until')) ?></span>
+            </div>
+        <?php endif; ?>
         <?php if ($team !== []): ?>
             <div class="erp-field erp-col-12">
                 <label for="md-assignee">Para quem</label>

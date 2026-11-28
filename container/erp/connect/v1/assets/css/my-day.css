@@ -49,6 +49,7 @@
 .md-event--brand { border-left-color: var(--erp-brand); }
 .md-event--warning { border-left-color: var(--erp-warning); }
 .md-event--danger { border-left-color: var(--erp-danger); }
+.md-event--success { border-left-color: var(--erp-success); }
 .md-event--completed { opacity: .7; }
 .md-event--completed .md-event__body strong { text-decoration: line-through; }
 .md-event--cancelled { opacity: .55; }
@@ -123,3 +124,11 @@
     .md-task { flex-direction: column; }
     .md-task__side { justify-items: start; text-align: left; }
 }
+
+/* Visitas da quinzena (ADR 0689) */
+.erp-kpi--success .erp-kpi__icon { background: var(--erp-success-soft); color: var(--erp-success); }
+.md-cycle { margin-top: 16px; display: grid; gap: 12px; }
+.md-cycle .md-col__head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.md-cycle__progress { min-width: 220px; }
+.md-cycle__actions { text-align: right; white-space: nowrap; }
+.md-cycle__note { font-size: 13px; margin: 0; }

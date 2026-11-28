@@ -12,6 +12,8 @@ use Source\Models\User;
 use Source\Services\CondominiumScope;
 use Source\Services\Erp\MyDay;
 use Source\Services\Erp\MyDayError;
+use Source\Services\Erp\MyDayRecurrence;
+use Source\Services\Erp\VisitCycle;
 use Source\Services\Support\SacDesk;
 use Source\Support\Access;
 
@@ -97,7 +99,7 @@ final class MyDayScreens extends Controller
         }
         $back = $this->backUrl($_POST);
         try {
-            $this->service->createEvent($user, $_POST);
+            $made = $this->service->create($user, $_POST);
         } catch (MyDayError $error) {
             $old = $_POST;
             unset($old['csrf']);
@@ -109,7 +111,83 @@ final class MyDayScreens extends Controller
             return;
         }
         (new Session())->unset('erpMyDayLate');
-        $this->flash('success', 'Compromisso marcado.');
+        $this->flash('success', $made['recurrence_id'] !== null
+            ? 'Tarefa que se repete criada: ' . $made['created'] . ($made['created'] === 1 ? ' dia já está' : ' dias já estão') . ' na agenda, e os próximos entram sozinhos.'
+            : 'Compromisso marcado.');
+        redirect($back);
+    }
+
+    /** POST /meu-dia/repeticoes/{id}/parar — parar de repetir (ADR 0689). */
+    public function stopRecurrence(array $data): void
+    {
+        $user = $this->guardPost();
+        if ($user === null) {
+            return;
+        }
+        $id = (int)(filter_var($data['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0);
+        try {
+            $removed = (new MyDayRecurrence())->stop($user, $id);
+        } catch (MyDayError $error) {
+            $this->flash('danger', $error->getMessage());
+            redirect($this->backUrl($_POST));
+            return;
+        }
+        $this->flash('success', 'Pronto: não se repete mais.' . ($removed > 0 ? ' ' . $removed . ($removed === 1 ? ' data futura saiu' : ' datas futuras saíram') . ' da agenda.' : ''));
+        redirect($this->backUrl($_POST));
+    }
+
+    /** GET /meu-dia/visitas?quinzena=AAAA-MM-1|2 — visitas da quinzena em todos os prédios (ADR 0689). */
+    public function visits(): void
+    {
+        $user = $this->guard();
+        if ($user === null) {
+            return;
+        }
+        $date = VisitCycle::fromKey((string)($_GET['quinzena'] ?? '')) ?? new DateTimeImmutable('today');
+        $cycle = (new VisitCycle())->overview($user, $date);
+        $session = new Session();
+        $flash = $session->has('erpMyDayFlash') ? (array)$session->erpMyDayFlash : null;
+        $errors = $session->has('erpMyDayErrors') ? (array)$session->erpMyDayErrors : [];
+        $old = $session->has('erpMyDayOld') ? (array)$session->erpMyDayOld : [];
+        $session->unset('erpMyDayFlash');
+        $session->unset('erpMyDayErrors');
+        $session->unset('erpMyDayOld');
+        $this->noCache();
+        echo $this->view->render('pages/my-day/visits', (new Panel())->layoutData($user, self::PAGE_ID, [
+            'cycle' => $cycle,
+            'team' => $this->service->canSeeTeam($user) ? $this->service->team() : [],
+            'me' => (int)$user->id,
+            'flash' => $flash,
+            'errors' => $errors,
+            'old' => $old,
+            'base' => self::BASE,
+        ], 'Visitas da quinzena'));
+    }
+
+    /** POST /meu-dia/visitas/agendar — uma visita para cada prédio que falta na quinzena (ADR 0689). */
+    public function scheduleVisits(): void
+    {
+        $user = $this->guardPost();
+        if ($user === null) {
+            return;
+        }
+        $period = VisitCycle::fromKey((string)($_POST['period'] ?? '')) !== null ? (string)$_POST['period'] : '';
+        $back = erp_url(self::BASE . '/visitas' . ($period !== '' ? '?quinzena=' . rawurlencode($period) : ''));
+        try {
+            $result = (new VisitCycle())->schedule($user, $_POST);
+        } catch (MyDayError $error) {
+            $old = $_POST;
+            unset($old['csrf']);
+            $session = new Session();
+            $session->set('erpMyDayErrors', $error->errors);
+            $session->set('erpMyDayOld', $old);
+            $this->flash('danger', $error->errors !== [] ? (string)array_values($error->errors)[0] : $error->getMessage());
+            redirect($back);
+            return;
+        }
+        $days = array_map(static fn (string $d): string => date('d/m', (int)strtotime($d)), $result['days']);
+        $this->flash('success', $result['created'] . ($result['created'] === 1 ? ' visita agendada' : ' visitas agendadas') . ' em '
+            . (count($days) === 1 ? $days[0] : implode(', ', array_slice($days, 0, -1)) . ' e ' . end($days)) . '. Elas já estão no Meu Dia de quem vai.');
         redirect($back);
     }
 
