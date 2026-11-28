@@ -310,6 +310,36 @@ foreach ($catalog['pages'] as $id => $page) {
         $assert(!str_contains($html, 'data-erp-ticket-composer') && !str_contains($html, '/atender') && str_contains($html, '/responder'), 'CN-004: quem pediu só responde');
         continue;
     }
+    if ($id === 'CN-015') {
+        // Ponto dos funcionários (ADR 0697): celular, espelho, ajustes, QR da portaria e escritório, com escape e CSRF.
+        $evil = '<b>Zé</b>';
+        $worker = static fn (array $over = []): array => $over + ['type' => 'employee', 'id' => 5, 'name' => $evil, 'job' => 'Zelador', 'shift' => 'Dia', 'document_masked' => '***.456.789-**',
+            'device' => ['id' => 9, 'name' => 'iPhone', 'state' => 'active', 'activated_at' => '2026-11-27 08:00:00', 'last_seen_at' => '2026-11-28 08:00:00', 'code_expires_at' => null],
+            'last_punch_at' => '2026-11-28 07:58:00', 'refused_7d' => 2];
+        $clock = static fn (array $over = []): array => $over + ['clockTeam' => false, 'clockCondo' => 7, 'clockWorkers' => [$worker(), $worker(['id' => 6, 'name' => 'Ana', 'device' => null, 'refused_7d' => 0])],
+            'clockAdjustments' => [['id' => 3, 'kind' => 'include', 'status' => 'pending', 'worker_type' => 'employee', 'worker_id' => 5, 'worker_name' => $evil, 'requested_at' => '2026-11-26 12:00:00',
+                'punch_id' => null, 'punch_at' => null, 'reason' => 'Esqueci <x>', 'decided_at' => null, 'decision_note' => null, 'created_at' => '2026-11-26 18:00:00']],
+            'clockMirror' => null, 'clockPerson' => null, 'clockMonth' => '2026-11', 'clockOffices' => [], 'clockQr' => ['token' => str_repeat('a', 32), 'content' => 'connectponto:' . str_repeat('a', 32), 'has_point' => false, 'radius_m' => null],
+            'clockError' => null, 'canManage' => true, 'canTeam' => true, 'flash' => null];
+        $html = $render('pages/time-clock/index', $layoutData->invoke($panel, $user, 'CN-015', $clock()));
+        $assert(!str_contains($html, '<b>Zé') && !str_contains($html, 'Esqueci <x>'), 'CN-015: escape');
+        $assert(str_contains($html, '/operacional/ponto/celular/9/desligar') && str_contains($html, 'Ativar celular') && str_contains($html, '2 recusa(s) em 7 dias'), 'CN-015: celular ativo, sem celular e recusas');
+        $assert(str_contains($html, '/operacional/ponto/ajustes/3') && str_contains($html, 'value="aprovar"') && substr_count($html, "name='csrf'") >= substr_count($html, 'method="post"'), 'CN-015: ajuste com CSRF');
+        $assert(str_contains($html, 'ainda não tem ponto no mapa') && str_contains($html, '?qr=1') && str_contains($html, 'Equipe da Connect'), 'CN-015: QR e prédio sem ponto');
+        $mirror = ['month' => '2026-11', 'hours' => '17h32', 'minutes' => 1052, 'incomplete_days' => 1, 'pending_adjustments' => 1, 'worker' => ['name' => $evil],
+            'days' => [['date' => '2026-11-26', 'hours' => '9h32', 'minutes' => 572, 'incomplete' => false, 'punches' => [['id' => 1, 'punched_at' => '2026-11-26T07:58:00-03:00', 'method' => 'gps', 'offline' => false, 'nsr' => 1], ['id' => 2, 'punched_at' => '2026-11-26T17:30:00-03:00', 'method' => 'adjustment', 'offline' => false, 'nsr' => 2]]],
+                ['date' => '2026-11-27', 'hours' => '0h00', 'minutes' => 0, 'incomplete' => true, 'punches' => [['id' => 3, 'punched_at' => '2026-11-27T19:00:00-03:00', 'method' => 'qr', 'offline' => true, 'nsr' => 3]]]]];
+        $html = $render('pages/time-clock/index', $layoutData->invoke($panel, $user, 'CN-015', $clock(['clockMirror' => $mirror, 'clockPerson' => ['employee', 5], 'canManage' => false])));
+        $assert(str_contains($html, 'data-clock-mirror') && str_contains($html, 'E 07:58') && str_contains($html, 'S 17:30') && str_contains($html, 'sem saída') && str_contains($html, '17h32'), 'CN-015: espelho');
+        $assert(!str_contains($html, '/celular"') && !str_contains($html, 'value="aprovar"'), 'CN-015: sem manage, só consulta');
+        $html = $render('pages/time-clock/index', $layoutData->invoke($panel, $user, 'CN-015', $clock(['clockTeam' => true, 'clockCondo' => null, 'clockQr' => null,
+            'clockOffices' => [['id' => 1, 'name' => 'Escritório', 'latitude' => -25.4, 'longitude' => -49.2, 'radius_m' => 80, 'active' => true]]])));
+        $assert(str_contains($html, '/operacional/ponto/escritorio') && str_contains($html, 'Cadastrar escritório') && !str_contains($html, '?qr=1'), 'CN-015: escritório da equipe');
+        $html = $render('pages/time-clock/index', $layoutData->invoke($panel, $user, 'CN-015', $clock(['clockCondo' => null, 'clockWorkers' => [], 'clockAdjustments' => [], 'clockQr' => null])));
+        $assert(str_contains($html, 'Escolha o condomínio'), 'CN-015: sem condomínio');
+        $save('cn-015', $html);
+        continue;
+    }
     if ($id === 'CN-005') {
         // Fila de avisos (ADR 0055 e 0072): situação, trilha mascarada e reenviar.
         $notice = static fn (array $over = []): array => $over + ['id' => 11, 'condominium_id' => 7, 'event_type' => 'waitlist.called', 'status' => 'failed', 'delivery_mode' => null,

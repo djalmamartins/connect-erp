@@ -3264,4 +3264,26 @@ return [
             ],
         ],
     ],
+    'CN-015' => [
+        'faz' => 'Acompanha o ponto dos funcionários dos condomínios e da equipe da Connect, batido no app Connect Ponto só no local de trabalho, com espelho do mês, ajustes e o QR code da portaria.',
+        'artigo' => 'ponto-dos-funcionarios',
+        'topicos' => [
+            [
+                'id' => 'ativar-o-celular-de-um-funcionario',
+                'title' => 'Ativar o celular de um funcionário',
+            ],
+            [
+                'id' => 'espelho-do-mes',
+                'title' => 'Espelho do mês',
+            ],
+            [
+                'id' => 'pedidos-de-ajuste',
+                'title' => 'Pedidos de ajuste',
+            ],
+            [
+                'id' => 'local-de-trabalho-e-qr-code-da-portaria',
+                'title' => 'Local de trabalho e QR code da portaria',
+            ],
+        ],
+    ],
 ];

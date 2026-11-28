@@ -28,6 +28,12 @@ components:
       type: http
       scheme: bearer
       description: Token do app nativo do morador (ADR 0303), devolvido por POST /resident/app-sessions. Sem cookie e sem CSRF.
+    timeClockDevice:
+      type: http
+      scheme: bearer
+      description: >-
+        Token do celular ativado no app Connect Ponto (ADR 0697), devolvido por POST /time-clock/app/activate. Vale só
+        nas rotas /time-clock/app; sem cookie e sem CSRF. Um celular por pessoa; ativar outro desliga o anterior.
     teamApp:
       type: http
       scheme: bearer
@@ -6836,6 +6842,209 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '419': { $ref: '#/components/responses/CsrfInvalid' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+  /time-clock/workers:
+    get:
+      operationId: listTimeClockWorkers
+      tags: [Ponto]
+      summary: Quem bate ponto, com o celular e a última marcação (erp.time_clock.view, ADR 0697)
+      security: [{ teamApp: [] }, { session: [] }]
+      parameters:
+        - { name: condominium_id, in: query, schema: { type: integer } }
+      responses:
+        '200': { description: '{ data: [{ type, id, name, job, shift, document_masked, device: { id, name, state: active|waiting } | null, last_punch_at, refused_7d }] } (sem condominium_id = equipe da Connect, só acesso global)' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /time-clock/mirror:
+    get:
+      operationId: showTimeClockMirror
+      tags: [Ponto]
+      summary: Espelho do mês de uma pessoa (erp.time_clock.view, ADR 0697)
+      security: [{ teamApp: [] }, { session: [] }]
+      parameters:
+        - { name: type, in: query, required: true, schema: { type: string, enum: [employee, team] } }
+        - { name: id, in: query, required: true, schema: { type: integer } }
+        - { name: month, in: query, schema: { type: string, example: '2026-11' } }
+      responses:
+        '200': { description: '{ data: { month, days: [{ date, hours, minutes, incomplete, punches }], hours, minutes, incomplete_days, pending_adjustments, worker } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /time-clock/devices:
+    post:
+      operationId: issueTimeClockActivation
+      tags: [Ponto]
+      summary: Gera o código de ativação do celular, mostrado uma vez e válido por 24 horas (erp.time_clock.manage, ADR 0697)
+      security: [{ teamApp: [] }, { session: [], csrf: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [type, id], properties: { type: { type: string, enum: [employee, team] }, id: { type: integer } } } } }
+      responses:
+        '201': { description: '{ data: { device_id, code, expires_at } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /time-clock/devices/{id}/revoke:
+    post:
+      operationId: revokeTimeClockDevice
+      tags: [Ponto]
+      summary: Desliga o celular (erp.time_clock.manage, ADR 0697)
+      security: [{ teamApp: [] }, { session: [], csrf: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: '{ data: { revoked: true } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /time-clock/adjustments:
+    get:
+      operationId: listTimeClockAdjustments
+      tags: [Ponto]
+      summary: Pedidos de ajuste do ponto (erp.time_clock.view, ADR 0697)
+      security: [{ teamApp: [] }, { session: [] }]
+      parameters:
+        - { name: condominium_id, in: query, schema: { type: integer } }
+        - { name: status, in: query, schema: { type: string, enum: [pending, approved, rejected, all] } }
+      responses:
+        '200': { description: '{ data: [{ id, kind: include|disregard, status, worker_name, requested_at, punch_at, reason, decided_at, decision_note }] }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /time-clock/adjustments/{id}/decide:
+    post:
+      operationId: decideTimeClockAdjustment
+      tags: [Ponto]
+      summary: Aprova ou recusa o ajuste; o original nunca muda (erp.time_clock.manage, ADR 0697)
+      security: [{ teamApp: [] }, { session: [], csrf: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [approve], properties: { approve: { type: boolean }, note: { type: string, maxLength: 255 } } } } }
+      responses:
+        '200': { description: '{ data: { id, status, punch_id } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /time-clock/offices:
+    get:
+      operationId: listTimeClockOffices
+      tags: [Ponto]
+      summary: Escritórios da Connect onde a equipe bate ponto (erp.time_clock.view e acesso global, ADR 0697)
+      security: [{ teamApp: [] }, { session: [] }]
+      responses:
+        '200': { description: '{ data: [{ id, name, latitude, longitude, radius_m, active }] }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      operationId: saveTimeClockOffice
+      tags: [Ponto]
+      summary: Cadastra ou altera o escritório (erp.time_clock.manage e acesso global, ADR 0697)
+      security: [{ teamApp: [] }, { session: [], csrf: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [name, latitude, longitude], properties: { id: { type: integer }, name: { type: string }, latitude: { type: number }, longitude: { type: number }, radius_m: { type: integer, minimum: 30, maximum: 300 }, active: { type: boolean } } } } }
+      responses:
+        '200': { description: '{ data: { id } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /time-clock/qr:
+    get:
+      operationId: showTimeClockQr
+      tags: [Ponto]
+      summary: Conteúdo do QR code da portaria do prédio, criado na primeira vez (erp.time_clock.view, ADR 0697)
+      security: [{ teamApp: [] }, { session: [] }]
+      parameters:
+        - { name: condominium_id, in: query, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: '{ data: { token, content: "connectponto:TOKEN", has_point, radius_m } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      operationId: renewTimeClockQr
+      tags: [Ponto]
+      summary: Troca o QR code da portaria; o impresso antes deixa de valer (erp.time_clock.manage, ADR 0697)
+      security: [{ teamApp: [] }, { session: [], csrf: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [condominium_id], properties: { condominium_id: { type: integer } } } } }
+      responses:
+        '200': { description: '{ data: { token, content, has_point, radius_m } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /time-clock/app/activate:
+    post:
+      operationId: activateTimeClockDevice
+      tags: [Ponto]
+      summary: Ativa o celular com o CPF e o código do gestor (app Connect Ponto, ADR 0697)
+      security: []
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [cpf, code], properties: { cpf: { type: string }, code: { type: string, example: '482170' }, device_name: { type: string } } } } }
+      responses:
+        '201': { description: '{ data: { token, worker: { type, name, job, document_masked, employer } } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '429': { description: Muitas tentativas; espere 15 minutos }
+  /time-clock/app/me:
+    get:
+      operationId: showTimeClockMe
+      tags: [Ponto]
+      summary: Pessoa, locais onde pode bater, marcações de hoje e o que o botão faz agora (ADR 0697)
+      security: [{ timeClockDevice: [] }]
+      responses:
+        '200': { description: '{ data: { worker, places: [{ key, name, latitude, longitude, radius_m }], today: [{ id, punched_at, method, offline, nsr }], next: in|out, server_time, rules } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /time-clock/app/punches:
+    post:
+      operationId: createTimeClockPunch
+      tags: [Ponto]
+      summary: Bate o ponto, só dentro do raio do local e sem localização falsa (ADR 0697)
+      security: [{ timeClockDevice: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [latitude, longitude], properties: { latitude: { type: number }, longitude: { type: number }, accuracy: { type: number }, mocked: { type: boolean }, qr: { type: string }, offline: { type: boolean }, device_time: { type: string, format: date-time }, client_id: { type: string, format: uuid } } } } }
+      responses:
+        '201': { description: '{ data: comprovante { id, nsr, punched_at, place, employer, worker, code, hash } } (mesmo client_id devolve o mesmo, com repeated: true)' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '409': { description: Toque repetido em menos de 1 minuto }
+        '422': { description: 'Recusada: { error: { code: punch_refused, message, reason: mocked|accuracy|outside|no_place|qr_invalid, distance_m } }' }
+  /time-clock/app/month:
+    get:
+      operationId: showTimeClockMyMonth
+      tags: [Ponto]
+      summary: Espelho do mês do próprio funcionário (ADR 0697)
+      security: [{ timeClockDevice: [] }]
+      parameters:
+        - { name: month, in: query, schema: { type: string, example: '2026-11' } }
+      responses:
+        '200': { description: '{ data: { month, days, hours, minutes, incomplete_days, pending_adjustments } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /time-clock/app/receipts:
+    get:
+      operationId: listTimeClockReceipts
+      tags: [Ponto]
+      summary: Comprovantes das marcações mais recentes (ADR 0697)
+      security: [{ timeClockDevice: [] }]
+      responses:
+        '200': { description: '{ data: [comprovante] }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /time-clock/app/adjustments:
+    post:
+      operationId: requestTimeClockAdjustment
+      tags: [Ponto]
+      summary: Pede ajuste, incluir marcação que faltou ou desconsiderar uma errada (ADR 0697)
+      security: [{ timeClockDevice: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [kind, reason], properties: { kind: { type: string, enum: [include, disregard] }, requested_at: { type: string, format: date-time }, punch_id: { type: integer }, reason: { type: string, minLength: 5, maxLength: 255 } } } } }
+      responses:
+        '201': { description: '{ data: { id, status: pending } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /time-clock/app/session:
+    delete:
+      operationId: deleteTimeClockSession
+      tags: [Ponto]
+      summary: Sai do app e desliga o celular (ADR 0697)
+      security: [{ timeClockDevice: [] }]
+      responses:
+        '200': { description: '{ data: { signed_out: true } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
   /documents:
     get:
       operationId: listVirtualDisk

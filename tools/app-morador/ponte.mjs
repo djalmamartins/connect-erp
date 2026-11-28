@@ -9,11 +9,15 @@ const listenPort = Number(process.argv[2] || 8090);
 const targetPort = Number(process.argv[3] || process.env.CONNECT_HTTP_PORT || 8088);
 // PONTE_APP=sac (tools/app-sac/celular.sh, ADR 0660): repassa só as rotas dos apps da equipe (login, SAC, Meu Dia e anexos).
 // PONTE_APP=leituras (tools/app-leituras/celular.sh, ADR 0695): login da equipe e as rotas das leituras.
+// PONTE_APP=ponto (tools/app-ponto/celular.sh, ADR 0697): só as rotas do app Connect Ponto (celular ativado).
 const teamApp = process.env.PONTE_APP === 'sac';
 const readingsApp = process.env.PONTE_APP === 'leituras';
+const clockApp = process.env.PONTE_APP === 'ponto';
 const allowed = (path) =>
   path === '/api/v1/health' ||
-  (readingsApp
+  (clockApp
+    ? path.startsWith('/api/v1/time-clock/app/')
+    : readingsApp
     ? path.startsWith('/api/v1/team/') || path.startsWith('/api/v1/meter-readings/')
     : teamApp
       ? ['/api/v1/team/', '/api/v1/sac/', '/api/v1/ticket-attachments/'].some((p) => path.startsWith(p)) || path === '/api/v1/my-day' || path.startsWith('/api/v1/my-day/')

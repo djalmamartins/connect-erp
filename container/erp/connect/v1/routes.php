@@ -209,6 +209,14 @@ foreach ($erpBases as $erpIndex => $erpBase) {
     $route->get(\Source\Controllers\Erp\Connect\ProposalScreens::ROUTE . "/{id}", "ProposalScreens:show");
     $route->post(\Source\Controllers\Erp\Connect\ProposalScreens::ROUTE . "/{id}", "ProposalScreens:update");
 
+    // Ponto dos funcionários (CN-015, ADR 0697): celular, espelho, ajustes, escritório e QR da portaria; CSRF e PRG.
+    $route->get(\Source\Controllers\Erp\Connect\TimeClockScreens::ROUTE, "TimeClockScreens:index");
+    $route->post(\Source\Controllers\Erp\Connect\TimeClockScreens::ROUTE . "/celular", "TimeClockScreens:issue");
+    $route->post(\Source\Controllers\Erp\Connect\TimeClockScreens::ROUTE . "/celular/{id}/desligar", "TimeClockScreens:revoke");
+    $route->post(\Source\Controllers\Erp\Connect\TimeClockScreens::ROUTE . "/ajustes/{id}", "TimeClockScreens:decide");
+    $route->post(\Source\Controllers\Erp\Connect\TimeClockScreens::ROUTE . "/escritorio", "TimeClockScreens:office");
+    $route->post(\Source\Controllers\Erp\Connect\TimeClockScreens::ROUTE . "/qr", "TimeClockScreens:renewQr");
+
     // Fila de avisos (CN-005, ADR 0055 e 0072): lista com a trilha e reenvio manual com CSRF.
     $route->get("/configuracoes/fila-de-avisos", "NotificationQueue:index");
     $route->post("/configuracoes/fila-de-avisos/{id}/reenviar", "NotificationQueue:retry");
@@ -223,7 +231,7 @@ foreach ($erpBases as $erpIndex => $erpBase) {
 
     // Uma rota por página do catálogo (exceto as que têm controller próprio, registradas acima).
     foreach ($erpCatalog['pages'] as $pageId => $page) {
-        if (in_array($page['route'], ['/dashboard', '/meu-dia', '/condominios', '/operacional/vistorias', '/operacional/chamados', '/configuracoes/fila-de-avisos', '/condominios/honorarios', '/condominios/imobiliaria', '/comunicacao/propostas', '/configuracoes/dados-pessoais'], true) || in_array($pageId, $erpRegistryPages, true)
+        if (in_array($page['route'], ['/dashboard', '/meu-dia', '/condominios', '/operacional/vistorias', '/operacional/chamados', '/operacional/ponto', '/configuracoes/fila-de-avisos', '/condominios/honorarios', '/condominios/imobiliaria', '/comunicacao/propostas', '/configuracoes/dados-pessoais'], true) || in_array($pageId, $erpRegistryPages, true)
             || isset(\Source\Controllers\Erp\Connect\EntryShortcutScreens::NEW_ENTRY_ROUTES[$page['route']])) {
             continue;
         }

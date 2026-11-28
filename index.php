@@ -525,6 +525,25 @@ $route->post("/meter-readings/app/buildings/{id}/location", "MeterReadingApp:loc
 $route->get("/meter-readings/app/route", "MeterReadingApp:route", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/meter-readings/app/readings", "MeterReadingApp:store", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/meter-readings/{id}/photo", "MeterReadingApp:photo", null, \Source\Support\Middleware\ApiAuthenticated::class);
+// Ponto dos funcionários (ADR 0697). O gestor usa a sessão do ERP; o app Connect Ponto usa o token do celular
+// ativado (sem cookie e sem CSRF), que só vale nas rotas /time-clock/app/*.
+$route->get("/time-clock/workers", "TimeClock:workers", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/time-clock/mirror", "TimeClock:mirror", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/time-clock/devices", "TimeClock:issue", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/time-clock/devices/{id}/revoke", "TimeClock:revoke", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/time-clock/adjustments", "TimeClock:adjustments", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/time-clock/adjustments/{id}/decide", "TimeClock:decide", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/time-clock/offices", "TimeClock:offices", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/time-clock/offices", "TimeClock:saveOffice", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/time-clock/qr", "TimeClock:qr", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/time-clock/qr", "TimeClock:renewQr", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/time-clock/app/activate", "TimeClockApp:activate");
+$route->get("/time-clock/app/me", "TimeClockApp:me");
+$route->post("/time-clock/app/punches", "TimeClockApp:punch");
+$route->get("/time-clock/app/month", "TimeClockApp:month");
+$route->get("/time-clock/app/receipts", "TimeClockApp:receipts");
+$route->post("/time-clock/app/adjustments", "TimeClockApp:adjust");
+$route->delete("/time-clock/app/session", "TimeClockApp:logout");
 // Disco Virtual (ADR 0047): arquivos fora da pasta pública, download só com permissão e escopo.
 $route->get("/documents", "VirtualDisk:index", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/documents", "VirtualDisk:store", null, \Source\Support\Middleware\ApiAuthenticated::class);
