@@ -1,16 +1,16 @@
 /**
- * Tokens do app do SAC (ADR 0661): cinza-claro com dourado, as mesmas cores do balão do SAC no site
- * e do ícone aprovado (opção A, 27/11/2026). Botão principal verde-escuro do ERP com texto dourado-claro;
- * verde só no WhatsApp e no "online". Fonte Inter.
+ * Tokens do app do SAC: as cores do ícone (ADR 0692 e 0693), cinza-claro com o fone dourado e o
+ * floral branco. Botão principal dourado-escuro com texto branco (contraste 5:1); grafite quente nos
+ * detalhes escuros; verde só no WhatsApp e no "online". Fonte Inter.
  *
  * Os nomes (brand, accent...) são os do app do morador para o kit de componentes compartilhado:
- * aqui brand é o verde-escuro dos botões e accent o dourado dos destaques.
+ * aqui brand é o dourado-escuro dos botões e accent o dourado dos destaques.
  */
 export const colors = {
-  sidebar: '#0d2e27',
+  sidebar: '#2e2b22',
   sidebarInk: '#e9d48a',
-  brand: '#0d2e27',
-  brandStrong: '#a9871f',
+  brand: '#8a6a12',
+  brandStrong: '#6b5510',
   brandSoft: '#f6efd9',
   accent: '#a9871f',
   accentSoft: '#f6efd9',

@@ -422,7 +422,7 @@ export const styles = StyleSheet.create({
     borderColor: colors.border,
     padding: space[4],
     gap: space[2],
-    shadowColor: '#0d2e27',
+    shadowColor: '#123a6e',
     shadowOpacity: 0.06,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
