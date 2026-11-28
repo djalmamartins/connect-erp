@@ -47,6 +47,7 @@ export default function Login() {
 
   return (
     <SafeAreaView style={styles.page}>
+      <Image source={require('../assets/intro-background.jpg')} style={StyleSheet.absoluteFill} resizeMode="cover" accessible={false} />
       <StatusBar style="light" />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
