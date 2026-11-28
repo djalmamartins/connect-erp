@@ -54,6 +54,8 @@ final class Panel extends Controller
         'CN-011' => 'proposals.manage',
         // Unidades da imobiliária (ADR 0684): só para a imobiliária parceira.
         'CN-012' => PartnerUnitScreens::PERMISSION,
+        // App da portaria (ADR 0696).
+        'CN-014' => 'erp.gatehouse_app.view',
         // Telas que já pediam a permissão nos dados mas apareciam no menu para todos (ADR 0685): agora o menu esconde.
         'AP-003' => 'erp.units.view', 'AP-167' => 'erp.units.view', 'CN-008' => 'erp.management_fees.view',
         'AP-030' => 'erp.closing.view', 'AP-032' => 'erp.invoices.view', 'AP-033' => 'erp.agreements.view', 'AP-034' => 'erp.agreements.view',

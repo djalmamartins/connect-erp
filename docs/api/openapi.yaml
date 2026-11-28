@@ -44,6 +44,18 @@ components:
         condomínios dele. Cada rota pede um escopo (people.read, charges.read, tickets.write, condominiums.read,
         residents.read); sem ele = 403 insufficient_scope. Validade e IPs opcionais por token; limite de 120 pedidos
         por minuto por token (429 com Retry-After).
+    gatehouseDevice:
+      type: http
+      scheme: bearer
+      description: >-
+        Token do aparelho da portaria (ADR 0696), gdv_ + 64 hexadecimais, devolvido por POST /gatehouse-app/activate com
+        o código de 8 caracteres gerado no ERP (Portaria › App da portaria). Só lista os porteiros e abre o turno.
+    gatehouseShift:
+      type: http
+      scheme: bearer
+      description: >-
+        Token do turno do porteiro (ADR 0696), gsh_ + 64 hexadecimais, devolvido por POST /gatehouse-app/shifts com o PIN.
+        Vale 14 horas, só nas rotas /gatehouse-app e só no condomínio do aparelho. Sem sessão, cookie nem CSRF.
   schemas:
     UnitBatchInput:
       type: object
@@ -6373,6 +6385,250 @@ paths:
         '409': { description: Cobrada em paralelo }
         '419': { $ref: '#/components/responses/CsrfInvalid' }
         '422': { description: 'Dados inválidos ou um lançamento fora das regras (fields), ex.: competência fechada' }
+  /gatehouse-app/activate:
+    post:
+      operationId: activateGatehouseDevice
+      tags: [App Portaria]
+      summary: 'Ativa o aparelho da portaria com o código do ERP (ADR 0696)'
+      security: []
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string, example: 'ABCD-EF23' } } } } }
+      responses:
+        '201': { description: '{ data: { device_token, device: { id, label, condominium, gatehouse } } } (o token só aparece agora)' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /gatehouse-app/device:
+    get:
+      operationId: getGatehouseDevice
+      tags: [App Portaria]
+      summary: 'Aparelho e porteiros ativos do condomínio (para escolher quem entra no turno)'
+      security: [{ gatehouseDevice: [] }]
+      responses:
+        '200': { description: '{ data: { device, staff: [{ id, name }], shift } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /gatehouse-app/shifts:
+    post:
+      operationId: startGatehouseShift
+      tags: [App Portaria]
+      summary: 'Abre o turno com o PIN de 4 números (5 erros travam 15 minutos)'
+      security: [{ gatehouseDevice: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [staff_id, pin], properties: { staff_id: { type: integer }, pin: { type: string, example: '4827' } } } } }
+      responses:
+        '201': { description: '{ data: { shift_token, staff: { id, name }, expires_at } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: PIN travado }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /gatehouse-app/shifts/current:
+    delete:
+      operationId: endGatehouseShift
+      tags: [App Portaria]
+      summary: 'Encerra o turno (passar o turno)'
+      security: [{ gatehouseShift: [] }]
+      responses:
+        '200': { description: '{ data: { ended: true } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /gatehouse-app/me:
+    get:
+      operationId: getGatehouseShift
+      tags: [App Portaria]
+      summary: 'Turno aberto: aparelho, porteiro e validade'
+      security: [{ gatehouseShift: [] }]
+      responses:
+        '200': { description: '{ data: { device, staff, started_at, expires_at } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /gatehouse-app/summary:
+    get:
+      operationId: getGatehouseSummary
+      tags: [App Portaria]
+      summary: 'Início do turno: visitas previstas, encomendas aguardando, pessoas dentro, ocorrências abertas, reservas do dia, encomendas mais antigas e livro'
+      security: [{ gatehouseShift: [] }]
+      responses:
+        '200': { description: '{ data: { today, expected_visits, deliveries_waiting, inside_now, open_occurrences, reservations, oldest_deliveries, logbook } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /gatehouse-app/units:
+    get:
+      operationId: searchGatehouseUnits
+      tags: [App Portaria]
+      summary: 'Busca de unidade por bloco e número ou nome do morador'
+      security: [{ gatehouseShift: [] }]
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+      responses:
+        '200': { description: '{ data: [{ id, label }] }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /gatehouse-app/units/{id}:
+    get:
+      operationId: getGatehouseUnit
+      tags: [App Portaria]
+      summary: 'Unidade para liberar visitante: primeiro nome dos moradores, previstos hoje, liberados e bloqueados (documento mascarado, sem telefone)'
+      security: [{ gatehouseShift: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: '{ data: { id, label, residents, expected, authorized, blocked } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /gatehouse-app/visits:
+    get:
+      operationId: listGatehouseVisits
+      tags: [App Portaria]
+      summary: 'Quem está dentro agora, previstos para hoje e total de entradas do dia'
+      security: [{ gatehouseShift: [] }]
+      responses:
+        '200': { description: '{ data: { inside, expected, today_total } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /gatehouse-app/entries:
+    post:
+      operationId: registerGatehouseEntry
+      tags: [App Portaria]
+      summary: 'Registra a entrada (vira Registro de acessos; com visita prevista, ela fica realizada)'
+      security: [{ gatehouseShift: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [person_name], properties: { kind: { type: string, enum: [visitante, prestador, entregador, morador] }, person_name: { type: string }, unit_id: { type: integer }, person_document: { type: string }, plate: { type: string }, visit_forecast_id: { type: integer }, notes: { type: string } } } } }
+      responses:
+        '201': { description: '{ data: { id, entered_time, kind } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'Já usada, já retirada ou já devolvida', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /gatehouse-app/entries/{id}/exit:
+    post:
+      operationId: registerGatehouseExit
+      tags: [App Portaria]
+      summary: 'Marca a saída de quem entrou hoje'
+      security: [{ gatehouseShift: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: '{ data: { id, left_time } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /gatehouse-app/deliveries:
+    get:
+      operationId: listGatehouseDeliveries
+      tags: [App Portaria]
+      summary: 'Encomendas aguardando (da mais antiga) ou retiradas hoje'
+      security: [{ gatehouseShift: [] }]
+      parameters:
+        - { name: filter, in: query, schema: { type: string, enum: [waiting, today] } }
+      responses:
+        '200': { description: '{ data: [{ id, unit, recipient, carrier, tracking_code, received_on, waiting_days, status }] }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+    post:
+      operationId: receiveGatehouseDelivery
+      tags: [App Portaria]
+      summary: 'Registra a encomenda que chegou (aparece em Encomendas no app do morador)'
+      security: [{ gatehouseShift: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [unit_id, recipient], properties: { unit_id: { type: integer }, recipient: { type: string }, carrier: { type: string, enum: [correios, mercado_livre, amazon, outra] }, tracking_code: { type: string }, notes: { type: string } } } } }
+      responses:
+        '201': { description: '{ data: { id, received_time } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /gatehouse-app/deliveries/{id}/pickup:
+    post:
+      operationId: pickUpGatehouseDelivery
+      tags: [App Portaria]
+      summary: 'Baixa da retirada: quem levou a encomenda'
+      security: [{ gatehouseShift: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [picked_up_by], properties: { picked_up_by: { type: string } } } } }
+      responses:
+        '200': { description: '{ data: { id, status, picked_up_on } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '409': { description: 'Já usada, já retirada ou já devolvida', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /gatehouse-app/logbook:
+    get:
+      operationId: listGatehouseLogbook
+      tags: [App Portaria]
+      summary: 'Livro da portaria dos últimos 3 dias'
+      security: [{ gatehouseShift: [] }]
+      responses:
+        '200': { description: '{ data: [{ id, staff_name, body, created_at }] }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+    post:
+      operationId: writeGatehouseLogbook
+      tags: [App Portaria]
+      summary: 'Anotação no livro da portaria'
+      security: [{ gatehouseShift: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [body], properties: { body: { type: string, maxLength: 1000 } } } } }
+      responses:
+        '201': { description: '{ data: { id, staff_name, body, created_at } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /gatehouse-app/occurrences:
+    get:
+      operationId: listGatehouseOccurrences
+      tags: [App Portaria]
+      summary: 'Ocorrências abertas do condomínio com o protocolo'
+      security: [{ gatehouseShift: [] }]
+      responses:
+        '200': { description: '{ data: [{ id, subject, status, protocol, unit }] }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+    post:
+      operationId: reportGatehouseOccurrence
+      tags: [App Portaria]
+      summary: 'Ocorrência pelo app: grava em Ocorrências e abre o chamado OCO no SAC (origem portaria)'
+      security: [{ gatehouseShift: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [subject, description], properties: { subject: { type: string }, description: { type: string }, priority: { type: string, enum: [baixa, media, alta] }, unit_id: { type: integer } } } } }
+      responses:
+        '201': { description: '{ data: { id, protocol, ticket_id } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /gatehouse-app/lost-found:
+    get:
+      operationId: listGatehouseLostFound
+      tags: [App Portaria]
+      summary: 'Achados e perdidos guardados e devolvidos nos últimos 30 dias'
+      security: [{ gatehouseShift: [] }]
+      responses:
+        '200': { description: '{ data: [{ id, item, location, found_on, status }] }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+    post:
+      operationId: registerGatehouseLostFound
+      tags: [App Portaria]
+      summary: 'Item achado guardado na portaria'
+      security: [{ gatehouseShift: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [item], properties: { item: { type: string }, location: { type: string }, notes: { type: string } } } } }
+      responses:
+        '201': { description: '{ data: { id } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /gatehouse-app/lost-found/{id}/return:
+    post:
+      operationId: returnGatehouseLostFound
+      tags: [App Portaria]
+      summary: 'Devolução do item achado'
+      security: [{ gatehouseShift: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [returned_to], properties: { returned_to: { type: string } } } } }
+      responses:
+        '200': { description: '{ data: { id, status } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '409': { description: 'Já usada, já retirada ou já devolvida', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
   /meter-readings/app/buildings:
     get:
       operationId: listMeterReadingBuildings

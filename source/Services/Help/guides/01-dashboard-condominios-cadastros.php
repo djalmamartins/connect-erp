@@ -108,6 +108,16 @@ return [
         ],
     ],
 
+    'CN-014' => [
+        'faz' => 'Ativa o tablet ou celular da portaria do prédio para o app Connect Portaria e cadastra os porteiros, cada um com um PIN de 4 números.',
+        'por_tras' => [
+            'O código de ativação aparece uma vez só e vale 24 horas. Ativado, o aparelho fica preso ao condomínio escolhido na barra superior.',
+            'Porteiro não é usuário do ERP: não tem e-mail nem senha e não vê nenhuma outra tela. PIN errado 5 vezes trava o porteiro por 15 minutos.',
+            'O que o porteiro grava no app cai em Registro de acessos, Previsão de visita, Entregas, Achados e perdidos e Ocorrências (chamado OCO no SAC).',
+            'Desligar o aparelho ou desativar o porteiro derruba o turno aberto na hora. Entradas e saídas e o livro da portaria são apagados depois de 1 ano.',
+        ],
+    ],
+
     'CN-012' => [
         'faz' => 'Mostra à imobiliária parceira, só para consulta, as unidades que ela administra em cada condomínio liberado, se o condomínio de cada uma está em dia ou em atraso e quem mora nelas.',
         'por_tras' => [
