@@ -3,7 +3,8 @@
  * Administração, relatórios enviados, usuários e permissões do ERP com dados reais (ADR 0150, sobre o ADR 0168):
  * AP-091 Administração, AP-100 Relatórios Enviados, AP-149 Usuários do Sistema e AP-150 Permissões de Usuários.
  * Toda mudança vai pela API de ErpAdmin (erp.js, data-erp-access), com CSRF no cabeçalho; a API confere de novo
- * permissão, nível do papel e escopo. E-mail e IP chegam mascarados. Conta, senha, papel e 2FA ficam no Studio.
+ * permissão, nível do papel e escopo. E-mail e IP chegam mascarados. Desde a ADR 0691 a conta da equipe, o papel, o link de senha, o 2FA e os
+ * acessos ao SAC, ao Talk e às partes do Studio também saem daqui.
  * @var array $currentPage @var string $adminKind @var ?string $adminError @var bool $canManageAdmin
  * @var array $overview @var ?array $sent @var array<int, string> $scopeCondominiums @var array $erpUsers
  * @var array $matrix @var ?int $selectedUser @var ?array $userPermissions
@@ -19,7 +20,7 @@ $route = erp_url($currentPage['route']);
 $leads = [
     'admin' => 'Os dados da administradora e um resumo dos condomínios do seu escopo.',
     'sent' => 'Os relatórios exportados em CSV no período, lidos da auditoria. É o mesmo registro que conta o limite de exportações por hora.',
-    'users' => 'As contas com acesso aos condomínios do seu escopo. A conta, a senha, o papel e o 2FA ficam em Studio › Usuários; aqui você dá ou tira o acesso aos condomínios.',
+    'users' => 'As contas da equipe: crie a conta, escolha o papel e os condomínios e libere, pessoa a pessoa, o SAC, o Talk e cada parte do Studio. Ninguém precisa entrar no Studio para isso.',
     'permissions' => 'O que cada papel pode fazer no ERP e as exceções de cada usuário. Tudo começa fechado: sem papel ou sem permissão, a pessoa não entra.',
 ];
 ob_start(); ?>
@@ -90,40 +91,136 @@ $this->insert('components/layout/page-head', [
         </section>
     <?php endif; ?>
 
-    <?php if ($kind === 'users'): $rows = $erpUsers['rows']; ?>
-        <?php if ($canManageAdmin && $scopeCondominiums !== []): ?>
-            <form class="erp-card erp-form" data-access-form data-api="<?= $this->e($api('/erp-users/invite')) ?>" data-done="Acesso concedido." aria-labelledby="ad-invite-title" novalidate>
-                <div class="erp-card__head"><div><h2 id="ad-invite-title">Dar acesso a uma conta</h2><p>A conta precisa existir em Studio › Usuários, com um papel que entre no ERP. Aqui você só escolhe os condomínios.</p></div></div>
-                <div class="erp-form__grid">
-                    <div class="erp-field erp-col-6"><label for="ad-email">E-mail da conta</label><input class="erp-input" type="email" id="ad-email" name="email" maxlength="254" required autocomplete="off" data-cx-suggest="email" data-cx-suggest-sources="team"></div>
-                </div>
-                <fieldset class="erp-field erp-charge-units"><legend>Condomínios <span class="erp-muted" data-access-count>(0 marcados)</span></legend>
-                    <div class="erp-charge-units__grid erp-charge-units__grid--people"><?php foreach ($scopeCondominiums as $cid => $cname): ?><label class="erp-check"><input type="checkbox" name="condominium_ids[]" value="<?= (int)$cid ?>"<?= (int)($condo['id'] ?? 0) === (int)$cid ? ' checked' : '' ?>> <?= $this->e($cname) ?></label><?php endforeach; ?></div>
-                </fieldset>
-                <div data-form-error aria-live="assertive"></div>
-                <div class="erp-form__actions"><button type="submit" class="erp-btn erp-btn--primary"><?= $icon('plus', 'erp-icon--sm') ?>Dar acesso</button></div>
-            </form>
+    <?php if ($kind === 'users'): $rows = $erpUsers['rows']; $staff = $staff ?? null; $staffRoles = $staffRoles ?? []; ?>
+        <?php if ($canManageAdmin && $staffRoles !== []): ?>
+            <details class="erp-card"<?= $rows === [] ? ' open' : '' ?>>
+                <summary class="erp-card__head"><div><h2 id="ad-new-title">Nova conta da equipe</h2><p>Cria a conta, o papel e os condomínios. A pessoa recebe um e-mail para criar a própria senha (o link vale 72 horas).</p></div></summary>
+                <form class="erp-form" data-access-form data-api="<?= $this->e($api('/erp-users')) ?>" data-done="Conta criada e e-mail de senha enviado. Se não chegar, abra a ficha e use Enviar link de senha." aria-labelledby="ad-new-title" novalidate>
+                    <div class="erp-form__grid">
+                        <div class="erp-field erp-col-6"><label for="ad-new-first">Nome</label><input class="erp-input" id="ad-new-first" name="first_name" maxlength="100" required autocomplete="off"></div>
+                        <div class="erp-field erp-col-6"><label for="ad-new-last">Sobrenome</label><input class="erp-input" id="ad-new-last" name="last_name" maxlength="100" required autocomplete="off"></div>
+                        <div class="erp-field erp-col-6"><label for="ad-new-email">E-mail (é o login)</label><input class="erp-input" type="email" id="ad-new-email" name="email" maxlength="254" required autocomplete="off"></div>
+                        <div class="erp-field erp-col-3"><label for="ad-new-cpf">CPF</label><input class="erp-input" id="ad-new-cpf" name="document" inputmode="numeric" maxlength="14" required autocomplete="off"></div>
+                        <div class="erp-field erp-col-3"><label for="ad-new-phone">Celular <span class="erp-muted">(opcional)</span></label><input class="erp-input" type="tel" id="ad-new-phone" name="phone_cell" maxlength="16" autocomplete="off"></div>
+                        <div class="erp-field erp-col-6"><label for="ad-new-role">Papel</label><select class="erp-select" id="ad-new-role" name="role" required><option value="">Escolha</option>
+                            <?php foreach ($staffRoles as $r): ?><option value="<?= $this->e($r['slug']) ?>"><?= $this->e($r['name'] . ($r['description'] !== '' ? ' — ' . $r['description'] : '')) ?></option><?php endforeach; ?>
+                        </select><p class="erp-field__hint">Todos os papéis da equipe entram no ERP, no SAC e no Talk. O Studio é liberado por pessoa, depois de criar a conta.</p></div>
+                    </div>
+                    <?php if ($scopeCondominiums !== []): ?>
+                    <fieldset class="erp-field erp-charge-units"><legend>Condomínios <span class="erp-muted" data-access-count>(0 marcados)</span></legend>
+                        <div class="erp-charge-units__grid erp-charge-units__grid--people"><?php foreach ($scopeCondominiums as $cid => $cname): ?><label class="erp-check"><input type="checkbox" name="condominium_ids[]" value="<?= (int)$cid ?>"<?= (int)($condo['id'] ?? 0) === (int)$cid ? ' checked' : '' ?>> <?= $this->e($cname) ?></label><?php endforeach; ?></div>
+                    </fieldset>
+                    <?php endif; ?>
+                    <div data-form-error aria-live="assertive"></div>
+                    <div class="erp-form__actions"><button type="submit" class="erp-btn erp-btn--primary"><?= $icon('plus', 'erp-icon--sm') ?>Criar conta</button></div>
+                </form>
+            </details>
         <?php endif; ?>
+
+        <?php if ($staff !== null): $sid = (int)$staff['id']; $editStaff = $canManageAdmin && $staff['manageable']; $editAccess = $editStaff && ($canManageAccess ?? false);
+            $staffName = trim($staff['first_name'] . ' ' . $staff['last_name']); ?>
+            <section class="erp-card" id="ficha" aria-labelledby="ad-staff-title">
+                <div class="erp-card__head"><div><h2 id="ad-staff-title"><?= $this->e($staffName) ?></h2><p><?= $staff['blocked'] ? '<span class="erp-badge erp-badge--danger">Conta bloqueada</span> ' : '' ?>Dados, papel, condomínios e o que esta pessoa abre em cada sistema.</p></div>
+                    <a class="erp-btn erp-btn--ghost erp-btn--sm" href="<?= $this->e($route) ?>">Fechar</a></div>
+                <?php if (!$editStaff): ?><p class="erp-field__hint">Papel igual ou acima do seu, protegido ou a sua própria conta: só consulta.</p><?php endif; ?>
+
+                <form class="erp-form" data-access-form data-api="<?= $this->e($api('/erp-users/' . $sid . '/profile')) ?>" data-done="Dados salvos." aria-label="Dados e papel" novalidate>
+                    <h3>Dados e papel</h3>
+                    <div class="erp-form__grid">
+                        <div class="erp-field erp-col-6"><label for="ad-st-first">Nome</label><input class="erp-input" id="ad-st-first" name="first_name" maxlength="100" required value="<?= $this->e($staff['first_name']) ?>"<?= $editStaff ? '' : ' disabled' ?>></div>
+                        <div class="erp-field erp-col-6"><label for="ad-st-last">Sobrenome</label><input class="erp-input" id="ad-st-last" name="last_name" maxlength="100" required value="<?= $this->e($staff['last_name']) ?>"<?= $editStaff ? '' : ' disabled' ?>></div>
+                        <div class="erp-field erp-col-6"><label for="ad-st-email">E-mail (é o login)</label><input class="erp-input" type="email" id="ad-st-email" name="email" maxlength="254" required value="<?= $this->e($editStaff ? $staff['email'] : \Source\Services\Erp\RegistryReports::maskEmail($staff['email'])) ?>"<?= $editStaff ? '' : ' disabled' ?>></div>
+                        <div class="erp-field erp-col-3"><label for="ad-st-cpf">CPF</label><input class="erp-input" id="ad-st-cpf" name="document" inputmode="numeric" maxlength="14" required value="<?= $this->e($editStaff ? $staff['document'] : '') ?>"<?= $editStaff ? '' : ' disabled' ?>></div>
+                        <div class="erp-field erp-col-3"><label for="ad-st-phone">Celular</label><input class="erp-input" type="tel" id="ad-st-phone" name="phone_cell" maxlength="16" value="<?= $this->e($editStaff ? $staff['phone_cell'] : '') ?>"<?= $editStaff ? '' : ' disabled' ?>></div>
+                        <div class="erp-field erp-col-6"><label for="ad-st-role">Papel</label><select class="erp-select" id="ad-st-role" name="role" required<?= $editStaff ? '' : ' disabled' ?>>
+                            <?php $known = false; foreach ($staffRoles as $r): $known = $known || $r['slug'] === $staff['role']; ?><option value="<?= $this->e($r['slug']) ?>"<?= $r['slug'] === $staff['role'] ? ' selected' : '' ?>><?= $this->e($r['name']) ?></option><?php endforeach; ?>
+                            <?php if (!$known): ?><option value="" selected><?= $this->e($staff['role'] !== null ? 'Papel atual fora da equipe' : 'Sem papel') ?></option><?php endif; ?>
+                        </select></div>
+                    </div>
+                    <div data-form-error aria-live="assertive"></div>
+                    <?php if ($editStaff): ?><div class="erp-form__actions"><button type="submit" class="erp-btn erp-btn--primary">Salvar dados</button></div><?php endif; ?>
+                </form>
+
+                <?php if ($scopeCondominiums !== []): ?>
+                <form class="erp-form" data-access-form data-api="<?= $this->e($api('/erp-users/' . $sid . '/condominiums')) ?>" data-done="Condomínios salvos." aria-label="Condomínios" novalidate>
+                    <h3>Condomínios</h3>
+                    <fieldset class="erp-field erp-charge-units"><legend>Marque os condomínios que a pessoa vê <span class="erp-muted" data-access-count>(0 marcados)</span></legend>
+                        <div class="erp-charge-units__grid erp-charge-units__grid--people"><?php foreach ($scopeCondominiums as $cid => $cname): ?><label class="erp-check"><input type="checkbox" name="condominium_ids[]" value="<?= (int)$cid ?>"<?= in_array((int)$cid, $staff['condominiums'], true) ? ' checked' : '' ?><?= $editStaff ? '' : ' disabled' ?>> <?= $this->e($cname) ?></label><?php endforeach; ?></div>
+                    </fieldset>
+                    <?php if ($staff['role'] === 'super_admin'): ?><p class="erp-field__hint">O Administrador global vê todos os condomínios, marcados ou não.</p><?php endif; ?>
+                    <div data-form-error aria-live="assertive"></div>
+                    <?php if ($editStaff): ?><div class="erp-form__actions"><button type="submit" class="erp-btn">Salvar condomínios</button></div><?php endif; ?>
+                </form>
+                <?php endif; ?>
+
+                <h3 id="ad-st-access-title">Acessos por sistema</h3>
+                <p class="erp-field__hint">"Segue o papel" usa o que o papel dá. "Liberar" e "Bloquear" valem só para esta pessoa; bloquear sempre vence. Liberar uma parte do Studio libera também a entrada no Studio. Para as telas do ERP, use <a href="<?= $this->e(erp_url('/configuracoes/permissoes-de-usuarios') . '?usuario=' . $sid) ?>">Permissões de Usuários</a>.</p>
+                <div class="erp-table-wrap" role="region" aria-labelledby="ad-st-access-title" tabindex="0"><table class="erp-table">
+                    <thead><tr><th scope="col">Acesso</th><th scope="col">Pelo papel</th><th scope="col">Para esta pessoa</th><th scope="col">Vale</th></tr></thead>
+                    <tbody><?php $group = null; foreach ($staff['access'] as $a): if ($a['group'] !== $group): $group = $a['group']; ?><tr><th scope="colgroup" colspan="4"><?= $this->e($group) ?></th></tr><?php endif; $effect = Screens::effect($a['override']); ?><tr>
+                        <th scope="row"><?= $this->e($a['name']) ?><br><small class="erp-muted"><?= $this->e($a['description']) ?></small></th>
+                        <td><?= $a['role'] ? 'Sim' : '<span class="erp-muted">Não</span>' ?></td>
+                        <td><label class="erp-sr-only" for="ad-st-ac-<?= $this->e($a['slug']) ?>"><?= $this->e($a['name']) ?> para esta pessoa</label><select class="erp-select erp-select--sm" id="ad-st-ac-<?= $this->e($a['slug']) ?>" data-api-select data-api="<?= $this->e($api('/erp-users/' . $sid . '/access')) ?>" data-body="<?= $this->e(json_encode(['permission' => $a['slug']])) ?>"<?= $editAccess ? '' : ' disabled' ?>>
+                            <?php foreach (Screens::EFFECTS as $value => $label): ?><option value="<?= $value ?>"<?= $effect === $value ? ' selected' : '' ?>><?= $label ?></option><?php endforeach; ?>
+                        </select></td>
+                        <td><span class="erp-badge erp-badge--<?= $a['effective'] ? 'success' : 'plain' ?>"><?= $a['effective'] ? 'Liberado' : 'Fechado' ?></span></td>
+                    </tr><?php endforeach; ?></tbody>
+                </table></div>
+                <p class="erp-field__hint">A coluna "Vale" mostra o que valia ao abrir a ficha; atualize a página para ver o efeito das mudanças.</p>
+
+                <?php if ($editStaff): ?>
+                <h3>Senha e bloqueio</h3>
+                <div class="erp-form__actions">
+                    <button type="button" class="erp-btn" data-access-post data-api="<?= $this->e($api('/erp-users/' . $sid . '/password-link')) ?>" data-body="{}"
+                        data-confirm="Mandar para <?= $this->e($staffName) ?> o e-mail com o link para criar ou trocar a senha?" data-done="Link de senha enviado."><?= $icon('lock', 'erp-icon--sm') ?>Enviar link de senha</button>
+                    <?php if (!empty($staff['two_factor'])): ?><button type="button" class="erp-btn" data-access-post data-api="<?= $this->e($api('/erp-users/' . $sid . '/two-factor/reset')) ?>" data-body="{}"
+                        data-confirm="Zerar o 2FA de <?= $this->e($staffName) ?>? No próximo login a pessoa configura de novo." data-confirm-tone="danger" data-done="2FA zerado.">Zerar 2FA</button><?php endif; ?>
+                    <?php if ($canManageAccess ?? false): ?>
+                        <?php if ($staff['blocked']): ?><button type="button" class="erp-btn" data-access-post data-api="<?= $this->e($api('/erp-users/' . $sid . '/unblock')) ?>" data-body="{}"
+                            data-confirm="Desbloquear a conta de <?= $this->e($staffName) ?>? Tudo volta a seguir o papel." data-done="Conta desbloqueada.">Desbloquear conta</button>
+                        <?php else: ?><button type="button" class="erp-btn erp-btn--ghost" data-access-post data-api="<?= $this->e($api('/erp-users/' . $sid . '/block')) ?>" data-body="{}"
+                            data-confirm="Bloquear a conta de <?= $this->e($staffName) ?>? Fecha ERP, SAC, Talk e Studio e encerra as sessões abertas." data-confirm-undo="sim" data-confirm-undo-text="Dá para desbloquear nesta mesma ficha." data-confirm-tone="danger" data-done="Conta bloqueada.">Bloquear conta</button><?php endif; ?>
+                    <?php endif; ?>
+                </div>
+                <?php endif; ?>
+            </section>
+        <?php endif; ?>
+
         <section class="erp-card" aria-labelledby="ad-users-title">
-            <div class="erp-card__head"><div><h2 id="ad-users-title">Usuários</h2><p><?= $this->e($condo !== null ? (string)$condo['name'] : 'Todos os condomínios do seu escopo') ?> · <?= count($rows) ?> usuário(s).</p></div></div>
+            <div class="erp-card__head"><div><h2 id="ad-users-title">Usuários</h2><p><?= $this->e($condo !== null ? (string)$condo['name'] : 'Todos os condomínios do seu escopo') ?> · <?= count($rows) ?> usuário(s). Abra a ficha para mudar papel, condomínios e acessos.</p></div></div>
             <?php if ($erpUsers['truncated']): ?><div class="erp-alert erp-alert--warning" role="alert"><?= $icon('alert') ?><div><strong>Lista cortada</strong>Escolha um condomínio na barra superior para ver todos os usuários dele.</div></div><?php endif; ?>
             <?php if ($rows === []): ?>
-                <div class="erp-empty"><span class="erp-empty__icon"><?= $icon('users') ?></span><strong>Nenhum usuário com acesso</strong><p>Dê acesso a uma conta do Studio para ela aparecer aqui.</p></div>
+                <div class="erp-empty"><span class="erp-empty__icon"><?= $icon('users') ?></span><strong>Nenhum usuário com acesso</strong><p>Crie uma conta da equipe acima para ela aparecer aqui.</p></div>
             <?php else: ?>
                 <div class="erp-table-wrap" role="region" aria-labelledby="ad-users-title" tabindex="0"><table class="erp-table">
-                    <thead><tr><th scope="col">Usuário</th><th scope="col">E-mail</th><th scope="col">Papel</th><th scope="col">Condomínios</th><?php if ($canManageAdmin): ?><th scope="col" class="is-num">Ações</th><?php endif; ?></tr></thead>
-                    <tbody><?php foreach ($rows as $u): $can = $canManageAdmin && $u['manageable']; ?><tr>
+                    <thead><tr><th scope="col">Usuário</th><th scope="col">E-mail</th><th scope="col">Papel</th><th scope="col">Condomínios</th><th scope="col" class="is-num">Ações</th></tr></thead>
+                    <tbody><?php foreach ($rows as $u): $can = $canManageAdmin && $u['manageable']; ?><tr<?= $staff !== null && (int)$staff['id'] === (int)$u['id'] ? ' aria-current="true"' : '' ?>>
                         <td><?= $this->e($u['name']) ?></td>
                         <td><?= $this->e((string)$u['email']) ?></td>
                         <td><?= $u['role_name'] !== null ? $this->e((string)$u['role_name']) : '<span class="erp-muted">Sem papel</span>' ?></td>
-                        <td><div class="erp-chips"><?php foreach ($u['condominiums'] as $c): ?><span class="erp-chip"><?= $this->e($c['name']) ?><?php if ($can): ?> <button type="button" data-access-post data-api="<?= $this->e($api('/erp-users/' . (int)$u['id'] . '/deactivate')) ?>" data-body="<?= $this->e(json_encode(['condominium_id' => (int)$c['id']])) ?>"
+                        <td><?php if ($u['condominiums'] === []): ?><span class="erp-muted">Nenhum ainda</span><?php endif; ?><div class="erp-chips"><?php foreach ($u['condominiums'] as $c): ?><span class="erp-chip"><?= $this->e($c['name']) ?><?php if ($can): ?> <button type="button" data-access-post data-api="<?= $this->e($api('/erp-users/' . (int)$u['id'] . '/deactivate')) ?>" data-body="<?= $this->e(json_encode(['condominium_id' => (int)$c['id']])) ?>"
                             data-confirm="Tirar o acesso de <?= $this->e($u['name']) ?> a <?= $this->e($c['name']) ?>?" data-confirm-undo="sim" data-confirm-undo-text="Dá para dar o acesso de novo nesta tela." data-confirm-tone="danger" data-done="Acesso retirado." aria-label="Tirar o acesso a <?= $this->e($c['name']) ?>">×</button><?php endif; ?></span><?php endforeach; ?></div></td>
-                        <?php if ($canManageAdmin): ?><td class="is-num"><?php if ($can): ?><button type="button" class="erp-btn erp-btn--sm erp-btn--ghost" data-access-post data-api="<?= $this->e($api('/erp-users/' . (int)$u['id'] . '/deactivate')) ?>" data-body="{}"
-                            data-confirm="Tirar o acesso de <?= $this->e($u['name']) ?> a todos os condomínios do seu escopo? A conta continua existindo no Studio." data-confirm-undo="sim" data-confirm-undo-text="Dá para dar o acesso de novo nesta tela." data-confirm-tone="danger" data-done="Acesso retirado." aria-label="Tirar todo o acesso de <?= $this->e($u['name']) ?>">Tirar todo o acesso</button><?php else: ?><span class="erp-muted" title="Papel igual ou acima do seu, protegido ou a sua própria conta">—</span><?php endif; ?></td><?php endif; ?>
+                        <td class="is-num"><a class="erp-btn erp-btn--sm" href="<?= $this->e($route . '?usuario=' . (int)$u['id'] . '#ficha') ?>"><?= $can ? 'Abrir ficha' : 'Ver' ?></a></td>
                     </tr><?php endforeach; ?></tbody>
                 </table></div>
             <?php endif; ?>
         </section>
+
+        <?php if ($canManageAdmin && $scopeCondominiums !== []): ?>
+            <details class="erp-card">
+                <summary class="erp-card__head"><div><h2 id="ad-invite-title">Dar acesso a uma conta que já existe</h2><p>Para quem já tem conta (por exemplo, criada antes no Studio): escolha só os condomínios.</p></div></summary>
+                <form class="erp-form" data-access-form data-api="<?= $this->e($api('/erp-users/invite')) ?>" data-done="Acesso concedido." aria-labelledby="ad-invite-title" novalidate>
+                    <div class="erp-form__grid">
+                        <div class="erp-field erp-col-6"><label for="ad-email">E-mail da conta</label><input class="erp-input" type="email" id="ad-email" name="email" maxlength="254" required autocomplete="off" data-cx-suggest="email" data-cx-suggest-sources="team"></div>
+                    </div>
+                    <fieldset class="erp-field erp-charge-units"><legend>Condomínios <span class="erp-muted" data-access-count>(0 marcados)</span></legend>
+                        <div class="erp-charge-units__grid erp-charge-units__grid--people"><?php foreach ($scopeCondominiums as $cid => $cname): ?><label class="erp-check"><input type="checkbox" name="condominium_ids[]" value="<?= (int)$cid ?>"<?= (int)($condo['id'] ?? 0) === (int)$cid ? ' checked' : '' ?>> <?= $this->e($cname) ?></label><?php endforeach; ?></div>
+                    </fieldset>
+                    <div data-form-error aria-live="assertive"></div>
+                    <div class="erp-form__actions"><button type="submit" class="erp-btn"><?= $icon('plus', 'erp-icon--sm') ?>Dar acesso</button></div>
+                </form>
+            </details>
+        <?php endif; ?>
     <?php endif; ?>
 
     <?php if ($kind === 'permissions'): $roles = $matrix['roles']; $perms = $matrix['permissions']; $editRoles = $canManageAdmin && $matrix['editable_roles']; ?>

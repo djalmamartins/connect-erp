@@ -47,14 +47,16 @@ class Studio extends Controller
 
     public function root(): void
     {
-        redirect(AccessControl::can("studio.access", Auth::user()) ? "/studio/dash" : "/studio/login");
+        redirect(\Source\Support\StudioAccess::home(\Source\Support\StudioAccess::checker(Auth::user())) ?? "/studio/login");
     }
 
     public function login(?array $data): void
     {
         $helpDesk = $this->isHelpDeskRequest();
-        if (AccessControl::can("studio.access", Auth::user())) {
-            redirect($helpDesk ? "/helpdesk/tickets" : "/studio/dash");
+        // ADR 0691: o SAC abre com support.manage; o Studio, com studio.access, na primeira parte liberada.
+        $current = Auth::user();
+        if ($current && \Source\Support\StudioAccess::canEnter(\Source\Support\StudioAccess::checker($current), $helpDesk)) {
+            redirect($helpDesk ? "/helpdesk/tickets" : (\Source\Support\StudioAccess::home(\Source\Support\StudioAccess::checker($current)) ?? "/studio/dash"));
         }
 
         if (!empty($data)) {
@@ -83,12 +85,14 @@ class Studio extends Controller
                 echo json_encode(["message" => $auth->message()->render()]);
                 return;
             }
-            if (!AccessControl::can("studio.access", Auth::user())) {
+            $home = \Source\Support\StudioAccess::home(\Source\Support\StudioAccess::checker(Auth::user()));
+            if (!\Source\Support\StudioAccess::canEnter(\Source\Support\StudioAccess::checker(Auth::user()), $helpDesk) && $home === null) {
                 Auth::logout();
                 echo json_encode(["message" => $this->message->warning("Sua conta não possui acesso a este ambiente.")->render()]);
                 return;
             }
-            echo json_encode(["redirect" => url($helpDesk ? "/helpdesk/tickets" : "/studio/dash")]);
+            // Quem entra pelo Studio só com o SAC vai direto para a fila de chamados.
+            echo json_encode(["redirect" => url($helpDesk ? "/helpdesk/tickets" : $home)]);
             return;
         }
 
@@ -114,6 +118,11 @@ class Studio extends Controller
 
     public function dash(): void
     {
+        // Quem tem só algumas partes do Studio (ex.: Conteúdo) cai na primeira delas, não num 403 (ADR 0691).
+        $current = Auth::user();
+        if ($current && !AccessControl::can("dashboard.view", $current) && ($home = \Source\Support\StudioAccess::home(\Source\Support\StudioAccess::checker($current))) !== null) {
+            redirect($home);
+        }
         $user = $this->guard("dashboard.view");
         echo $this->view->render("components/dash/home", $this->viewData("Dashboard", "dash", $user, [
             "pagesCount" => (new Page())->find()->count(),
@@ -1026,7 +1035,9 @@ class Studio extends Controller
             "paginator" => $pager->render(),
             "page" => max(1, (int)($data["page"] ?? 1)),
             "shown" => min($pager->limit(), max(0, $find->count() - $pager->offset())),
-            "totalFiltered" => $find->count()
+            "totalFiltered" => $find->count(),
+            // ADR 0691: a gestão da equipe é feita no ERP (Configurações › Usuários do Sistema).
+            "erpUsersUrl" => AccessControl::can("erp.users.view", $user) ? \Source\Services\Environments::link("erp", "/configuracoes/usuarios-do-sistema") : null
         ]));
     }
 
@@ -1882,14 +1893,20 @@ class Studio extends Controller
         echo $this->view->render("components/error/error", ["code" => $code, "errorTitle" => $content["title"], "errorMessage" => $content["message"]]);
     }
 
+    /**
+     * Entrada no Studio ou no SAC (ADR 0691): o SAC (/helpdesk) abre com support.manage; o Studio, com studio.access.
+     * guard() sem permissão (ou com "studio.access") é rota pessoal que o SAC também usa (sininho, busca) e aceita os
+     * dois. Depois, a permissão da própria parte.
+     */
     private function guard(?string $permission = "studio.access"): User
     {
         $user = Auth::user();
-        if (!$user || !AccessControl::can("studio.access", $user)) {
+        $shared = $permission === null || $permission === "studio.access";
+        if (!$user || !\Source\Support\StudioAccess::canEnter(\Source\Support\StudioAccess::checker($user), $this->isHelpDeskRequest(), $shared)) {
             Auth::logout();
             redirect($this->isHelpDeskRequest() ? "/helpdesk/login" : "/studio/login");
         }
-        if ($permission && !AccessControl::can($permission, $user)) {
+        if ($permission && !$shared && !AccessControl::can($permission, $user)) {
             redirect(($this->isHelpDeskRequest() ? "/helpdesk" : "/studio") . "/ops/403");
         }
         return $user;

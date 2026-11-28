@@ -13,6 +13,8 @@ use Source\Services\CondominiumAccessDenied;
 use Source\Services\Erp\AdminReports;
 use Source\Services\Erp\ErpAccess;
 use Source\Services\Erp\Registry\RegistryForbidden;
+use Source\Services\Erp\RegistryReports;
+use Source\Services\Erp\StaffAccounts;
 use Source\Support\Access;
 
 /**
@@ -27,6 +29,13 @@ use Source\Support\Access;
  *  POST /api/v1/erp-permissions {role, permission, allowed}            AP-150 (erp.permissions.manage)
  *  GET  /api/v1/erp-users/{id}/permissions                             AP-150 (erp.permissions.view)
  *  POST /api/v1/erp-users/{id}/permissions {permission, effect}        AP-150 (erp.permissions.manage)
+ * Contas da equipe pelo ERP, sem o Studio (ADR 0691, StaffAccounts):
+ *  POST /api/v1/erp-users {first_name, last_name, email, document, phone_cell?, role, condominium_ids[]} (erp.users.manage)
+ *  GET  /api/v1/erp-users/{id}                                         ficha (erp.users.view; e-mail e CPF mascarados sem manage)
+ *  POST /api/v1/erp-users/{id}/profile {first_name, last_name, email, document, phone_cell?, role}  (erp.users.manage)
+ *  POST /api/v1/erp-users/{id}/condominiums {condominium_ids[]}         (erp.users.manage)
+ *  POST /api/v1/erp-users/{id}/access {permission, effect}              ERP, SAC, Talk e partes do Studio (erp.permissions.manage)
+ *  POST /api/v1/erp-users/{id}/block | /unblock | /password-link        (erp.users.manage)
  * Fora do escopo = 404; inválido = 422; sem poder sobre o papel ou a permissão = 403; nada a desativar = 409.
  */
 final class ErpAdmin
@@ -108,6 +117,89 @@ final class ErpAdmin
         [$user, $body] = $this->write(['erp.permissions.view', 'erp.permissions.manage']);
         if ($user !== null) {
             $this->run(fn (): array => (new ErpAccess())->setUserPermission($user, $this->id($data), $body['permission'] ?? null, $body['effect'] ?? null));
+        }
+    }
+
+    public function create(): void
+    {
+        [$user, $body] = $this->write(['erp.users.view', 'erp.users.manage']);
+        if ($user !== null) {
+            $this->run(fn (): array => (new StaffAccounts())->create($user, $body));
+        }
+    }
+
+    /** @param array{id?:string} $data */
+    public function show(array $data): void
+    {
+        $user = $this->authorize(['erp.users.view']);
+        if ($user !== null) {
+            $this->run(function () use ($user, $data): array {
+                $detail = (new StaffAccounts())->detail($user, $this->id($data));
+                if (!Access::can('erp.users.manage', $user)) {
+                    $detail['email'] = RegistryReports::maskEmail($detail['email']);
+                    $detail['document'] = $detail['document'] !== '' ? '***.***.***-' . substr($detail['document'], -2) : '';
+                    $detail['phone_cell'] = $detail['phone_cell'] !== '' ? '(**) *****-' . substr($detail['phone_cell'], -4) : '';
+                }
+                return $detail;
+            });
+        }
+    }
+
+    /** @param array{id?:string} $data */
+    public function updateProfile(array $data): void
+    {
+        [$user, $body] = $this->write(['erp.users.view', 'erp.users.manage']);
+        if ($user !== null) {
+            $this->run(fn (): array => (new StaffAccounts())->update($user, $this->id($data), $body));
+        }
+    }
+
+    /** @param array{id?:string} $data */
+    public function setCondominiums(array $data): void
+    {
+        [$user, $body] = $this->write(['erp.users.view', 'erp.users.manage']);
+        if ($user !== null) {
+            $this->run(fn (): array => (new StaffAccounts())->setCondominiums($user, $this->id($data), $body['condominium_ids'] ?? null));
+        }
+    }
+
+    /** @param array{id?:string} $data */
+    public function setAccess(array $data): void
+    {
+        [$user, $body] = $this->write(['erp.users.view', 'erp.permissions.view', 'erp.permissions.manage']);
+        if ($user !== null) {
+            $this->run(fn (): array => (new StaffAccounts())->setAccess($user, $this->id($data), $body['permission'] ?? null, $body['effect'] ?? null));
+        }
+    }
+
+    /** @param array{id?:string} $data */
+    public function block(array $data): void
+    {
+        [$user] = $this->write(['erp.users.view', 'erp.users.manage', 'erp.permissions.manage']);
+        if ($user !== null) {
+            $this->run(fn (): array => (new StaffAccounts())->block($user, $this->id($data)));
+        }
+    }
+
+    /** @param array{id?:string} $data */
+    public function unblock(array $data): void
+    {
+        [$user] = $this->write(['erp.users.view', 'erp.users.manage', 'erp.permissions.manage']);
+        if ($user !== null) {
+            $this->run(fn (): array => (new StaffAccounts())->unblock($user, $this->id($data)));
+        }
+    }
+
+    /** @param array{id?:string} $data */
+    public function passwordLink(array $data): void
+    {
+        [$user] = $this->write(['erp.users.view', 'erp.users.manage']);
+        if ($user !== null) {
+            if (request_limit('erp_staff_password_link', 10, 600)) {
+                JsonResponse::send(429, ['error' => ['code' => 'too_many_attempts', 'message' => 'Muitos envios. Aguarde alguns minutos.']]);
+                return;
+            }
+            $this->run(fn (): array => (new StaffAccounts())->passwordLink($user, $this->id($data)));
         }
     }
 

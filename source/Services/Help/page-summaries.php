@@ -2585,7 +2585,7 @@ return [
         ],
     ],
     'AP-149' => [
-        'faz' => 'Quem da equipe entra no ERP e em quais condomínios; dar ou tirar o acesso a cada condomínio.',
+        'faz' => 'Crie as contas da equipe e escolha, pessoa a pessoa, o papel, os condomínios e o que cada uma abre no ERP, no SAC, no Talk e em cada parte do Studio.',
         'artigo' => 'usuarios-do-sistema',
         'topicos' => [
             [
@@ -2593,8 +2593,20 @@ return [
                 'title' => 'Para que serve',
             ],
             [
-                'id' => 'como-dar-acesso-a-uma-pessoa',
-                'title' => 'Como dar acesso a uma pessoa',
+                'id' => 'o-que-cada-papel-abre',
+                'title' => 'O que cada papel abre',
+            ],
+            [
+                'id' => 'como-criar-a-conta-de-uma-pessoa',
+                'title' => 'Como criar a conta de uma pessoa',
+            ],
+            [
+                'id' => 'como-mudar-papel-condominios-e-acessos',
+                'title' => 'Como mudar papel, condomínios e acessos',
+            ],
+            [
+                'id' => 'senha-2fa-e-bloqueio',
+                'title' => 'Senha, 2FA e bloqueio',
             ],
         ],
     ],
