@@ -19,7 +19,7 @@ final class ApiGuardCoverageTest extends TestCase
     private const ROOT = __DIR__ . '/../../..';
     // Sessão do app do morador (ADR 0303): entrar e sair usam o token Bearer próprio, sem sessão; o DELETE só revoga o token
     // que veio no cabeçalho. O pedido de recuperação de senha (revisão de 15/11) é público, com limite por conta e IP no banco.
-    private const PUBLIC_ROUTES = ['GET /health', 'POST /auth/2fa/verify', 'POST /resident/app-sessions', 'POST /resident/app-sessions/verify', 'DELETE /resident/app-sessions/current', 'POST /resident/password/forgot', 'POST /team/app-sessions', 'POST /team/app-sessions/verify', 'DELETE /team/app-sessions/current', 'POST /webhooks/bank/{adapter}/{secret}',
+    private const PUBLIC_ROUTES = ['GET /health', 'POST /auth/2fa/verify', 'POST /resident/app-sessions', 'POST /resident/app-sessions/verify', 'DELETE /resident/app-sessions/current', 'POST /resident/password/forgot', 'POST /team/app-sessions', 'POST /team/app-sessions/verify', 'DELETE /team/app-sessions/current', 'POST /webhooks/bank/{adapter}/{secret}', 'POST /gatehouse-app/activate',
         // App Connect Ponto (ADR 0697): o celular ativado entra com o token do aparelho, conferido no TimeClock::authenticate
         // dentro de cada ação (sem sessão nem CSRF); a ativação é pública, com CPF, código de uso único e limite de tentativas.
         'POST /time-clock/app/activate', 'GET /time-clock/app/me', 'POST /time-clock/app/punches', 'GET /time-clock/app/month', 'GET /time-clock/app/receipts',
@@ -63,7 +63,7 @@ final class ApiGuardCoverageTest extends TestCase
                 }
             }
             foreach ($actions as $action) {
-                if (!self::guarded($action, $bodies, []) && !in_array($controller . '::' . $action, ['TwoFactor::verify', 'BankWebhook::receive', 'ResidentAppSessions::store', 'ResidentAppSessions::verify', 'ResidentAppSessions::destroy', 'ResidentAppSessions::forgot', 'TeamApp::store', 'TeamApp::verify', 'TeamApp::destroy', 'TimeClockApp::activate'], true)
+                if (!self::guarded($action, $bodies, []) && !in_array($controller . '::' . $action, ['TwoFactor::verify', 'BankWebhook::receive', 'ResidentAppSessions::store', 'ResidentAppSessions::verify', 'ResidentAppSessions::destroy', 'ResidentAppSessions::forgot', 'TeamApp::store', 'TeamApp::verify', 'TeamApp::destroy', 'GatehouseApp::activate', 'TimeClockApp::activate'], true)
                     && !(str_starts_with($controller, 'TimeClockApp') && str_contains($bodies[$action], '$this->withDevice('))) {
                     $unguarded[] = $controller . '::' . $action;
                 }
@@ -80,6 +80,15 @@ final class ApiGuardCoverageTest extends TestCase
         self::assertStringContainsString('ApiAuthenticated::validCsrf()', $body, 'Confirmação do 2FA exige CSRF.');
         self::assertStringContainsString('Auth::twoFactorPending()', $body, 'Só com desafio pendente.');
         self::assertStringContainsString("request_limit('api_2fa'", $body, 'Com limite de tentativas.');
+    }
+
+    public function testGatehouseActivationStaysLockedDown(): void
+    {
+        $source = (string)file_get_contents(self::ROOT . '/source/Controllers/Api/V1/GatehouseApp.php');
+        preg_match('/public function activate\(\)[^{]*\{(.*?)\n    \}/s', $source, $m);
+        $body = $m[1] ?? '';
+        self::assertStringContainsString("hit('gatehouse-activate'", $body, 'Ativação do tablet com limite por IP.');
+        self::assertStringNotContainsString('Auth::', $source, 'O app Portaria não usa a sessão do ERP.');
     }
 
     public function testBankWebhookStaysLockedDown(): void
@@ -99,7 +108,8 @@ final class ApiGuardCoverageTest extends TestCase
             return false;
         }
         $seen[$name] = true;
-        if (preg_match('/Auth::user\(\)|Access::can\(/', $bodies[$name])) {
+        // App Portaria (ADR 0696): o middleware GatehouseApiAuthenticated só preenche Gate::$device / Gate::$shift com token válido.
+        if (preg_match('/Auth::user\(\)|Access::can\(|Gate::\$(?:device|shift)/', $bodies[$name])) {
             return true;
         }
         preg_match_all('/(?:\$this->|self::|static::)(\w+)\(/', $bodies[$name], $calls);

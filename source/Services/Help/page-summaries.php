@@ -3264,6 +3264,32 @@ return [
             ],
         ],
     ],
+    'CN-014' => [
+        'faz' => 'O app Connect Portaria fica no tablet ou celular da portaria do prédio. O porteiro entra com um PIN, registra visitantes, prestadores e encomendas, escreve no livro da portaria e abre ocorrências, e tudo cai na hora nas telas da Portaria do ERP.',
+        'artigo' => 'app-da-portaria',
+        'topicos' => [
+            [
+                'id' => 'quem-usa',
+                'title' => 'Quem usa',
+            ],
+            [
+                'id' => 'ativar-o-tablet-da-portaria',
+                'title' => 'Ativar o tablet da portaria',
+            ],
+            [
+                'id' => 'cadastrar-os-porteiros',
+                'title' => 'Cadastrar os porteiros',
+            ],
+            [
+                'id' => 'o-que-o-porteiro-faz-no-app',
+                'title' => 'O que o porteiro faz no app',
+            ],
+            [
+                'id' => 'dados-pessoais-lgpd',
+                'title' => 'Dados pessoais (LGPD)',
+            ],
+        ],
+    ],
     'CN-015' => [
         'faz' => 'Acompanha o ponto dos funcionários dos condomínios e da equipe da Connect, batido no app Connect Ponto só no local de trabalho, com espelho do mês, ajustes e o QR code da portaria.',
         'artigo' => 'ponto-dos-funcionarios',

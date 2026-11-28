@@ -87,6 +87,28 @@ $route->get("/talk/residents/{id}/visits", "Talk:residentVisits", null, \Source\
 $route->get("/talk/residents/{id}/assemblies", "Talk:residentAssemblies", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/residents/{id}/assemblies/{assembly}", "Talk:residentAssembly", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/residents/{id}/documents", "Talk:residentDocuments", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
+// App Portaria (ADR 0696): só o token do aparelho (gdv_) ou do turno do porteiro (gsh_), sem sessão nem CSRF.
+$route->post("/gatehouse-app/activate", "GatehouseApp:activate");
+$route->get("/gatehouse-app/device", "GatehouseApp:device", null, \Source\Support\Middleware\GatehouseApiAuthenticated::class);
+$route->post("/gatehouse-app/shifts", "GatehouseApp:startShift", null, \Source\Support\Middleware\GatehouseApiAuthenticated::class);
+$route->delete("/gatehouse-app/shifts/current", "GatehouseApp:endShift", null, \Source\Support\Middleware\GatehouseApiAuthenticated::class);
+$route->get("/gatehouse-app/me", "GatehouseApp:me", null, \Source\Support\Middleware\GatehouseApiAuthenticated::class);
+$route->get("/gatehouse-app/summary", "GatehouseApp:summary", null, \Source\Support\Middleware\GatehouseApiAuthenticated::class);
+$route->get("/gatehouse-app/units", "GatehouseApp:units", null, \Source\Support\Middleware\GatehouseApiAuthenticated::class);
+$route->get("/gatehouse-app/units/{id}", "GatehouseApp:unit", null, \Source\Support\Middleware\GatehouseApiAuthenticated::class);
+$route->get("/gatehouse-app/visits", "GatehouseApp:visits", null, \Source\Support\Middleware\GatehouseApiAuthenticated::class);
+$route->post("/gatehouse-app/entries", "GatehouseApp:enter", null, \Source\Support\Middleware\GatehouseApiAuthenticated::class);
+$route->post("/gatehouse-app/entries/{id}/exit", "GatehouseApp:leave", null, \Source\Support\Middleware\GatehouseApiAuthenticated::class);
+$route->get("/gatehouse-app/deliveries", "GatehouseApp:deliveries", null, \Source\Support\Middleware\GatehouseApiAuthenticated::class);
+$route->post("/gatehouse-app/deliveries", "GatehouseApp:receive", null, \Source\Support\Middleware\GatehouseApiAuthenticated::class);
+$route->post("/gatehouse-app/deliveries/{id}/pickup", "GatehouseApp:pickUp", null, \Source\Support\Middleware\GatehouseApiAuthenticated::class);
+$route->get("/gatehouse-app/logbook", "GatehouseApp:logbook", null, \Source\Support\Middleware\GatehouseApiAuthenticated::class);
+$route->post("/gatehouse-app/logbook", "GatehouseApp:note", null, \Source\Support\Middleware\GatehouseApiAuthenticated::class);
+$route->get("/gatehouse-app/occurrences", "GatehouseApp:occurrences", null, \Source\Support\Middleware\GatehouseApiAuthenticated::class);
+$route->post("/gatehouse-app/occurrences", "GatehouseApp:report", null, \Source\Support\Middleware\GatehouseApiAuthenticated::class);
+$route->get("/gatehouse-app/lost-found", "GatehouseApp:lostFound", null, \Source\Support\Middleware\GatehouseApiAuthenticated::class);
+$route->post("/gatehouse-app/lost-found", "GatehouseApp:found", null, \Source\Support\Middleware\GatehouseApiAuthenticated::class);
+$route->post("/gatehouse-app/lost-found/{id}/return", "GatehouseApp:giveBack", null, \Source\Support\Middleware\GatehouseApiAuthenticated::class);
 $route->get("/me", "Me:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/team/me", "TeamApp:me", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/team/push-devices", "TeamApp:registerPush", null, \Source\Support\Middleware\ApiAuthenticated::class);

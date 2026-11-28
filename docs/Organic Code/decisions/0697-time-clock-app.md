@@ -6,7 +6,7 @@
   busca e pesquisa a melhor forma de fazer que só possa bater no local de trabalho". Pesquisa e prévias em
   `/mnt/project-files/app-ponto/` (PLANO.md). Depois: ícone "uma digital e o fundo dourado" (opção C, digital roxa),
   quem bate é "os dois" (funcionários dos condomínios e equipe da Connect) e **controle interno primeiro**.
-- Número: 0696 ficou com o app Portaria (branch aberto, migration 20261128_1700), por isso esta é a 0697, a migration
+- Número: 0696 ficou com o app Portaria (PR #780, migration 20261128_1700), por isso esta é a 0697, a migration
   é a `20261128_1800` e a tela é a CN-015 (CN-014 é a do app da Portaria).
 
 ## Decisão
