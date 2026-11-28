@@ -41,6 +41,7 @@ export function LockScreen() {
   const icon = biometric.label === 'Face ID' || biometric.label === 'reconhecimento facial' ? 'scan-outline' : 'finger-print';
   return (
     <SafeAreaView style={styles.page}>
+      <Image source={require('../../assets/intro-background.jpg')} style={StyleSheet.absoluteFill} resizeMode="cover" accessible={false} />
       <StatusBar style="light" />
       <View style={styles.body}>
         <Image source={require('../../assets/logo.png')} style={styles.logo} resizeMode="contain" accessibilityLabel="Connect Condomínios" />

@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(255,255,255,0.9)',
     ...Platform.select({
-      ios: { shadowColor: '#0d2e27', shadowOpacity: 0.16, shadowRadius: 22, shadowOffset: { width: 0, height: 10 } },
+      ios: { shadowColor: '#2e2b22', shadowOpacity: 0.16, shadowRadius: 22, shadowOffset: { width: 0, height: 10 } },
       android: { elevation: 10 },
       default: { boxShadow: '0 10px 28px rgba(13,46,39,0.18)' },
     }),

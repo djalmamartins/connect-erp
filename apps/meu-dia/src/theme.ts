@@ -1,23 +1,23 @@
 /**
- * Tokens do app do morador. Mesmas cores do design system do ERP
- * (container/erp/connect/v1/assets/css/erp.css): verde-escuro da barra lateral,
- * verde das ações, dourado Connect só em detalhes, fonte Inter.
+ * Tokens do Meu Dia: as cores do ícone do app (ADR 0692 e 0693). Azul do ícone nas ações,
+ * azul-escuro nos destaques (progresso do dia, painel da visita, login), dourado Connect só em
+ * detalhes, fonte Inter. Verde fica só para "feito" e vermelho para atraso.
  */
 export const colors = {
-  sidebar: '#0d2e27',
-  sidebarInk: '#d5e4dc',
-  brand: '#07884c',
-  brandStrong: '#066f3e',
-  brandSoft: '#eaf7ef',
+  sidebar: '#123a6e',
+  sidebarInk: '#d6e2f2',
+  brand: '#1b4d8c',
+  brandStrong: '#143d72',
+  brandSoft: '#e8f0fa',
   accent: '#c5a131',
   accentSoft: '#fbf4dd',
-  canvas: '#eef8f2',
+  canvas: '#eef3f9',
   surface: '#ffffff',
-  surfaceMuted: '#f6faf8',
-  border: '#dfe8e3',
+  surfaceMuted: '#f5f8fc',
+  border: '#dde5ef',
   text: '#121a31',
-  muted: '#65746d',
-  faint: '#8a9a92',
+  muted: '#5f6b7d',
+  faint: '#8792a3',
   success: '#12805c',
   successSoft: '#e3f4ec',
   warning: '#9a6400',

@@ -48,7 +48,8 @@ export default function Login() {
 
   return (
     <SafeAreaView style={styles.page}>
-      <StatusBar style="light" />
+      <Image source={require('../assets/intro-background.jpg')} style={StyleSheet.absoluteFill} resizeMode="cover" accessible={false} />
+      <StatusBar style="dark" />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <Image source={require('../assets/logo.png')} style={styles.logo} resizeMode="contain" accessibilityLabel="Connect Condomínios" />
@@ -93,10 +94,10 @@ export default function Login() {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.sidebar },
+  page: { flex: 1, backgroundColor: colors.surfaceMuted },
   scroll: { flexGrow: 1, justifyContent: 'center', padding: space[5], gap: space[6] },
   logo: { width: '80%', maxWidth: 320, height: 96, alignSelf: 'center' },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[5], gap: space[4] },
+  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[5], gap: space[4], borderWidth: 1, borderColor: colors.border },
   eyebrow: { fontFamily: fonts.semibold, fontSize: 12, letterSpacing: 0.6, textTransform: 'uppercase', color: colors.accent },
   title: { fontFamily: fonts.bold, fontSize: 20, color: colors.text, marginTop: -space[2] },
   error: { fontFamily: fonts.medium, fontSize: 14, color: colors.danger },

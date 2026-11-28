@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[5],
     paddingBottom: space[4],
     alignItems: 'center',
-    shadowColor: '#0d2e27',
+    shadowColor: '#123a6e',
     shadowOpacity: 0.18,
     shadowRadius: 24,
     shadowOffset: { width: 0, height: 12 },

@@ -1,8 +1,9 @@
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
 import * as Notifications from 'expo-notifications';
 import { router, Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../src/auth/AuthContext';
@@ -10,6 +11,7 @@ import { PersonProvider } from '../src/auth/PersonContext';
 import { configureDisplay } from '../src/lib/notify';
 import { colors } from '../src/theme';
 import { DialogHost } from '../src/ui/Dialog';
+import { IntroSplash } from '../src/ui/IntroSplash';
 import { LockScreen } from '../src/ui/LockScreen';
 import { Loading } from '../src/ui/kit';
 
@@ -55,8 +57,16 @@ function RootStack() {
   );
 }
 
+// A tela nativa (logo branca no azul) fica até a abertura animada estar pronta para desenhar.
+SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
 export default function RootLayout() {
   const [loaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
+  const [intro, setIntro] = useState(true);
+  const hideNative = useCallback(() => {
+    SplashScreen.hideAsync().catch(() => undefined);
+  }, []);
+  const finishIntro = useCallback(() => setIntro(false), []);
   if (!loaded) return null;
   return (
     <SafeAreaProvider>
@@ -67,6 +77,12 @@ export default function RootLayout() {
         </PersonProvider>
       </AuthProvider>
       <DialogHost />
+      {intro ? (
+        <>
+          <StatusBar style="light" />
+          <IntroSplash onReady={hideNative} onDone={finishIntro} />
+        </>
+      ) : null}
     </SafeAreaProvider>
   );
 }
