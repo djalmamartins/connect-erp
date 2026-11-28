@@ -13,7 +13,7 @@ namespace Source\Support\Storage;
  */
 final class DocumentStores
 {
-    public const AREAS = ['documents', 'inspections', 'resident-photos'];
+    public const AREAS = ['documents', 'inspections', 'resident-photos', 'meter-readings'];
     public const ONEDRIVE_KEYS = ['ONEDRIVE_TENANT_ID', 'ONEDRIVE_CLIENT_ID', 'ONEDRIVE_CLIENT_SECRET', 'ONEDRIVE_DRIVE_ID', 'ONEDRIVE_FOLDER'];
 
     /** @return array<string, string> */

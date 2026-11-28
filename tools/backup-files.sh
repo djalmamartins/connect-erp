@@ -3,7 +3,7 @@
 #
 #   bash tools/backup-files.sh        # imprime o caminho do .tar.gz gerado
 #
-# storage/private/{documents,imports} fica fora do Git (.gitignore) e fora da pasta pública; o banco
+# storage/private/{documents,imports,meter-readings} fica fora do Git (.gitignore) e fora da pasta pública; o banco
 # guarda só os metadados. Por isso o backup do banco (tools/backup-database.sh) e este
 # precisam ser feitos juntos: um sem o outro deixa registros sem arquivo ou arquivo sem dono.
 set -euo pipefail
@@ -13,7 +13,7 @@ backup_dir="$project/.local/backups"
 mkdir -p "$backup_dir"
 output="$backup_dir/connect-erp-files-$(date +%Y%m%d-%H%M%S).tar.gz"
 dirs=""
-for d in documents imports; do
+for d in documents imports meter-readings; do
   [ -d "$private_dir/$d" ] && dirs="$dirs $d"
 done
 if [ -n "$dirs" ]; then

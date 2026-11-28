@@ -320,8 +320,11 @@ return [
         'titulo' => 'Lançar as leituras do mês',
         'para' => 'Lance as leituras do mês de todos os relógios de uma vez, confira o consumo e o valor de cada unidade e gere as contas a receber do consumo.',
         'botoes' => ['Relógios' => 'abre o cadastro dos medidores.', 'Tarifas' => 'abre as faixas de tarifa usadas no cálculo do valor.'],
-        'dicas' => ['Leitura menor que a anterior é sinal de erro de digitação ou troca de relógio: confira antes de cobrar.'],
-        'relacionados' => ['importacao-de-leituras'],
+        'dicas' => [
+            'Leitura menor que a anterior é sinal de erro de digitação ou troca de relógio: confira antes de cobrar.',
+            'Leituras feitas pelo app Leituras no celular chegam aqui com o link Foto do app. As que fogem do normal (muito acima ou abaixo da média, consumo zero) aparecem com o aviso na coluna Situação: abra a foto e confira antes de faturar.',
+        ],
+        'relacionados' => ['importacao-de-leituras', 'app-leituras'],
     ],
     'AP-043' => ['titulo' => 'Tarifas de consumo', 'para' => 'Faixas progressivas de tarifa por tipo de medidor e vigência, usadas para calcular o valor das leituras. Sem condomínio vale o padrão da Connect; a tarifa do condomínio substitui o padrão.'],
     'AP-131' => ['titulo' => 'Portarias', 'para' => 'As portarias de cada condomínio: presencial, remota ou híbrida, os turnos e o responsável.'],

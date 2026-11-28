@@ -81,7 +81,7 @@ final class TeamApp
             'can_see_team' => Access::can('erp.myday.team', $user),
             'can_attend_sac' => Access::can('support.manage', $user),
             'can_inspect' => Access::can('erp.inspections.perform', $user),
-        ]]);
+        ] + \Source\Services\Erp\MeterReadingApp::abilities($user)]);
     }
 
     public function registerPush(): void

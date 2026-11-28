@@ -519,6 +519,12 @@ $route->post("/nfse-requests/{id}/cancel", "ManagementFees:cancel", null, \Sourc
 $route->get("/meter-readings", "MeterReadings:index", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/meter-readings", "MeterReadings:store", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/meter-readings/bill", "MeterReadings:bill", null, \Source\Support\Middleware\ApiAuthenticated::class);
+// App Leituras no celular (ADR 0695): prédio pela localização, relógios do mês e leitura com a foto do relógio.
+$route->get("/meter-readings/app/buildings", "MeterReadingApp:buildings", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/meter-readings/app/buildings/{id}/location", "MeterReadingApp:location", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/meter-readings/app/route", "MeterReadingApp:route", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/meter-readings/app/readings", "MeterReadingApp:store", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/meter-readings/{id}/photo", "MeterReadingApp:photo", null, \Source\Support\Middleware\ApiAuthenticated::class);
 // Disco Virtual (ADR 0047): arquivos fora da pasta pública, download só com permissão e escopo.
 $route->get("/documents", "VirtualDisk:index", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/documents", "VirtualDisk:store", null, \Source\Support\Middleware\ApiAuthenticated::class);

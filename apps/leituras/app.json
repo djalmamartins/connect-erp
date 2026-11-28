@@ -1,0 +1,67 @@
+{
+  "expo": {
+    "name": "Connect Leituras",
+    "slug": "connect-leituras",
+    "scheme": "connectleituras",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "br.com.connectcondominios.leituras",
+      "infoPlist": {
+        "NSCameraUsageDescription": "A câmera fotografa o relógio de água, gás ou energia para ler os números e guardar a foto com a leitura.",
+        "NSLocationWhenInUseUsageDescription": "A localização acha o prédio onde você está para abrir os relógios dele."
+      }
+    },
+    "android": {
+      "package": "br.com.connectcondominios.leituras",
+      "adaptiveIcon": {
+        "backgroundColor": "#dcf3e5",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "CAMERA",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "A câmera fotografa o relógio para ler os números e guardar a foto com a leitura.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "A localização acha o prédio onde você está para abrir os relógios dele."
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "backgroundColor": "#dcf3e5"
+        }
+      ]
+    ],
+    "extra": {
+      "apiBaseUrl": "https://erp.connect.lab"
+    }
+  }
+}
