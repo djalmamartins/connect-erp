@@ -1,4 +1,4 @@
--- Reverte 20261128_1400_onboarding_board (ADR 0691). Os arquivos continuam no Disco Virtual; os da pasta
+-- Reverte 20261128_1400_onboarding_board (ADR 0694). Os arquivos continuam no Disco Virtual; os da pasta
 -- "Documentos do condomínio" passam para "Outros" antes de a pasta sair da lista.
 DROP TABLE IF EXISTS `condominium_onboarding_comments`;
 DROP TABLE IF EXISTS `condominium_onboarding_attachments`;

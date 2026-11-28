@@ -130,9 +130,11 @@ final class TicketReassignmentTest extends TestCase
             self::assertStringNotContainsString($needle, $body, 'Só o responsável muda, sem aviso e sem nome: ' . $needle);
         }
         $controller = (string)file_get_contents($root . '/source/Controllers/Api/V1/TicketReassignment.php');
-        foreach (["Access::can('studio.access', \$user)", "Access::can('support.manage', \$user)", 'catch (CondominiumAccessDenied)'] as $needle) {
+        foreach (["Access::can('support.manage', \$user)", 'catch (CondominiumAccessDenied)'] as $needle) {
             self::assertStringContainsString($needle, $controller, $needle);
         }
+        // ADR 0691: o SAC não depende do Studio; quem atende reatribui sem studio.access.
+        self::assertStringNotContainsString("Access::can('studio.access', \$user)", $controller);
         self::assertStringContainsString('$route->post("/tickets/reassign", "TicketReassignment:store", null, \Source\Support\Middleware\ApiAuthenticated::class);',
             (string)file_get_contents($root . '/index.php'));
     }

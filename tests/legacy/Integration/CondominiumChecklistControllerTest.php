@@ -54,7 +54,7 @@ final class CondominiumChecklistControllerTest extends TestCase
         unset($_GET['item']);
         self::assertStringContainsString("/checklist/itens/{$item['id']}", $html);
         self::assertStringContainsString('Nova pendência', $html);
-        self::assertStringContainsString('id="ficha"', $html, 'Ficha do item ao lado (ADR 0691).');
+        self::assertStringContainsString('id="ficha"', $html, 'Ficha do item ao lado (ADR 0694).');
         self::assertStringNotContainsString("/checklist/itens/{$item['id']}/anexos\"", $html, 'Anexar exige também erp.documents.manage.');
         self::assertStringContainsString("/checklist/itens/{$item['id']}/conversa", $html);
     }

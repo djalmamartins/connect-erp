@@ -1,6 +1,6 @@
 <?php
 /**
- * Checklist de chegada do condomínio (ADR 0013) em quadro de equipe (ADR 0691, proposta B escolhida pelo Djalma).
+ * Checklist de chegada do condomínio (ADR 0013) em quadro de equipe (ADR 0694, proposta B escolhida pelo Djalma).
  *
  * - Tabela por categoria: situação colorida na célula (troca com um clique), responsável, prazo e dia no Meu Dia,
  *   linha do tempo, documento e se está no app do morador; resumo colorido por grupo.

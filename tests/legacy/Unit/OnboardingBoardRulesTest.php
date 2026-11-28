@@ -10,7 +10,7 @@ use Source\Services\OnboardingAttachments;
 use Source\Services\OnboardingChecklist;
 use Source\Services\OnboardingSchedule;
 
-/** Regras puras do quadro do checklist (ADR 0691). */
+/** Regras puras do quadro do checklist (ADR 0694). */
 final class OnboardingBoardRulesTest extends TestCase
 {
     public function testSuggestedDayIsThreeDaysBeforeDueAndNeverInThePast(): void

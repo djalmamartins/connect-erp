@@ -97,7 +97,7 @@ $route->get("/condominiums/{id}/onboarding", "CondominiumOnboarding:index", null
 $route->post("/condominiums/{id}/onboarding", "CondominiumOnboarding:start", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/condominiums/{id}/onboarding/items", "CondominiumOnboarding:add", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->patch("/condominiums/{id}/onboarding/items/{item}", "CondominiumOnboarding:update", null, \Source\Support\Middleware\ApiAuthenticated::class);
-// Quadro da equipe do checklist (ADR 0691): anexos (Disco Virtual + app do morador) e conversa do item.
+// Quadro da equipe do checklist (ADR 0694): anexos (Disco Virtual + app do morador) e conversa do item.
 $route->post("/condominiums/{id}/onboarding/items/{item}/attachments", "CondominiumOnboarding:attach", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->patch("/condominiums/{id}/onboarding/items/{item}/attachments/{attachment}", "CondominiumOnboarding:share", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->delete("/condominiums/{id}/onboarding/items/{item}/attachments/{attachment}", "CondominiumOnboarding:detach", null, \Source\Support\Middleware\ApiAuthenticated::class);
@@ -202,6 +202,16 @@ $route->get("/reports/sent", "ErpAdmin:sentReports", null, \Source\Support\Middl
 $route->get("/erp-users", "ErpAdmin:users", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/erp-users/invite", "ErpAdmin:invite", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/erp-users/{id}/deactivate", "ErpAdmin:deactivate", null, \Source\Support\Middleware\ApiAuthenticated::class);
+// ADR 0691: contas da equipe criadas e geridas pelo ERP (papel, condomínios, SAC, Talk e partes do Studio por pessoa).
+$route->post("/erp-users", "ErpAdmin:create", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/erp-users/{id}", "ErpAdmin:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/erp-users/{id}/profile", "ErpAdmin:updateProfile", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/erp-users/{id}/condominiums", "ErpAdmin:setCondominiums", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/erp-users/{id}/access", "ErpAdmin:setAccess", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/erp-users/{id}/block", "ErpAdmin:block", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/erp-users/{id}/unblock", "ErpAdmin:unblock", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/erp-users/{id}/password-link", "ErpAdmin:passwordLink", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/erp-users/{id}/two-factor/reset", "UserTwoFactor:reset", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/erp-users/{id}/permissions", "ErpAdmin:userPermissions", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/erp-users/{id}/permissions", "ErpAdmin:setUserPermission", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/erp-permissions", "ErpAdmin:permissions", null, \Source\Support\Middleware\ApiAuthenticated::class);

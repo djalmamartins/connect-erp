@@ -35,7 +35,7 @@
 .chk-check { display: flex !important; align-items: center; gap: 8px; color: var(--erp-text) !important; }
 a.chk-button { display: inline-block; text-decoration: none; }
 
-/* ---- Quadro da equipe (ADR 0691, proposta B). Tudo dentro de .chk-top, .chk-filters e .chk-board para não mexer no catálogo. ---- */
+/* ---- Quadro da equipe (ADR 0694, proposta B). Tudo dentro de .chk-top, .chk-filters e .chk-board para não mexer no catálogo. ---- */
 .chk-red { color: var(--erp-danger) !important; }
 .chk-muted { color: var(--erp-muted); font-size: 13px; margin: 0; }
 .chk-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }

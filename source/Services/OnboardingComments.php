@@ -10,7 +10,7 @@ use Source\Models\User;
 use Source\Support\Audit;
 
 /**
- * Conversa da equipe dentro de cada item do checklist de chegada (ADR 0691).
+ * Conversa da equipe dentro de cada item do checklist de chegada (ADR 0694).
  *
  * Texto simples (até 2000 caracteres), guardado como veio e escapado na tela. Quem vê o checklist pode
  * conversar; ninguém edita a mensagem de outra pessoa. A conversa é interna: nunca vai para o morador.

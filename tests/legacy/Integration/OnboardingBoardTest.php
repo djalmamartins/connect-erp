@@ -15,7 +15,7 @@ use Source\Services\OnboardingComments;
 use Source\Services\OnboardingItemNotFound;
 use Source\Services\OnboardingValidationError;
 
-/** Checklist de chegada em quadro de equipe (ADR 0691): anexo, app do morador, conversa e Meu Dia. */
+/** Checklist de chegada em quadro de equipe (ADR 0694): anexo, app do morador, conversa e Meu Dia. */
 final class OnboardingBoardTest extends TestCase
 {
     private const TODAY = '2026-11-28';

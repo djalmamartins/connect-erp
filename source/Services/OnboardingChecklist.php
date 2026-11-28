@@ -27,7 +27,7 @@ final class OnboardingChecklist
     /** Situações que exigem protocolo (há algo a providenciar). */
     public const OPEN_STATUSES = ['action_required', 'in_progress'];
     public const EXPIRING_DAYS = 30;
-    /** Campos que a tela e a API podem alterar num item (work_date: dia no Meu Dia, ADR 0691). */
+    /** Campos que a tela e a API podem alterar num item (work_date: dia no Meu Dia, ADR 0694). */
     public const EDITABLE = ['status', 'due_date', 'expires_at', 'work_date', 'notes', 'responsible_user_id'];
 
     public const STATUS_LABELS = [
@@ -201,7 +201,7 @@ final class OnboardingChecklist
             'updated_by' => $userId, 'id' => $itemId, 'condo' => $condominiumId,
         ]);
 
-        // ADR 0691: o item com responsável entra (ou sai) do Meu Dia da pessoa.
+        // ADR 0694: o item com responsável entra (ou sai) do Meu Dia da pessoa.
         (new OnboardingSchedule($this->pdo, $this->today))->sync($condominiumId, $itemId, $userId);
 
         $after = $this->row($condominiumId, $itemId);

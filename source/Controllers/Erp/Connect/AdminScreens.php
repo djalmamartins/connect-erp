@@ -12,6 +12,7 @@ use Source\Services\CondominiumScope;
 use Source\Services\Erp\AdminReports;
 use Source\Services\Erp\ErpAccess;
 use Source\Services\Erp\Registry\RegistryForbidden;
+use Source\Services\Erp\StaffAccounts;
 use Source\Support\Access;
 use Source\Support\Erp\CondominiumContext;
 
@@ -20,8 +21,9 @@ use Source\Support\Erp\CondominiumContext;
  * no servidor pelos mesmos serviços da API (Controllers/Api/V1/ErpAdmin):
  *  - AP-091 Administração: dados da administradora e o resumo do escopo (erp.settings.view);
  *  - AP-100 Relatórios Enviados: exportações da auditoria no período (erp.audit.view);
- *  - AP-149 Usuários do Sistema: contas com acesso aos condomínios do escopo, convite e retirada de acesso
- *    (erp.users.view; mudar, erp.users.manage);
+ *  - AP-149 Usuários do Sistema: contas da equipe, criar conta, papel, condomínios, bloqueio, link de senha e acessos
+ *    ao SAC, ao Talk e a cada parte do Studio por pessoa (ADR 0691; erp.users.view; mudar, erp.users.manage e, nos
+ *    acessos, erp.permissions.manage);
  *  - AP-150 Permissões de Usuários: matriz papel × permissão erp.* e a exceção por usuário
  *    (erp.permissions.view; mudar, erp.permissions.manage).
  * Toda mudança vai pela API, que confere de novo permissão, nível do papel e escopo. E-mail e IP chegam
@@ -68,6 +70,21 @@ final class AdminScreens
                     $data['adminError'] = 'Condomínio não encontrado no seu escopo.';
                 }
                 $data['scopeCondominiums'] = array_column((new CondominiumScope($pdo))->allowed($user), 'name', 'id');
+                // ADR 0691: criar a conta, papel, condomínios, SAC, Talk e partes do Studio pessoa a pessoa, sem o Studio.
+                $staff = new StaffAccounts($pdo);
+                $data['staffRoles'] = $data['canManageAdmin'] ? $staff->roles($user) : [];
+                $data['canManageAccess'] = Access::can('erp.permissions.manage', $user);
+                $data['canResetTwoFactor'] = Access::can(\Source\Services\TwoFactorAdminReset::PERMISSION, $user);
+                $data['staff'] = null;
+                $selected = self::selected($_GET['usuario'] ?? null, $data['erpUsers']['rows']);
+                if ($selected !== null) {
+                    try {
+                        $data['staff'] = $staff->detail($user, $selected);
+                        $data['staff']['two_factor'] = $data['canResetTwoFactor'] && (new \Source\Services\TwoFactorService())->isEnabled($selected);
+                    } catch (CondominiumAccessDenied) {
+                        $data['adminError'] = 'Usuário não encontrado no seu escopo.';
+                    }
+                }
             } else {
                 $access = new ErpAccess($pdo);
                 $data['matrix'] = $access->matrix($user);

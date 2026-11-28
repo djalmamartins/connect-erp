@@ -10,7 +10,7 @@ use Source\Core\Connect;
 use Source\Support\Audit;
 
 /**
- * Item do checklist de chegada no Meu Dia do responsável (ADR 0691).
+ * Item do checklist de chegada no Meu Dia do responsável (ADR 0694).
  *
  * O item com responsável e dia de trabalho ("Fazer em", work_date) vira uma tarefa na agenda que o Meu Dia
  * já usa (studio_calendar_events, tipo task, 08:00), ligada por calendar_event_id. Assim aparece no Meu Dia

@@ -1,20 +1,21 @@
 ---
 codigo: AP-149
 titulo: Usuários do sistema
-resumo: Quem da equipe entra no ERP e em quais condomínios; dar ou tirar o acesso a cada condomínio.
+resumo: Crie as contas da equipe e escolha, pessoa a pessoa, o papel, os condomínios e o que cada uma abre no ERP, no SAC, no Talk e em cada parte do Studio.
 categoria: configuracoes
 rota: /configuracoes/usuarios-do-sistema
 menu: Configurações > Acesso > Usuários do Sistema
 icone: list-outline
 situacao: funciona
 relacionados: permissoes-de-usuarios, administrativo, usuarios-de-imobiliarias
-palavras: usuários do sistema, acesso, condomínios, equipe, AP-149
+palavras: usuários do sistema, criar usuário, nova conta, equipe, papel, perfil, condomínios, studio, sac, talk, bloquear, senha, 2fa, AP-149
 rascunho: nao
+manual: sim
 ---
 
 ## Para que serve
 
-Mostra as contas com acesso aos condomínios do seu escopo, com o papel de cada uma. Aqui você dá ou tira o acesso a condomínios. A conta, a senha, o papel e o 2FA continuam em [[Studio > Usuários]].
+É aqui que se faz toda a gestão da equipe, sem precisar entrar no Studio: criar a conta, escolher o papel e os condomínios, mandar o link de senha, zerar o 2FA, bloquear e escolher, pessoa a pessoa, o que cada uma abre no ERP, no SAC (Help Desk e app Connect SAC), no Talk e em cada parte do Studio.
 
 ## Onde fica
 
@@ -25,15 +26,45 @@ rota: /configuracoes/usuarios-do-sistema
 condominio: residencial-jardim-das-acacias
 legenda: Tela Usuários do Sistema
 1: menu | Usuários do Sistema no menu lateral
-2: main [data-erp-access] | Dar acesso e a lista de usuários
+2: main [data-erp-access] | Nova conta, ficha da pessoa e a lista de usuários
 ```
 
-## Como dar acesso a uma pessoa
+## O que cada papel abre
 
-1. Crie a conta em [[Studio > Usuários]], com um papel que entre no ERP.
-2. Em **Dar acesso a uma conta**, digite o e-mail da conta e marque os condomínios.
-3. Clique em {{Dar acesso}}.
+Todos os papéis da equipe entram no ERP, no SAC e no Talk. O Studio não vem pelo papel (só o Administrador global tem tudo): você libera por pessoa, parte por parte.
 
-Para tirar um condomínio, clique no **×** ao lado dele. {{Tirar todo o acesso}} tira todos os condomínios do seu escopo; a conta continua existindo no Studio.
+- **Administrador global**: tudo, em todos os condomínios.
+- **Gerente**: todo o ERP dos condomínios ligados, sem mexer em usuários, permissões e configurações.
+- **Financeiro**: lançamentos, faturas, boletos, cobrança, acordos e fechamento.
+- **Operador**: cadastros e rotina, vistorias e chamados, sem financeiro.
+- **Atendente**: chamados e atendimento aos moradores; consulta boletos sem alterar.
 
->! Você só mexe em quem tem papel abaixo do seu. Papéis protegidos e a sua própria conta aparecem só para consulta.
+## Como criar a conta de uma pessoa
+
+1. Abra **Nova conta da equipe**.
+2. Preencha nome, sobrenome, e-mail (o e-mail é o login) e CPF. O celular é opcional.
+3. Escolha o **Papel** e marque os condomínios que a pessoa vai ver.
+4. Clique em {{Criar conta}}.
+
+A pessoa recebe um e-mail com o botão **Criar minha senha**. O link vale 72 horas; se vencer, abra a ficha dela e clique em {{Enviar link de senha}}. Ninguém digita a senha de outra pessoa.
+
+## Como mudar papel, condomínios e acessos
+
+1. Na lista **Usuários**, clique em {{Abrir ficha}} na linha da pessoa.
+2. Em **Dados e papel**, mude o que precisar e clique em {{Salvar dados}}.
+3. Em **Condomínios**, marque e desmarque e clique em {{Salvar condomínios}}.
+4. Em **Acessos por sistema**, escolha para cada linha: **Segue o papel**, **Liberar** ou **Bloquear**. Grava na hora.
+
+Exemplo: para um atendente que vai cuidar só do conteúdo do site, deixe ERP, SAC e Talk como estão e escolha **Liberar** em Páginas, Artigos, Mídia, Destaques, Depoimentos e FAQ. A entrada no Studio é liberada junto, e ao entrar ele cai direto em Páginas; o resto do Studio continua fechado para ele.
+
+As telas do ERP, uma a uma, ficam em [[Configurações > Acesso > Permissões de Usuários]] (o link está na ficha).
+
+## Senha, 2FA e bloqueio
+
+- {{Enviar link de senha}} manda de novo o e-mail para a pessoa criar ou trocar a senha.
+- {{Zerar 2FA}} aparece quando a pessoa tem o 2FA ligado; no próximo login ela configura de novo.
+- {{Bloquear conta}} fecha ERP, SAC, Talk e Studio de uma vez e encerra as sessões abertas. {{Desbloquear conta}} volta tudo como estava pelo papel, com as partes do Studio que estavam liberadas.
+
+Para quem já tinha conta (por exemplo, criada antes no Studio), use **Dar acesso a uma conta que já existe** e marque só os condomínios.
+
+>! Você só mexe em quem tem papel abaixo do seu e nunca na sua própria conta. Só se libera o que você mesmo tem. Tudo fica na auditoria.

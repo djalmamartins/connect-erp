@@ -255,7 +255,7 @@ $assembly = $assemblies->create($admin, ['condominium_id' => $alpha, 'kind' => '
         ['title' => 'Eleição do síndico', 'vote_basis' => 'unit', 'quorum' => 'simple']]]);
 $pdo->prepare("UPDATE erp_assemblies SET status = 'convened', convened_at = NOW() WHERE id = ?")->execute([(int)$assembly['id']]);
 
-// Checklist de chegada em quadro de equipe (ADR 0691): itens com responsável, dia no Meu Dia, documentos
+// Checklist de chegada em quadro de equipe (ADR 0694): itens com responsável, dia no Meu Dia, documentos
 // fictícios (um no app do morador) e uma conversa curta. Arquivos em pasta temporária, fora do projeto.
 $pdo->prepare("INSERT INTO users (first_name, last_name, email, document, password, level, status) VALUES ('Rafael', 'Equipe', 'equipe@connect.demo', ?, ?, 5, 'confirmed')")
     ->execute([cpf(3), password_hash($password, PASSWORD_DEFAULT)]);

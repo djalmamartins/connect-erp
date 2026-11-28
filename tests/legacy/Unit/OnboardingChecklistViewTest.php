@@ -100,7 +100,7 @@ final class OnboardingChecklistViewTest extends TestCase
         self::assertStringContainsString('/checklist/itens/11/anexos', $html);
         self::assertStringContainsString('/checklist/itens/11/conversa', $html);
         self::assertStringNotContainsString('/checklist/itens/12/anexos', $html, 'Só o item aberto mostra a ficha.');
-        self::assertStringContainsString('name="work_date"', $html, 'Dia no Meu Dia do responsável (ADR 0691).');
+        self::assertStringContainsString('name="work_date"', $html, 'Dia no Meu Dia do responsável (ADR 0694).');
 
         $viewer = $this->render($items, false, 11);
         self::assertStringNotContainsString('name="status"', $viewer, 'Quem só visualiza não troca a situação.');

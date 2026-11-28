@@ -24,7 +24,7 @@ use Source\Support\Access;
  * O escopo do condomínio é sempre verificado no servidor (CondominiumScope) e, fora
  * dele, a resposta é 404 para não revelar condomínios de outros usuários.
  *
- * Quadro da equipe (ADR 0691): tabela por categoria com a situação colorida, ficha do item ao lado (?item=ID),
+ * Quadro da equipe (ADR 0694): tabela por categoria com a situação colorida, ficha do item ao lado (?item=ID),
  * anexo que vai para Documentos do prédio (e para o app do morador quando marcado), conversa da equipe e o
  * dia de trabalho que entra no Meu Dia do responsável. Anexar exige também erp.documents.manage; conversar
  * exige só ver o checklist.

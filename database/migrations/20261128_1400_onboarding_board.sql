@@ -1,4 +1,4 @@
--- Checklist de chegada em quadro de equipe (ADR 0691, proposta B escolhida pelo Djalma em 28/11/2026).
+-- Checklist de chegada em quadro de equipe (ADR 0694, proposta B escolhida pelo Djalma em 28/11/2026).
 -- 1) Anexo em cada item: o arquivo vai para o Disco Virtual (erp_documents, ADR 0047), na nova pasta
 --    "Documentos do condomínio", e pode ficar visível no app do morador (shared_with_residents, ADR 0302).
 --    Esta tabela só faz o vínculo item <-> documento; exclusão lógica, auditada.
@@ -10,8 +10,8 @@ ALTER TABLE `erp_documents`
   MODIFY COLUMN `folder` enum('atas','contratos','plantas','notas_fiscais','comprovantes','documentos','outros') NOT NULL;
 
 ALTER TABLE `condominium_onboarding_items`
-  ADD COLUMN IF NOT EXISTS `work_date` date DEFAULT NULL COMMENT 'Dia de trabalho no Meu Dia do responsável (ADR 0691)' AFTER `expires_at`,
-  ADD COLUMN IF NOT EXISTS `calendar_event_id` int unsigned DEFAULT NULL COMMENT 'Tarefa do Meu Dia criada para o item (ADR 0691)' AFTER `work_date`,
+  ADD COLUMN IF NOT EXISTS `work_date` date DEFAULT NULL COMMENT 'Dia de trabalho no Meu Dia do responsável (ADR 0694)' AFTER `expires_at`,
+  ADD COLUMN IF NOT EXISTS `calendar_event_id` int unsigned DEFAULT NULL COMMENT 'Tarefa do Meu Dia criada para o item (ADR 0694)' AFTER `work_date`,
   ADD INDEX IF NOT EXISTS `idx_coi_calendar_event` (`calendar_event_id`);
 
 CREATE TABLE IF NOT EXISTS `condominium_onboarding_attachments` (

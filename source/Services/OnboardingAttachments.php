@@ -14,7 +14,7 @@ use Source\Services\Erp\VirtualDisk;
 use Source\Support\Audit;
 
 /**
- * Anexos dos itens do checklist de chegada (ADR 0691).
+ * Anexos dos itens do checklist de chegada (ADR 0694).
  *
  * O arquivo vai para o Disco Virtual do condomínio (VirtualDisk: tipo conferido pelo conteúdo, 20 MB,
  * antivírus, pasta privada) e esta classe só faz o vínculo item <-> documento. Por isso o mesmo arquivo

@@ -67,7 +67,7 @@ como AVCB/CLCB.
 - `POST /erp/condominios/{id}/checklist/itens` — pendência avulsa, já com protocolo.
 - API REST equivalente em `/api/v1/condominiums/{id}/onboarding` (ver `docs/api/openapi.yaml`).
 
-### Quadro da equipe (ADR 0691, 28/11/2026)
+### Quadro da equipe (ADR 0694, 28/11/2026)
 
 Proposta B escolhida pelo Djalma (prévias em `/mnt/project-files/checklist-chegada/propostas/`):
 
@@ -112,7 +112,7 @@ Docker, usar cron: `0 7 * * * CONNECT_JOB_HOST=<domínio do ERP> php service/job
 
 - FEITO: o cadastro (AP-004, CondominiumRegistry::create) já chama
   `OnboardingChecklist::start()` na mesma transação e redireciona para o checklist.
-- FEITO (ADR 0691): anexar documentos ao item, com ida opcional ao app do morador.
+- FEITO (ADR 0694): anexar documentos ao item, com ida opcional ao app do morador.
 - Etapa 2 do quadro: abas Quadro e Calendário, aviso a quem for chamado com @ na conversa e
   "fulano está editando".
 - Ligação com a vistoria presencial (thread própria): achados da vistoria devem abrir itens

@@ -20,7 +20,7 @@ use Source\Support\Access;
 /**
  * /api/v1/condominiums/{id}/onboarding — checklist de chegada (ADR 0013).
  *
- * Quadro da equipe (ADR 0691):
+ * Quadro da equipe (ADR 0694):
  *  POST   .../items/{item}/attachments                multipart file, title?, folder?, shared?  (manage + erp.documents.manage)
  *  PATCH  .../items/{item}/attachments/{attachment}   {shared: bool}                            (manage + erp.documents.manage)
  *  DELETE .../items/{item}/attachments/{attachment}   tira o vínculo; o arquivo fica no Disco   (manage)
