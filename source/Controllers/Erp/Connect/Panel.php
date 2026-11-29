@@ -330,7 +330,10 @@ final class Panel extends Controller
             $this->state($user, 404, 'Página não encontrada', 'O endereço não corresponde a nenhum módulo do ERP.');
             return;
         }
-        $pages = array_filter($this->catalog['pages'], static fn (array $page): bool => $page['group'] === $group);
+        // Só os cards das telas que o papel abre, com a mesma regra do menu (ADR 0715); antes o card levava ao 403.
+        $can = static fn (string $permission): bool => $user->can($permission);
+        $pages = array_filter($this->catalog['pages'], static fn (array $page, string $pageId): bool => $page['group'] === $group
+            && (PartnerUnitScreens::partnerOnly($user) ? $pageId === PartnerUnitScreens::PAGE_ID : self::menuAllows($pageId, $can)), ARRAY_FILTER_USE_BOTH);
         echo $this->view->render('pages/system/hub', $this->layoutData($user, null, [
             'hubGroup' => $group,
             'hubPages' => $pages,

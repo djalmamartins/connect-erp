@@ -48,9 +48,21 @@ ob_end_clean();
 $existing = array_flip($pdo->query('SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE()')->fetchAll(PDO::FETCH_COLUMN));
 preg_match_all('/CREATE TABLE `([^`]+)` \((.*?)\) ENGINE=[^;]*;/s', (string)file_get_contents($root . '/database/base/schema.sql'), $tables, PREG_SET_ORDER);
 $pdo->exec('SET FOREIGN_KEY_CHECKS=0');
-foreach ($tables as [$create, $table]) {
+foreach ($tables as [$create, $table, $body]) {
     if (!isset($existing[$table])) {
         $pdo->exec($create);
+        continue;
+    }
+    // Tabela que já existe com menos colunas que a do lab (users.phone_cell, por exemplo): acrescenta as que faltam.
+    $columns = array_flip($pdo->query('SELECT column_name FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ' . $pdo->quote($table))->fetchAll(PDO::FETCH_COLUMN));
+    foreach (preg_split('/,\n/', $body) as $line) {
+        if (preg_match('/^\s*`([^`]+)`\s+(.+)$/s', trim($line), $column) && !isset($columns[$column[1]])) {
+            try {
+                $pdo->exec('ALTER TABLE `' . $table . '` ADD COLUMN `' . $column[1] . '` ' . rtrim($column[2], ','));
+            } catch (PDOException $error) {
+                fwrite(STDERR, "Coluna {$table}.{$column[1]} não acrescentada: {$error->getMessage()}\n");
+            }
+        }
     }
 }
 $pdo->exec('SET FOREIGN_KEY_CHECKS=1');

@@ -48,7 +48,8 @@ final class OperationsCycleIntegrationTest extends TestCase
             $this->service->save($this->admin, 'residents', ['condominium_id' => $this->alpha, 'unit_id' => $units[$number], 'relationship' => 'owner',
                 'name' => "Morador {$number}", 'document' => self::validCpf(), 'email' => $email]);
         }
-        $dashboard = new OperationalDashboard($this->pdo);
+        // O papel do teste vê todas as telas; a regra de permissão dos cards está no OperationalDashboardIntegrationTest (ADR 0715).
+        $dashboard = new OperationalDashboard($this->pdo, null, static fn (): bool => true);
         $cards = fn (): array => $dashboard->summary($this->admin, $this->alpha)['cards'];
 
         // 1. Reserva em área com aprovação: nasce aguardando e aparece no dashboard; aprovada, vira aviso.

@@ -118,7 +118,7 @@ async function login(page, system, role) {
 /** Instala o observador de mudanças da tela (para saber se um clique fez alguma coisa). */
 async function arm(page) {
   await page.evaluate(() => {
-    window.__e2eMut = 0;
+    window.__e2eMut = 0; window.__e2ePrint = 0;
     if (!window.__e2eObs) {
       window.__e2eObs = new MutationObserver((list) => { window.__e2eMut += list.length; });
       window.__e2eObs.observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
@@ -248,12 +248,16 @@ async function probeButtons(page, ctx, role, sysKey, url, chromeDone) {
     await arm(page);
     const reqBefore = ctx.requests; const dlgBefore = ctx.dialogs; const urlBefore = page.url();
     const popup = page.context().waitForEvent('page', { timeout: 500 }).catch(() => null);
+    // "Escolher arquivos" abre o seletor de arquivos do sistema: conta como ação.
+    const chooser = page.waitForEvent('filechooser', { timeout: 500 }).catch(() => null);
     ctx.jsErrors = [];
-    await el.click({ timeout: 2000, noWaitAfter: true }).catch(() => {});
-    const [newPage] = await Promise.all([popup, page.waitForTimeout(500)]);
+    // Clique interceptado (um modal aberto pelo botão anterior cobre a tela): não testado, não é "sem ação".
+    const blocked = await el.click({ timeout: 2000, noWaitAfter: true }).then(() => false, () => true);
+    const [newPage, fileChooser] = await Promise.all([popup, chooser, page.waitForTimeout(500)]);
     if (newPage) await newPage.close().catch(() => {});
-    const mut = await page.evaluate(() => window.__e2eMut || 0).catch(() => 1);
-    const reacted = mut > 0 || ctx.requests > reqBefore || ctx.dialogs > dlgBefore || page.url() !== urlBefore || !!newPage;
+    const mut = await page.evaluate(() => (window.__e2eMut || 0) + (window.__e2ePrint || 0)).catch(() => 1);
+    const reacted = blocked || mut > 0 || ctx.requests > reqBefore || ctx.dialogs > dlgBefore || page.url() !== urlBefore || !!newPage || !!fileChooser;
+    await page.keyboard.press('Escape').catch(() => {});
     tested++;
     if (ctx.jsErrors.length) add('botão com erro', 'alta', role.key, sysKey, url, `"${item.text || 'sem texto'}": ${ctx.jsErrors[0]}`);
     else if (!reacted) { dead++; add('botão sem ação', 'media', role.key, sysKey, url, `"${item.text || 'sem texto'}" não faz nada ao clicar`); }
@@ -364,6 +368,8 @@ async function probeSaves(page, ctx, role, sysKey, url) {
     const second = await fill(2);
     const filled = { n: first.n + second.n, textMarked: first.textMarked || second.textMarked };
     if (f.file) { add('salvar não testado', 'baixa', role.key, sysKey, url, `"${f.label}" pede arquivo obrigatório`); continue; }
+    // Campos obrigatórios que o preenchimento não conseguiu deixar válidos (o navegador segura o envio).
+    const invalid = await form.evaluate((el) => [...el.elements].filter((x) => x.willValidate && !x.checkValidity()).map((x) => x.name || x.id).slice(0, 6)).catch(() => []);
     ctx.jsErrors = []; ctx.badCalls = [];
     const posts = [];
     const replies = [];
@@ -388,6 +394,7 @@ async function probeSaves(page, ctx, role, sysKey, url) {
       add('salvar quebrado', 'alta', role.key, sysKey, url, `${where} devolveu ${worst || 'erro'}${PHP_ERROR.test(body) ? ' com erro do PHP na tela' : ''} (${await shot(page, `salvar-${role.key}-${url.replace(base, '')}`)})`);
       continue;
     }
+    if (!posts.length && invalid.length) { add('salvar não testado', 'baixa', role.key, sysKey, url, `${where}: o navegador segurou o envio pelos campos obrigatórios ${invalid.join(', ')} (o passeio não preencheu)`); continue; }
     if (!posts.length) { add('salvar sem envio', 'media', role.key, sysKey, url, `${where}: o botão não enviou nada ao servidor`); continue; }
     // Gravou: a marca voltou na tela, ou o servidor redirecionou com a mensagem de sucesso.
     let saved = (filled.textMarked && body.includes(mark)) || (posts.some((x) => x >= 200 && x < 400) && /com sucesso|foi salv|foi gravad|foi registrad|foi enviad|foi criad/i.test(body));
@@ -410,7 +417,7 @@ async function probeSaves(page, ctx, role, sysKey, url) {
 
 async function runSystem(browser, role, sysKey, adminUrls) {
   const system = SYSTEMS[sysKey];
-  const context = await browser.newContext({ viewport: { width: 1360, height: 900 }, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
+  const context = await newContext({ viewport: { width: 1360, height: 900 }, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
   const ctx = { jsErrors: [], badCalls: [], requests: 0, dialogs: 0, stats: { pages: 0, denied: 0, filters: 0, filtersClientSide: 0, prints: 0, buttons: 0, deadButtons: 0, saved: 0, savedNoMark: 0, savedUnconfirmed: 0 } };
@@ -462,7 +469,8 @@ async function runSystem(browser, role, sysKey, adminUrls) {
     if (ctx.stats.pages % 10 === 0) console.log(`  … ${role.label} no ${system.label}: ${ctx.stats.pages} páginas (${url.replace(base, '')})`);
     if (r.download) continue;
     if (r.status === 0) { add('não abre', 'alta', role.key, sysKey, url, r.error); continue; }
-    if (r.status >= 500 || PHP_ERROR.test(r.text)) { add('erro na página', 'alta', role.key, sysKey, url, `HTTP ${r.status}${PHP_ERROR.test(r.text) ? ' — ' + (r.text.match(PHP_ERROR) || [''])[0] : ''} (${await shot(page, `erro-${role.key}-${url.replace(base, '')}`)})`); continue; }
+    // A tela de logs do Studio mostra, de propósito, os erros registrados: o texto dela não é erro da página.
+    if (r.status >= 500 || (PHP_ERROR.test(r.text) && !/\/system-logs/.test(url))) { add('erro na página', 'alta', role.key, sysKey, url, `HTTP ${r.status}${PHP_ERROR.test(r.text) ? ' — ' + (r.text.match(PHP_ERROR) || [''])[0] : ''} (${await shot(page, `erro-${role.key}-${url.replace(base, '')}`)})`); continue; }
     if (r.status === 404) { add('link quebrado', 'media', role.key, sysKey, url, 'página não encontrada (404)'); continue; }
     if (r.denied) {
       ctx.stats.denied++;
@@ -505,7 +513,7 @@ async function runSystem(browser, role, sysKey, adminUrls) {
 
 /** Isolamento: condomínio não ligado pelo endereço direto. */
 async function isolation(browser, role, opened) {
-  const context = await browser.newContext();
+  const context = await newContext();
   const page = await context.newPage();
   const ctx = { jsErrors: [], badCalls: [], requests: 0, dialogs: 0 };
   watch(page, ctx);
@@ -521,7 +529,7 @@ async function isolation(browser, role, opened) {
 
 /** Site e Central de Ajuda, sem login. */
 async function publicSite(browser, withActions) {
-  const context = await browser.newContext({ viewport: { width: 1360, height: 900 }, locale: 'pt-BR' });
+  const context = await newContext({ viewport: { width: 1360, height: 900 }, locale: 'pt-BR' });
   const page = await context.newPage();
   const ctx = { jsErrors: [], badCalls: [], requests: 0, dialogs: 0, stats: { pages: 0, denied: 0, filters: 0, filtersClientSide: 0, prints: 0, buttons: 0, deadButtons: 0, saved: 0, savedNoMark: 0, savedUnconfirmed: 0 } };
   watch(page, ctx);
@@ -618,6 +626,13 @@ async function apiFlows() {
     else { stats.flow = 'ok'; console.log(`  chamado ${opened.json.data.number}: morador abriu, SAC viu e respondeu, morador recebeu a resposta`); }
   }
   return stats;
+}
+
+/** window.print() abre a janela de impressão (que o navegador sem tela não mostra): conta como ação do botão. */
+async function newContext(options = {}) {
+  const context = await browser.newContext(options);
+  await context.addInitScript(() => { window.print = () => { window.__e2ePrint = (window.__e2ePrint || 0) + 1; }; });
+  return context;
 }
 
 const browser = await chromium.launch(process.env.E2E_CHROMIUM ? { executablePath: process.env.E2E_CHROMIUM } : {});
