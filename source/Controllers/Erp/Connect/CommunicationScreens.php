@@ -144,7 +144,7 @@ final class CommunicationScreens
     /** Modo de entrega efetivo (o mesmo do NotificationDispatcher), sem abrir conexão: log, sandbox ou production. */
     public static function deliveryMode(): string
     {
-        // .env + Studio › Configurações › Modo de teste (ADR 0727); a chave é lida uma vez por requisição.
+        // .env + Studio › Configurações › Modo de teste (ADR 0728); a chave é lida uma vez por requisição.
         return \Source\Support\TestMode::mail()['mode'];
     }
 

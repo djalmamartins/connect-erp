@@ -15,7 +15,7 @@ use Source\Support\Access;
 use Source\Support\Email;
 use Source\Support\TestMode;
 
-/** ADR 0727: aba Modo de teste do Studio, gravação no banco com auditoria, histórico do envio direto e pausa da fila. */
+/** ADR 0728: aba Modo de teste do Studio, gravação no banco com auditoria, histórico do envio direto e pausa da fila. */
 final class TestModeIntegrationTest extends TestCase
 {
     protected function setUp(): void

@@ -25,7 +25,7 @@ final class MailSandbox
 
     /**
      * Caixa de teste para onde o e-mail deve ir, só pelo .env (regra pura); null = enviar ao destinatário gravado.
-     * Desde a ADR 0727, fora da produção vai para a caixa sempre que houver uma (antes, só com ERP_MAIL_DELIVERY=sandbox).
+     * Desde a ADR 0728, fora da produção vai para a caixa sempre que houver uma (antes, só com ERP_MAIL_DELIVERY=sandbox).
      */
     public static function target(string $appEnv, string $delivery, ?string $sandboxTo): ?string
     {
@@ -33,7 +33,7 @@ final class MailSandbox
     }
 
     /**
-     * Caixa de teste do processo atual: .env e a chave de Studio › Configurações › Modo de teste (ADR 0727).
+     * Caixa de teste do processo atual: .env e a chave de Studio › Configurações › Modo de teste (ADR 0728).
      * Fora da produção, vai para a caixa sempre que houver uma, qualquer que seja o ERP_MAIL_DELIVERY.
      */
     public static function current(): ?string

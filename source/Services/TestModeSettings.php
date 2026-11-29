@@ -13,7 +13,7 @@ use Source\Support\MailSandbox;
 use Source\Support\TestMode;
 
 /**
- * Aba Studio › Configurações › Modo de teste (ADR 0727): o que a tela mostra e a troca de cada chave.
+ * Aba Studio › Configurações › Modo de teste (ADR 0728): o que a tela mostra e a troca de cada chave.
  *
  * Só quem tem system.manage (Admin global) vê e muda. A troca que faz algo sair de verdade (e-mail para as pessoas,
  * push nos celulares, notas fiscais) exige digitar PRODUÇÃO e a senha. Os bancos só aparecem: o sistema ainda não tem

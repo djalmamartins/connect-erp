@@ -105,7 +105,7 @@ class Email
             return false;
         }
 
-        // Modo de teste (ADR 0656 e 0727): todo envio, da fila ou direto (boas-vindas, criação e recuperação de senha,
+        // Modo de teste (ADR 0656 e 0728): todo envio, da fila ou direto (boas-vindas, criação e recuperação de senha,
         // 2FA, teste do Studio), vai só para a caixa de teste, com [TESTE] no assunto.
         $state = TestMode::mail();
         $sandboxTo = $state['target'];
@@ -147,7 +147,7 @@ class Email
 
     /**
      * Envio direto (boas-vindas, senha, 2FA, teste) também aparece no histórico da fila, em Studio › Notificações
-     * (ADR 0727), já enviado ou com o erro, para nenhum e-mail sumir sem rastro. Não guarda o corpo nem os anexos.
+     * (ADR 0728), já enviado ou com o erro, para nenhum e-mail sumir sem rastro. Não guarda o corpo nem os anexos.
      * Quem vem da fila já tem a linha dela e não grava de novo.
      */
     private function recordDirect(bool $sent, ?string $sandboxTo, ?string $error): void
@@ -220,7 +220,7 @@ class Email
      */
     public function sendQueue(int $perSecond = 5, int $limit = 50): array
     {
-        // Fila pausada em Studio › Configurações › Modo de teste (ADR 0727): nada sai, nada se perde.
+        // Fila pausada em Studio › Configurações › Modo de teste (ADR 0728): nada sai, nada se perde.
         if (!TestMode::queueSends()) {
             return ["processed" => 0, "sent" => 0, "failed" => 0, "retry" => 0, "paused" => true];
         }

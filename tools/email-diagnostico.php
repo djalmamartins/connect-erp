@@ -42,7 +42,7 @@ echo "Ambiente e modo:\n";
 $say('OK   ', "APP_ENV = {$appEnv}");
 $say($delivery === '' ? 'ERRO ' : 'OK   ', 'ERP_MAIL_DELIVERY = ' . ($delivery === '' ? '(vazio: fica em "log", nada sai)' : $delivery));
 $say($sandboxTo && filter_var($sandboxTo, FILTER_VALIDATE_EMAIL) ? 'OK   ' : 'AVISO', 'ERP_MAIL_SANDBOX_TO = ' . ($sandboxTo ? MailSandbox::mask($sandboxTo) : '(vazio)'));
-// Studio › Configurações › Modo de teste (ADR 0727) vale junto com o .env.
+// Studio › Configurações › Modo de teste (ADR 0728) vale junto com o .env.
 $studio = \Source\Support\TestMode::stored();
 if ($studio !== []) {
     $say('OK   ', 'chaves do Studio: ' . implode(', ', array_map(static fn ($k, $v): string => $k . ' = ' . (is_bool($v) ? ($v ? 'ligado' : 'desligado') : MailSandbox::mask((string)$v)), array_keys($studio), $studio)));

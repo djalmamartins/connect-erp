@@ -114,7 +114,7 @@ final class TeamPush
     /** @return array{mode:string, sent:int, skipped:int, failed:int, tokens_removed:int} */
     public function dispatch(int $limit = 100, ?string $mode = null): array
     {
-        // .env + a chave de Studio › Configurações › Modo de teste, que só desliga (ADR 0727).
+        // .env + a chave de Studio › Configurações › Modo de teste, que só desliga (ADR 0728).
         $mode ??= \Source\Support\TestMode::push('team');
         $summary = ['mode' => $mode, 'sent' => 0, 'skipped' => 0, 'failed' => 0, 'tokens_removed' => 0];
         $stmt = $this->pdo->prepare("SELECT id, user_id, app, title, body, data_json FROM team_push_queue WHERE status = 'pending' ORDER BY id LIMIT " . max(1, min(500, $limit)));

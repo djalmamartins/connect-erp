@@ -1,4 +1,4 @@
-# 0727 — Modo de teste no Studio: e-mails, fila, push e NFS-e sem mexer no .env
+# 0728 — Modo de teste no Studio: e-mails, fila, push e NFS-e sem mexer no .env
 
 - Status: Aceito
 - Data: 29/11/2026

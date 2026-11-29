@@ -80,7 +80,7 @@ final class IntegrationStatus
         return [
             'bank' => ['adapters' => $banks, 'note' => 'Inter e Sicoob ligados só no ambiente de teste de cada banco (ADR 0156 e 0633). Produção só depois de homologação, com credenciais no cofre e aprovação (ADR 0035).'],
             'mail' => (static function (): array {
-                // .env + Studio › Configurações › Modo de teste (ADR 0727).
+                // .env + Studio › Configurações › Modo de teste (ADR 0728).
                 $state = \Source\Support\TestMode::mail();
                 return ['mode' => $state['mode'], 'sandbox_inbox_configured' => $state['box'] !== null, 'reaches_residents' => $state['mode'] === 'production'];
             })(),

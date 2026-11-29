@@ -1,6 +1,6 @@
 <?php
 /**
- * Aba Modo de teste das Configurações (ADR 0727). Só aparece para o Admin global (system.manage).
+ * Aba Modo de teste das Configurações (ADR 0728). Só aparece para o Admin global (system.manage).
  * Cada chave é um formulário pequeno (action=test_mode). A troca que faz algo sair de verdade abre a modal
  * #test-mode-confirm, que pede PRODUÇÃO e a senha antes de enviar.
  *

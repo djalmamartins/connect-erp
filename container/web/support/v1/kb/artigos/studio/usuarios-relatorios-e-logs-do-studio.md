@@ -16,6 +16,8 @@ rascunho: nao
 
 **Usuários do sistema** lista quem tem login. Os papéis e as permissões são cuidados no ERP: {{Abrir no ERP}} leva para lá.
 
+Na linha de cada pessoa da equipe com papel abaixo do seu, o ícone de envelope reenvia as boas-vindas (o e-mail para criar ou trocar a senha, que vale 72 horas) e, com o celular marcado como WhatsApp, o ícone de conversa abre o WhatsApp já na conversa com ela. Morador recebe o convite em Proprietários e inquilinos, no ERP.
+
 ## Relatórios de acesso
 
 ```tela studio-relatorios

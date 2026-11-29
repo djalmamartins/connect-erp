@@ -8,7 +8,7 @@ use PDO;
 use Source\Core\Connect;
 
 /**
- * Modo de teste do sistema (ADR 0727): chaves de Studio › Configurações › Modo de teste.
+ * Modo de teste do sistema (ADR 0728): chaves de Studio › Configurações › Modo de teste.
  *
  * As chaves ficam no banco (erp_settings, condomínio NULL, prefixo "system."), nunca no .env: o site não tem permissão
  * de escrita no arquivo dos segredos, e o Docker passa variáveis por cima do .env. O .env continua como trava:

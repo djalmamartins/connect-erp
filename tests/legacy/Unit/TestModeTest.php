@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 use Source\Services\TestModeSettings;
 use Source\Support\TestMode;
 
-/** ADR 0727: chaves do Modo de teste no Studio, com o .env como trava. */
+/** ADR 0728: chaves do Modo de teste no Studio, com o .env como trava. */
 final class TestModeTest extends TestCase
 {
     private const BOX = 'caixa@connectcondominios.com.br';

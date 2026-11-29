@@ -600,7 +600,7 @@ class Studio extends Controller
         if (!$queue) { $this->jsonMessage("E-mail não encontrado na fila.", "warning"); return; }
         if ($action === "retry") {
             if ($queue->status === "sent") { $this->jsonMessage("Este e-mail já foi enviado.", "warning"); return; }
-            // Envio direto (ADR 0727): o histórico não guarda o corpo; refaça na tela de origem (ex.: mandar o link de novo).
+            // Envio direto (ADR 0728): o histórico não guarda o corpo; refaça na tela de origem (ex.: mandar o link de novo).
             if (str_starts_with((string)$queue->body, '<!--envio-direto-->')) { $this->jsonMessage("Este e-mail foi enviado direto, sem a fila. Para mandar de novo, refaça a ação na tela de origem.", "warning"); return; }
             $stmt = $pdo->prepare("UPDATE mail_queue SET status = 'pending', attempts = 0, scheduled_at = NOW(), next_attempt_at = NULL, failed_at = NULL, cancelled_at = NULL, error_message = NULL WHERE id = :id");
             $message = "E-mail devolvido à fila para nova tentativa.";
@@ -1074,7 +1074,11 @@ class Studio extends Controller
             "shown" => min($pager->limit(), max(0, $find->count() - $pager->offset())),
             "totalFiltered" => $find->count(),
             // ADR 0691: a gestão da equipe é feita no ERP (Configurações › Usuários do Sistema).
-            "erpUsersUrl" => AccessControl::can("erp.users.view", $user) ? \Source\Services\Environments::link("erp", "/configuracoes/usuarios-do-sistema") : null
+            "erpUsersUrl" => AccessControl::can("erp.users.view", $user) ? \Source\Services\Environments::link("erp", "/configuracoes/usuarios-do-sistema") : null,
+            // "Reenviar boas-vindas" aparece na equipe com papel abaixo do seu (o servidor confere de novo ao enviar).
+            "welcomeRoles" => \Source\Services\Erp\StaffAccounts::ROLES,
+            "welcomeLevel" => (($actorRole = AccessControl::role($user)) && $actorRole->slug === "developer") ? PHP_INT_MAX : (int)($actorRole->level ?? 0),
+            "csrfToken" => (function (): string { $session = new \Source\Core\Session(); $session->csrf(); return (string)($session->csrf_token ?? ""); })(),
         ]));
     }
 
@@ -1101,6 +1105,22 @@ class Studio extends Controller
             $currentRole = $actorRole;
             $targetRole = $targetUser ? AccessControl::role($targetUser) : null;
             if ($targetRole && (!$currentRole || ($currentRole->slug !== "developer" && (int)$targetRole->level > (int)$currentRole->level))) { $this->jsonMessage("Você não pode alterar um usuário de perfil superior.", "error"); return; }
+
+            // Pedido de 29/11/2026: "Reenviar boas-vindas" na lista de usuários. É o mesmo e-mail de criar a senha da
+            // equipe (72 horas) do ERP, com as mesmas regras: só equipe, papel abaixo do seu e no seu escopo.
+            if ($data["action"] === "welcome") {
+                if (!$targetUser || !in_array($targetRole->slug ?? "", \Source\Services\Erp\StaffAccounts::ROLES, true)) { $this->jsonMessage("As boas-vindas por aqui são só para a equipe. Morador recebe o convite em Proprietários e inquilinos, no ERP.", "warning"); return; }
+                if (request_limit("studio_user_welcome", 10, 600)) { $this->jsonMessage("Muitos envios seguidos. Aguarde alguns minutos.", "warning"); return; }
+                try {
+                    (new \Source\Services\Erp\StaffAccounts())->passwordLink($user, (int)$targetUser->id);
+                    $this->jsonMessage("Boas-vindas reenviadas para " . htmlspecialchars(html_entity_decode((string)$targetUser->first_name, ENT_QUOTES | ENT_HTML5, "UTF-8")) . ". O e-mail chega em poucos minutos.", "success");
+                } catch (\Source\Services\Erp\Registry\RegistryForbidden | \Source\Services\CondominiumAccessDenied) {
+                    $this->jsonMessage("Você não pode mandar as boas-vindas para esta pessoa.", "warning");
+                } catch (\DomainException $exception) {
+                    $this->jsonMessage($exception->getMessage(), "error");
+                }
+                return;
+            }
 
             if ($data["action"] === "profile") {
                 if (!$targetUser) { $this->jsonMessage("Usuário não encontrado.", "warning"); return; }
@@ -1883,7 +1903,7 @@ class Studio extends Controller
     }
 
     /**
-     * Aba Modo de teste (ADR 0727): liga e desliga o modo de teste dos e-mails, a fila, o push e as notas fiscais, sem
+     * Aba Modo de teste (ADR 0728): liga e desliga o modo de teste dos e-mails, a fila, o push e as notas fiscais, sem
      * mexer no .env. Só Admin global; a troca que faz algo sair de verdade pede PRODUÇÃO e a senha (5 erros a cada 10 min).
      */
     private function settingsTestMode(User $user, array $data): void

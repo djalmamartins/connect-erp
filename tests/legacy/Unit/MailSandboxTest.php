@@ -14,9 +14,9 @@ final class MailSandboxTest extends TestCase
     {
         self::assertSame('teste@connect.lab', MailSandbox::target('local', 'sandbox', ' teste@connect.lab '));
         self::assertSame('teste@connect.lab', MailSandbox::target('local', 'SANDBOX', 'teste@connect.lab'));
-        // ADR 0727: produção com ERP_MAIL_DELIVERY=sandbox é modo de teste; o envio direto também vai à caixa (antes ia ao real).
+        // ADR 0728: produção com ERP_MAIL_DELIVERY=sandbox é modo de teste; o envio direto também vai à caixa (antes ia ao real).
         self::assertSame('teste@connect.lab', MailSandbox::target('production', 'sandbox', 'teste@connect.lab'));
-        // ADR 0727: fora da produção, com caixa de teste, nunca vai para endereço real, qualquer que seja o modo.
+        // ADR 0728: fora da produção, com caixa de teste, nunca vai para endereço real, qualquer que seja o modo.
         self::assertSame('teste@connect.lab', MailSandbox::target('local', 'log', 'teste@connect.lab'));
         self::assertSame('teste@connect.lab', MailSandbox::target('local', '', 'teste@connect.lab'), 'Chave com nome errado não manda para o real.');
         self::assertNull(MailSandbox::target('production', 'production', 'teste@connect.lab'));

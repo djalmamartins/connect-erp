@@ -72,7 +72,7 @@ final class NotificationDispatcher
         $this->pdo = $pdo ?? Connect::getInstance();
         $this->scope = new CondominiumScope($this->pdo);
         if ($appEnv === null && $configured === null && $sandboxTo === null) {
-            // Processo real: .env + Studio › Configurações › Modo de teste (ADR 0727).
+            // Processo real: .env + Studio › Configurações › Modo de teste (ADR 0728).
             $state = \Source\Support\TestMode::mail();
             $this->sandboxTo = $state['box'];
             $this->mode = $state['mode'];
