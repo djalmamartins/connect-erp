@@ -90,6 +90,7 @@ Quem cuida do financeiro de um condomínio vê as contas a pagar do prédio no M
 - **Débito automático**: no dia do vencimento aparece **Caiu, conferido** (confira no extrato; a conta é baixada na data do vencimento) e **Não caiu** (os gerentes recebem um aviso e a conta continua em vermelho até ser paga).
 - Conta vencida e não paga entra em **Ficou para trás**, em vermelho, até ser paga.
 - Conta de valor que muda todo mês (água, por exemplo) ganha o aviso **% acima da média** quando passa 30% da média dos 3 últimos pagamentos. Pode ser vazamento: vale conferir antes de pagar.
+- **Contas da Connect**: quem cuida de [[Minha empresa > Painel do mês]] também vê, no mesmo lugar, as contas da própria Connect (aluguel, Cemig, Copasa, CRA-MG, impostos), com o nome **Connect (Minha empresa)**. A baixa dessas é em Minha empresa: o botão **Dar baixa** abre os lançamentos do mês. Conta de luz ou água ainda sem o valor do mês aparece com **Falta o valor do mês**.
 
 ## Tarefa que ficou para trás
 

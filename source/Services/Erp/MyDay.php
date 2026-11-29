@@ -549,7 +549,8 @@ final class MyDay
             $items[] = ['kind' => 'bill', 'id' => $b['id'], 'title' => $b['description'], 'due_on' => $b['due_on'], 'days_late' => max(1, $b['days_late']),
                 'time' => null, 'condominium_id' => $b['condominium_id'], 'condominium' => $b['condominium'], 'ticket_id' => null, 'protocol' => null,
                 'status' => $b['status'], 'amount_cents' => $b['amount_cents'], 'payment_method' => $b['payment_method'], 'payment_label' => $b['payment_label'],
-                'automatic' => $b['automatic'], 'bank_account_id' => $b['bank_account_id']];
+                'automatic' => $b['automatic'], 'bank_account_id' => $b['bank_account_id'], 'source' => $b['source'], 'link' => $b['link'],
+                'amount_pending' => $b['amount_pending']];
         }
         usort($items, static fn(array $a, array $b): int => [$a['due_on'], (string)$a['time'], $a['kind'], $a['id']] <=> [$b['due_on'], (string)$b['time'], $b['kind'], $b['id']]);
         return $items;

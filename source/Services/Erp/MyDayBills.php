@@ -7,6 +7,7 @@ namespace Source\Services\Erp;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use PDO;
+use Source\Controllers\Erp\Connect\CompanyFinanceScreens;
 use Source\Core\Connect;
 use Source\Models\User;
 use Source\Services\CondominiumScope;
@@ -27,6 +28,9 @@ use Source\Support\Audit;
  * - Débito automático: "Caiu, conferido" baixa na data do vencimento na conta bancária da conta; "Não caiu" registra
  *   quem, quando e por quê, avisa os gerentes do condomínio no sininho e a conta continua em aberto e em vermelho.
  * Pagar e conferir exigem erp.entries.manage e o condomínio no escopo; nada aqui muda valor, conta ou vencimento.
+ * - Contas da Connect (ADR 0707): quem cuida de Minha empresa (erp.company_finance.manage e acesso a todos os
+ *   condomínios) também vê as saídas da própria Connect (company_entries, ADR 0703) no dia do vencimento, com
+ *   source "company" e id negativo, para não se confundir com as contas dos prédios. A baixa delas é em Minha empresa.
  */
 final class MyDayBills
 {
@@ -35,6 +39,7 @@ final class MyDayBills
     public const VARIATION_PCT = 30;
     public const DEBIT = 'debito_automatico';
     public const FAILED_TITLE = 'Débito automático não caiu';
+    public const COMPANY = 'Connect (Minha empresa)';
     private const LIMIT = 300;
 
     private PDO $pdo;
@@ -85,11 +90,26 @@ final class MyDayBills
      */
     public function between(User $owner, DateTimeImmutable $from, DateTimeImmutable $to, ?DateTimeImmutable $today = null): array
     {
+        $today = ($today ?? new DateTimeImmutable('today'))->setTime(0, 0);
+        $bills = array_merge($this->condominiumBills($owner, $from, $to, $today), $this->companyBills($owner, $from, $to, $today));
+        usort($bills, static fn (array $a, array $b): int => [$a['due_on'], $a['condominium'], $a['description'], $a['id']] <=> [$b['due_on'], $b['condominium'], $b['description'], $b['id']]);
+        return $bills;
+    }
+
+    /** Quem cuida de Minha empresa vê as contas da Connect no Meu Dia (ADR 0707). */
+    public function seesCompanyBills(User $owner): bool
+    {
+        return Access::can('erp.access', $owner) && Access::can(CompanyFinanceScreens::PERMISSION, $owner)
+            && Access::can(CompanyFinanceScreens::MANAGE, $owner) && $this->scope->hasGlobalAccess($owner);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function condominiumBills(User $owner, DateTimeImmutable $from, DateTimeImmutable $to, DateTimeImmutable $today): array
+    {
         $ids = $this->condominiumsFor($owner);
         if ($ids === []) {
             return [];
         }
-        $today = ($today ?? new DateTimeImmutable('today'))->setTime(0, 0);
         $in = implode(',', $ids);
         $stmt = $this->pdo->prepare("SELECT e.id, e.condominium_id, c.name AS condominium, e.description, e.amount_cents, e.due_on, e.paid_on,
                 e.payment_method, e.bank_account_id, e.debit_failed_at, e.debit_failed_note, e.recurring_entry_id,
@@ -105,6 +125,68 @@ final class MyDayBills
         $stmt->execute(['from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d')]);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
         return array_map(fn (array $row): array => $this->present($row, $today), $rows);
+    }
+
+    /**
+     * Saídas da Connect (company_entries) em aberto ou pagas com vencimento no intervalo. Gera antes, sem duplicar,
+     * as contas fixas dos meses do intervalo (o mesmo que o painel de Minha empresa faz ao abrir).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function companyBills(User $owner, DateTimeImmutable $from, DateTimeImmutable $to, DateTimeImmutable $today): array
+    {
+        if (!$this->seesCompanyBills($owner)) {
+            return [];
+        }
+        $finance = new CompanyFinance($this->pdo);
+        for ($month = $from->modify('first day of this month'); $month <= $to; $month = $month->modify('+1 month')) {
+            $finance->prepare($month->format('Y-m'), $today->format('Y-m-d'));
+        }
+        $stmt = $this->pdo->prepare("SELECT id, competence, description, amount_cents, due_date, paid_on, payment_method, bill_id
+            FROM company_entries WHERE direction = 'out' AND status IN ('open', 'paid') AND due_date BETWEEN :from AND :to
+            ORDER BY due_date, description, id LIMIT " . self::LIMIT);
+        $stmt->execute(['from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d')]);
+        return array_map(static fn (array $row): array => self::presentCompany($row, $today), $stmt->fetchAll(PDO::FETCH_ASSOC) ?: []);
+    }
+
+    /**
+     * Conta da Connect no formato do Meu Dia (regra pura). Id negativo: a baixa é em Minha empresa, nunca pelas
+     * rotas das contas dos prédios. Sem valor ainda (conta que varia): amount_pending.
+     *
+     * @param array<string, mixed> $row linha de company_entries
+     * @return array<string, mixed>
+     */
+    public static function presentCompany(array $row, DateTimeImmutable $today): array
+    {
+        $method = $row['payment_method'] !== null ? (string)$row['payment_method'] : null;
+        $due = (string)$row['due_date'];
+        $paid = $row['paid_on'] !== null ? (string)$row['paid_on'] : null;
+        $days = (int)$today->setTime(0, 0)->diff(new DateTimeImmutable($due))->format('%r%a');
+        return [
+            'id' => -(int)$row['id'],
+            'source' => 'company',
+            'condominium_id' => 0,
+            'condominium' => self::COMPANY,
+            'description' => (string)$row['description'],
+            'supplier' => null,
+            'amount_cents' => (int)($row['amount_cents'] ?? 0),
+            'amount_pending' => $row['amount_cents'] === null,
+            'due_on' => $due,
+            'paid_on' => $paid,
+            'payment_method' => $method,
+            'payment_label' => $method !== null ? (CompanyFinance::PAYMENT_METHODS[$method] ?? $method) : null,
+            'automatic' => false,
+            'bank_account_id' => null,
+            'debit_failed' => false,
+            'debit_failed_note' => null,
+            'recurring' => $row['bill_id'] !== null,
+            'amount_varies' => false,
+            'above_average_pct' => null,
+            'overdue' => $paid === null && $days < 0,
+            'days_late' => $paid === null && $days < 0 ? -$days : 0,
+            'status' => $paid !== null ? 'paid' : ($days < 0 ? 'overdue' : ($days === 0 ? 'due_today' : 'open')),
+            'link' => '/minha-empresa/lancamentos?competencia=' . (string)$row['competence'] . '&tipo=saidas',
+        ];
     }
 
     /**
@@ -296,11 +378,13 @@ final class MyDayBills
         $days = (int)$today->diff(new DateTimeImmutable($due))->format('%r%a');
         return [
             'id' => (int)$row['id'],
+            'source' => 'condominium',
             'condominium_id' => (int)$row['condominium_id'],
             'condominium' => (string)$row['condominium'],
             'description' => (string)$row['description'],
             'supplier' => $row['supplier'] !== null ? (string)$row['supplier'] : null,
             'amount_cents' => $amount,
+            'amount_pending' => false,
             'due_on' => $due,
             'paid_on' => $paid,
             'payment_method' => $method,
@@ -315,6 +399,7 @@ final class MyDayBills
             'overdue' => $paid === null && $days < 0,
             'days_late' => $paid === null && $days < 0 ? -$days : 0,
             'status' => $paid !== null ? 'paid' : ($row['debit_failed_at'] !== null ? 'debit_failed' : ($days < 0 ? 'overdue' : ($days === 0 ? 'due_today' : 'open'))),
+            'link' => '/financeiro/contas-a-pagar/' . (int)$row['id'],
         ];
     }
 }

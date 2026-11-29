@@ -65,9 +65,16 @@ components:
   schemas:
     MyDayBill:
       type: object
-      description: Conta a pagar no Meu Dia de quem cuida do financeiro do condomínio (ADR 0706).
+      description: >-
+        Conta a pagar no Meu Dia de quem cuida do financeiro do condomínio (ADR 0706). ADR 0707: quem cuida de Minha
+        empresa também recebe as saídas da própria Connect, com source company, id negativo (o lançamento -id de
+        /company-finance/entries), condominium_id 0, automatic false e bank_account_id null; a baixa é em Minha empresa
+        (link), nunca em /my-day/bills/{id}/pay ou /debit.
       properties:
-        id: { type: integer }
+        id: { type: integer, description: 'Negativo nas contas da Connect (source company)' }
+        source: { type: string, enum: [condominium, company] }
+        link: { type: string, description: 'Caminho no ERP para abrir ou dar a baixa' }
+        amount_pending: { type: boolean, description: 'Conta da Connect que varia e ainda não tem o valor do mês' }
         condominium_id: { type: integer }
         condominium: { type: string }
         description: { type: string }
@@ -75,7 +82,7 @@ components:
         amount_cents: { type: integer }
         due_on: { type: string, format: date }
         paid_on: { type: [string, "null"], format: date }
-        payment_method: { type: [string, "null"], enum: [boleto, debito_automatico, pix, guia, transferencia, null] }
+        payment_method: { type: [string, "null"], enum: [boleto, debito_automatico, pix, guia, transferencia, cartao, dinheiro, null] }
         payment_label: { type: [string, "null"] }
         automatic: { type: boolean, description: Débito automático (conferir se caiu) }
         bank_account_id: { type: [integer, "null"] }
