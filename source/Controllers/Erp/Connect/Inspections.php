@@ -9,6 +9,7 @@ use Source\Core\Session;
 use Source\Models\Auth;
 use Source\Models\User;
 use Source\Services\CondominiumScope;
+use Source\Services\Inspections\InspectionBoard;
 use Source\Services\Inspections\InspectionError;
 use Source\Services\Inspections\InspectionReport;
 use Source\Services\Inspections\InspectionService;
@@ -108,10 +109,25 @@ final class Inspections extends Controller
             $this->state($user, $error);
             return;
         }
+        // Quadro igual ao checklist de chegada (ADR 0723): ficha do item em ?item=ID e filtros em ?ver=.
+        $board = new InspectionBoard(null, $this->service);
+        $editing = (int)($_GET['item'] ?? 0);
+        $comments = [];
+        if ($editing > 0 && in_array($editing, array_column($inspection['items'], 'id'), true)) {
+            $comments = $board->comments($user, $inspection['id'], $editing);
+        } else {
+            $editing = 0;
+        }
+        $canPerform = $this->service->can(InspectionService::PERFORM, $user);
         $this->render($user, 'pages/inspections/show', [
             'inspection' => $inspection,
             'errors' => $this->errors(),
-            'canPerform' => $this->service->can(InspectionService::PERFORM, $user),
+            'canPerform' => $canPerform,
+            'editing' => $editing,
+            'comments' => $comments,
+            'filter' => (string)($_GET['ver'] ?? 'todos'),
+            'userId' => (int)$user->id,
+            'staff' => $canPerform && $inspection['status'] !== 'cancelled' ? $board->staffOptions() : [],
         ], $inspection['condominium']);
     }
 
@@ -141,6 +157,77 @@ final class Inspections extends Controller
         redirect(erp_url($target));
     }
 
+    /** POST /operacional/vistorias/{id}/itens/{item}/situacao — menu flutuante da situação (ADR 0723). */
+    public function situation(array $data): void
+    {
+        $user = $this->guardPost(InspectionService::PERFORM);
+        if ($user === null) {
+            return;
+        }
+        $id = $this->id($data);
+        $item = (int)($data['item'] ?? 0);
+        $keep = $this->keep();
+        try {
+            (new InspectionBoard(null, $this->service))->setSituation($user, $id, $item, (string)($_POST['situation'] ?? ''));
+        } catch (InspectionError $error) {
+            // Com problema sem descrição: abre a ficha para escrever o que foi encontrado.
+            $this->back(self::BASE . "/{$id}?" . http_build_query(['item' => $item] + $keep) . '#ficha', $error, [], 'item_' . $item);
+            return;
+        }
+        $this->flash('success', 'Situação atualizada.');
+        redirect(erp_url(self::BASE . "/{$id}" . ($keep ? '?' . http_build_query($keep) : '') . "#item-{$item}"));
+    }
+
+    /** POST /operacional/vistorias/{id}/itens/{item}/ficha — ficha do item: situação, observação, equipe, datas e foto. */
+    public function card(array $data): void
+    {
+        $user = $this->guardPost(InspectionService::PERFORM);
+        if ($user === null) {
+            return;
+        }
+        $id = $this->id($data);
+        $item = (int)($data['item'] ?? 0);
+        $target = self::BASE . "/{$id}?" . http_build_query(['item' => $item] + $this->keep()) . '#ficha';
+        try {
+            (new InspectionBoard(null, $this->service))->update($user, $id, $item, $_POST);
+            $photo = $_FILES['photo'] ?? null;
+            if (is_array($photo) && (int)($photo['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                $this->service->addPhoto($user, $id, $item, $photo, $_POST);
+            }
+        } catch (InspectionError $error) {
+            $this->back($target, $error, [], 'item_' . $item);
+            return;
+        }
+        $this->flash('success', 'Item salvo.');
+        redirect(erp_url($target));
+    }
+
+    /** POST /operacional/vistorias/{id}/itens/{item}/conversa — mensagem da equipe no item. */
+    public function comment(array $data): void
+    {
+        $user = $this->guardPost(InspectionService::PERFORM);
+        if ($user === null) {
+            return;
+        }
+        $id = $this->id($data);
+        $item = (int)($data['item'] ?? 0);
+        $target = self::BASE . "/{$id}?" . http_build_query(['item' => $item] + $this->keep()) . '#conversa';
+        try {
+            (new InspectionBoard(null, $this->service))->comment($user, $id, $item, (string)($_POST['body'] ?? ''));
+        } catch (InspectionError $error) {
+            $this->back($target, $error);
+            return;
+        }
+        redirect(erp_url($target));
+    }
+
+    /** Filtro do quadro que volta junto depois de salvar (?ver=). @return array<string, string> */
+    private function keep(): array
+    {
+        $ver = (string)($_POST['ver'] ?? '');
+        return preg_match('/^[a-z-]{2,20}$/', $ver) === 1 && $ver !== 'todos' ? ['ver' => $ver] : [];
+    }
+
     /** POST /operacional/vistorias/{id}/fotos/{photo}/excluir */
     public function deletePhoto(array $data): void
     {
@@ -156,7 +243,7 @@ final class Inspections extends Controller
             return;
         }
         $this->flash('success', 'Foto removida.');
-        redirect(erp_url(self::BASE . "/{$id}" . (isset($_POST['item']) ? '#item-' . (int)$_POST['item'] : '')));
+        redirect(erp_url(self::BASE . "/{$id}" . (isset($_POST['item']) ? '?item=' . (int)$_POST['item'] . '#ficha' : '')));
     }
 
     /** GET /operacional/vistorias/{id}/fotos/{photo} — foto servida só para quem tem o condomínio no escopo. */

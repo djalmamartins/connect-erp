@@ -1,4 +1,4 @@
-import type { Inspection, InspectionItem, InspectionResult } from '../api/team';
+import type { Inspection, InspectionItem, InspectionResult, InspectionSituation } from '../api/team';
 
 /**
  * Regras puras da vistoria no app (ADR 0663). As mesmas do servidor (InspectionService::complete), para o app
@@ -43,8 +43,8 @@ export function bySection(items: InspectionItem[]): { section: string; items: In
 }
 
 /** "Com problema" pede descrição de pelo menos 3 letras (igual ao servidor). */
-export function noteError(result: InspectionResult, note: string): string | null {
-  if (result === 'issue' && note.trim().length < 3) return 'Descreva o problema encontrado.';
+export function noteError(result: InspectionSituation, note: string): string | null {
+  if (needsNote(result) && note.trim().length < 3) return 'Descreva o problema encontrado.';
   if (note.trim().length > 1000) return 'Use no máximo 1000 caracteres.';
   return null;
 }
@@ -76,6 +76,62 @@ export function cancelReasonError(reason: string): string | null {
 }
 
 /** Na vistoria concluída, "Só os problemas" mostra só os itens Com problema (ADR 0677). */
-export function visibleItems<T extends Pick<InspectionItem, 'result'>>(items: T[], onlyIssues: boolean): T[] {
-  return onlyIssues ? items.filter((i) => i.result === 'issue') : items;
+export function visibleItems<T extends Pick<InspectionItem, 'result' | 'situation'>>(items: T[], onlyIssues: boolean): T[] {
+  return onlyIssues ? items.filter((i) => isOpenIssue(i)) : items;
+}
+
+/* ---- Quadro da vistoria, igual ao checklist de chegada (ADR 0723) ---- */
+
+export const SITUATION_LABEL: Record<InspectionSituation, string> = {
+  pending: 'A verificar',
+  ok: 'Conforme',
+  issue: 'Com problema',
+  in_progress: 'Em andamento',
+  resolved: 'Resolvido',
+  not_applicable: 'Não se aplica',
+};
+
+/** Cor de cada situação, as mesmas do quadro do ERP. */
+export const SITUATION_COLOR: Record<InspectionSituation, string> = {
+  pending: '#7d8c85',
+  ok: '#1f9d63',
+  issue: '#d92d36',
+  in_progress: '#d98a12',
+  resolved: '#12805c',
+  not_applicable: '#9fb0a8',
+};
+
+/** Situação do item; servidor antigo sem o quadro usa o resultado da visita. */
+export function situationOf(item: Pick<InspectionItem, 'result' | 'situation'>): InspectionSituation {
+  return item.situation ?? item.result;
+}
+
+/** Problema ainda não resolvido (Com problema ou Em andamento). */
+export function isOpenIssue(item: Pick<InspectionItem, 'result' | 'situation'>): boolean {
+  const s = situationOf(item);
+  return s === 'issue' || s === 'in_progress';
+}
+
+/** Opções do item: na visita, todas menos A verificar; concluída, só o andamento do problema. */
+export function choicesFor(status: Inspection['status'], item: Pick<InspectionItem, 'result'>): InspectionSituation[] {
+  if (status === 'completed') return item.result === 'issue' ? ['issue', 'in_progress', 'resolved'] : [];
+  if (status !== 'in_progress') return [];
+  return ['ok', 'issue', 'in_progress', 'resolved', 'not_applicable'];
+}
+
+/** Situações que pedem a descrição do problema. */
+export function needsNote(s: InspectionSituation): boolean {
+  return s === 'issue' || s === 'in_progress' || s === 'resolved';
+}
+
+/** "Ana e Rafael · resolver até 12/12 · Meu Dia 05/12" — quem cuida do item, para a linha do cartão. */
+export function crewLine(item: Pick<InspectionItem, 'responsible' | 'team' | 'due_date' | 'work_date' | 'in_my_day'>): string | null {
+  const names = [item.responsible?.name, ...(item.team ?? []).map((m) => m.name)].filter((n): n is string => !!n);
+  const parts: string[] = [];
+  if (names.length > 0) parts.push(names.length > 1 ? `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}` : names[0]);
+  const br = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+  if (item.due_date) parts.push(`resolver até ${br(item.due_date)}`);
+  const scheduled = item.in_my_day || (item.team ?? []).some((m) => m.in_my_day);
+  if (scheduled && item.work_date) parts.push(`Meu Dia ${br(item.work_date)}`);
+  return parts.length > 0 ? parts.join(' · ') : null;
 }

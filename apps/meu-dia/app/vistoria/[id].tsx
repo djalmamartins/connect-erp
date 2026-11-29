@@ -3,9 +3,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { type ImageURISource, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ApiError } from '../../src/api/client';
-import type { Inspection, InspectionItem, InspectionResult } from '../../src/api/team';
+import type { Inspection, InspectionItem, InspectionSituation } from '../../src/api/team';
 import { useAuth } from '../../src/auth/AuthContext';
-import { answered, blockers, bySection, cancelReasonError, checkinLabel, needsPhoto, noteError, photoPath, RESULT_LABEL, visibleItems } from '../../src/lib/inspection';
+import { answered, blockers, bySection, cancelReasonError, checkinLabel, choicesFor, crewLine, isOpenIssue, needsNote, needsPhoto, noteError, photoPath, SITUATION_COLOR, SITUATION_LABEL, situationOf, visibleItems } from '../../src/lib/inspection';
 import { currentPosition } from '../../src/lib/location';
 import { pickPhoto } from '../../src/lib/photo';
 import { useResource } from '../../src/lib/useResource';
@@ -15,8 +15,9 @@ import { Button, Card, ErrorBox, Field, Loading, Screen, SectionTitle } from '..
 import { PhotoStrip } from '../../src/ui/PhotoStrip';
 
 /**
- * Vistoria pelo app (ADR 0663): os itens do modelo por seção, Conforme / Com problema / Não se aplica, foto por item
- * e Concluir. Tudo pelas rotas /inspections, com as mesmas regras da tela de vistoria do ERP (permissão, acesso ao
+ * Vistoria pelo app (ADR 0663), no mesmo jeito do quadro do ERP (ADR 0723): situação de cada item (Conforme, Com
+ * problema, Em andamento, Resolvido, Não se aplica), quem cuida do item e o dia no Meu Dia, foto por item e Concluir.
+ * Concluída, os problemas continuam aqui até ficarem Resolvido. Tudo pelas rotas /inspections, com as mesmas regras da tela de vistoria do ERP (permissão, acesso ao
  * condomínio, foto obrigatória). Ao concluir, o servidor resolve o chamado da vistoria e abre o das pendências.
  */
 export default function InspectionScreen() {
@@ -48,14 +49,19 @@ export default function InspectionScreen() {
   const done = answered(insp.items);
   const missing = blockers(insp.items);
 
-  async function save(item: InspectionItem, result: InspectionResult, note: string): Promise<boolean> {
-    const error = noteError(result, note);
+  async function save(item: InspectionItem, situation: InspectionSituation, note: string): Promise<boolean> {
+    const error = noteError(situation, note);
     if (error) {
       await dialog.notice({ title: 'Falta a descrição', message: error, tone: 'error' });
       return false;
     }
     try {
-      setData(await api.answer(insp.id, item.id, result, note));
+      // Servidor antigo sem o quadro (sem item.situation) recebe a resposta pela rota de antes.
+      setData(
+        item.situation === undefined && (situation === 'ok' || situation === 'issue' || situation === 'not_applicable' || situation === 'pending')
+          ? await api.answer(insp.id, item.id, situation, note)
+          : await api.board(insp.id, item.id, { situation, note }),
+      );
       return true;
     } catch (e) {
       await dialog.notice({ title: 'Não deu para salvar', message: e instanceof ApiError ? e.message : 'Tente de novo.', tone: 'error' });
@@ -111,7 +117,7 @@ export default function InspectionScreen() {
     }
     const ok = await dialog.confirm({
       title: 'Concluir a vistoria?',
-      message: insp.counts.issue > 0 ? `${insp.counts.issue} itens com problema viram um chamado de pendências.` : 'Todos os itens estão respondidos.',
+      message: open > 0 ? `${open} itens com problema viram um chamado de pendências e continuam aqui até ficarem Resolvido.` : 'Todos os itens estão respondidos.',
       confirm: 'Concluir',
       tone: 'info',
     });
@@ -153,6 +159,8 @@ export default function InspectionScreen() {
   }
 
   const finished = insp.status !== 'in_progress';
+  const open = insp.items.filter(isOpenIssue).length;
+  const resolved = insp.items.filter((i) => situationOf(i) === 'resolved').length;
 
   return (
     <Screen back eyebrow={`Vistoria · ${insp.template}`} title={insp.condominium} subtitle={checkinLabel(insp)} refreshing={resource.loading} onRefresh={() => void resource.reload()}>
@@ -164,15 +172,15 @@ export default function InspectionScreen() {
           <View style={[styles.fill, { width: `${insp.items.length ? Math.round((done / insp.items.length) * 100) : 0}%` }]} />
         </View>
         <Text style={styles.progressLine}>
-          {insp.counts.ok} conformes · {insp.counts.issue} com problema · {insp.counts.not_applicable} não se aplica
+          {insp.counts.ok} conformes · {open} {open === 1 ? 'problema' : 'problemas'} em aberto{resolved > 0 ? ` · ${resolved} resolvido(s)` : ''} · {insp.counts.not_applicable} não se aplica
         </Text>
       </View>
 
-      {finished && insp.counts.issue > 0 ? (
+      {finished && open > 0 ? (
         <View style={styles.filter} accessibilityRole="radiogroup">
           {[
             { on: false, label: `Todos (${insp.items.length})` },
-            { on: true, label: `Só os problemas (${insp.counts.issue})` },
+            { on: true, label: `Problemas em aberto (${open})` },
           ].map((f) => (
             <Pressable
               key={f.label}
@@ -201,7 +209,8 @@ export default function InspectionScreen() {
               key={item.id}
               item={item}
               photos={item.photos.map((p) => api.photoSource(photoPath(insp.id, p)))}
-              editable={insp.editable && !finished}
+              choices={item.editable ?? (insp.editable && !finished) ? choicesFor(insp.status, item) : []}
+              canPhoto={(item.editable ?? insp.editable) && !finished}
               onSave={save}
               onPhoto={() => void photo(item)}
               onRemovePhoto={(index) => void removePhoto(item, index)}
@@ -233,66 +242,81 @@ export default function InspectionScreen() {
   );
 }
 
-const CHOICES: InspectionResult[] = ['ok', 'issue', 'not_applicable'];
-
 function ItemCard({
   item,
   photos,
-  editable,
+  choices,
+  canPhoto,
   onSave,
   onPhoto,
   onRemovePhoto,
 }: {
   item: InspectionItem;
   photos: ImageURISource[];
-  editable: boolean;
-  onSave: (item: InspectionItem, result: InspectionResult, note: string) => Promise<boolean>;
+  choices: InspectionSituation[];
+  canPhoto: boolean;
+  onSave: (item: InspectionItem, situation: InspectionSituation, note: string) => Promise<boolean>;
   onPhoto: () => void;
   onRemovePhoto: (index: number) => void;
 }) {
-  const [draft, setDraft] = useState<InspectionResult | null>(null);
+  const [draft, setDraft] = useState<InspectionSituation | null>(null);
   const [note, setNote] = useState(item.note ?? '');
-  const shown = draft ?? item.result;
+  const current = situationOf(item);
+  const shown = draft ?? current;
   const photoMissing = needsPhoto(item);
+  const editable = choices.length > 0;
+  const crew = crewLine(item);
 
-  async function choose(result: InspectionResult) {
-    if (result === 'issue') {
-      setDraft('issue');
+  async function choose(situation: InspectionSituation) {
+    if (needsNote(situation) && note.trim().length < 3) {
+      setDraft(situation);
       return;
     }
     setDraft(null);
-    await onSave(item, result, note);
+    await onSave(item, situation, note);
   }
 
   return (
-    <Card style={item.result === 'issue' ? { borderColor: colors.danger } : undefined}>
-      <Text style={styles.itemLabel}>{item.label}</Text>
-      <View style={styles.chips}>
-        {CHOICES.map((r) => {
-          const active = shown === r;
-          const tone = r === 'issue' ? colors.danger : r === 'ok' ? colors.brand : colors.muted;
-          return (
-            <Pressable
-              key={r}
-              disabled={!editable}
-              onPress={() => void choose(r)}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: active, disabled: !editable }}
-              style={[styles.chip, active && { backgroundColor: tone, borderColor: tone }]}
-            >
-              <Text style={[styles.chipText, active && { color: colors.onBrand }]}>{RESULT_LABEL[r]}</Text>
-            </Pressable>
-          );
-        })}
+    <Card style={isOpenIssue(item) ? { borderColor: SITUATION_COLOR[current] } : undefined}>
+      <View style={styles.itemHead}>
+        <Text style={[styles.itemLabel, { flex: 1 }]}>{item.label}</Text>
+        <View style={[styles.badge, { backgroundColor: SITUATION_COLOR[current] }]}>
+          <Text style={styles.badgeText}>{SITUATION_LABEL[current]}</Text>
+        </View>
       </View>
-      {shown === 'issue' && editable ? (
+      {crew ? (
+        <View style={styles.crew}>
+          <Ionicons name="people-outline" size={15} color={colors.muted} />
+          <Text style={styles.crewText}>{crew}</Text>
+        </View>
+      ) : null}
+      {editable ? (
+        <View style={styles.chips}>
+          {choices.map((r) => {
+            const active = shown === r;
+            const tone = SITUATION_COLOR[r];
+            return (
+              <Pressable
+                key={r}
+                onPress={() => void choose(r)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: active }}
+                style={[styles.chip, active && { backgroundColor: tone, borderColor: tone }]}
+              >
+                <Text style={[styles.chipText, active && { color: colors.onBrand }]}>{SITUATION_LABEL[r]}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
+      {needsNote(shown) && editable ? (
         <>
           <Field label="O que está errado" value={note} onChangeText={setNote} multiline maxLength={1000} placeholder="Ex.: lâmpada queimada no hall do 3º andar" />
-          {draft === 'issue' || note !== (item.note ?? '') ? (
+          {draft !== null || note !== (item.note ?? '') ? (
             <Button
-              title="Salvar problema"
+              title={shown === 'resolved' ? 'Marcar como resolvido' : 'Salvar problema'}
               onPress={() =>
-                void onSave(item, 'issue', note).then((ok) => {
+                void onSave(item, shown, note).then((ok) => {
                   if (ok) setDraft(null);
                 })
               }
@@ -306,14 +330,14 @@ function ItemCard({
         <Text style={[styles.photoText, photoMissing && { color: colors.danger }]}>
           {item.photos.length > 0 ? `${item.photos.length} ${item.photos.length === 1 ? 'foto' : 'fotos'}` : item.requires_photo ? 'Foto obrigatória' : 'Sem foto'}
         </Text>
-        {editable ? (
+        {canPhoto ? (
           <Pressable onPress={onPhoto} style={styles.photoButton} accessibilityRole="button" accessibilityLabel={`Foto de ${item.label}`}>
             <Ionicons name="camera-outline" size={18} color={colors.brandStrong} />
             <Text style={styles.photoButtonText}>Foto</Text>
           </Pressable>
         ) : null}
       </View>
-      <PhotoStrip sources={photos} label={item.label} onRemove={editable ? onRemovePhoto : undefined} />
+      <PhotoStrip sources={photos} label={item.label} onRemove={canPhoto ? onRemovePhoto : undefined} />
     </Card>
   );
 }
@@ -326,6 +350,11 @@ const styles = StyleSheet.create({
   progressLine: { fontFamily: fonts.regular, fontSize: 13, color: colors.sidebarInk },
   filter: { flexDirection: 'row', gap: space[2], flexWrap: 'wrap' },
   itemLabel: { fontFamily: fonts.semibold, fontSize: 15, color: colors.text, marginBottom: space[2] },
+  itemHead: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2] },
+  badge: { borderRadius: radius.pill, paddingHorizontal: space[2], paddingVertical: 3 },
+  badgeText: { fontFamily: fonts.semibold, fontSize: 12, color: '#fff' },
+  crew: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: space[2] },
+  crewText: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted, flex: 1 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   chip: { minHeight: 40, paddingHorizontal: space[3], borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, justifyContent: 'center', backgroundColor: colors.surface },
   chipText: { fontFamily: fonts.medium, fontSize: 14, color: colors.text },

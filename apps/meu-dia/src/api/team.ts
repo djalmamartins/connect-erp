@@ -246,6 +246,27 @@ export type InspectionItem = {
   result: InspectionResult;
   note: string | null;
   photos: InspectionPhoto[];
+  /** Quadro da vistoria (ADR 0723). Servidores antigos não mandam: o app usa result. */
+  situation?: InspectionSituation;
+  responsible?: { id: number; name: string } | null;
+  team?: { id: number; name: string; in_my_day: boolean }[];
+  due_date?: string | null;
+  work_date?: string | null;
+  in_my_day?: boolean;
+  editable?: boolean;
+  comments_count?: number;
+};
+
+/** Situação do item no quadro, igual ao checklist de chegada (ADR 0723). */
+export type InspectionSituation = InspectionResult | 'in_progress' | 'resolved';
+
+export type InspectionBoardInput = {
+  situation?: InspectionSituation;
+  note?: string;
+  responsible_user_id?: number | null;
+  team_user_ids?: number[];
+  due_date?: string | null;
+  work_date?: string | null;
 };
 
 /** Vistoria presencial (CN-001, rotas /inspections): check-in, itens, fotos e conclusão. */
@@ -308,6 +329,8 @@ export function teamApi(client: ApiClient) {
     inspection: (id: number) => client.get<Inspection>(`/inspections/${id}`),
     answer: (id: number, itemId: number, result: InspectionResult, note: string) =>
       client.put<Inspection>(`/inspections/${id}/items/${itemId}`, { result, note }),
+    board: (id: number, itemId: number, input: InspectionBoardInput) =>
+      client.put<Inspection>(`/inspections/${id}/items/${itemId}/board`, input),
     addPhoto: (id: number, itemId: number, file: UploadFile, position?: { latitude: number; longitude: number }) =>
       client.upload<{ id: number }>(
         `/inspections/${id}/items/${itemId}/photos`,

@@ -9591,6 +9591,71 @@ paths:
         '404': { description: Não encontrada }
         '409': { description: Vistoria concluída ou cancelada }
         '422': { description: Inválido, content: { application/json: { schema: { $ref: '#/components/schemas/ValidationError' } } } }
+  /inspections/{id}/items/{item}/board:
+    put:
+      operationId: updateInspectionBoardItem
+      tags: [Inspections]
+      summary: Quadro da vistoria (ADR 0723) — situação, observação, responsável, equipe e datas do item; problemas seguem depois de concluir até Resolvido
+      security: [{ session: [], csrf: [] }, { teamApp: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: item, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                situation: { type: string, enum: [pending, ok, issue, in_progress, resolved, not_applicable] }
+                note: { type: string, maxLength: 1000 }
+                responsible_user_id: { type: integer, nullable: true }
+                team_user_ids: { type: array, maxItems: 10, items: { type: integer } }
+                due_date: { type: string, format: date, nullable: true }
+                work_date: { type: string, format: date, nullable: true }
+      responses:
+        '200': { description: Vistoria atualizada (mesmo corpo de GET /inspections/{id}) }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { description: Não encontrada }
+        '409': { description: Vistoria cancelada, ou concluída e o item não é problema }
+        '422': { description: Situação, descrição do problema, equipe ou data inválida }
+  /inspections/{id}/items/{item}/comments:
+    get:
+      operationId: listInspectionItemComments
+      tags: [Inspections]
+      summary: Conversa da equipe no item da vistoria (ADR 0723)
+      security: [{ session: [] }, { teamApp: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: item, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Mensagens em ordem de envio }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { description: Não encontrada }
+    post:
+      operationId: createInspectionItemComment
+      tags: [Inspections]
+      summary: Escreve na conversa da equipe do item (ADR 0723)
+      security: [{ session: [], csrf: [] }, { teamApp: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: item, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { type: string, minLength: 1, maxLength: 2000 }
+      responses:
+        '201': { description: Conversa atualizada }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { description: Não encontrada }
+        '422': { description: Mensagem vazia ou longa demais }
   /inspections/{id}/items/{item}/photos:
     post:
       operationId: addInspectionPhoto

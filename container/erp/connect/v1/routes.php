@@ -154,6 +154,9 @@ foreach ($erpBases as $erpIndex => $erpBase) {
     $route->post("/operacional/vistorias/localizacao", "Inspections:saveLocation");
     $route->get("/operacional/vistorias/{id}", "Inspections:show");
     $route->post("/operacional/vistorias/{id}/itens/{item}", "Inspections:answer");
+    $route->post("/operacional/vistorias/{id}/itens/{item}/situacao", "Inspections:situation");
+    $route->post("/operacional/vistorias/{id}/itens/{item}/ficha", "Inspections:card");
+    $route->post("/operacional/vistorias/{id}/itens/{item}/conversa", "Inspections:comment");
     $route->get("/operacional/vistorias/{id}/fotos/{photo}", "Inspections:photo");
     $route->post("/operacional/vistorias/{id}/fotos/{photo}/excluir", "Inspections:deletePhoto");
     $route->post("/operacional/vistorias/{id}/concluir", "Inspections:complete");
