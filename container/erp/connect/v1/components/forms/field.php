@@ -32,7 +32,7 @@ $options = match ($field['type']) {
         <?php else:
             [$inputType, $extra, $placeholder] = match ($field['type']) {
                 'email' => ['email', ' autocomplete="email" maxlength="254"', 'nome@exemplo.com'],
-                'phone' => ['tel', ' autocomplete="tel" pattern="[0-9()+\s-]{8,20}"', '(19) 99999-0000'],
+                'phone' => ['tel', ' autocomplete="tel" pattern="[0-9()+\s-]{8,20}"', '(31) 99999-0000'],
                 'date' => ['date', '', ''],
                 'month' => ['month', '', ''],
                 'int' => ['number', ' min="0" step="1" inputmode="numeric"', ''],

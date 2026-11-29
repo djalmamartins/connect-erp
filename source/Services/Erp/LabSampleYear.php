@@ -39,7 +39,7 @@ final class LabSampleYear
         'fund' => ['1.91', 'Taxa de fundo de reserva', 'receita'],
         'yield' => ['1.92', 'Rendimentos de aplicação', 'receita'],
         'energy' => ['2.91', 'Energia elétrica', 'despesa'],
-        'cleaning' => ['2.92', 'Limpeza e conservação', 'despesa'],
+        'cleaning' => ['2.94', 'Limpeza e conservação', 'despesa'], // 2.92 é a compensação dos acordos (ADR 0642 e 0727)
         'tax' => ['2.93', 'IR sobre aplicação', 'despesa'],
     ];
 

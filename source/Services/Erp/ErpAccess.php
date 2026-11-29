@@ -120,9 +120,42 @@ final class ErpAccess
                 $users[$id]['condominiums'][] = ['id' => (int)$r['condominium_id'], 'name' => (string)$r['condominium_name']];
             }
         }
-        $rows = array_values($users);
+        $rows = $this->withWhatsapp(array_values($users));
         $withoutCondo && usort($rows, static fn (array $a, array $b): int => [mb_strtolower($a['name']), $a['id']] <=> [mb_strtolower($b['name']), $b['id']]);
         return $base + ['truncated' => $truncated, 'rows' => $rows];
+    }
+
+    /**
+     * Lista de usuários (pedido de 29/11/2026): "whatsapp" é o endereço da conversa com a pessoa, só quando o celular
+     * está marcado como WhatsApp (ADR 0710). Sem as colunas no banco, fica null.
+     *
+     * @param list<array> $rows
+     * @return list<array>
+     */
+    private function withWhatsapp(array $rows): array
+    {
+        $ids = array_map(static fn (array $r): int => (int)$r['id'], $rows);
+        $phones = [];
+        if ($ids !== [] && $this->hasWhatsappColumns()) {
+            $stmt = $this->pdo->query('SELECT id, phone_cell FROM users WHERE phone_cell_whatsapp = 1 AND id IN (' . implode(',', $ids) . ')');
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $u) {
+                $phones[(int)$u['id']] = WhatsappLink::chat((string)($u['phone_cell'] ?? ''));
+            }
+        }
+        foreach ($rows as $i => $r) {
+            $rows[$i]['whatsapp'] = $phones[(int)$r['id']] ?? null;
+        }
+        return $rows;
+    }
+
+    private function hasWhatsappColumns(): bool
+    {
+        $stmt = $this->pdo->query('SELECT * FROM users LIMIT 0');
+        $names = [];
+        for ($i = 0; $i < $stmt->columnCount(); $i++) {
+            $names[] = (string)($stmt->getColumnMeta($i)['name'] ?? '');
+        }
+        return in_array('phone_cell', $names, true) && in_array('phone_cell_whatsapp', $names, true);
     }
 
     /**

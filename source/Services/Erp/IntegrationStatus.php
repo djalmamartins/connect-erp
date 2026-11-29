@@ -74,12 +74,11 @@ final class IntegrationStatus
         $banks[] = ['adapter' => 'sandbox', 'available' => BankAdapters::get('sandbox') instanceof Banking\BankAdapter, 'production' => false];
         // Inter (ADR 0156): disponível quando o cofre tem chave; só o ambiente sandbox do Inter.
         $banks[] = ['adapter' => 'inter', 'available' => Banking\BankVault::isConfigured(), 'production' => false];
-        // Cora (ADR 0322): mesma regra, só o ambiente de teste (stage) da Cora.
-        $banks[] = ['adapter' => 'cora', 'available' => Banking\BankVault::isConfigured(), 'production' => false];
+        // Cora (ADR 0322) cancelada em 21/11/2026: o código fica inativo e não aparece aqui (ADR 0726).
         // Sicoob (ADR 0633): mesma regra, só o sandbox do Sicoob.
         $banks[] = ['adapter' => 'sicoob', 'available' => Banking\BankVault::isConfigured(), 'production' => false];
         return [
-            'bank' => ['adapters' => $banks, 'note' => 'Inter, Cora e Sicoob ligados só no ambiente de teste de cada banco (ADR 0156, 0322 e 0633). Produção só depois de homologação, com credenciais no cofre e aprovação (ADR 0035).'],
+            'bank' => ['adapters' => $banks, 'note' => 'Inter e Sicoob ligados só no ambiente de teste de cada banco (ADR 0156 e 0633). Produção só depois de homologação, com credenciais no cofre e aprovação (ADR 0035).'],
             'mail' => self::mail(defined('CONF_APP_ENV') ? (string)CONF_APP_ENV : 'development', getenv('ERP_MAIL_DELIVERY') ?: 'log', getenv('ERP_MAIL_SANDBOX_TO') ?: null),
             'price_indexes' => $indexes,
             'outbox' => $outbox,

@@ -57,10 +57,10 @@ final class SettingsAndVersionsTest extends TestCase
         self::assertSame('current', $this->pdo->query("SELECT status FROM movesos_versions WHERE product='studio'")->fetchColumn());
         self::assertSame('current', $this->pdo->query("SELECT status FROM movesos_versions WHERE product='support'")->fetchColumn());
     }
-    /** ADR 0725: histórico de todos os sistemas, sem mexer no que foi publicado à mão. */
+    /** ADR 0728: histórico de todos os sistemas, sem mexer no que foi publicado à mão. */
     public function testVersionsHistoryMigrationFillsEveryProductAndIsIdempotent(): void
     {
-        $sql = (string)file_get_contents(dirname(__DIR__, 3) . '/database/migrations/20261129_2300_versions_history.sql');
+        $sql = (string)file_get_contents(dirname(__DIR__, 3) . '/database/migrations/20261129_2330_versions_history.sql');
         $this->pdo->exec("INSERT INTO movesos_versions (product,version,name,notes,status,published_at) VALUES ('app','ALFA','Fundação','Versão inicial deste produto no MovesOS.','current',NOW()),('web','1.0.0','Fundação','Versão inicial deste produto no MovesOS.','current',NOW())");
         $this->pdo->exec("INSERT INTO movesos_versions (product,version,name,notes,status,created_by,published_at) VALUES ('studio','3.0.0','Minha versão','Notas escritas à mão no Studio.','archived',1,'2026-11-10 10:00:00')");
 
@@ -72,7 +72,7 @@ final class SettingsAndVersionsTest extends TestCase
             self::assertArrayNotHasKey($row['product'], $current, 'Mais de uma versão atual em ' . $row['product']);
             $current[$row['product']] = $row['version'];
         }
-        self::assertSame('1.3.0', $current['erp']);
+        self::assertSame('1.4.0', $current['erp']);
         foreach (\Source\Controllers\Studio\Studio::VERSION_PRODUCTS as $product) {
             self::assertArrayHasKey($product, $current, "Produto sem versão atual: {$product}");
         }
@@ -87,6 +87,6 @@ final class SettingsAndVersionsTest extends TestCase
         self::assertStringContainsString('Por que subiu:', (string)$this->pdo->query("SELECT notes FROM movesos_versions WHERE product='web' AND version='1.0.0'")->fetchColumn());
         self::assertSame('Notas escritas à mão no Studio.', $this->pdo->query("SELECT notes FROM movesos_versions WHERE product='studio' AND version='3.0.0'")->fetchColumn());
         self::assertSame(0, (int)$this->pdo->query("SELECT COUNT(*) FROM movesos_versions WHERE notes NOT LIKE 'Por que subiu:%' AND created_by IS NULL")->fetchColumn());
-        self::assertSame(4, (int)$this->pdo->query("SELECT COUNT(*) FROM movesos_versions WHERE product='erp' AND version LIKE '1.%'")->fetchColumn());
+        self::assertSame(5, (int)$this->pdo->query("SELECT COUNT(*) FROM movesos_versions WHERE product='erp' AND version LIKE '1.%'")->fetchColumn());
     }
 }

@@ -14,6 +14,7 @@ use Source\Services\Erp\Registry\RegistryNotFound;
 use Source\Services\Erp\Registry\RegistryService;
 use Source\Services\Erp\Registry\RegistryValidationException;
 use Source\Services\Erp\ResidentInvitations;
+use Source\Services\Erp\ErpAccess;
 use Source\Services\Erp\ResidentWelcome;
 use Source\Services\Erp\StaffAccounts;
 use Source\Services\PasswordResetService;
@@ -151,7 +152,10 @@ final class ResidentWelcomeIntegrationTest extends TestCase
         } catch (InvalidArgumentException) {
             self::addToAssertionCount(1);
         }
+        $listed = fn (): array => array_column((new ErpAccess($this->pdo))->users($admin, $this->alpha)['rows'], 'whatsapp', 'id');
+        self::assertNull($listed()[$carla], 'Sem o celular marcado, a lista não mostra o WhatsApp.');
         $this->pdo->prepare('UPDATE users SET phone_cell = ?, phone_cell_whatsapp = 1 WHERE id = ?')->execute(['31987654321', $carla]);
+        self::assertSame('https://wa.me/5531987654321', $listed()[$carla], 'Chamar no WhatsApp: conversa em branco, sem link de senha.');
         self::assertTrue($service->detail($admin, $carla)['phone_cell_whatsapp']);
         $result = $service->whatsappLink($admin, $carla);
         self::assertStringStartsWith('https://wa.me/5531987654321?text=', $result['whatsapp_url']);

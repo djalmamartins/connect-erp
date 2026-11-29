@@ -46,6 +46,6 @@ instalar (ADR-002).
 - [ ] Navegação e acessibilidade verificadas por pessoa no Mac
 
 ## Pendências
-- O quadro de bancos ainda lista a Cora, que foi cancelada em 21/11 (ADR 0322, código inativo); tirar da lista numa fatia de código.
+- ~~O quadro de bancos ainda lista a Cora~~ FEITO em 29/11 (ADR 0726): a Cora saiu do quadro, da tela e dos textos; o código inativo fica (ADR 0322).
 - Na produção, conferir aqui que o e-mail está em modo produção e o antivírus ligado antes de abrir para os moradores.
 - Nenhum banco está homologado para produção; a cobrança real depende da homologação do Inter e da aprovação do Djalma.

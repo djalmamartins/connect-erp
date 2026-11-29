@@ -204,7 +204,13 @@ $this->insert('components/layout/page-head', [
                         <td><?= $u['role_name'] !== null ? $this->e((string)$u['role_name']) : '<span class="erp-muted">Sem papel</span>' ?></td>
                         <td><?php if ($u['condominiums'] === []): ?><span class="erp-muted">Nenhum ainda</span><?php endif; ?><div class="erp-chips"><?php foreach ($u['condominiums'] as $c): ?><span class="erp-chip"><?= $this->e($c['name']) ?><?php if ($can): ?> <button type="button" data-access-post data-api="<?= $this->e($api('/erp-users/' . (int)$u['id'] . '/deactivate')) ?>" data-body="<?= $this->e(json_encode(['condominium_id' => (int)$c['id']])) ?>"
                             data-confirm="Tirar o acesso de <?= $this->e($u['name']) ?> a <?= $this->e($c['name']) ?>?" data-confirm-undo="sim" data-confirm-undo-text="Dá para dar o acesso de novo nesta tela." data-confirm-tone="danger" data-done="Acesso retirado." aria-label="Tirar o acesso a <?= $this->e($c['name']) ?>">×</button><?php endif; ?></span><?php endforeach; ?></div></td>
-                        <td class="is-num"><a class="erp-btn erp-btn--sm" href="<?= $this->e($route . '?usuario=' . (int)$u['id'] . '#ficha') ?>"><?= $can ? 'Abrir ficha' : 'Ver' ?></a></td>
+                        <td class="is-num"><div class="erp-table__actions">
+                            <?php // Pedido de 29/11/2026: reenviar as boas-vindas (o e-mail de criar a senha, 72 horas) e chamar no WhatsApp direto da lista. ?>
+                            <?php if ($can): ?><button type="button" class="erp-btn erp-btn--sm" data-access-post data-api="<?= $this->e($api('/erp-users/' . (int)$u['id'] . '/password-link')) ?>" data-body="{}"
+                                data-confirm="Reenviar as boas-vindas para <?= $this->e($u['name']) ?>? Chega o e-mail com o link para criar ou trocar a senha, que vale 72 horas." data-done="Boas-vindas reenviadas. O e-mail chega em poucos minutos."><?= $icon('mail', 'erp-icon--sm') ?>Reenviar boas-vindas</button><?php endif; ?>
+                            <?php if ($can && !empty($u['whatsapp'])): ?><a class="erp-btn erp-btn--sm" href="<?= $this->e((string)$u['whatsapp']) ?>" target="_blank" rel="noopener noreferrer" title="Chamar no WhatsApp" aria-label="Chamar <?= $this->e($u['name']) ?> no WhatsApp"><?= $icon('chat', 'erp-icon--sm') ?></a><?php endif; ?>
+                            <a class="erp-btn erp-btn--sm" href="<?= $this->e($route . '?usuario=' . (int)$u['id'] . '#ficha') ?>"><?= $can ? 'Abrir ficha' : 'Ver' ?></a>
+                        </div></td>
                     </tr><?php endforeach; ?></tbody>
                 </table></div>
             <?php endif; ?>
