@@ -505,3 +505,10 @@ body.studio-erp .cx-empty > ion-icon { color: var(--cx-brand); font-size: 30px }
 .cx-support__list small { grid-column: 2; color: var(--cx-muted); }
 .cx-support__list em { color: #d92d36; font-style: normal; font-weight: 600; }
 @media (max-width: 760px) { .cx-support__counts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Páginas do site (ADR 0712): ícone de abrir apagado no rascunho, caixa da versão da política e dos termos. */
+.studio-row-actions .is-disabled{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;opacity:.35;cursor:not-allowed}
+.studio-legal-version label.studio-check{display:flex;flex-direction:row;align-items:flex-start;gap:8px;margin:12px 0;font-weight:600}
+.studio-legal-version label.studio-check input{width:auto;min-height:0;margin-top:3px}
+.studio-legal-version code{font-size:.85em}
+.studio-legal-version .studio-warning{margin:10px 0 0;padding:10px 12px;border-radius:8px;background:#fff7e6;color:#9a6400}
