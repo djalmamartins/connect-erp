@@ -4,7 +4,7 @@ Origem: pedido do proprietário em 29/11/2026 ("criar uma parte no ERP onde a ge
 todos os impostos ... saber quanto a gente está ganhando, quanto a gente está gastando ... um balanço de empresa
 mesmo"). Proposta aprovada no mesmo dia ("ok aprovado", "vamos construir"). Não existe no inventário APControle; é
 página própria da Connect. Não é SaaS (ADR-002): é o caixa da administradora única, sem `condominium_id`.
-Rota: `/erp/minha-empresa` (grupo Minha empresa, que só aparece para o Administrador global). Decisão: ADR 0703.
+Rota: `/erp/minha-empresa` (grupo Minha empresa, que só aparece para o Administrador global). Decisão: ADR 0703 e 0709.
 API: `GET /api/v1/company-finance/summary?competence=AAAA-MM`.
 
 ## Regras implementadas

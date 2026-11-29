@@ -9,7 +9,7 @@ use Source\Controllers\Erp\Connect\CompanyFinanceScreens;
 use Source\Controllers\Erp\Connect\Panel;
 use Source\Services\Erp\ErpNav;
 
-/** Minha empresa (CN-016 a CN-018, ADR 0703): menu próprio, rotas, permissões só do Administrador global, CSRF e API. */
+/** Minha empresa (CN-016 a CN-018, ADR 0703): menu próprio, rotas, permissões só do Administrador global (o Gerente ficou de fora, ADR 0709), CSRF e API. */
 final class ErpCompanyFinanceScreensTest extends TestCase
 {
     private function file(string $path): string
@@ -47,6 +47,7 @@ final class ErpCompanyFinanceScreensTest extends TestCase
         $controller = $this->file('source/Controllers/Erp/Connect/CompanyFinanceScreens.php');
         self::assertStringContainsString('csrf_verify($data)', $controller);
         self::assertStringContainsString('hasGlobalAccess($user)', $controller, 'O painel soma os honorários de todos os condomínios: só quem acessa todos.');
+        self::assertStringNotContainsString('manager', $this->file('database/migrations/20261129_1500_company_entries_adjusted.sql'), 'ADR 0709: o Gerente não abre Minha empresa (pedido do Djalma).');
         self::assertStringContainsString('CompanyFinanceScreens::allowed($user, $level)', $this->file('source/Controllers/Api/V1/CompanyFinance.php'));
         foreach (['dashboard', 'entries', 'bills'] as $view) {
             $html = $this->file("container/erp/connect/v1/pages/company/{$view}.php");

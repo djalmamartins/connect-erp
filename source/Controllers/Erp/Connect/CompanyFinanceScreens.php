@@ -138,8 +138,12 @@ final class CompanyFinanceScreens extends Controller
     public function create(array $data): void
     {
         $this->post($data, self::ENTRIES_ID, self::entriesBack($data), function (CompanyFinance $service, User $user) use ($data): string {
-            $input = array_intersect_key($data, array_flip(['direction', 'category', 'description', 'amount', 'due_date', 'payment_method', 'notes', 'paid', 'paid_on']));
+            $input = array_intersect_key($data, array_flip(['direction', 'category', 'description', 'amount', 'due_date', 'payment_method', 'notes', 'paid', 'paid_on', 'repeat', 'variable_amount']));
             $entry = $service->create($user, $input);
+            if ($entry['bill_id'] !== null) {
+                return 'Saída lançada em ' . self::monthLabel($entry['competence']) . ' e repetida todo mês, dia ' . (int)substr($entry['due_date'], 8, 2)
+                    . '. Para mudar só um mês, abra o lançamento daquele mês.';
+            }
             return ($entry['direction'] === 'in' ? 'Entrada' : 'Saída') . ' lançada em ' . self::monthLabel($entry['competence']) . '.';
         });
     }
