@@ -1072,7 +1072,11 @@ class Studio extends Controller
             "shown" => min($pager->limit(), max(0, $find->count() - $pager->offset())),
             "totalFiltered" => $find->count(),
             // ADR 0691: a gestão da equipe é feita no ERP (Configurações › Usuários do Sistema).
-            "erpUsersUrl" => AccessControl::can("erp.users.view", $user) ? \Source\Services\Environments::link("erp", "/configuracoes/usuarios-do-sistema") : null
+            "erpUsersUrl" => AccessControl::can("erp.users.view", $user) ? \Source\Services\Environments::link("erp", "/configuracoes/usuarios-do-sistema") : null,
+            // "Reenviar boas-vindas" aparece na equipe com papel abaixo do seu (o servidor confere de novo ao enviar).
+            "welcomeRoles" => \Source\Services\Erp\StaffAccounts::ROLES,
+            "welcomeLevel" => (($actorRole = AccessControl::role($user)) && $actorRole->slug === "developer") ? PHP_INT_MAX : (int)($actorRole->level ?? 0),
+            "csrfToken" => (function (): string { $session = new \Source\Core\Session(); $session->csrf(); return (string)($session->csrf_token ?? ""); })(),
         ]));
     }
 
@@ -1099,6 +1103,22 @@ class Studio extends Controller
             $currentRole = $actorRole;
             $targetRole = $targetUser ? AccessControl::role($targetUser) : null;
             if ($targetRole && (!$currentRole || ($currentRole->slug !== "developer" && (int)$targetRole->level > (int)$currentRole->level))) { $this->jsonMessage("Você não pode alterar um usuário de perfil superior.", "error"); return; }
+
+            // Pedido de 29/11/2026: "Reenviar boas-vindas" na lista de usuários. É o mesmo e-mail de criar a senha da
+            // equipe (72 horas) do ERP, com as mesmas regras: só equipe, papel abaixo do seu e no seu escopo.
+            if ($data["action"] === "welcome") {
+                if (!$targetUser || !in_array($targetRole->slug ?? "", \Source\Services\Erp\StaffAccounts::ROLES, true)) { $this->jsonMessage("As boas-vindas por aqui são só para a equipe. Morador recebe o convite em Proprietários e inquilinos, no ERP.", "warning"); return; }
+                if (request_limit("studio_user_welcome", 10, 600)) { $this->jsonMessage("Muitos envios seguidos. Aguarde alguns minutos.", "warning"); return; }
+                try {
+                    (new \Source\Services\Erp\StaffAccounts())->passwordLink($user, (int)$targetUser->id);
+                    $this->jsonMessage("Boas-vindas reenviadas para " . htmlspecialchars(html_entity_decode((string)$targetUser->first_name, ENT_QUOTES | ENT_HTML5, "UTF-8")) . ". O e-mail chega em poucos minutos.", "success");
+                } catch (\Source\Services\Erp\Registry\RegistryForbidden | \Source\Services\CondominiumAccessDenied) {
+                    $this->jsonMessage("Você não pode mandar as boas-vindas para esta pessoa.", "warning");
+                } catch (\DomainException $exception) {
+                    $this->jsonMessage($exception->getMessage(), "error");
+                }
+                return;
+            }
 
             if ($data["action"] === "profile") {
                 if (!$targetUser) { $this->jsonMessage("Usuário não encontrado.", "warning"); return; }

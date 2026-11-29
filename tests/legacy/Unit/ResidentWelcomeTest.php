@@ -26,6 +26,14 @@ final class ResidentWelcomeTest extends TestCase
         self::assertSame('(31) *****-4321', WhatsappLink::mask('5531987654321'));
     }
 
+    public function testChatOpensABlankConversationWithTheNumberOnly(): void
+    {
+        self::assertSame('https://wa.me/5531987654321', WhatsappLink::chat('(31) 98765-4321'));
+        self::assertNull(WhatsappLink::chat(''));
+        self::assertNull(WhatsappLink::chat(null));
+        self::assertNull(WhatsappLink::chat('123'));
+    }
+
     public function testUrlCarriesTheReadyTextEncoded(): void
     {
         $text = WhatsappLink::residentText('Eva Maria Souza', 'Edifício Ipê', 'https://www.connect.lab/convite#abc', 7);

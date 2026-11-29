@@ -197,7 +197,7 @@ final class Definitions
                     'email' => ['label' => 'E-mail', 'type' => 'email', 'span' => 6, 'suggest' => ['kind' => 'email', 'sources' => 'residents', 'fill_name' => 'name']],
                     'phone' => ['label' => 'Telefone', 'type' => 'phone', 'span' => 4, 'list' => true],
                     // ADR 0710 (Djalma, 29/11/2026): marcado, o botão "Enviar boas-vindas" pode mandar pelo WhatsApp deste número.
-                    'phone_whatsapp' => ['label' => 'É WhatsApp', 'type' => 'bool', 'span' => 2],
+                    'phone_whatsapp' => ['label' => 'É WhatsApp', 'type' => 'bool', 'span' => 4],
                     'starts_on' => ['label' => 'Início do vínculo', 'type' => 'date', 'span' => 4],
                     'ends_on' => ['label' => 'Fim do vínculo', 'type' => 'date', 'span' => 4, 'after' => 'starts_on'],
                     'billing_by_email' => ['label' => 'Recebe boleto por e-mail', 'type' => 'bool', 'span' => 4],

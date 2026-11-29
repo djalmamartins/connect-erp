@@ -48,6 +48,8 @@ Todos os papéis da equipe entram no ERP, no SAC e no Talk. O Studio não vem pe
 
 A pessoa recebe um e-mail com o botão **Criar minha senha**. O link vale 72 horas; se vencer, abra a ficha dela e clique em {{Enviar link de senha}}. Ninguém digita a senha de outra pessoa.
 
+Na própria lista de usuários, cada pessoa que você administra tem {{Reenviar boas-vindas}}, que manda de novo esse e-mail, e, com o celular marcado como WhatsApp, o ícone de conversa, que abre o WhatsApp já na conversa com ela, sem texto pronto.
+
 Com o celular marcado como WhatsApp, a ficha também tem {{Enviar pelo WhatsApp}}: abre o WhatsApp de quem clicou, já na conversa com a pessoa e com o texto de boas-vindas e o link de senha (72 horas). Confira e aperte enviar. O sistema não manda nada pelo WhatsApp sozinho.
 
 ## Como mudar papel, condomínios e acessos

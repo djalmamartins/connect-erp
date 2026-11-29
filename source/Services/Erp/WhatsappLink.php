@@ -33,6 +33,16 @@ final class WhatsappLink
         return 'https://wa.me/' . rawurlencode($number) . '?text=' . rawurlencode($text);
     }
 
+    /**
+     * Conversa em branco com a pessoa (botão "Chamar no WhatsApp" das listas de usuários, pedido de 29/11/2026):
+     * só o número, sem texto e sem link de senha. Telefone inválido = null.
+     */
+    public static function chat(?string $phone): ?string
+    {
+        $number = self::number($phone);
+        return $number === null ? null : 'https://wa.me/' . rawurlencode($number);
+    }
+
     /** "(31) *****-4321" para mostrar na tela sem expor o número inteiro. */
     public static function mask(string $number): string
     {
