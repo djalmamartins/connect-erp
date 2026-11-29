@@ -54,7 +54,7 @@ const screens = JSON.parse(process.env.HELP_SCREENS_FILE ? readFileSync(process.
   .filter((screen) => !only || !process.env.HELP_SCREENS_FILE || only.split(',').some((key) => key === screen.id || key === screen.article))
   // Prints dos apps de celular (opção "app:") saem do tools/help/apps.mjs (ADR 0714).
   .filter((screen) => !screen.options?.app)
-  // Prints do webmail (opção "sistema: webmail") saem do tools/help/webmail.mjs (ADR 0719).
+  // Prints do webmail (opção "sistema: webmail") saem do tools/help/webmail.mjs (ADR 0720).
   .filter((screen) => screen.options?.sistema !== 'webmail');
 if (!screens.length && !args.includes('--inventario')) {
   console.log('Nenhum print para gerar.');

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Webmail da Connect (ADR 0719): instala ou atualiza o Roundcube com o tema Connect na hospedagem.
+# Webmail da Connect (ADR 0720): instala ou atualiza o Roundcube com o tema Connect na hospedagem.
 #
 # Roda SÓ no servidor, como u807812373, depois de:
 #   1. criar o subdomínio no hPanel (ex.: email.connectcondominios.com.br) com SSL ligado;

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Webmail local para testar e tirar os prints da Central de Ajuda (ADR 0719).
+# Webmail local para testar e tirar os prints da Central de Ajuda (ADR 0720).
 #
 # Monta o mesmo Roundcube da hospedagem (versoes.sh) em .local/webmail, com o tema Connect da pasta
 # tools/webmail/skin, banco SQLite e uma caixa de e-mail FICTÍCIA (pymap, só na memória, porta 1143).

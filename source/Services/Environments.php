@@ -11,7 +11,7 @@ use Source\Models\User;
 /**
  * Alternador de ambientes Connect (ADR 0034): Studio, ERP, Help Desk, portal dos moradores, Connect Talk, E-mail e site.
  * O Talk (atendimento por WhatsApp, ADR 0324) mora no host talk.<domínio> e aparece só para quem tem talk.access.
- * O E-mail (webmail Roundcube, ADR 0719) é um sistema à parte, com login próprio: o link vai direto para o
+ * O E-mail (webmail Roundcube, ADR 0720) é um sistema à parte, com login próprio: o link vai direto para o
  * WEBMAIL_URL do .env, sem a troca com código, e só aparece para a equipe (erp.access) quando o endereço existe.
  *
  * Um só catálogo para o cabeçalho da sidebar do ERP e do Studio/Help Desk. Cada ambiente diz em
@@ -75,14 +75,14 @@ final class Environments
             return $user !== null && \Source\Support\Access::can('talk.access', $user);
         }
         if ($key === 'email') {
-            // Só a equipe, e só com o webmail publicado (ADR 0719): sem WEBMAIL_URL, nenhum link morto.
+            // Só a equipe, e só com o webmail publicado (ADR 0720): sem WEBMAIL_URL, nenhum link morto.
             return $user !== null && self::webmailUrl() !== null && \Source\Support\Access::can('erp.access', $user);
         }
         return $user !== null && self::exists($key);
     }
 
     /**
-     * Endereço do webmail (WEBMAIL_URL no .env, ADR 0719), ou null quando não está configurado ou não é
+     * Endereço do webmail (WEBMAIL_URL no .env, ADR 0720), ou null quando não está configurado ou não é
      * um endereço http(s) completo, sem usuário, senha ou caminho estranho.
      */
     public static function webmailUrl(): ?string
@@ -175,7 +175,7 @@ final class Environments
         $path ??= $environment['path'];
 
         if ($key === 'email') {
-            // O webmail mora onde o WEBMAIL_URL diz (ADR 0719); sem ele, email.<domínio>.
+            // O webmail mora onde o WEBMAIL_URL diz (ADR 0720); sem ele, email.<domínio>.
             $webmail = self::webmailUrl();
             if ($webmail !== null) {
                 $parts = parse_url($webmail);

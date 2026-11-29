@@ -207,7 +207,7 @@ moradores no OneDrive empresarial da Connect (precisa da conta Microsoft 365 Bus
    local não é apagada. A cópia de leitura fica em `storage/cache/onedrive/` e a faxina diária apaga o que ficou 7 dias
    sem uso (ADR 0375).
 
-## 11. Webmail da Connect (ADR 0719)
+## 11. Webmail da Connect (ADR 0720)
 
 O E-mail Connect (Roundcube com o tema Connect) fica em `email.connectcondominios.com.br`, numa pasta própria
 (`~/webmail`), com banco MariaDB próprio. Passo a passo e arquivos em `tools/webmail/README.md`. Resumo:

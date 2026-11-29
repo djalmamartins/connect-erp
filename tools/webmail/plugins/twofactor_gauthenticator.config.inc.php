@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Verificação em duas etapas do webmail da Connect (ADR 0719), plugin twofactor_gauthenticator.
+ * Verificação em duas etapas do webmail da Connect (ADR 0720), plugin twofactor_gauthenticator.
  * O instalar.sh copia este arquivo para plugins/twofactor_gauthenticator/config.inc.php.
  *
  * - Obrigatória para todos: no primeiro acesso a pessoa cadastra o app autenticador (Google

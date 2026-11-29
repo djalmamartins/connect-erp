@@ -1,4 +1,4 @@
-"""Caixa fictícia do webmail local (ADR 0719): e-mails inventados de Minas Gerais, nenhum dado real.
+"""Caixa fictícia do webmail local (ADR 0720): e-mails inventados de Minas Gerais, nenhum dado real.
 
 Uso: python3 tools/webmail/teste/semear.py [porta]  (pymap rodando em 127.0.0.1, sem TLS)
 """

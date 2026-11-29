@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Compila o tema Connect do webmail (ADR 0719): skin/connect/styles/styles.less -> styles.min.css.
+# Compila o tema Connect do webmail (ADR 0720): skin/connect/styles/styles.less -> styles.min.css.
 # Uso: bash tools/webmail/build-css.sh /caminho/do/roundcubemail-1.7.7
 # Precisa de um Roundcube descompactado (o Elastic vem dele) e do Node (baixa o less 4.2.0 numa pasta temporária).
 set -euo pipefail

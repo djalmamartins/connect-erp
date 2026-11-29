@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Webmail da Connect (Roundcube) — ADR 0719.
+ * Webmail da Connect (Roundcube) — ADR 0720.
  * Modelo: o tools/webmail/instalar.sh troca os campos {{...}} e grava config/config.inc.php
  * só na hospedagem (fora do Git). Nenhuma senha de caixa de e-mail fica guardada: o Roundcube
  * usa a senha digitada no login só durante a sessão, cifrada com a des_key.

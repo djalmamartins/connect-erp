@@ -141,7 +141,7 @@ final class EnvironmentsTest extends TestCase
         $previous = getenv('WEBMAIL_URL');
         try {
             putenv('WEBMAIL_URL');
-            self::assertNull(Environments::webmailUrl(), 'Sem WEBMAIL_URL o item E-mail não aparece (ADR 0719).');
+            self::assertNull(Environments::webmailUrl(), 'Sem WEBMAIL_URL o item E-mail não aparece (ADR 0720).');
             $user = new User();
             $user->id = 99;
             self::assertFalse(Environments::canAccess($user, 'email'));

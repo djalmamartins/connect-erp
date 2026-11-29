@@ -1,4 +1,4 @@
-# Webmail da Connect (E-mail Connect, ADR 0719)
+# Webmail da Connect (E-mail Connect, ADR 0720)
 
 Roundcube 1.7.7 com o tema Connect, em `email.connectcondominios.com.br`, lendo as caixas da Hostinger.
 

@@ -1,4 +1,4 @@
-# 0719 — Webmail da Connect (E-mail Connect) em email.connectcondominios.com.br
+# 0720 — Webmail da Connect (E-mail Connect) em email.connectcondominios.com.br
 
 - **Status:** aceito
 - **Data:** 2026-11-29

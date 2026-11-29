@@ -1,4 +1,4 @@
-# Versões fixas do webmail (ADR 0719), usadas pelo instalar.sh e pelo teste-local.sh.
+# Versões fixas do webmail (ADR 0720), usadas pelo instalar.sh e pelo teste-local.sh.
 # Trocar de versão: baixe o novo pacote, confira o SHA-256 e os commits, e teste com o teste-local.sh antes.
 RC_VERSION="1.7.7"
 RC_SHA256="cc9358a27cda7b3e62c4b6758897bc0f132fe58420d02b2e842be7e10a1dd3fb"

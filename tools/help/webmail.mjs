@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Prints do webmail (E-mail Connect, ADR 0719) para a Central de Ajuda.
+ * Prints do webmail (E-mail Connect, ADR 0720) para a Central de Ajuda.
  *
  * Os blocos ```tela com "sistema: webmail" são tirados aqui, de um webmail LOCAL com caixa fictícia:
  *   bash tools/webmail/teste-local.sh        (em outro terminal; sobe em http://127.0.0.1:8099)
