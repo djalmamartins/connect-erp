@@ -61,6 +61,8 @@ foreach ($catalog['pages'] as $id => $page) {
             <?= $this->section('content') ?>
         </main>
     </div>
+    <?php /* Versão do sistema no canto inferior direito (ADR 0715). */ ?>
+    <p class="erp-version erp-no-print">Versão <?= htmlspecialchars(erp_version(), ENT_QUOTES) ?></p>
 </div>
 <?php else: ?>
 <main id="erp-main" class="erp-main" tabindex="-1"><?= $this->section('content') ?></main>
