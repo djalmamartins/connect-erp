@@ -15,6 +15,13 @@ manual: sim
 
 Em todas as telas do ERP que têm o botão {{Imprimir}} (relatórios, gráficos, balancete, extrato, prestação de contas, assembleias, documentos da unidade e outras), a impressão sai no mesmo modelo de relatório. Aprendeu numa tela, sabe usar em todas.
 
+```tela erp-imprimir-folha
+rota: /relatorios/inadimplentes-geral?imprimir=1
+legenda: O relatório como folha A4, pronto para imprimir
+1: :is(a,button):has-text("Imprimir ou salvar em PDF") | Botão {{Imprimir ou salvar em PDF}}
+2: :is(a,button):has-text("Voltar") >> nth=0 | Botão {{Voltar}}
+```
+
 ## Como imprimir
 
 1. Na tela, escolha os filtros de sempre (por exemplo **De**, **Até** e **Unidade**) e clique em {{Gerar}}, se a tela tiver esse botão.

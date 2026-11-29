@@ -15,6 +15,14 @@ manual: sim
 
 Em todas as telas do sistema (ERP, Studio, Help Desk, aplicativo do morador e Central de Suporte), o envio de arquivos e a escolha de datas funcionam do mesmo jeito. Aprendeu numa tela, sabe usar em todas.
 
+```tela erp-envio-de-arquivos
+rota: /documentos/disco-virtual
+condominio: residencial-jardim-das-acacias
+legenda: Área de envio de arquivos
+1: menu | Documentos > Disco Virtual no menu lateral
+2: main :is(a,button,label):has-text("Escolher arquivo") >> nth=0 | Clique ou arraste o arquivo
+```
+
 ## Enviar arquivos
 
 O campo de arquivo é uma área tracejada com o botão {{Escolher arquivo}} (ou {{Escolher arquivos}}, quando dá para mandar mais de um).

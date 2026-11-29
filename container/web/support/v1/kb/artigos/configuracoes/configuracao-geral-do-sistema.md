@@ -15,6 +15,11 @@ rascunho: nao
 
 A tela **Configurações** do Studio guarda as informações que valem para o sistema todo: site, ERP, aplicativo do morador e e-mails. Só quem tem a permissão de **gerenciar configurações** abre a tela, e toda gravação fica no registro de atividades.
 
+```tela studio-configuracoes
+rota: /!/studio/settings
+legenda: Configurações gerais no Studio
+```
+
 ## Geral
 
 Em {{Geral}} ficam o **nome do site**, o **título complementar** (aparece na aba do navegador e nos compartilhamentos), a **descrição**, o idioma, o fuso horário e o **domínio**:

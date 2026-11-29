@@ -15,6 +15,13 @@ manual: sim
 
 Este guia é para quem está chegando. Ele não ensina tela por tela (cada tela tem o próprio artigo e, no ERP, o quadro **Sobre esta tela** logo abaixo do título). Ele mostra como as partes do sistema se ligam e o que acontece por trás quando você grava alguma coisa. Com isso em mente, qualquer tela fica fácil.
 
+```tela erp-visao-geral-sistema
+rota: /dashboard
+legenda: A tela inicial do ERP
+1: menu | Menu lateral com todas as áreas
+2: header select >> nth=0 | Condomínio da barra superior: vale para todas as telas
+```
+
 ## A ideia central: tudo pertence a um condomínio
 
 A Connect é uma administradora e cuida de vários condomínios. No sistema, quase tudo pertence a um condomínio: as unidades, as pessoas, as contas bancárias, os lançamentos, as cobranças, as reservas e os relatórios.

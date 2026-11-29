@@ -347,6 +347,17 @@ if ($invitee !== false) {
         ->execute([$alpha, (int)$invitee, hash('sha256', $inviteToken), date('Y-m-d H:i:s', strtotime('+30 days')), $userId]);
 }
 
+// Link fictício da prestação de contas do mês passado (ADR 0714): o print da página pública usa este token fixo.
+$accountabilityToken = substr(hash('sha256', 'prestacao-ficticia-dos-prints'), 0, 32);
+try {
+    // O fechamento de verdade confere o balanço; na base fictícia o mês passado é só marcado como fechado.
+    $pdo->prepare("INSERT IGNORE INTO erp_month_closings (condominium_id, competence, status, closed_by, closed_at) VALUES (?, ?, 'closed', ?, NOW())")->execute([$alpha, $month(-1), $userId]);
+    $link = (new \Source\Services\Erp\AccountabilityLinks($pdo))->generate($admin, $alpha, 'monthly', $month(-1));
+    $pdo->prepare('UPDATE erp_accountability_links SET token = ? WHERE id = ?')->execute([$accountabilityToken, (int)($link['id'] ?? 0)]);
+} catch (\Throwable $error) {
+    fwrite(STDERR, 'Prestação de contas fictícia não gerada: ' . $error->getMessage() . "\n");
+}
+
 echo "HELP_USER=ajuda@connect.demo\nHELP_PASSWORD={$password}\nHELP_RESIDENT=morador@connect.demo\n";
 
 /** CPF fictício com dígitos verificadores válidos (o cadastro confere o documento). */

@@ -14,6 +14,13 @@ rascunho: nao
 
 Todo mês, entre os dias 5 e 10, o morador recebe por e-mail o aviso da **prestação de contas** do mês anterior, com um link. O link abre a prestação **sem login**.
 
+```tela site-prestacao-link
+rota: /!/prestacao/611092d735551f44d0c715ba5ed33af5
+sessao: nenhuma
+legenda: A prestação de contas aberta pelo link do e-mail
+1: :is(a,button):has-text("PDF") >> nth=0 | Baixar o PDF
+```
+
 ## Passo a passo
 
 1. Abra o e-mail **Prestação de contas** e clique no botão do e-mail.

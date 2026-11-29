@@ -14,6 +14,14 @@ rascunho: nao
 
 Acompanha o ponto dos funcionários dos condomínios e da equipe da Connect. O ponto é batido no app [Connect Ponto](app-ponto) e só vale no local de trabalho.
 
+```tela erp-ponto
+rota: /operacional/ponto
+condominio: residencial-jardim-das-acacias
+legenda: Ponto dos funcionários
+1: menu | Agenda > Ponto dos funcionários no menu lateral
+2: main :is(a,button):has-text("Ativar celular") >> nth=0 | Botão {{Ativar celular}}: gera o código de 6 números
+```
+
 ## Onde fica
 
 No menu lateral, abra [[Agenda > Equipe > Ponto dos funcionários]]. Confira o condomínio na barra superior: a tela mostra só os funcionários dele. Quem tem acesso a todos os condomínios vê também o botão **Equipe da Connect**, com o ponto do escritório.
