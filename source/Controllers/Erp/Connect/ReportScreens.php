@@ -290,6 +290,12 @@ final class ReportScreens
             if (($report['truncated'] ?? false) === true) {
                 $data['reportNotice'] = 'O relatório passou do limite de linhas e foi cortado. Reduza o período ou escolha um condomínio.';
             }
+            // Máximo de linhas por relatório na tela e na impressão (Configurações › Parâmetros, AP-166). O CSV segue completo.
+            [$data['reportRows'], $cut] = self::capRows($data['reportRows'], (int)\Source\Services\Erp\ErpSettings::value(Connect::getInstance(), null, 'params.report_max_rows'));
+            if ($cut > 0) {
+                $data['reportNotice'] = sprintf('Mostrando as primeiras %s linhas de %s (máximo definido em Configurações › Parâmetros). Reduza o período ou baixe o CSV para ver tudo.',
+                    number_format(count($data['reportRows']), 0, ',', '.'), number_format(count($data['reportRows']) + $cut, 0, ',', '.'));
+            }
             if (($report['blocked'] ?? false) === true) {
                 $data['reportNotice'] = (string)($report['message'] ?? '') . (($report['missing_fraction'] ?? []) !== [] ? ' Unidades sem fração: ' . implode(', ', $report['missing_fraction']) . '.' : '');
             }
@@ -306,6 +312,21 @@ final class ReportScreens
         }
         $data['reportReady'] = true;
         return $data;
+    }
+
+    /**
+     * Corta as linhas no máximo do parâmetro (regra pura, AP-166): devolve as linhas que ficam e quantas saíram.
+     * Máximo abaixo de 1 não corta nada.
+     *
+     * @return array{0: list<mixed>, 1: int}
+     */
+    public static function capRows(array $rows, int $max): array
+    {
+        $rows = array_values($rows);
+        if ($max < 1 || count($rows) <= $max) {
+            return [$rows, 0];
+        }
+        return [array_slice($rows, 0, $max), count($rows) - $max];
     }
 
     /** Chama o mesmo método do serviço que a API usa. */

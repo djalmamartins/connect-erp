@@ -7,7 +7,7 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root"
 # Portas próprias: Morador 8090/8081, SAC 8091/8082, Meu Dia 8092/8083, Leituras 8093/8084, Portaria 8094/8085
-# e Ponto 8095/8086 (ADR 0719: antes o Ponto usava as da Portaria e falava com a ponte errada), então todos abrem juntos.
+# e Ponto 8095/8086 (ADR 0721: antes o Ponto usava as da Portaria e falava com a ponte errada), então todos abrem juntos.
 bridge_port="${PONTE_PORTA:-8095}"
 expo_port="${EXPO_PORTA:-8086}"
 connect_port="${CONNECT_HTTP_PORT:-8088}"

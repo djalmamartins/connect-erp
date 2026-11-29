@@ -51,7 +51,7 @@ bridge_pid=$!
 guardar_arquivos_app "$root/apps/sac"
 trap 'kill "$bridge_pid" 2>/dev/null || true; devolver_arquivos_app' EXIT
 sleep 1
-# Porta ocupada por outro app: a ponte sai na hora e o script para aqui (ADR 0719).
+# Porta ocupada por outro app: a ponte sai na hora e o script para aqui (ADR 0721).
 kill -0 "$bridge_pid" 2>/dev/null || stop "a ponte não abriu na porta ${bridge_port} (outro programa já usa essa porta). Feche o outro app ou escolha outra com PONTE_PORTA=."
 curl -fsS "http://${ip}:${bridge_port}/api/v1/health" >/dev/null || stop "a ponte não respondeu em ${ip}:${bridge_port}. Se o macOS perguntar sobre conexões de entrada para o node, clique em Permitir."
 echo "Ponte ok: http://${ip}:${bridge_port}"

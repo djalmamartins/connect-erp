@@ -12,6 +12,13 @@ $first = explode(' ', trim((string)$link['name']))[0] ?? '';
     <p><?= $this->e($link['relationship_label']) ?> · <?= $this->e($link['unit_label']) ?></p>
 </header>
 
+<?php foreach ($summary['banners'] ?? [] as $banner): ?>
+    <aside class="app-card app-banner" role="note" aria-label="Aviso do condomínio">
+        <strong><?= $this->e($banner['title']) ?></strong>
+        <p><?= $this->e($banner['message']) ?></p>
+    </aside>
+<?php endforeach; ?>
+
 <?php if ($features === []): ?>
     <div class="app-card app-empty">
         <h2>O aplicativo ainda está sendo preparado</h2>

@@ -57,6 +57,7 @@ $this->insert('components/layout/page-head', [
                                 <input class="erp-input" type="<?= $field['type'] ?>" id="<?= $fid ?>" name="value" value="<?= $this->e($field['value']) ?>"<?= $attrs ?><?= $editable ? '' : ' disabled' ?>>
                             <?php endif; ?>
                             <small class="erp-muted"><span class="erp-badge erp-badge--<?= $sourceTone ?>"><?= $this->e($sourceLabel) ?></span> <?= $setting['scope'] === 'global' ? 'Vale para todos os condomínios.' : 'Cada condomínio pode ter o seu.' ?> Padrão do sistema: <?= $this->e(Screens::display(['value' => $setting['default']] + $setting)) ?>.</small>
+                            <?php if (($setting['unused'] ?? null) !== null): ?><small class="erp-muted" data-setting-unused><span class="erp-badge erp-badge--warning">Ainda sem efeito</span> <?= $this->e(preg_replace('/^Ainda sem efeito: /', '', (string)$setting['unused'])) ?></small><?php endif; ?>
                         </div>
                         <?php if ($editable): ?>
                             <div class="erp-col-6 erp-setting-actions">

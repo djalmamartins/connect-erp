@@ -84,7 +84,7 @@ final class TimeClockScreens extends Controller
         echo $this->view->render('pages/time-clock/index', (new Panel())->layoutData($user, self::PAGE_ID, $data));
     }
 
-    /** POST /operacional/ponto/celular  (tipo, id) — gera o código de ativação (fica na linha da pessoa até ser usado, ADR 0719). */
+    /** POST /operacional/ponto/celular  (tipo, id) — gera o código de ativação (fica na linha da pessoa até ser usado, ADR 0721). */
     public function issue(array $data): void
     {
         $this->post($data, function (TimeClock $service, User $user) use ($data): string {
@@ -94,7 +94,7 @@ final class TimeClockScreens extends Controller
         });
     }
 
-    /** POST /operacional/ponto/ajustar  (pessoa, mes, acao = incluir|corrigir|desconsiderar, marcacao, data, hora, motivo) — ADR 0719. */
+    /** POST /operacional/ponto/ajustar  (pessoa, mes, acao = incluir|corrigir|desconsiderar, marcacao, data, hora, motivo) — ADR 0721. */
     public function adjust(array $data): void
     {
         $person = self::person($data['pessoa'] ?? null);

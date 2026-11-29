@@ -16,7 +16,7 @@ use Source\Support\AppLogger;
  * Ponto dos funcionários para o gestor (ADR 0697), com a sessão do ERP (ou o token da equipe). erp.time_clock.view
  * para ver, .manage para ativar celular, aprovar ajuste, escritório e QR. condominium_id = funcionários do condomínio;
  * sem ele = equipe da Connect (só acesso global). Fora do escopo = 404.
- *  POST /api/v1/time-clock/manual-adjustments  (gestor inclui, corrige ou desconsidera batida; ADR 0719)
+ *  POST /api/v1/time-clock/manual-adjustments  (gestor inclui, corrige ou desconsidera batida; ADR 0721)
  *  GET  /api/v1/time-clock/workers?condominium_id=
  *  GET  /api/v1/time-clock/mirror?type=employee|team&id=&month=AAAA-MM
  *  POST /api/v1/time-clock/devices          {type, id}           -> código de ativação (mostrado uma vez)
@@ -46,7 +46,7 @@ final class TimeClock
         });
     }
 
-    /** POST /api/v1/time-clock/manual-adjustments {type, id, kind: include|correct|disregard, punch_id?, punched_at?, reason} (ADR 0719) */
+    /** POST /api/v1/time-clock/manual-adjustments {type, id, kind: include|correct|disregard, punch_id?, punched_at?, reason} (ADR 0721) */
     public function manualAdjust(): void
     {
         $this->run('manage', function (Service $s, User $u): array {

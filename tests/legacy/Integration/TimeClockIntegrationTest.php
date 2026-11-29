@@ -84,7 +84,7 @@ final class TimeClockIntegrationTest extends TestCase
         self::assertNotNull($this->clock->authenticate($second['token']));
     }
 
-    /** ADR 0719: o código fica cifrado no banco e à vista na linha da pessoa até ser usado, só para quem gera código. */
+    /** ADR 0721: o código fica cifrado no banco e à vista na linha da pessoa até ser usado, só para quem gera código. */
     public function testCodeStaysVisibleUntilUsedOnlyForManagers(): void
     {
         $previous = getenv('CONNECT_2FA_KEY');
@@ -127,7 +127,7 @@ final class TimeClockIntegrationTest extends TestCase
         }
     }
 
-    /** ADR 0719: o gestor inclui, corrige e desconsidera batida no ERP; motivo obrigatório, original guardada. */
+    /** ADR 0721: o gestor inclui, corrige e desconsidera batida no ERP; motivo obrigatório, original guardada. */
     public function testManagerAdjustsPunchesKeepingTheOriginal(): void
     {
         $code = $this->clock->issueActivation($this->manager, 'employee', $this->porter)['code'];

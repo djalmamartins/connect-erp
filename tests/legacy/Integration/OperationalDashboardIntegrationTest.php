@@ -30,7 +30,8 @@ final class OperationalDashboardIntegrationTest extends TestCase
         $this->beta = $this->condominium('Beta');
         $this->admin = $this->user([$this->alpha, $this->beta], true);
         $this->service = new RegistryService($this->pdo);
-        $this->dashboard = new OperationalDashboard($this->pdo);
+        // Contagens seguem a permissão da tela de cada card (ADR 0717); aqui o papel vê todas.
+        $this->dashboard = new OperationalDashboard($this->pdo, null, static fn (): bool => true);
         $this->unit = $this->service->save($this->admin, 'units', ['condominium_id' => $this->alpha, 'number' => '101', 'type' => 'apartamento'])['id'];
     }
 
@@ -48,6 +49,11 @@ final class OperationalDashboardIntegrationTest extends TestCase
             $summary['cards']['insurances_renewal'], $summary['cards']['insurances_expired']]);
         self::assertSame('maintenances_late', $summary['alerts'][0]['kind'], 'Alertas graves primeiro.');
         self::assertSame(0, $this->dashboard->summary($this->admin, $this->beta, $today)['cards']['maintenances_late'], 'Outro condomínio não soma.');
+
+        $withoutMaintenances = (new OperationalDashboard($this->pdo, null, static fn (string $p): bool => $p !== 'erp.maintenances.view'))->summary($this->admin, $this->alpha, $today);
+        self::assertArrayNotHasKey('maintenances_late', $withoutMaintenances['cards'], 'Sem a tela de manutenções, sem a contagem.');
+        self::assertNotContains('maintenances_late', array_column($withoutMaintenances['alerts'], 'kind'));
+        self::assertSame(1, $withoutMaintenances['cards']['insurances_expired']);
 
         $outsider = $this->user([$this->beta]);
         $this->expectException(RegistryNotFound::class);

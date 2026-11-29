@@ -126,7 +126,29 @@ final class ResidentPortal
         if (in_array('assemblies', $features, true)) {
             $out['assemblies'] = array_values(array_filter($this->assemblies($link), static fn (array $a): bool => in_array($a['status'], ['convened', 'open'], true)));
         }
+        // Banners do topo do app (AP-156): cadastrados em ERP › Configurações › Banners, para o condomínio ou para todos.
+        $out['banners'] = $this->banners($link, $today);
         return $out;
+    }
+
+    public const MAX_BANNERS = 5;
+
+    /**
+     * Banners no ar hoje para o condomínio da unidade (AP-156): ativos, dentro do período, do condomínio ou para
+     * todos (condominium_id vazio), na ordem cadastrada. Só texto: título e mensagem, sem link nem HTML.
+     *
+     * @return list<array{id:int,title:string,message:string,ends_on:string}>
+     */
+    public function banners(array $link, ?string $today = null): array
+    {
+        $stmt = $this->pdo->prepare("SELECT id, title, message, ends_on FROM erp_banners
+            WHERE (condominium_id = :c OR condominium_id IS NULL) AND status = 'active' AND deleted_at IS NULL
+              AND starts_on <= :t AND ends_on >= :t2
+            ORDER BY position, starts_on, id LIMIT " . self::MAX_BANNERS);
+        $day = $today ?? date('Y-m-d');
+        $stmt->execute(['c' => (int)$link['condominium_id'], 't' => $day, 't2' => $day]);
+        return array_map(static fn (array $r): array => ['id' => (int)$r['id'], 'title' => (string)$r['title'],
+            'message' => (string)$r['message'], 'ends_on' => (string)$r['ends_on']], $stmt->fetchAll(PDO::FETCH_ASSOC));
     }
 
     /** Extrato da unidade com o boleto de cada conta (função boletos). */

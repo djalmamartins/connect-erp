@@ -25,8 +25,8 @@ API: `/api/v1/time-clock/*` (gestor) e `/api/v1/time-clock/app/*` (celular ativa
 | Tentativas recusadas guardadas 90 dias e contadas na lista (7 dias) | INFERIDO |
 | Permissões `erp.time_clock.view` e `.manage`; equipe da Connect só com acesso global; fora do escopo = 404 | CONFIRMADO |
 | Auditoria: código gerado, celular desligado, ajuste decidido, escritório e QR | CONFIRMADO |
-| Código de ativação à vista na linha enquanto vale, cifrado, só com `.manage` (ADR 0719) | CONFIRMADO |
-| Gestor ajusta batida no espelho: incluir, corrigir, desconsiderar; motivo obrigatório; até 366 dias; original guardada (ADR 0719) | CONFIRMADO |
+| Código de ativação à vista na linha enquanto vale, cifrado, só com `.manage` (ADR 0721) | CONFIRMADO |
+| Gestor ajusta batida no espelho: incluir, corrigir, desconsiderar; motivo obrigatório; até 366 dias; original guardada (ADR 0721) | CONFIRMADO |
 
 ## PENDENTE
 

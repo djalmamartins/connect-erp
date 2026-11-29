@@ -566,6 +566,13 @@ foreach ($catalog['pages'] as $id => $page) {
     }
     [$template, $data] = $panel->pageView($user, $id);
     $html = $render($template, $data);
+    if ($template === 'pages/system/not-ready') {
+        // Tela que ainda não funciona (ADR 0717): diz o motivo, sem o modelo com dados inventados.
+        $assert(isset(\Source\Controllers\Erp\Connect\Panel::NOT_READY[$id]), "$id: só telas listadas em NOT_READY");
+        $assert(str_contains($html, 'Esta tela ainda não funciona') && !str_contains($html, 'registros de demonstração'), "$id: estado honesto, sem demonstração");
+        $common($html, $id, $page['name']);
+        continue;
+    }
     $kinds[$page['kind']] = ($kinds[$page['kind']] ?? 0) + 1;
     $common($html, $id, $page['name']);
     $assert($template === 'pages/modules/' . $page['kind'], "$id: template do tipo {$page['kind']}");

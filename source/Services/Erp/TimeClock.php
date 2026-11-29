@@ -36,7 +36,7 @@ use Source\Support\SecretBox;
 final class TimeClock
 {
     public const ADJUST_REASON_MAX = 255;
-    /** Até quantos dias atrás o gestor pode ajustar uma batida no ERP (ADR 0719). */
+    /** Até quantos dias atrás o gestor pode ajustar uma batida no ERP (ADR 0721). */
     public const MANAGER_ADJUST_DAYS = 366;
 
     private PDO $pdo;
@@ -295,7 +295,7 @@ final class TimeClock
         }
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
         $out = [];
-        // O código de ativação fica à vista na linha (ADR 0719), só para quem pode gerar código.
+        // O código de ativação fica à vista na linha (ADR 0721), só para quem pode gerar código.
         $canManage = Access::can('erp.time_clock.manage', $user);
         $nowText = TimeClockRules::now()->format('Y-m-d H:i:s');
         foreach ($rows as $row) {
@@ -352,7 +352,7 @@ final class TimeClock
 
     /**
      * Código de ativação guardado cifrado (AES-256-GCM, CONNECT_2FA_KEY), para o gestor ver de novo na linha da
-     * pessoa enquanto não é usado (ADR 0719). Sem a chave configurada, não guarda: o código aparece só uma vez.
+     * pessoa enquanto não é usado (ADR 0721). Sem a chave configurada, não guarda: o código aparece só uma vez.
      */
     private static function sealCode(string $code, string $type, int $id): ?string
     {
@@ -472,7 +472,7 @@ final class TimeClock
     }
 
     /**
-     * Ajuste feito pelo gestor no ERP (ADR 0719): incluir a batida esquecida, corrigir o horário de uma batida ou
+     * Ajuste feito pelo gestor no ERP (ADR 0721): incluir a batida esquecida, corrigir o horário de uma batida ou
      * desconsiderar uma batida errada. Motivo obrigatório; fica registrado quem fez e quando. Nada é apagado:
      * "corrigir" desconsidera a original e inclui a nova, e a original continua guardada na cadeia de NSR.
      *

@@ -20,14 +20,14 @@ sessao: nenhuma
 legenda: Página inicial da Central de Ajuda
 1: .hc-search | Pesquise a sua dúvida
 2: .hc-channels | Chat, tutoriais e chamado
-3: #assuntos | Os assuntos de cada sistema e app
+3: .hc-systems | Escolha o sistema: ERP, app do morador, portaria...
 ```
 
 ## Passo a passo
 
 1. Abra a Central de Ajuda pelo link **Ajuda** do site.
 2. Escreva a dúvida no campo de pesquisa ("segunda via", "reservar o salão", "bater o ponto") e clique em {{Buscar}}.
-3. Ou escolha um **assunto** em **Encontre o passo a passo de cada área**.
+3. Ou, em **Encontre o passo a passo de cada área**, escolha primeiro o **sistema** (ERP, App do morador, Portaria, Ponto, Leituras, Meu Dia, SAC, Studio, Talk ou Site) e depois o **assunto**.
 4. No artigo, siga os passos. Os números nos prints mostram onde tocar ou clicar.
 5. No fim, diga se o artigo ajudou. Se não ajudou, abra um chamado.
 

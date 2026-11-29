@@ -7305,7 +7305,7 @@ paths:
       parameters:
         - { name: condominium_id, in: query, schema: { type: integer } }
       responses:
-        '200': { description: '{ data: [{ type, id, name, job, shift, document_masked, device: { id, name, state: active|waiting, code_expires_at, code (só com erp.time_clock.manage, enquanto vale; ADR 0719), code_expired } | null, last_punch_at, refused_7d }] } (sem condominium_id = equipe da Connect, só acesso global)' }
+        '200': { description: '{ data: [{ type, id, name, job, shift, document_masked, device: { id, name, state: active|waiting, code_expires_at, code (só com erp.time_clock.manage, enquanto vale; ADR 0721), code_expired } | null, last_punch_at, refused_7d }] } (sem condominium_id = equipe da Connect, só acesso global)' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
   /time-clock/mirror:
@@ -7379,7 +7379,7 @@ paths:
     post:
       operationId: manualTimeClockAdjustment
       tags: [Ponto]
-      summary: Gestor inclui a batida esquecida, corrige o horário ou desconsidera uma batida; motivo obrigatório, original guardada (erp.time_clock.manage, ADR 0719)
+      summary: Gestor inclui a batida esquecida, corrige o horário ou desconsidera uma batida; motivo obrigatório, original guardada (erp.time_clock.manage, ADR 0721)
       security: [{ teamApp: [] }, { session: [], csrf: [] }]
       requestBody:
         required: true

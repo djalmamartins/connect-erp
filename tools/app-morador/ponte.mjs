@@ -60,7 +60,7 @@ const server = http.createServer((req, res) => {
 });
 
 // Porta ocupada (outro app já abriu a ponte nela): sai com aviso claro, para o celular.sh parar em vez de o
-// celular falar com a ponte de outro app (ADR 0719).
+// celular falar com a ponte de outro app (ADR 0721).
 server.on('error', (error) => {
   console.error(error && error.code === 'EADDRINUSE'
     ? `A porta ${listenPort} já está em uso por outro programa (outro app aberto?). A ponte não abriu.`
