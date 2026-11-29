@@ -116,7 +116,8 @@ final class OnboardingChecklistViewTest extends TestCase
                     'size_bytes' => 2048, 'folder' => 'documentos', 'folder_label' => 'Documentos do condomínio', 'shared_with_residents' => true,
                     'downloadable' => true, 'created_at' => '2026-11-28 10:00:00', 'created_by' => 'Ana Teste']], 'comments_count' => 2]),
             $this->item(['id' => 22, 'title' => 'CNPJ', 'status' => 'action_required', 'situation' => 'action_required', 'due_date' => '2099-12-10',
-                'work_date' => '2099-12-07', 'in_my_day' => true, 'responsible' => ['id' => 9, 'name' => 'Ana Teste']]),
+                'work_date' => '2099-12-07', 'in_my_day' => true, 'responsible' => ['id' => 9, 'name' => 'Ana Teste'],
+                'team' => [['id' => 1, 'name' => 'Bruno <Lima>', 'in_my_day' => true]]]),
         ];
         $html = $this->render($items, true, 21, true, [['id' => 1, 'body' => 'Assinado <ok>', 'author' => 'Ana Teste', 'author_id' => 9, 'created_at' => '2026-11-28 09:12:00']]);
 
@@ -133,6 +134,16 @@ final class OnboardingChecklistViewTest extends TestCase
         $filtered = $this->render($items, true, 0, true, [], 'sem-anexo');
         self::assertStringContainsString('>CNPJ<', $filtered);
         self::assertStringNotContainsString('>Convenção<', $filtered, 'Filtro Sem anexo esconde o item com documento.');
+
+        // Equipe do item (ADR 0698): rostos na tabela, fichas para escolher na ficha, "Comigo" inclui quem é da equipe.
+        $team = $this->render($items, true, 22, true);
+        self::assertStringContainsString('Bruno &lt;Lima&gt; (equipe)', $team);
+        self::assertStringContainsString('chk-avatar--lead', $team);
+        self::assertStringContainsString('Está no Meu Dia de Ana Teste e Bruno &lt;Lima&gt;', $team);
+        self::assertMatchesRegularExpression('/name="team_user_ids\[\]" value="9"(?! checked)/', $team, 'Responsável não vem marcado na equipe.');
+        $mine = $this->render($items, true, 0, true, [], 'comigo');
+        self::assertStringContainsString('>CNPJ<', $mine, 'Comigo mostra o item em que a pessoa está na equipe.');
+        self::assertStringNotContainsString('>Convenção<', $mine);
 
         $noDocs = $this->render($items, true, 22, false);
         self::assertStringNotContainsString('/anexos"', $noDocs, 'Sem erp.documents.manage não aparece o envio.');

@@ -175,3 +175,20 @@ a.chk-button { display: inline-block; text-decoration: none; }
 .chk-board.has-panel .chk-table col.c-time, .chk-board.has-panel .chk-table col.c-app { visibility: collapse; width: 0; }
 .chk-board.has-panel .c-item { width: 35%; } .chk-board.has-panel .c-who { width: 12%; } .chk-board.has-panel .c-status { width: 16%; }
 .chk-board.has-panel .c-date { width: 14%; } .chk-board.has-panel .c-doc { width: 23%; }
+
+/* Equipe do item (ADR 0698): rostos empilhados na tabela, responsável com anel dourado, escolha por fichas na ficha. */
+.chk-crew { display: inline-flex; align-items: center; }
+.chk-crew .chk-avatar + .chk-avatar { margin-left: -8px; }
+.chk-crew .chk-avatar { border: 2px solid var(--erp-surface); }
+.chk-avatar--lead { box-shadow: 0 0 0 2px var(--erp-gold, #c5a131); }
+.chk-avatar--more { background: var(--erp-border); color: var(--erp-text); }
+.chk-crew-pick { grid-column: 1 / -1; border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.chk-crew-pick legend { font-size: 12.5px; color: var(--erp-muted); font-weight: 400; margin-bottom: 6px; padding: 0; }
+.chk-crew-pick legend span { color: var(--erp-faint); }
+.chk-panel .chk-person { display: inline-flex; grid-auto-flow: column; color: var(--erp-text); align-items: center; gap: 6px; min-height: 32px; padding: 3px 10px 3px 4px; border: 1px solid var(--erp-border); border-radius: 999px; font-size: 12.5px; cursor: pointer; background: var(--erp-surface); position: relative; }
+.chk-panel .chk-person input { position: absolute; opacity: 0; pointer-events: none; }
+.chk-person:has(input:checked) { border-color: var(--erp-brand); background: var(--erp-brand-soft); color: var(--erp-brand-ink); font-weight: 600; }
+.chk-person:has(input:focus-visible) { outline: 3px solid var(--erp-focus); outline-offset: 2px; }
+
+/* Menu da situação por cima de tudo: o erp.js põe a lista em position: fixed ao abrir, fora do corte da tabela. */
+.chk-status__list { z-index: 9999; }

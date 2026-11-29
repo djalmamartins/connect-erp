@@ -57,6 +57,9 @@ final class CondominiumChecklistControllerTest extends TestCase
         self::assertStringContainsString('id="ficha"', $html, 'Ficha do item ao lado (ADR 0694).');
         self::assertStringNotContainsString("/checklist/itens/{$item['id']}/anexos\"", $html, 'Anexar exige também erp.documents.manage.');
         self::assertStringContainsString("/checklist/itens/{$item['id']}/conversa", $html);
+        self::assertStringContainsString('Equipe do item', $html, 'Equipe do item na ficha (ADR 0698).');
+        self::assertStringContainsString('name="team_present"', $html);
+        self::assertStringContainsString('data-erp-float', $html, 'Menu da situação flutua por cima da tabela.');
     }
 
     public function testDocumentsManagerSeesUploadInTheItemPanel(): void

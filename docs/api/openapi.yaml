@@ -312,6 +312,10 @@ components:
           properties: { id: { type: integer }, name: { type: string } }
         work_date: { type: [string, 'null'], format: date, description: Dia de trabalho no Meu Dia do responsável (ADR 0694) }
         in_my_day: { type: boolean, description: Há tarefa no Meu Dia ligada ao item (ADR 0694) }
+        team:
+          type: array
+          description: Pessoas da equipe do item além do responsável; cada uma tem a própria tarefa no Meu Dia (ADR 0698)
+          items: { type: object, properties: { id: { type: integer }, name: { type: string }, in_my_day: { type: boolean } } }
         attachments: { type: array, items: { $ref: '#/components/schemas/OnboardingAttachment' } }
         comments_count: { type: integer, minimum: 0 }
         resolved_at: { type: [string, 'null'] }
@@ -1368,6 +1372,7 @@ paths:
                 work_date: { type: [string, 'null'], format: date, description: 'Dia no Meu Dia do responsável; em aberto e sem dia, o sistema escolhe 3 dias antes do prazo (ADR 0694)' }
                 notes: { type: [string, 'null'], maxLength: 2000 }
                 responsible_user_id: { type: [integer, 'null'] }
+                team_user_ids: { type: array, maxItems: 10, items: { type: integer }, description: 'Equipe do item além do responsável; lista vazia tira todos (ADR 0698)' }
       responses:
         '200':
           description: Item atualizado

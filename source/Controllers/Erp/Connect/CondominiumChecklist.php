@@ -89,6 +89,10 @@ final class CondominiumChecklist extends Controller
         }
         $itemId = (int)(filter_var($data['item'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0);
         $input = array_intersect_key($_POST, array_flip(OnboardingChecklist::EDITABLE));
+        // Ficha com a equipe (ADR 0698): sem nenhuma caixa marcada, o navegador não manda o campo; o marcador diz que a equipe veio.
+        if (isset($_POST['team_present']) && !isset($input['team_user_ids'])) {
+            $input['team_user_ids'] = [];
+        }
         try {
             $item = (new OnboardingChecklist())->update($condominium['id'], $itemId, $input, (int)$user->id);
         } catch (OnboardingItemNotFound) {

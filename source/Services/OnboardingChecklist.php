@@ -28,7 +28,9 @@ final class OnboardingChecklist
     public const OPEN_STATUSES = ['action_required', 'in_progress'];
     public const EXPIRING_DAYS = 30;
     /** Campos que a tela e a API podem alterar num item (work_date: dia no Meu Dia, ADR 0694). */
-    public const EDITABLE = ['status', 'due_date', 'expires_at', 'work_date', 'notes', 'responsible_user_id'];
+    public const EDITABLE = ['status', 'due_date', 'expires_at', 'work_date', 'notes', 'responsible_user_id', 'team_user_ids'];
+    /** Pessoas da equipe de um item, além do responsável (ADR 0698). */
+    public const TEAM_MAX = 10;
 
     public const STATUS_LABELS = [
         'pending' => 'A verificar', 'regular' => 'Em dia', 'action_required' => 'Falta providenciar',
@@ -96,7 +98,9 @@ final class OnboardingChecklist
         $stmt->execute(['condo' => $condominiumId]);
         $attachments = (new OnboardingAttachments($this->pdo))->byItem($condominiumId);
         $comments = (new OnboardingComments($this->pdo))->counts($condominiumId);
+        $teams = $this->teams($condominiumId);
         return array_map(fn(array $row): array => $this->present($row) + [
+            'team' => $teams[(int)$row['id']] ?? [],
             'attachments' => $attachments[(int)$row['id']] ?? [],
             'comments_count' => $comments[(int)$row['id']] ?? 0,
         ], $stmt->fetchAll(PDO::FETCH_ASSOC));
@@ -170,6 +174,12 @@ final class OnboardingChecklist
         if (array_key_exists('responsible_user_id', $input)) {
             $responsible = $this->responsible($input['responsible_user_id'], $errors);
         }
+        $teamBefore = array_column($this->team($itemId), 'calendar_event_id', 'user_id');
+        $team = array_keys($teamBefore);
+        if (array_key_exists('team_user_ids', $input)) {
+            $team = $this->teamInput($input['team_user_ids'], $errors);
+        }
+        $team = array_values(array_filter($team, static fn(int $id): bool => $id !== $responsible));
         if ($errors !== []) {
             throw new OnboardingValidationError($errors);
         }
@@ -201,11 +211,24 @@ final class OnboardingChecklist
             'updated_by' => $userId, 'id' => $itemId, 'condo' => $condominiumId,
         ]);
 
+        // ADR 0698: equipe do item. Quem sai tem a tarefa agendada cancelada; quem entra ganha a sua no sync.
+        $schedule = new OnboardingSchedule($this->pdo, $this->today);
+        foreach (array_diff(array_keys($teamBefore), $team) as $gone) {
+            $schedule->release($teamBefore[$gone]);
+            $this->pdo->prepare('DELETE FROM condominium_onboarding_item_members WHERE item_id = ? AND user_id = ?')->execute([$itemId, $gone]);
+        }
+        foreach (array_diff($team, array_keys($teamBefore)) as $added) {
+            $this->pdo->prepare('INSERT INTO condominium_onboarding_item_members (condominium_id, item_id, user_id, created_by) VALUES (?, ?, ?, ?)')
+                ->execute([$condominiumId, $itemId, $added, $userId]);
+        }
+
         // ADR 0694: o item com responsável entra (ou sai) do Meu Dia da pessoa.
-        (new OnboardingSchedule($this->pdo, $this->today))->sync($condominiumId, $itemId, $userId);
+        $schedule->sync($condominiumId, $itemId, $userId);
 
         $after = $this->row($condominiumId, $itemId);
-        Audit::record('update', 'condominium_onboarding_items', $itemId, $this->auditable($before), $this->auditable($after));
+        $teamAfter = array_column($this->team($itemId), 'user_id');
+        Audit::record('update', 'condominium_onboarding_items', $itemId,
+            $this->auditable($before) + ['team_user_ids' => array_keys($teamBefore)], $this->auditable($after) + ['team_user_ids' => $teamAfter]);
         return $this->item($condominiumId, $itemId);
     }
 
@@ -243,6 +266,69 @@ final class OnboardingChecklist
     {
         $stmt = $this->pdo->query("SELECT id, CONCAT_WS(' ', first_name, last_name) AS name FROM users WHERE status = 'confirmed' AND level >= 5 ORDER BY first_name, last_name");
         return array_map(static fn(array $row): array => ['id' => (int)$row['id'], 'name' => (string)$row['name']], $stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    /** @return array<int, list<array{id:int, name:string, in_my_day:bool}>> equipe de cada item do condomínio */
+    private function teams(int $condominiumId): array
+    {
+        $stmt = $this->pdo->prepare("SELECT m.item_id, m.user_id, m.calendar_event_id, CONCAT_WS(' ', u.first_name, u.last_name) AS name
+            FROM condominium_onboarding_item_members m JOIN users u ON u.id = m.user_id
+            WHERE m.condominium_id = ? ORDER BY m.id");
+        $stmt->execute([$condominiumId]);
+        $out = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $r) {
+            $out[(int)$r['item_id']][] = ['id' => (int)$r['user_id'], 'name' => trim((string)$r['name']), 'in_my_day' => $r['calendar_event_id'] !== null];
+        }
+        return $out;
+    }
+
+    /** @return list<array{user_id:int, calendar_event_id:?int}> */
+    private function team(int $itemId): array
+    {
+        $stmt = $this->pdo->prepare('SELECT user_id, calendar_event_id FROM condominium_onboarding_item_members WHERE item_id = ? ORDER BY id');
+        $stmt->execute([$itemId]);
+        return array_map(static fn(array $r): array => ['user_id' => (int)$r['user_id'],
+            'calendar_event_id' => $r['calendar_event_id'] !== null ? (int)$r['calendar_event_id'] : null], $stmt->fetchAll(PDO::FETCH_ASSOC) ?: []);
+    }
+
+    /**
+     * @param array<string, string> $errors
+     * @return list<int>
+     */
+    private function teamInput(mixed $value, array &$errors): array
+    {
+        if ($value === null || $value === '') {
+            return [];
+        }
+        if (!is_array($value)) {
+            $errors['team_user_ids'] = 'Equipe inválida.';
+            return [];
+        }
+        $ids = [];
+        foreach ($value as $raw) {
+            $id = filter_var($raw, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ($id === false) {
+                $errors['team_user_ids'] = 'Equipe inválida.';
+                return [];
+            }
+            $ids[(int)$id] = (int)$id;
+        }
+        if (count($ids) > self::TEAM_MAX) {
+            $errors['team_user_ids'] = 'A equipe do item pode ter até ' . self::TEAM_MAX . ' pessoas.';
+            return [];
+        }
+        if ($ids === []) {
+            return [];
+        }
+        $marks = implode(',', array_fill(0, count($ids), '?'));
+        $stmt = $this->pdo->prepare("SELECT id FROM users WHERE status = 'confirmed' AND id IN ({$marks})");
+        $stmt->execute(array_values($ids));
+        $found = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN) ?: []);
+        if (count($found) !== count($ids)) {
+            $errors['team_user_ids'] = 'Pessoa da equipe não encontrada.';
+            return [];
+        }
+        return array_values($ids);
     }
 
     /** @param array<string, mixed> $row */
