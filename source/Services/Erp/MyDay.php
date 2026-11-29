@@ -33,6 +33,8 @@ use Source\Support\Audit;
  *   criado com antecedência por MyDayRecurrence. Uma ocorrência que passou sem ser feita fica em vermelho só até a
  *   próxima chegar (a tarefa de todo dia não acumula 30 vermelhas).
  * - Visitas da quinzena (ADR 0689): o tipo Visita, marcado à mão ou em lote pelo VisitCycle.
+ * - Contas da semana (ADR 0706): contas a pagar dos condomínios de que a pessoa cuida do financeiro, no dia do
+ *   vencimento (MyDayBills); a vencida e não paga entra no que ficou para trás.
  *
  * Cada pessoa vê o próprio dia; ver o de outra pessoa ou marcar compromisso para ela exige erp.myday.team.
  * Nada aqui muda chamado, vistoria ou checklist: cada linha leva à tela que resolve.
@@ -121,6 +123,9 @@ final class MyDay
         $deadlines = $this->deadlines($userId, $today);
         $overdue = $this->overdueItems($userId, $today, $tickets, $visits, $deadlines);
         $unassigned = $this->unassigned($owner, $today);
+        $billService = new MyDayBills($this->pdo, $this->scope);
+        $allBills = $billService->between($owner, min($weekStart, $stripStart), max($weekEnd, $stripEnd), $today);
+        $overdue = $this->withBills($overdue, $billService->overdue($owner, $today));
 
         $dayKey = $date->format('Y-m-d');
         $dayEvents = array_values(array_filter($events, static fn(array $e): bool => substr($e['starts_at'], 0, 10) === $dayKey));
@@ -128,12 +133,13 @@ final class MyDay
         $dayDeadlines = array_values(array_filter($tickets, static fn(array $t): bool => $t['due_on'] === $dayKey && in_array($t['status'], self::OPEN, true)));
 
         $lateByDay = array_count_values(array_column($overdue, 'due_on'));
-        $dayInfo = static function (DateTimeImmutable $d) use ($allEvents, $visits, $tickets, $today, $dayKey, $lateByDay, $overdue): array {
+        $dayInfo = static function (DateTimeImmutable $d) use ($allEvents, $visits, $tickets, $today, $dayKey, $lateByDay, $overdue, $allBills): array {
             $key = $d->format('Y-m-d');
             $isToday = $key === $today->format('Y-m-d');
             $count = count(array_filter($allEvents, static fn(array $e): bool => substr($e['starts_at'], 0, 10) === $key && $e['status'] !== 'cancelled'))
                 + count(array_filter($visits, static fn(array $v): bool => $v['due_on'] === $key))
-                + count(array_filter($tickets, static fn(array $t): bool => $t['due_on'] === $key && in_array($t['status'], self::OPEN, true)));
+                + count(array_filter($tickets, static fn(array $t): bool => $t['due_on'] === $key && in_array($t['status'], self::OPEN, true)))
+                + count(array_filter($allBills, static fn(array $b): bool => $b['due_on'] === $key && $b['paid_on'] === null));
             return ['date' => $key, 'weekday' => self::weekday($d), 'day' => (int)$d->format('j'), 'count' => $count,
                 'today' => $isToday, 'selected' => $key === $dayKey,
                 // Vermelho no círculo: o que daquele dia ficou para trás; hoje mostra quantos foram levados para ele.
@@ -148,6 +154,7 @@ final class MyDay
 
         $scheduled = array_filter($dayEvents, static fn(array $e): bool => $e['status'] !== 'cancelled');
         $minutes = array_sum(array_map(static fn(array $e): int => $e['minutes'], $scheduled));
+        $weekBills = array_values(array_filter($allBills, static fn(array $b): bool => $b['due_on'] >= $weekStart->format('Y-m-d') && $b['due_on'] <= $weekEnd->format('Y-m-d')));
         $weekVisits = array_values(array_filter($visits, static fn(array $v): bool => $v['due_on'] >= $weekStart->format('Y-m-d') && $v['due_on'] <= $weekEnd->format('Y-m-d') || $v['overdue']));
 
         return [
@@ -165,6 +172,7 @@ final class MyDay
                 'unassigned' => count($unassigned),
                 'week_visits' => count($weekVisits),
                 'week_condominiums' => count(array_unique(array_column($weekVisits, 'condominium_id'))),
+                'week_bills' => MyDayBills::summary($weekBills),
             ],
             'week' => $week,
             'strip' => $strip,
@@ -172,6 +180,8 @@ final class MyDay
             'week_events' => $events,
             'day_visits' => $dayVisits,
             'day_deadlines' => $dayDeadlines,
+            'day_bills' => array_values(array_filter($allBills, static fn(array $b): bool => $b['due_on'] === $dayKey)),
+            'bills' => $weekBills,
             'to_schedule' => $toSchedule,
             'waiting' => $waiting,
             'visits' => $visits,
@@ -193,6 +203,7 @@ final class MyDay
         $userId = (int)$owner->id;
         $items = $this->overdueItems($userId, $today, $this->tickets($userId, $today),
             $this->visits($userId, $today, $today), $this->deadlines($userId, $today));
+        $items = $this->withBills($items, (new MyDayBills($this->pdo, $this->scope))->overdue($owner, $today));
         return ['count' => count($items), 'oldest' => $items[0]['due_on'] ?? null, 'items' => $items];
     }
 
@@ -521,6 +532,24 @@ final class MyDay
             if ($d['days'] < 0) {
                 $items[] = $item('deadline', $d['id'], $d['title'], $d['date'], $d['condominium_id'], $d['condominium'], null, null, $d['label']);
             }
+        }
+        usort($items, static fn(array $a, array $b): int => [$a['due_on'], (string)$a['time'], $a['kind'], $a['id']] <=> [$b['due_on'], (string)$b['time'], $b['kind'], $b['id']]);
+        return $items;
+    }
+
+    /**
+     * Junta as contas vencidas e não pagas (ADR 0706) ao que ficou para trás, na mesma ordem.
+     *
+     * @param list<array<string, mixed>> $items @param list<array<string, mixed>> $bills
+     * @return list<array<string, mixed>>
+     */
+    private function withBills(array $items, array $bills): array
+    {
+        foreach ($bills as $b) {
+            $items[] = ['kind' => 'bill', 'id' => $b['id'], 'title' => $b['description'], 'due_on' => $b['due_on'], 'days_late' => max(1, $b['days_late']),
+                'time' => null, 'condominium_id' => $b['condominium_id'], 'condominium' => $b['condominium'], 'ticket_id' => null, 'protocol' => null,
+                'status' => $b['status'], 'amount_cents' => $b['amount_cents'], 'payment_method' => $b['payment_method'], 'payment_label' => $b['payment_label'],
+                'automatic' => $b['automatic'], 'bank_account_id' => $b['bank_account_id']];
         }
         usort($items, static fn(array $a, array $b): int => [$a['due_on'], (string)$a['time'], $a['kind'], $a['id']] <=> [$b['due_on'], (string)$b['time'], $b['kind'], $b['id']]);
         return $items;

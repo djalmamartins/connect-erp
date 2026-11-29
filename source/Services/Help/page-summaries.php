@@ -435,6 +435,10 @@ return [
                 'title' => 'Como cadastrar',
             ],
             [
+                'id' => 'as-contas-do-mes-nascem-sozinhas',
+                'title' => 'As contas do mês nascem sozinhas',
+            ],
+            [
                 'id' => 'pesquisar-e-filtrar',
                 'title' => 'Pesquisar e filtrar',
             ],
@@ -3197,8 +3201,8 @@ return [
                 'title' => 'Como agendar um chamado',
             ],
             [
-                'id' => 'tarefa-que-ficou-para-tras',
-                'title' => 'Tarefa que ficou para trás',
+                'id' => 'contas-a-pagar-da-semana',
+                'title' => 'Contas a pagar da semana',
             ],
         ],
     ],

@@ -58,11 +58,18 @@ recorte: main form:not([method=get])
 - **Centro de custo**.
 - **Conta bancária**: Conta sugerida; o lançamento gerado nasce em aberto.
 - **Fornecedor**.
+- **Como paga**: Boleto, Débito automático, Pix, Guia de imposto ou Transferência. Com a forma informada, vencimento em fim de semana ou feriado muda de dia: a guia de imposto vem para o dia útil anterior e as outras contas vão para o dia útil seguinte.
 - **Dia do vencimento** (obrigatório): 1 a 28.
+- **Conta o dia**: **Dia do mês** (padrão) ou **Dia útil do mês**. Com dia útil, o número é o dia útil: 5 = 5º dia útil, como o salário dos funcionários. Contam os feriados nacionais e os do estado e da cidade cadastrados no Livro-caixa.
+- **Valor muda todo mês**: marque para água, luz e telefone. O valor informado é o previsto; o Meu Dia avisa quando a conta vier mais de 30% acima da média.
 - **Primeira competência** (obrigatório): mês e ano, ex.: nov/2026. Clique no calendário ao lado do campo e escolha o mês, ou digite 11/2026.
 - **Última competência**: escolha no calendário do mesmo jeito; vazio = sem fim.
 - **Observações**.
 - **Situação** (obrigatório): Opções: Ativo e Inativo.
+
+## As contas do mês nascem sozinhas
+
+Todo dia, de madrugada, o sistema gera as contas do mês de cada lançamento fixo ativo e, a partir do dia 20, também as do mês seguinte. Não duplica: a conta de cada mês é gerada uma vez só. As despesas aparecem no **Meu Dia** de quem cuida do financeiro do condomínio, no dia do vencimento, para pagar ou, no débito automático, conferir se caiu.
 
 ## Pesquisar e filtrar
 

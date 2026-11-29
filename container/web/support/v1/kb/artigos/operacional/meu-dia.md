@@ -80,6 +80,17 @@ Use as setas para ver as quinzenas anteriores: é o **fechamento**, com quais pr
 
 Quando terminar, use o botão de concluir (✓) no compromisso. Para desmarcar, use o de cancelar (×).
 
+## Contas a pagar da semana
+
+Quem cuida do financeiro de um condomínio vê as contas a pagar do prédio no Meu Dia, no dia do vencimento: água, luz, telefone, salários, guias de impostos e qualquer outra conta lançada em [[Financeiro > Contas a pagar]].
+
+- **De quem é a conta**: do **Responsável financeiro** escolhido no cadastro do condomínio ([[Condomínios > Editar]], em Contrato de administração). Sem responsável, a conta aparece para todos do papel **Financeiro** que atendem o prédio.
+- **Na segunda-feira às 7h**, o sininho avisa "Contas da semana" com quantas vencem de segunda a domingo, o total e quantas são débito automático. A visão **Semana** mostra cada conta no seu dia.
+- **Paguei hoje** dá a baixa na hora, com a data de hoje e a conta bancária sugerida da conta. É a mesma baixa de Contas a pagar. Sem conta bancária sugerida, use **Dar baixa**, que abre a conta.
+- **Débito automático**: no dia do vencimento aparece **Caiu, conferido** (confira no extrato; a conta é baixada na data do vencimento) e **Não caiu** (os gerentes recebem um aviso e a conta continua em vermelho até ser paga).
+- Conta vencida e não paga entra em **Ficou para trás**, em vermelho, até ser paga.
+- Conta de valor que muda todo mês (água, por exemplo) ganha o aviso **% acima da média** quando passa 30% da média dos 3 últimos pagamentos. Pode ser vazamento: vale conferir antes de pagar.
+
 ## Tarefa que ficou para trás
 
 O que não foi feito no dia marcado não some. No dia original ele fica em vermelho com a etiqueta **Atrasada, levada para hoje**, e no dia de hoje aparece no alto da agenda, no quadro vermelho **Ficou para trás**, com a data de origem e há quantos dias está atrasado. Ele continua sendo levado para o dia seguinte até ser fechado.

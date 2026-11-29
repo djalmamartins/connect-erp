@@ -5,7 +5,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../../src/auth/AuthContext';
 import { usePerson } from '../../src/auth/PersonContext';
 import { addDays, eventTone, longDay, overdueItems, shortDay, stripTone } from '../../src/lib/day';
+import { billActions, billTone } from '../../src/lib/bills';
 import { eventActions } from '../../src/lib/eventActions';
+import { money } from '../../src/lib/format';
 import { useDay } from '../../src/lib/useDay';
 import { colors, fonts, radius, space } from '../../src/theme';
 import { Card, ErrorBox, Loading, Screen } from '../../src/ui/kit';
@@ -15,6 +17,7 @@ import { EVENT_TONE } from '../../src/ui/tones';
 /**
  * Semana: de segunda a domingo, com os compromissos de cada dia nas cores de Hoje (ADR 0665). Tocar no compromisso abre o
  * mesmo menu de Hoje (concluir, cancelar, adiar; ADR 0671); tocar no resto do dia abre o dia na aba Hoje.
+ * Contas a pagar da semana (ADR 0706): cada uma no dia do vencimento, com o mesmo menu de Hoje (Paguei, Caiu, Não caiu).
  */
 export default function Week() {
   const { api, me } = useAuth();
@@ -56,8 +59,14 @@ export default function Week() {
             </Pressable>
             <NavButton icon="chevron-forward" label="Próxima semana" onPress={() => setAnchor(addDays(d.date, 7))} />
           </View>
+          {d.summary.week_bills && d.summary.week_bills.count > 0 ? (
+            <Text style={styles.billsWeek}>
+              {`Contas da semana: ${d.summary.week_bills.open} em aberto de ${d.summary.week_bills.count} · ${money(d.summary.week_bills.open_cents)} a pagar${d.summary.week_bills.automatic ? ` · ${d.summary.week_bills.automatic} em débito automático` : ''}`}
+            </Text>
+          ) : null}
           {d.week.map((day) => {
             const events = d.week_events.filter((e) => e.starts_at.slice(0, 10) === day.date && e.status !== 'cancelled');
+            const bills = (d.bills ?? []).filter((b) => b.due_on === day.date);
             const tone = stripTone(day, d.today, late);
             return (
               <Card
@@ -73,7 +82,7 @@ export default function Week() {
                   </Text>
                   {day.count > 0 ? <Text style={styles.count}>{day.count}</Text> : null}
                 </View>
-                {events.length === 0 ? <Text style={styles.free}>Livre</Text> : null}
+                {events.length === 0 && bills.length === 0 ? <Text style={styles.free}>Livre</Text> : null}
                 {events.map((e) => {
                   const tone = eventTone(e, d.today);
                   const t = EVENT_TONE[tone];
@@ -92,6 +101,25 @@ export default function Week() {
                         {e.condominium ? ` · ${e.condominium}` : ''}
                       </Text>
                       {done ? <Ionicons name="checkmark-circle" size={16} color={colors.success} /> : tone === 'late' ? <Ionicons name="alert-circle" size={16} color={colors.danger} /> : null}
+                    </Pressable>
+                  );
+                })}
+                {bills.map((b) => {
+                  const tone = billTone(b, d.today);
+                  const color = tone === 'paid' ? colors.success : tone === 'late' ? colors.danger : tone === 'auto' ? colors.warning : colors.accent;
+                  return (
+                    <Pressable
+                      key={`bill-${b.id}`}
+                      onPress={() => void billActions(api, b, d.today, week.reload)}
+                      style={({ pressed }) => [styles.event, { borderLeftColor: color }, pressed && { opacity: 0.7 }]}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Conta: ${b.description}, ${money(b.amount_cents)}${tone === 'paid' ? ', paga' : tone === 'late' ? ', atrasada' : ''}. Toque para marcar`}
+                    >
+                      <Ionicons name={b.automatic ? 'repeat-outline' : 'cash-outline'} size={16} color={color} style={{ width: 44 }} />
+                      <Text style={[styles.eventTitle, tone === 'paid' && styles.done, tone === 'late' && { color: colors.danger }]} numberOfLines={1}>
+                        {b.description} · {money(b.amount_cents)}
+                      </Text>
+                      {tone === 'paid' ? <Ionicons name="checkmark-circle" size={16} color={colors.success} /> : null}
                     </Pressable>
                   );
                 })}
@@ -127,4 +155,5 @@ const styles = StyleSheet.create({
   time: { fontFamily: fonts.semibold, fontSize: 13, color: colors.brandStrong, width: 44 },
   eventTitle: { flex: 1, fontFamily: fonts.regular, fontSize: 14, color: colors.text },
   done: { color: colors.muted, textDecorationLine: 'line-through' },
+  billsWeek: { fontFamily: fonts.semibold, fontSize: 13, color: colors.text },
 });

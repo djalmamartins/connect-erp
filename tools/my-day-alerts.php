@@ -23,4 +23,4 @@ if ($jobHost !== '' && preg_match('~^[a-z0-9.-]+(?::[0-9]{1,5})?$~i', $jobHost))
 require dirname(__DIR__) . '/vendor/autoload.php';
 
 $result = (new \Source\Services\Erp\MyDayAlerts())->run();
-echo sprintf("Meu Dia: %d pessoas, %d com atrasadas, %d avisadas agora, %d já avisadas hoje.\n", $result['people'], $result['late'], $result['notified'], $result['already']);
+echo sprintf("Meu Dia: %d pessoas, %d com atrasadas, %d avisadas agora, %d já avisadas hoje, %d com contas da semana.\n", $result["people"], $result["late"], $result["notified"], $result["already"], $result["week_bills"]);

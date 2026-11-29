@@ -139,7 +139,33 @@ export type Deadline = { id: number; title: string; date: string; days: number; 
 
 export type StripDay = { date: string; weekday: string; day: number; count: number; today: boolean; selected: boolean; overdue?: number };
 
-export type OverdueKind = 'event' | 'ticket' | 'visit' | 'deadline';
+export type OverdueKind = 'event' | 'ticket' | 'visit' | 'deadline' | 'bill';
+
+/** Conta a pagar no Meu Dia de quem cuida do financeiro do condomínio (ADR 0706). */
+export type Bill = {
+  id: number;
+  condominium_id: number;
+  condominium: string;
+  description: string;
+  supplier: string | null;
+  amount_cents: number;
+  due_on: string;
+  paid_on: string | null;
+  payment_method: string | null;
+  payment_label: string | null;
+  automatic: boolean;
+  bank_account_id: number | null;
+  debit_failed: boolean;
+  debit_failed_note: string | null;
+  recurring: boolean;
+  amount_varies: boolean;
+  above_average_pct: number | null;
+  overdue: boolean;
+  days_late: number;
+  status: 'open' | 'due_today' | 'overdue' | 'debit_failed' | 'paid';
+};
+
+export type WeekBills = { count: number; open: number; total_cents: number; open_cents: number; automatic: number; failed: number };
 
 /** Tarefa que ficou para trás e foi levada para hoje até fechar (ADR 0658). */
 export type OverdueItem = {
@@ -153,6 +179,11 @@ export type OverdueItem = {
   ticket_id?: number | null;
   protocol?: string | null;
   status?: string;
+  /** Só nas contas (kind bill, ADR 0706). */
+  amount_cents?: number;
+  payment_label?: string | null;
+  automatic?: boolean;
+  bank_account_id?: number | null;
 };
 
 export type Day = {
@@ -170,6 +201,7 @@ export type Day = {
     unassigned?: number;
     week_visits: number;
     week_condominiums: number;
+    week_bills?: WeekBills;
   };
   week: StripDay[];
   strip: StripDay[];
@@ -184,6 +216,9 @@ export type Day = {
   overdue?: OverdueItem[];
   unassigned?: Ticket[];
   recurrences?: Recurrence[];
+  /** Contas a pagar da semana e do dia (ADR 0706). */
+  bills?: Bill[];
+  day_bills?: Bill[];
 };
 
 /** Painel da visita (GET /my-day/visit/{condominium_id}): o que acompanhar no prédio antes de entrar. */
@@ -282,6 +317,8 @@ export function teamApi(client: ApiClient) {
     completeInspection: (id: number, summary: string) => client.post<Inspection>(`/inspections/${id}/complete`, { summary }),
     createTask: (task: NewTask) => client.post<{ id: number; recurrence_id?: number | null; created?: number }>('/my-day/events', task),
     recurrences: (personId?: number | null) => client.get<Recurrence[]>('/my-day/recurrences', { person_id: personId ?? undefined }),
+    payBill: (id: number, body: { paid_on?: string; bank_account_id?: number } = {}) => client.post<Bill>(`/my-day/bills/${id}/pay`, body),
+    checkDebit: (id: number, ok: boolean, note?: string) => client.post<Bill>(`/my-day/bills/${id}/debit`, { ok, note }),
     stopRecurrence: (id: number) => client.post<{ id: number; removed: number }>(`/my-day/recurrences/${id}/stop`, {}),
     visitCycle: (period?: string) => client.get<VisitCycle>('/my-day/visit-cycle', { period }),
     scheduleVisits: (body: ScheduleVisits) => client.post<{ created: number; days: string[]; assigned_to: number }>('/my-day/visit-cycle/schedule', body),
