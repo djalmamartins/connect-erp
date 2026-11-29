@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
+import { apiBaseUrl } from '../config';
 import { initials } from '../lib/format';
+import { photoUrl } from '../lib/photoUrl';
 import { colors, fonts } from '../theme';
 
 /**
@@ -11,11 +13,12 @@ export function PersonAvatar({ name, photo, size = 44 }: { name: string | null |
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [photo]);
   const box = { width: size, height: size, borderRadius: size / 2 };
-  const showPhoto = !!photo && !failed;
+  const src = photoUrl(photo, apiBaseUrl());
+  const showPhoto = !!src && !failed;
   return (
     <View style={[styles.ring, box]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {showPhoto ? (
-        <Image source={{ uri: photo! }} style={[StyleSheet.absoluteFill, { borderRadius: size / 2 }]} onError={() => setFailed(true)} accessibilityIgnoresInvertColors />
+        <Image source={{ uri: src! }} style={[StyleSheet.absoluteFill, { borderRadius: size / 2 }]} onError={() => setFailed(true)} accessibilityIgnoresInvertColors />
       ) : (
         <Text style={[styles.text, { fontSize: Math.max(9, Math.round(size * 0.38)) }]}>{initials(name)}</Text>
       )}

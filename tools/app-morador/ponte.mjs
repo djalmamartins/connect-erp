@@ -24,13 +24,19 @@ const allowed = (path) =>
     : readingsApp
     ? path.startsWith('/api/v1/team/') || path.startsWith('/api/v1/meter-readings/')
     : teamApp
-      ? ['/api/v1/team/', '/api/v1/sac/', '/api/v1/ticket-attachments/'].some((p) => path.startsWith(p)) || path === '/api/v1/my-day' || path.startsWith('/api/v1/my-day/')
+      ? ['/api/v1/team/', '/api/v1/sac/', '/api/v1/ticket-attachments/', '/api/v1/inspections/'].some((p) => path.startsWith(p)) ||
+        ['/api/v1/my-day', '/api/v1/inspections'].includes(path) ||
+        path.startsWith('/api/v1/my-day/')
       : path.startsWith('/api/v1/resident/'));
+// Miniaturas das fotos de perfil da equipe (ADR 0704): a API manda http://localhost/storage/images/cache/...,
+// o app troca o servidor pelo da ponte e a ponte entrega só essas imagens, só para ler (GET/HEAD).
+const thumbnail = (method, path) =>
+  (teamApp || readingsApp) && (method === 'GET' || method === 'HEAD') && /^\/storage\/images\/cache\/[A-Za-z0-9._-]+\.(jpe?g|png|webp)$/.test(path);
 
 const server = http.createServer((req, res) => {
   const parsed = new URL(req.url || '/', 'http://ponte');
   const path = parsed.pathname;
-  if (!allowed(path) || path.includes('..')) {
+  if ((!allowed(path) && !thumbnail(req.method, path)) || path.includes('..')) {
     res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify({ error: { code: 'not_found', message: teamApp ? 'A ponte do celular só repassa os apps da equipe.' : 'A ponte do celular só repassa o app do morador.' } }));
     return;
