@@ -419,7 +419,7 @@ final class Panel extends Controller
                 return ['pages/system/state', $this->layoutData($user, $id, self::forbiddenState($missing, self::permissionNames($missing)))];
             }
         }
-        if ($template === null && !Connect::databaseDisabled()) {
+        if ($template === null && isset(self::NOT_READY[$id]) && !Connect::databaseDisabled()) {
             // Com banco, tela sem função pronta não mostra o modelo com dados inventados (ADR 0715): diz o que falta.
             return ['pages/system/not-ready', $this->layoutData($user, $id, self::notReady($id))];
         }
