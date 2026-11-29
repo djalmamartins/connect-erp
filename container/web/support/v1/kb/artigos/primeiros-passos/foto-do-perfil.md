@@ -28,7 +28,7 @@ Onde hoje aparece o círculo com as suas iniciais (por exemplo **DM** ou **JL**)
 ## Como colocar ou trocar
 
 1. Clique no seu nome no alto do ERP e escolha {{Meu perfil}}. A tela **Minha conta** abre no quadro **Foto do perfil**.
-2. Em **Escolher foto**, arraste a imagem ou clique para escolher. Vale JPG, PNG ou WebP de até 3 MB.
+2. Em **Escolher foto**, clique para procurar a imagem no computador (abre o Finder ou o Explorador de Arquivos) ou arraste a imagem até lá. Vale JPG, PNG ou WebP de até 3 MB.
 3. Clique em {{Salvar a foto}} (ou {{Trocar a foto}}, se já houver uma).
 
 A foto é recortada em quadrado, reduzida e regravada sem os dados de localização do arquivo. Quem tem acesso ao Studio também pode trocar a foto em Minha conta, no Studio.

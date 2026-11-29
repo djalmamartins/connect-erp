@@ -4,7 +4,8 @@
  * Melhora qualquer <input type="file"> do sistema (ERP, Studio, Help Desk, apps web) sem trocar o
  * campo: o input original continua no formulário, com o mesmo name, id e validação, e recebe os
  * arquivos escolhidos. Em volta dele aparecem:
- *   - a área de arrastar e soltar com o botão "Escolher arquivo" e o limite de tamanho visível;
+ *   - a área de envio: clicar em qualquer ponto dela ou no botão "Escolher arquivo" abre o
+ *     Finder/Explorer (ADR 0708); arrastar e soltar continua valendo; o limite fica visível;
  *   - a lista com um cartão por arquivo: nome, tamanho, barra de progresso, remover e, quando o
  *     envio falha, o aviso "Falha no envio" com o botão "Tentar de novo".
  *
@@ -274,7 +275,8 @@
     var root = el('div', 'cx-upload' + (input.multiple ? ' cx-upload--multiple' : '') + (input.getAttribute('data-cx-upload-size') === 'compact' ? ' cx-upload--compact' : ''));
     root.setAttribute('data-cx-upload-root', '');
     var zone = el('div', 'cx-upload__zone');
-    var label = input.getAttribute('data-cx-upload-label') || (input.multiple ? 'Arraste e solte os arquivos aqui ou' : 'Arraste e solte o arquivo aqui ou');
+    /* Clicar abre o Finder/Explorer (ADR 0708); arrastar continua valendo e fica na dica. */
+    var label = input.getAttribute('data-cx-upload-label') || (input.multiple ? 'Clique para procurar os arquivos no computador' : 'Clique para procurar o arquivo no computador');
     var limit = 'Tamanho máximo: ' + size(maxBytes(input)) + (input.multiple ? ' por arquivo' : '');
     var kinds = acceptLabel(input);
     zone.innerHTML = '<span class="cx-upload__icon">' + ICON_DOC + '</span>' +
@@ -287,7 +289,7 @@
     var hintId = id + '-cx-hint';
     var hint = zone.querySelector('.cx-upload__hint');
     hint.id = hintId;
-    hint.textContent = limit + (kinds ? ' · ' + kinds : '');
+    hint.textContent = 'ou arraste e solte aqui · ' + limit + (kinds ? ' · ' + kinds : '');
 
     var list = el('ul', 'cx-upload__list');
     list.setAttribute('aria-label', 'Arquivos escolhidos');
@@ -330,13 +332,20 @@
     var state = { input: input, root: root, zone: zone, list: list, live: live, button: button, items: [], writing: false, silent: false };
     states.set(input, state);
 
-    button.addEventListener('click', function () { if (!input.disabled) { input.click(); } });
+    var openPicker = function () { if (!input.disabled) { input.click(); } };
+    button.addEventListener('click', openPicker);
     /* Quem manda o foco para o campo (validação, atalhos) cai no botão visível. */
     input.addEventListener('focus', function () { button.focus(); });
+    /* Clique em qualquer ponto da área abre a janela de arquivos do sistema (ADR 0708).
+       O clique que o próprio input recebe (input.click()) sobe até aqui e NÃO pode ser
+       cancelado: era o preventDefault nele que impedia o Finder/Explorer de abrir. */
     zone.addEventListener('click', function (event) {
-      if (!event.target.closest('button')) { event.preventDefault(); }
-      if (event.target === zone || event.target.classList.contains('cx-upload__text') || event.target.closest('.cx-upload__icon')) { if (!input.disabled) { input.click(); } }
+      if (event.target === input) { return; }
+      if (event.target.closest('button')) { return; }
+      event.preventDefault();
+      openPicker();
     });
+    /* Teclado: Tab chega no botão "Escolher arquivo"; Enter ou Espaço abrem a mesma janela. */
     var depth = 0;
     zone.addEventListener('dragenter', function (event) { event.preventDefault(); depth++; zone.classList.add('is-over'); });
     zone.addEventListener('dragover', function (event) { event.preventDefault(); if (event.dataTransfer) { event.dataTransfer.dropEffect = 'copy'; } });
