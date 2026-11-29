@@ -129,6 +129,11 @@ $screens = [
             ['id' => 2, 'first_name' => 'Bruno', 'last_name' => '<Silva>', 'email' => 'bruno@example.invalid', 'status' => 'registered', 'role' => 'user'],
         ]),
         'activityMap' => [1 => (object)['last_access' => '2026-11-09 08:00:00', 'sessions' => 4]], 'shown' => 2, 'totalFiltered' => 2, 'paginator' => '']],
+    // Versões de todos os sistemas (ADR 0725): uma aba por produto de Studio::VERSION_PRODUCTS.
+    'versions' => ['components/versions/home', 'Versões', 'versions', ['product' => 'erp', 'currentVersions' => array_fill_keys(Source\Controllers\Studio\Studio::VERSION_PRODUCTS, '1.0.0'), 'versions' => [
+        (object)['version' => '1.3.0', 'name' => 'Vistoria em quadro', 'notes' => "Por que subiu: Melhoria.\n\nO que mudou:\n- Vistoria <em>em quadro</em>.", 'status' => 'current', 'published_at' => '2026-11-29 15:00:00', 'author_name' => null],
+        (object)['version' => '1.2.0', 'name' => 'Ponto', 'notes' => 'Ajuste da batida.', 'status' => 'archived', 'published_at' => '2026-11-29 13:00:00', 'author_name' => 'Ana Exemplo'],
+    ]]],
 ];
 foreach ($screens as $label => [$template, $title, $app, $data]) {
     try {
