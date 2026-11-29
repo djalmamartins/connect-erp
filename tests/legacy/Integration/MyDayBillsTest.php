@@ -7,7 +7,9 @@ namespace MovesOSTests\Integration;
 use DateTimeImmutable;
 use MovesOSTests\TestCase;
 use Source\Models\User;
+use Source\Controllers\Erp\Connect\CompanyFinanceScreens;
 use Source\Services\CondominiumScope;
+use Source\Services\Erp\CompanyFinance;
 use Source\Services\Erp\MyDay;
 use Source\Services\Erp\MyDayAlerts;
 use Source\Services\Erp\MyDayBills;
@@ -181,6 +183,55 @@ final class MyDayBillsTest extends TestCase
     }
 
     /* ---------------------------------------------------------------- apoio */
+
+    public function testCompanyBillsReachWhoManagesMinhaEmpresa(): void
+    {
+        // ADR 0707: as contas da própria Connect (Minha empresa) entram no Meu Dia de quem cuida delas.
+        $boss = $this->user('super_admin', ['erp.access', 'erp.entries.manage', CompanyFinanceScreens::PERMISSION, CompanyFinanceScreens::MANAGE, CondominiumScope::ALL_PERMISSION], []);
+        $viewer = $this->user('viewer_' . bin2hex(random_bytes(3)), ['erp.access', CompanyFinanceScreens::PERMISSION, CondominiumScope::ALL_PERMISSION], []);
+        $partial = $this->user('partial_' . bin2hex(random_bytes(3)), ['erp.access', CompanyFinanceScreens::PERMISSION, CompanyFinanceScreens::MANAGE], [$this->serra]);
+        $finance = new CompanyFinance($this->pdo);
+        $finance->saveBill($boss, null, ['name' => 'Energia (Cemig)', 'category' => 'casa', 'variable_amount' => true, 'due_day' => 10, 'payment_method' => 'debito_automatico', 'starts_on' => '2026-12']);
+        $finance->saveBill($boss, null, ['name' => 'CRA-MG (anuidade)', 'category' => 'imposto', 'amount' => '690,00', 'due_day' => 9, 'payment_method' => 'boleto', 'starts_on' => '2026-12', 'ends_on' => '2026-12']);
+        $this->entry($this->serra, 'Água e esgoto · Copasa', '4.820,00', '2026-12-09', 'boleto', $this->bankSerra, '2026-12');
+
+        $bills = new MyDayBills($this->pdo, new CondominiumScope($this->pdo));
+        $from = new DateTimeImmutable('2026-12-07');
+        $to = new DateTimeImmutable('2026-12-13');
+        $today = new DateTimeImmutable('2026-12-07');
+        self::assertTrue($bills->seesCompanyBills($boss));
+        self::assertFalse($bills->seesCompanyBills($viewer), 'só ver Minha empresa não basta');
+        self::assertFalse($bills->seesCompanyBills($partial), 'precisa alcançar todos os condomínios');
+        self::assertSame([], $bills->between($viewer, $from, $to, $today));
+        self::assertSame([], $bills->between($partial, $from, $to, $today));
+
+        $week = $bills->between($boss, $from, $to, $today);
+        self::assertSame([
+            ['2026-12-09', MyDayBills::COMPANY, 'CRA-MG (anuidade)', 69000, false, 'company'],
+            ['2026-12-10', MyDayBills::COMPANY, 'Energia (Cemig)', 0, true, 'company'],
+        ], array_map(static fn (array $b): array => [$b['due_on'], $b['condominium'], $b['description'], $b['amount_cents'], $b['amount_pending'], $b['source']], $week),
+            'gerou as contas de dezembro sem abrir Minha empresa; a Copasa do prédio não é dele (sem papel Financeiro)');
+        foreach ($week as $bill) {
+            self::assertLessThan(0, $bill['id'], 'id negativo: nunca confunde com conta de prédio');
+            self::assertFalse($bill['automatic'], 'débito automático da Connect não ganha Caiu/Não caiu no Meu Dia');
+            self::assertNull($bill['bank_account_id']);
+            self::assertStringStartsWith('/minha-empresa/lancamentos?competencia=2026-12', $bill['link']);
+        }
+        self::assertSame(2, (int)$this->pdo->query("SELECT COUNT(*) FROM company_entries WHERE competence = '2026-12'")->fetchColumn());
+        $bills->between($boss, $from, $to, $today);
+        self::assertSame(2, (int)$this->pdo->query("SELECT COUNT(*) FROM company_entries WHERE competence = '2026-12'")->fetchColumn(), 'não duplica');
+
+        // Paga em Minha empresa: aparece como paga; vencida e não paga entra no que ficou para trás.
+        $cra = -$week[0]['id'];
+        $finance->pay($boss, $cra, ['paid_on' => '2026-11-29']);
+        $late = $bills->overdue($boss, new DateTimeImmutable('2026-12-12'));
+        self::assertSame([['Energia (Cemig)', 2]], array_map(static fn (array $b): array => [$b['description'], $b['days_late']], $late));
+        $again = $bills->between($boss, $from, $to, $today);
+        self::assertSame('paid', $again[0]['status']);
+
+        // Pagar pelas rotas das contas dos prédios não alcança a conta da Connect.
+        $this->expectStatus(404, fn () => $bills->pay($boss, $week[1]['id'], ['bank_account_id' => $this->bankSerra], $today));
+    }
 
     private function entry(int $condo, string $description, string $amount, string $due, ?string $method, ?int $bank, ?string $competence = null): int
     {

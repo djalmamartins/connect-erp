@@ -1,11 +1,11 @@
 import { ApiError } from '../api/client';
 import type { TeamApi } from '../api/team';
 import { dialog } from '../ui/Dialog';
-import { billOptions, billSubtitle, type BillLike } from './billRules';
+import { billOptions, billSubtitle, isCompanyBill, type BillLike } from './billRules';
 import { money } from './format';
 import { shortDay } from './day';
 
-export { billOptions, billSubtitle, billTone, type BillLike } from './billRules';
+export { billOptions, billSubtitle, billTone, isCompanyBill, type BillLike } from './billRules';
 
 /**
  * Contas da semana no Meu Dia (ADR 0706): as contas a pagar do condomínio aparecem no dia do vencimento para quem cuida
@@ -19,7 +19,9 @@ export async function billActions(api: TeamApi, b: BillLike, today: string, relo
   if (options.length === 0) {
     const why = b.paid_on
       ? 'Esta conta já foi paga.'
-      : b.automatic
+      : isCompanyBill(b)
+        ? 'Conta da Connect: dê a baixa pelo ERP, em Minha empresa › Lançamentos.'
+        : b.automatic
         ? 'Débito automático: confira no extrato no dia do vencimento.'
         : 'Sem conta bancária sugerida: dê a baixa pelo ERP, em Contas a pagar.';
     await dialog.notice({ title: b.description, message: `${message}\n\n${why}` });

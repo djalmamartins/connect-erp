@@ -143,7 +143,11 @@ export type OverdueKind = 'event' | 'ticket' | 'visit' | 'deadline' | 'bill';
 
 /** Conta a pagar no Meu Dia de quem cuida do financeiro do condomínio (ADR 0706). */
 export type Bill = {
+  /** Negativo nas contas da própria Connect (source company, ADR 0707). */
   id: number;
+  source?: 'condominium' | 'company';
+  link?: string;
+  amount_pending?: boolean;
   condominium_id: number;
   condominium: string;
   description: string;

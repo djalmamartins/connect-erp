@@ -64,4 +64,22 @@ final class MyDayBillsRulesTest extends TestCase
             MyDayAlerts::weekMessage(12, 3841570, 4));
         self::assertSame('1 conta vence esta semana (R$ 189,90). Cada uma aparece no Meu Dia no dia do vencimento.', MyDayAlerts::weekMessage(1, 18990, 0));
     }
+
+    public function testCompanyBillIsShownWithNegativeIdAndNoInlineAction(): void
+    {
+        $row = ['id' => 12, 'competence' => '2026-12', 'description' => 'Telefone e internet', 'amount_cents' => null, 'due_date' => '2026-12-05',
+            'paid_on' => null, 'payment_method' => 'debito_automatico', 'bill_id' => 3];
+        $bill = MyDayBills::presentCompany($row, new \DateTimeImmutable('2026-12-07'));
+        self::assertSame(-12, $bill['id']);
+        self::assertSame('company', $bill['source']);
+        self::assertSame(MyDayBills::COMPANY, $bill['condominium']);
+        self::assertTrue($bill['amount_pending']);
+        self::assertSame(0, $bill['amount_cents']);
+        self::assertFalse($bill['automatic'], 'baixa da Connect é em Minha empresa');
+        self::assertSame('Débito automático', $bill['payment_label']);
+        self::assertSame(['overdue', 2, true], [$bill['status'], $bill['days_late'], $bill['recurring']]);
+        self::assertSame('/minha-empresa/lancamentos?competencia=2026-12&tipo=saidas', $bill['link']);
+        $paid = MyDayBills::presentCompany(['amount_cents' => 9900, 'paid_on' => '2026-12-04', 'bill_id' => null] + $row, new \DateTimeImmutable('2026-12-07'));
+        self::assertSame(['paid', 0, false, false], [$paid['status'], $paid['days_late'], $paid['amount_pending'], $paid['recurring']]);
+    }
 }
