@@ -63,6 +63,30 @@ components:
         Token do turno do porteiro (ADR 0696), gsh_ + 64 hexadecimais, devolvido por POST /gatehouse-app/shifts com o PIN.
         Vale 14 horas, só nas rotas /gatehouse-app e só no condomínio do aparelho. Sem sessão, cookie nem CSRF.
   schemas:
+    MyDayBill:
+      type: object
+      description: Conta a pagar no Meu Dia de quem cuida do financeiro do condomínio (ADR 0704).
+      properties:
+        id: { type: integer }
+        condominium_id: { type: integer }
+        condominium: { type: string }
+        description: { type: string }
+        supplier: { type: [string, "null"] }
+        amount_cents: { type: integer }
+        due_on: { type: string, format: date }
+        paid_on: { type: [string, "null"], format: date }
+        payment_method: { type: [string, "null"], enum: [boleto, debito_automatico, pix, guia, transferencia, null] }
+        payment_label: { type: [string, "null"] }
+        automatic: { type: boolean, description: Débito automático (conferir se caiu) }
+        bank_account_id: { type: [integer, "null"] }
+        debit_failed: { type: boolean }
+        debit_failed_note: { type: [string, "null"] }
+        recurring: { type: boolean, description: Gerada por lançamento fixo }
+        amount_varies: { type: boolean }
+        above_average_pct: { type: [integer, "null"], description: 'Quanto ficou acima da média dos 3 últimos pagamentos, quando passa de 30%' }
+        overdue: { type: boolean }
+        days_late: { type: integer }
+        status: { type: string, enum: [open, due_today, overdue, debit_failed, paid] }
     UnitBatchInput:
       type: object
       required: [condominium_id]
@@ -8720,7 +8744,7 @@ paths:
         - { name: date, in: query, schema: { type: string, format: date } }
         - { name: person_id, in: query, schema: { type: integer } }
       responses:
-        '200': { description: 'O dia (summary, week, strip, events, to_schedule, waiting, visits, deadlines, overdue, unassigned). ADR 0658: overdue é a lista do que ficou para trás (mesmo formato de MyDayOverdueItem), levada para hoje até fechar; cada evento tem overdue (bool); cada dia de week/strip tem overdue (int) e carried (int, só hoje); summary ganha overdue_oldest e unassigned; unassigned são os chamados do SAC sem responsável, só para quem tem support.manage.' }
+        '200': { description: 'O dia (summary, week, strip, events, to_schedule, waiting, visits, deadlines, overdue, unassigned). ADR 0658: overdue é a lista do que ficou para trás (mesmo formato de MyDayOverdueItem), levada para hoje até fechar; cada evento tem overdue (bool); cada dia de week/strip tem overdue (int) e carried (int, só hoje); summary ganha overdue_oldest e unassigned; unassigned são os chamados do SAC sem responsável, só para quem tem support.manage. ADR 0704: bills (contas da semana, MyDayBill), day_bills (as do dia), summary.week_bills (count, open, total_cents, open_cents, automatic, failed); conta vencida e não paga entra em overdue com kind bill, amount_cents, payment_method, payment_label, automatic e bank_account_id.' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -9034,6 +9058,76 @@ paths:
                       days: { type: array, items: { type: string, format: date } }
                       assigned_to: { type: integer }
         '401': { $ref: '#/components/responses/Unauthenticated' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /my-day/bills/{id}/pay:
+    post:
+      operationId: payMyDayBill
+      tags: [MyDay]
+      summary: Paguei, baixa a conta a pagar pelo Meu Dia (ADR 0704)
+      description: Mesmas regras da Baixa em lote (conta em aberto, mês do pagamento aberto, conta bancária ativa do condomínio, data não futura). Exige erp.entries.manage e o condomínio no escopo. Sem paid_on, hoje; sem bank_account_id, a conta bancária sugerida na conta.
+      security: [{ session: [], csrf: [] }, { teamApp: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                paid_on: { type: string, format: date }
+                bank_account_id: { type: integer }
+      responses:
+        '200':
+          description: Conta baixada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/MyDayBill' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { description: Sem erp.entries.manage }
+        '404': { description: Conta fora do escopo ou inexistente }
+        '409': { description: Conta já paga }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /my-day/bills/{id}/debit:
+    post:
+      operationId: checkMyDayBillDebit
+      tags: [MyDay]
+      summary: Débito automático caiu ou não caiu (ADR 0704)
+      description: ok=true baixa na data do vencimento, na conta bancária da conta (ou bank_account_id). ok=false registra quem, quando e o motivo, avisa os gerentes do condomínio no sininho, e a conta segue em aberto e em vermelho no Meu Dia. Só a partir do dia do vencimento.
+      security: [{ session: [], csrf: [] }, { teamApp: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ok]
+              properties:
+                ok: { type: boolean }
+                note: { type: string, maxLength: 500 }
+                bank_account_id: { type: integer }
+      responses:
+        '200':
+          description: Conferência registrada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/MyDayBill' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { description: Sem erp.entries.manage }
+        '404': { description: Conta fora do escopo ou inexistente }
+        '409': { description: Conta já paga }
         '419': { $ref: '#/components/responses/CsrfInvalid' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
 

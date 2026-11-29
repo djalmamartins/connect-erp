@@ -3,7 +3,9 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiError } from '../../src/api/client';
-import type { Day, DayEvent, OverdueItem, Ticket } from '../../src/api/team';
+import type { Bill, Day, DayEvent, OverdueItem, Ticket } from '../../src/api/team';
+import { billActions, billSubtitle, billTone } from '../../src/lib/bills';
+import { money } from '../../src/lib/format';
 import { useAuth } from '../../src/auth/AuthContext';
 import { usePerson } from '../../src/auth/PersonContext';
 import { dayProgress, eventTone, type EventTone, KIND_LABEL, lateLabel, longDay, overdueItems, relativeDay, shortDay, stripTone } from '../../src/lib/day';
@@ -60,7 +62,21 @@ export default function Today() {
     await eventActions(api, event, d?.today ?? event.starts_at.slice(0, 10), day.reload);
   }
 
+  /** Conta a pagar (ADR 0704): Paguei, Caiu ou Não caiu. */
+  async function openBill(bill: Bill) {
+    await billActions(api, bill, d?.today ?? bill.due_on, day.reload);
+  }
+
   async function openLate(item: OverdueItem) {
+    if (item.kind === 'bill') {
+      await billActions(
+        api,
+        { id: item.id, description: item.title, condominium: item.condominium ?? '', amount_cents: item.amount_cents ?? 0, due_on: item.due_on, automatic: !!item.automatic, bank_account_id: item.bank_account_id ?? null, payment_label: item.payment_label ?? null },
+        d?.today ?? item.due_on,
+        day.reload,
+      );
+      return;
+    }
     if (item.kind === 'event' && d) {
       const event = [...d.week_events, ...d.events].find((e) => e.id === item.id);
       if (event) return changeStatus(event);
@@ -127,7 +143,7 @@ export default function Today() {
     >
       {day.error && !d ? <ErrorBox error={day.error} onRetry={day.reload} /> : null}
       {staleAt && d ? <OfflineBanner savedAt={staleAt} /> : null}
-      {d ? <DayBody d={d} isToday={isToday} onPick={setDate} onEvent={changeStatus} onLate={openLate} onSchedule={openTicket} /> : null}
+      {d ? <DayBody d={d} isToday={isToday} onPick={setDate} onEvent={changeStatus} onLate={openLate} onSchedule={openTicket} onBill={openBill} /> : null}
     </Screen>
   );
 }
@@ -138,6 +154,7 @@ function DayBody({
   onPick,
   onEvent,
   onLate,
+  onBill,
   onSchedule,
 }: {
   d: Day;
@@ -145,6 +162,7 @@ function DayBody({
   onPick(date: string): void;
   onEvent(e: DayEvent): void;
   onLate(i: OverdueItem): void;
+  onBill(b: Bill): void;
   onSchedule(t: Ticket): void;
 }) {
   const late = overdueItems(d);
@@ -211,6 +229,8 @@ function DayBody({
       {events.map((e) => (
         <EventCard key={e.id} e={e} tone={eventTone(e, d.today)} onPress={() => onEvent(e)} />
       ))}
+
+      <Bills d={d} onBill={onBill} />
 
       {d.day_deadlines.length > 0 ? (
         <>
@@ -284,6 +304,41 @@ function DayBody({
           ) : null}
         </>
       ) : null}
+    </>
+  );
+}
+
+/** Contas a pagar do dia, com o resumo da semana de segunda a domingo (ADR 0704). */
+function Bills({ d, onBill }: { d: Day; onBill(b: Bill): void }) {
+  const week = d.summary.week_bills;
+  const bills = d.day_bills ?? [];
+  if (bills.length === 0 && (!week || week.count === 0)) return null;
+  const tint = { paid: colors.success, late: colors.danger, auto: colors.warning, open: colors.brandStrong } as const;
+  const bg = { paid: colors.successSoft, late: colors.dangerSoft, auto: colors.warningSoft, open: colors.brandSoft } as const;
+  return (
+    <>
+      <SectionTitle>Contas a pagar</SectionTitle>
+      {week && week.count > 0 ? (
+        <Body style={styles.billsWeek}>
+          {`Semana: ${week.open} em aberto de ${week.count} · ${money(week.open_cents)}${week.automatic ? ` · ${week.automatic} em débito automático` : ''}`}
+        </Body>
+      ) : null}
+      {bills.length === 0 ? <Empty text="Nenhuma conta vence neste dia." /> : null}
+      {bills.map((b) => {
+        const tone = billTone(b, d.today);
+        return (
+          <IconRow
+            key={b.id}
+            icon={tone === 'paid' ? 'checkmark-circle' : b.automatic ? 'repeat-outline' : 'cash-outline'}
+            tint={tint[tone]}
+            bg={bg[tone]}
+            title={`${b.description} · ${money(b.amount_cents)}`}
+            subtitle={billSubtitle(b, d.today)}
+            onPress={() => onBill(b)}
+            accessibilityLabel={`${b.description}, ${money(b.amount_cents)}. ${billSubtitle(b, d.today)}. Toque para marcar`}
+          />
+        );
+      })}
     </>
   );
 }
@@ -369,6 +424,7 @@ function Stat({ label, value, danger }: { label: string; value: number; danger?:
 }
 
 const styles = StyleSheet.create({
+  billsWeek: { marginBottom: space[2], color: colors.muted },
   strip: { gap: space[2], paddingVertical: space[1] },
   dayChip: { width: 52, paddingVertical: space[2], borderRadius: radius.md, alignItems: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 2 },
   dayChipOn: { backgroundColor: colors.brand, borderColor: colors.brand },

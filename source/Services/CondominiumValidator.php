@@ -18,6 +18,7 @@ final class CondominiumValidator
         'name', 'legal_name', 'document', 'status', 'zip_code', 'street', 'number', 'complement',
         'district', 'city', 'state', 'phone', 'email', 'blocks_count', 'units_count',
         'contract_start_date', 'fee_due_day', 'bank_code', 'bank_branch', 'bank_account',
+        'finance_user_id',
     ];
 
     /**
@@ -99,6 +100,9 @@ final class CondominiumValidator
         if ($bankFilled > 0 && $bankFilled < 3 && !isset($errors['bank_code']) && !isset($errors['bank_branch']) && !isset($errors['bank_account'])) {
             $errors['bank_code'] = 'Informe banco, agência e conta juntos.';
         }
+
+        // Responsável financeiro (ADR 0704): quem recebe as contas do prédio no Meu Dia. Vazio = todos do papel Financeiro.
+        $data['finance_user_id'] = $this->integer($value('finance_user_id'), 1, PHP_INT_MAX, 'finance_user_id', 'Responsável financeiro', $errors);
 
         return ['data' => $data, 'errors' => $errors];
     }

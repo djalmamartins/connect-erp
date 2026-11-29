@@ -50,6 +50,7 @@ final class CondominiumRegistry
     {
         $this->assertCanManage($user);
         ['data' => $data, 'errors' => $errors] = $this->validator->validate($input);
+        $errors += $this->financeUser($data['finance_user_id'] ?? null);
         $errors += $this->uniqueDocument($data['document'], null);
         if ($errors !== []) {
             return ['ok' => false, 'id' => null, 'errors' => $errors, 'data' => $data];
@@ -91,6 +92,7 @@ final class CondominiumRegistry
             throw new CondominiumAccessDenied($id);
         }
         ['data' => $data, 'errors' => $errors] = $this->validator->validate($input);
+        $errors += $this->financeUser($data['finance_user_id'] ?? null);
         $errors += $this->uniqueDocument($data['document'], $id);
         if ($errors !== []) {
             return ['ok' => false, 'id' => $id, 'errors' => $errors, 'data' => $data];
@@ -145,6 +147,17 @@ final class CondominiumRegistry
         $stmt = $this->pdo->prepare('SELECT id FROM condominiums WHERE document = :document AND (:ignore IS NULL OR id <> :ignore_check) LIMIT 1');
         $stmt->execute(['document' => $document, 'ignore' => $ignoreId, 'ignore_check' => $ignoreId]);
         return $stmt->fetchColumn() === false ? [] : ['document' => 'Já existe um condomínio com este CNPJ.'];
+    }
+
+    /** Responsável financeiro precisa ser alguém da equipe, ativo (ADR 0704). @return array<string, string> */
+    private function financeUser(mixed $userId): array
+    {
+        if ($userId === null) {
+            return [];
+        }
+        $stmt = $this->pdo->prepare("SELECT 1 FROM users WHERE id = :id AND status <> 'trash' AND level >= 5");
+        $stmt->execute(['id' => (int)$userId]);
+        return $stmt->fetchColumn() ? [] : ['finance_user_id' => 'Escolha alguém da equipe.'];
     }
 
     private function params(array $data): array

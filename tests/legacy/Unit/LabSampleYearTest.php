@@ -75,7 +75,7 @@ final class LabSampleYearTest extends TestCase
             "CREATE TABLE erp_cost_centers (id INTEGER PRIMARY KEY, condominium_id INTEGER, code TEXT, name TEXT, status TEXT DEFAULT 'active', deleted_at TEXT)",
             "CREATE TABLE erp_suppliers (id INTEGER PRIMARY KEY, condominium_id INTEGER, legal_name TEXT, status TEXT DEFAULT 'active', deleted_at TEXT)",
             "CREATE TABLE erp_entries (id INTEGER PRIMARY KEY, condominium_id INTEGER, nature TEXT, chart_account_id INTEGER, cost_center_id INTEGER, related_account_id INTEGER, bank_account_id INTEGER,
-                supplier_id INTEGER, unit_id INTEGER, description TEXT, amount_cents INTEGER, competence TEXT, due_on TEXT, paid_on TEXT, document_number TEXT, notes TEXT,
+                supplier_id INTEGER, payment_method TEXT, debit_failed_at TEXT, debit_failed_by INTEGER, debit_failed_note TEXT, unit_id INTEGER, description TEXT, amount_cents INTEGER, competence TEXT, due_on TEXT, paid_on TEXT, document_number TEXT, notes TEXT,
                 invoice_item_id INTEGER, recurring_entry_id INTEGER, agreement_id INTEGER, agreement_role TEXT, agreement_installment INTEGER, extra_charge_id INTEGER,
                 status TEXT DEFAULT 'active', created_by INTEGER, updated_by INTEGER, created_at TEXT DEFAULT CURRENT_TIMESTAMP, updated_at TEXT, deleted_at TEXT)",
             "CREATE TABLE erp_bank_accounts (id INTEGER PRIMARY KEY, condominium_id INTEGER, name TEXT, bank_code TEXT, branch TEXT, account_number TEXT,

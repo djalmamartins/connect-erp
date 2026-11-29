@@ -116,7 +116,7 @@ $this->insert('components/layout/page-head', [
             </div>
         </div>
         <?php if ($view === 'semana'): ?>
-            <?php $this->insert('pages/my-day/partials/week', ['day' => $day, 'link' => $link, 'fmt' => $fmt]); ?>
+            <?php $this->insert('pages/my-day/partials/week', ['day' => $day, 'link' => $link, 'fmt' => $fmt, 'base' => $base, 'back' => $back, 'icon' => $icon]); ?>
         <?php else: ?>
             <?php // Ficou para trás (ADR 0658): levado para hoje, em vermelho, até ser concluído ou o chamado ser resolvido.
             if ($day['date'] === $day['today'] && ($day['overdue'] ?? []) !== []): ?>
@@ -125,6 +125,10 @@ $this->insert('components/layout/page-head', [
                     <p>Não foi feito no dia marcado e veio para hoje. Sai daqui quando for concluído.</p>
                     <ul class="md-late-list">
                         <?php foreach ($day['overdue'] as $late):
+                            if ($late['kind'] === 'bill') {   // conta vencida e não paga (ADR 0704)
+                                $this->insert('pages/my-day/partials/bill', ['bill' => $late + ['description' => $late['title']], 'base' => $base, 'back' => $back, 'today' => $day['today'], 'late' => true, 'icon' => $icon]);
+                                continue;
+                            }
                             $since = 'desde ' . $fmt($late['due_on']) . ' (' . $late['days_late'] . ($late['days_late'] === 1 ? ' dia' : ' dias') . ')';
                             $href = match ($late['kind']) {
                                 'event' => $late['ticket_id'] ? erp_url('/operacional/chamados/' . $late['ticket_id']) : null,
@@ -167,6 +171,24 @@ $this->insert('components/layout/page-head', [
                         </li>
                     <?php endforeach; ?>
                 </ul>
+            <?php endif; ?>
+            <?php // Contas da semana (ADR 0704): as do dia, com o resumo da semana de segunda a domingo.
+            $weekBills = $summary['week_bills'] ?? ['count' => 0];
+            if (($day['day_bills'] ?? []) !== [] || $weekBills['count'] > 0): ?>
+                <div class="md-bills" role="region" aria-labelledby="md-bills-title">
+                    <div class="md-bills__head">
+                        <h3 id="md-bills-title"><?= $icon('wallet', 'erp-icon--sm') ?>Contas a pagar <?= ($day['day_bills'] ?? []) !== [] ? 'do dia' : '' ?></h3>
+                        <span>Semana: <?= (int)$weekBills['open'] ?> em aberto de <?= (int)$weekBills['count'] ?> · R$ <?= number_format(((int)$weekBills['open_cents']) / 100, 2, ',', '.') ?><?= (int)$weekBills['automatic'] > 0 ? ' · ' . (int)$weekBills['automatic'] . ' em débito automático' : '' ?></span>
+                        <a href="<?= $link(['visao' => 'semana']) ?>">Ver a semana</a>
+                    </div>
+                    <?php if (($day['day_bills'] ?? []) !== []): ?>
+                        <ul class="md-bill-list">
+                            <?php foreach ($day['day_bills'] as $bill): $this->insert('pages/my-day/partials/bill', ['bill' => $bill, 'base' => $base, 'back' => $back, 'today' => $day['today'], 'icon' => $icon]); endforeach; ?>
+                        </ul>
+                    <?php else: ?>
+                        <small class="erp-muted">Nenhuma conta vence neste dia.</small>
+                    <?php endif; ?>
+                </div>
             <?php endif; ?>
             <?php if ($day['events'] === []): ?>
                 <?php $this->insert('components/feedback/empty', ['emptyIcon' => 'calendar', 'emptyTitle' => 'Nada marcado neste dia',

@@ -48,7 +48,7 @@ final class RecurringClosingTest extends TestCase
             'CREATE TABLE erp_chart_accounts (id INTEGER PRIMARY KEY, status TEXT, deleted_at TEXT)', 'CREATE TABLE erp_cost_centers (id INTEGER PRIMARY KEY, status TEXT, deleted_at TEXT)',
             'CREATE TABLE erp_bank_accounts (id INTEGER PRIMARY KEY, status TEXT, deleted_at TEXT)', 'CREATE TABLE erp_suppliers (id INTEGER PRIMARY KEY, status TEXT, deleted_at TEXT)',
             'CREATE TABLE erp_recurring_entries (id INTEGER PRIMARY KEY, condominium_id INTEGER, nature TEXT, chart_account_id INTEGER, cost_center_id INTEGER,
-                bank_account_id INTEGER, supplier_id INTEGER, description TEXT, amount_cents INTEGER, day_of_month INTEGER, starts_competence TEXT, ends_competence TEXT,
+                bank_account_id INTEGER, payment_method TEXT, amount_varies INTEGER DEFAULT 0, due_rule TEXT, supplier_id INTEGER, description TEXT, amount_cents INTEGER, day_of_month INTEGER, starts_competence TEXT, ends_competence TEXT,
                 notes TEXT, status TEXT, deleted_at TEXT)'] as $sql) {
             $this->pdo->exec($sql);
         }

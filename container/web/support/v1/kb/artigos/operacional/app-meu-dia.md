@@ -38,6 +38,14 @@ O que ficou para trás (um compromisso de ontem que não foi concluído, um cham
 
 Para fechar: toque na tarefa e escolha **Concluir**. Chamado fecha no SAC: toque nele e escolha **Abrir no app do SAC** para responder, ou **Marcar horário para atender**. Quando fecha, sai do vermelho e tudo volta ao normal.
 
+## Contas a pagar
+
+Quem cuida do financeiro de um condomínio vê, em **Hoje**, as contas a pagar que vencem no dia, com o resumo da semana, e em **Semana** cada conta no seu dia. Toque na conta:
+
+- **Paguei hoje** dá a baixa no ERP com a data de hoje e a conta bancária sugerida.
+- No **débito automático**, a partir do dia do vencimento: **Caiu, conferido** (baixa na data do vencimento) ou **Não caiu** (avisa os gerentes e a conta fica em vermelho até ser paga).
+- Conta vencida e não paga aparece em vermelho no topo de Hoje até ser paga.
+
 ## Painel da visita
 
 Na aba **Hoje**, toque numa **vistoria** para abrir o **Painel da visita** do prédio, para ver antes de entrar:
