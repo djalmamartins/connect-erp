@@ -55,6 +55,12 @@ Djalma pediu um teste com todas as páginas e com cada tipo de usuário, conferi
   moradores) só aparecem com as duas (`Panel::menuAllows`).
 - **Vistoria:** o cabeçalho `Permissions-Policy` bloqueava a localização (`geolocation=()`), e o check-in da
   vistoria nunca recebia a posição. Agora `geolocation=(self)`.
+- **Visões gerais dos módulos** (Cadastros, Operacional...) só mostram os cards das telas que o papel abre, com a
+  regra do menu; a migalha da imobiliária não leva às visões gerais da equipe.
+- **App do morador:** o service worker era registrado com escopo `/app` e o servidor só permite `/app/`; o
+  navegador recusava em todas as telas e o modo sem internet nunca ligava. O escopo agora termina em `/`.
+- **Studio › Logs:** o formulário tem um campo `action`, então `form.action` devolvia o campo e não o endereço; as
+  caixas de seleção ficavam sem número e a ação em lote não marcava nada. Agora lê `getAttribute('action')`.
 - **Moves Editor:** dentro de outro formulário, o navegador descartava o `<form>` dos diálogos (link, imagem,
   tamanho da imagem) e "Inserir link" dava erro e enviava o formulário de fora. O formulário do diálogo é criado
   pelo DOM.
