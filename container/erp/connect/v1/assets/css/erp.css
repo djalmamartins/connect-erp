@@ -1053,6 +1053,10 @@ td.is-num .erp-inline-form + .erp-btn { margin-top: var(--erp-space-2, 8px); }
 .erp-dash-buckets dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* Avisos no canto superior direito (ADR 0120): sucesso, alerta, erro e informação. */
+/* Versão do sistema no canto inferior direito da tela (ADR 0715): discreta, não pega clique. */
+.erp-version { position: fixed; right: 14px; bottom: 8px; z-index: 30; margin: 0; padding: 2px 8px; border-radius: var(--erp-radius-pill); background: rgba(255, 255, 255, .85); color: var(--erp-muted); font-size: 11.5px; font-weight: 600; letter-spacing: .02em; font-variant-numeric: tabular-nums; pointer-events: none; }
+@media print { .erp-version { display: none !important; } }
+@media (max-width: 767px) { .erp-version { display: none; } } /* no celular cobriria o conteúdo */
 .erp-toasts { position: fixed; top: calc(var(--erp-navbar-height) + 12px); right: 20px; z-index: 99999; display: grid; gap: 10px; width: min(400px, calc(100vw - 32px)); pointer-events: none; }
 .erp-notice { --tone: var(--erp-info); --tone-soft: var(--erp-info-soft); display: flex; align-items: center; gap: 14px; padding: 12px 10px 12px 12px; border: 1px solid color-mix(in srgb, var(--tone) 22%, transparent); border-radius: var(--erp-radius-md); background: var(--tone-soft); color: var(--tone); box-shadow: var(--erp-shadow-raised); pointer-events: auto; animation: erp-notice-in .28s var(--erp-ease) both; }
 .erp-notice--success { --tone: var(--erp-success); --tone-soft: var(--erp-success-soft); }

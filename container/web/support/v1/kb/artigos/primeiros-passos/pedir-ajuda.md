@@ -8,7 +8,7 @@ menu:
 icone: help-buoy-outline
 situacao: guia
 relacionados: entrar-no-sistema, encontrar-uma-tela
-palavras: ajuda, suporte, chamado, protocolo, atendimento, chat, whatsapp, contato, help desk
+palavras: ajuda, suporte, chamado, versão, versão do sistema, protocolo, atendimento, chat, whatsapp, contato, help desk
 manual: sim
 rascunho: nao
 ---
@@ -37,6 +37,13 @@ legenda: Página inicial da Central de Ajuda
 ## Quem está online no SAC
 
 Em dia útil, das 8h às 18h, o botão do SAC mostra quem da equipe está atendendo naquele momento, com o primeiro nome e a foto, e o aviso **online**. Só aparece quem autorizou. Fora do horário, ninguém aparece online: a janela avisa **Estamos fora do horário**, e o chamado que você deixar é respondido no próximo dia útil.
+
+## Qual é a versão do sistema
+
+No ERP, o canto inferior direito da tela mostra a versão em uso, por exemplo **Versão 1.0.0**. Ao pedir ajuda ou contar um problema, informe essa versão: ela diz ao atendimento exatamente qual sistema você está usando.
+
+- O primeiro número muda nas grandes mudanças, o segundo nas melhorias (1.0.0 → 1.1.0) e o terceiro nas correções (1.1.0 → 1.1.1).
+- A versão não aparece na impressão nem no PDF.
 
 ## Abrir um chamado pela mensagem
 
