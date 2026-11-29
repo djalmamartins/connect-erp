@@ -119,6 +119,20 @@ final class TalkConversationTest extends TestCase
         self::assertNotContains($first['message_id'], array_column($feed['data'], 'id'), 'O que veio do WhatsApp não volta no feed.');
     }
 
+    public function testStaffReplyFromTalkIsAnInternalNoteThatKeepsTheStatus(): void
+    {
+        (new TicketDesk($this->pdo))->reply($this->staff, $this->ticket, 'Portão consertado.', false, 0, true);
+        $before = (string)$this->pdo->query("SELECT status FROM studio_support_tickets WHERE id = {$this->ticket}")->fetchColumn();
+        $service = new TalkConversation($this->pdo);
+        $note = $service->post($this->agent, $this->ticket, ['message' => 'Já avisei o porteiro.', 'from' => 'staff', 'author' => 'Ana <b>Souza</b>', 'talk_message_id' => 'tlk-out-9']);
+        self::assertSame($before, $note['status'], 'Resposta do atendente não muda a situação do chamado.');
+        $row = $this->pdo->query("SELECT message, is_internal FROM studio_support_ticket_messages WHERE id = {$note['message_id']}")->fetch(\PDO::FETCH_ASSOC);
+        self::assertSame(1, (int)$row['is_internal']);
+        self::assertStringContainsString('Ana Souza respondeu ao cliente no WhatsApp (Connect Talk):', (string)$row['message']);
+        self::assertTrue($service->post($this->agent, $this->ticket, ['message' => 'Já avisei o porteiro.', 'from' => 'staff', 'talk_message_id' => 'tlk-out-9'])['duplicate']);
+        self::assertNotContains($note['message_id'], array_column($service->feed($this->agent)['data'], 'id'), 'Nota interna não volta ao Talk.');
+    }
+
     public function testTicketsOutsideTheTalkOrTheScopeAreNotFound(): void
     {
         $service = new TalkConversation($this->pdo);

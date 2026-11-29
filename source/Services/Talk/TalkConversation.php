@@ -137,12 +137,43 @@ final class TalkConversation
         }
         // Texto do WhatsApp: nunca HTML.
         $message = trim(strip_tags((string)($input['message'] ?? '')));
-        $result = (new TicketService($this->pdo, $this->scope))->replyAsRequester($agent, $ticketId, $message);
+        $result = ($input['from'] ?? 'customer') === 'staff'
+            ? $this->staffNote($agent, $ticketId, $message, (string)($input['author'] ?? ''))
+            : (new TicketService($this->pdo, $this->scope))->replyAsRequester($agent, $ticketId, $message);
         if ($ref !== '') {
             $this->pdo->prepare("INSERT INTO studio_support_ticket_events (ticket_id, user_id, event_type, old_value, new_value) VALUES (?, ?, 'talk_message', ?, ?)")
                 ->execute([$ticketId, (int)$agent->id, (string)$result['message_id'], $ref]);
         }
         return $result + ['duplicate' => false];
+    }
+
+    /** Prefixo da nota interna com o que o atendente do Talk respondeu ao cliente (regra pura, ADR 0727). */
+    public static function staffNoteText(string $author, string $message): string
+    {
+        $author = mb_substr(trim(preg_replace('/\s+/', ' ', strip_tags($author)) ?? ''), 0, 80);
+        return ($author !== '' ? $author : 'Atendente') . " respondeu ao cliente no WhatsApp (Connect Talk):\n" . $message;
+    }
+
+    /**
+     * O que o atendente respondeu ao cliente no Talk entra como nota interna (ADR 0727): a equipe do SAC acompanha a
+     * conversa inteira, a situação do chamado não muda e o feed não devolve ao Talk (nota interna nunca sai).
+     *
+     * @return array{message_id:int, status:string}
+     * @throws TicketError
+     */
+    private function staffNote(User $agent, int $ticketId, string $message, string $author): array
+    {
+        if (mb_strlen($message) < 2) {
+            throw new TicketError('message', 'Escreva a mensagem antes de enviar.');
+        }
+        $text = RichText::store(self::staffNoteText($author, $message));
+        TicketService::checkSize($text);
+        $this->pdo->prepare('INSERT INTO studio_support_ticket_messages (ticket_id, user_id, message, is_internal) VALUES (?, ?, ?, 1)')
+            ->execute([$ticketId, (int)$agent->id, $text]);
+        $id = (int)$this->pdo->lastInsertId();
+        $status = $this->pdo->prepare('SELECT status FROM studio_support_tickets WHERE id = ?');
+        $status->execute([$ticketId]);
+        return ['message_id' => $id, 'status' => (string)$status->fetchColumn()];
     }
 
     private function assertTicket(User $agent, int $ticketId): void
