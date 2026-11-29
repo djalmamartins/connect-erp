@@ -50,6 +50,26 @@ final class TicketServiceTimesTest extends TestCase
             WHERE id = {$id}")->fetchColumn(), [$quick, $slow, $stuck]), 'Os chamados não mudam.');
     }
 
+    /** ADR 0731: a imobiliária parceira vê só os chamados que abriu (ADR 0343), então não recebe o resumo do condomínio. */
+    public function testPartnerAgencyGetsNoSummaryEvenInGrantedCondominium(): void
+    {
+        $this->pdo->exec("INSERT IGNORE INTO access_roles (name, slug, level, description) VALUES ('Imobiliária parceira', 'erp_partner', 1, 'teste')");
+        $this->pdo->exec("INSERT IGNORE INTO access_role_permissions (role_id, permission_id) SELECT r.id, p.id FROM access_roles r JOIN access_permissions p
+            WHERE r.slug = 'erp_partner' AND p.slug IN ('erp.access', 'erp.partner.view')");
+        $partnerId = $this->createUser(['level' => 1]);
+        $this->pdo->prepare("INSERT INTO access_user_roles (user_id, role_id) SELECT ?, id FROM access_roles WHERE slug = 'erp_partner'")->execute([$partnerId]);
+        (new CondominiumScope($this->pdo))->grant($partnerId, $this->condominium);
+        $partner = (new User())->findById($partnerId);
+        self::assertFalse(TicketService::seesCondominium($partner));
+        try {
+            (new TicketServiceTimes($this->pdo))->build($partner, $this->condominium, '2026-10-01', '2026-10-31');
+            self::fail('A imobiliária recebeu o resumo dos chamados do condomínio.');
+        } catch (CondominiumAccessDenied $denied) {
+            self::assertSame($this->condominium, $denied->condominiumId);
+        }
+        self::assertArrayHasKey('rows', (new TicketServiceTimes($this->pdo))->build($this->admin, $this->condominium, '2026-10-01', '2026-10-31'), 'A equipe continua vendo.');
+    }
+
     public function testScope(): void
     {
         $limited = (new User())->findById($this->createUser(['level' => 2]));
