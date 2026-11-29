@@ -1,0 +1,14 @@
+# Serviços locais só do seu Mac, fora do Git (ADR 0717). O Docker Compose junta este arquivo com o compose.yaml
+# sozinho quando ele se chama compose.override.yaml. Assim o compose.yaml fica igual ao da main e o
+# tools/testar-main.sh não para em "arquivos versionados alterados".
+#
+#   cp compose.override.example.yaml compose.override.yaml
+#
+# Mailpit: caixa de e-mail de teste (SMTP na porta 1025, tela em http://localhost:8025).
+services:
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    restart: unless-stopped

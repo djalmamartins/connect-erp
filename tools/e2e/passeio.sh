@@ -33,12 +33,14 @@ docker compose exec -T -e MOVESOS_ENV=testing -e MOVESOS_TEST_DB="$db" -e MOVESO
   -e HELP_DEMO_PASSWORD="$password" app php tools/e2e/seed.php
 
 echo "== 3/4 servidor do passeio (porta $port dentro da rede do compose)"
-docker compose exec -T app sh -c "pkill -f 'php -S 0.0.0.0:$port' 2>/dev/null || true"
+# O padrão com [ ] não casa com a própria linha do sh -c; sem isso o pkill matava o shell e o passo parava.
+stop_server() { docker compose exec -T app sh -c "pkill -f 'php -S 0.0.0.0:[${port:0:1}]${port:1}' 2>/dev/null; true" || true; }
+stop_server
 docker compose exec -d -e MOVESOS_ENV=local -e APP_URL="http://app:$port" \
   -e MOVESOS_DB_HOST=legacy-db -e MOVESOS_DB_PORT=3306 -e MOVESOS_DB_NAME="$db" -e MOVESOS_DB_USER=root -e MOVESOS_DB_PASS="$root_pass" \
   -e DB_HOST=legacy-db -e DB_PORT=3306 -e DB_NAME="$db" -e DB_USER=root -e DB_PASS="$root_pass" \
   app php -S "0.0.0.0:$port" -t . tools/help/router.php
-trap 'docker compose exec -T app sh -c "pkill -f \"php -S 0.0.0.0:'"$port"'\" 2>/dev/null || true"' EXIT
+trap stop_server EXIT
 sleep 2
 
 echo "== 4/4 passeio com Playwright $playwright_version"
