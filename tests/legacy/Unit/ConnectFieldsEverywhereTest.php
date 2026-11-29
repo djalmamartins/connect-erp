@@ -80,6 +80,28 @@ final class ConnectFieldsEverywhereTest extends TestCase
         }
     }
 
+    /**
+     * ADR 0708: clicar na área ou no botão abre o Finder/Explorer. O clique que o próprio input recebe
+     * (input.click()) sobe até a área e não pode ser cancelado; antes um preventDefault nele fazia a
+     * janela de arquivos nunca abrir e só restava arrastar.
+     */
+    public function testUploadClickOpensSystemFilePicker(): void
+    {
+        $js = $this->file(self::DIR . '/connect-upload.js');
+        self::assertStringContainsString("if (event.target === input) { return; }", $js);
+        self::assertStringContainsString("button.addEventListener('click', openPicker)", $js);
+        self::assertStringContainsString("'Clique para procurar o arquivo no computador'", $js);
+        self::assertStringContainsString("'ou arraste e solte aqui · '", $js);
+        self::assertStringNotContainsString("if (!event.target.closest('button')) { event.preventDefault(); }", $js);
+        foreach (['container/cms/studio/v1/components', 'container/erp', 'container/app', 'container/web'] as $dir) {
+            $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(dirname(__DIR__, 3) . '/' . $dir, \FilesystemIterator::SKIP_DOTS));
+            foreach ($it as $f) {
+                if (!str_ends_with($f->getFilename(), '.php')) { continue; }
+                self::assertDoesNotMatchRegularExpression('/data-cx-upload-label="Arraste/', (string) file_get_contents($f->getPathname()), $f->getPathname() . ': o texto da área começa pelo clique (ADR 0708)');
+            }
+        }
+    }
+
     public function testUploadComponentContract(): void
     {
         $js = $this->file(self::DIR . '/connect-upload.js');
