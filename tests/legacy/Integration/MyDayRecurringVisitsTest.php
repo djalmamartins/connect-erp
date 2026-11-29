@@ -27,23 +27,41 @@ final class MyDayRecurringVisitsTest extends TestCase
         $this->condo = $this->condominium('Condomínio Solar');
     }
 
-    public function testMonthlyTaskOnThe28thEntersEveryMonthOnce(): void
+    public function testEvery15DaysCountsFromTheChosenStartDay(): void
     {
         $finance = $this->user([], [$this->condo]);
-        $today = new DateTimeImmutable('2026-11-28');
-        $made = $this->service->create($finance, ['title' => 'Emissão dos boletos', 'date' => '2026-11-28', 'start' => '08:00', 'end' => '09:00',
-            'type' => 'task', 'repeat' => 'monthly'], $today);
+        $today = new DateTimeImmutable('2026-11-18');
+        $made = $this->service->create($finance, ['title' => 'Conferir os boletos', 'date' => '2026-11-20', 'start' => '08:00', 'end' => '09:00',
+            'type' => 'task', 'repeat' => 'every_15_days'], $today);
         self::assertNotNull($made['recurrence_id']);
-        self::assertSame(3, $made['created'], '28/11, 28/12 e 28/01 dentro de 62 dias');
+        $rows = $this->pdo->query('SELECT occurs_on, starts_at, ends_at FROM studio_calendar_events WHERE recurrence_id = ' . (int)$made['recurrence_id'] . ' ORDER BY occurs_on')->fetchAll(\PDO::FETCH_ASSOC);
+        self::assertSame(['2026-11-20', '2026-12-05', '2026-12-20', '2027-01-04', '2027-01-19'], array_column($rows, 'occurs_on'), 'início dia 20, próxima dia 5 (ADR 0701)');
+        self::assertSame('2026-12-05 08:00:00', $rows[1]['starts_at']);
+        self::assertSame('2026-12-05 09:00:00', $rows[1]['ends_at']);
+        self::assertSame('De 15 em 15 dias', $this->service->day($finance, new DateTimeImmutable('2026-12-05'), $today)['events'][0]['repeat_label']);
+        // A rotina de 30 dias depois continua a mesma conta, sem duplicar.
+        self::assertSame(['rules' => 1, 'created' => 2], (new MyDayRecurrence($this->pdo))->extendAll(new DateTimeImmutable('2026-12-20')));
+        self::assertSame(['2027-02-03', '2027-02-18'], $this->pdo->query('SELECT occurs_on FROM studio_calendar_events WHERE recurrence_id = ' . (int)$made['recurrence_id'] . " AND occurs_on > '2027-01-19' ORDER BY occurs_on")->fetchAll(\PDO::FETCH_COLUMN));
+        // As opções antigas não se escolhem mais numa tarefa nova.
+        $errors = $this->expectStatus(422, fn () => $this->service->create($finance, ['title' => 'Boletos', 'date' => '2026-11-28', 'start' => '08:00', 'repeat' => 'monthly'], $today));
+        self::assertArrayHasKey('repeat', $errors);
+    }
 
-        $rows = $this->pdo->query('SELECT occurs_on, starts_at, ends_at, status, assigned_to FROM studio_calendar_events WHERE recurrence_id = ' . (int)$made['recurrence_id'] . ' ORDER BY occurs_on')->fetchAll(\PDO::FETCH_ASSOC);
+    public function testOldMonthlyRuleOnThe28thKeepsWorking(): void
+    {
+        // Regra criada antes da ADR 0701 ("Todo dia 28 do mês"): continua gerando a agenda como foi criada.
+        $finance = $this->user([], [$this->condo]);
+        $today = new DateTimeImmutable('2026-11-28');
+        $this->pdo->prepare("INSERT INTO my_day_recurrences (title, type, start_time, end_time, frequency, month_day, starts_on, status, assigned_to, created_by)
+            VALUES ('Emissão dos boletos', 'task', '08:00:00', '09:00:00', 'monthly', 28, '2026-11-28', 'active', ?, ?)")->execute([$finance->id, $finance->id]);
+        $made = ['recurrence_id' => (int)$this->pdo->lastInsertId()];
+        $recurrence = new MyDayRecurrence($this->pdo);
+        self::assertSame(['rules' => 1, 'created' => 3], $recurrence->extendAll($today), '28/11, 28/12 e 28/01 dentro de 62 dias');
+        $rows = $this->pdo->query('SELECT occurs_on, starts_at FROM studio_calendar_events WHERE recurrence_id = ' . (int)$made['recurrence_id'] . ' ORDER BY occurs_on')->fetchAll(\PDO::FETCH_ASSOC);
         self::assertSame(['2026-11-28', '2026-12-28', '2027-01-28'], array_column($rows, 'occurs_on'));
         self::assertSame('2026-12-28 08:00:00', $rows[1]['starts_at']);
-        self::assertSame('2026-12-28 09:00:00', $rows[1]['ends_at']);
-        self::assertSame($made['id'], (int)$this->pdo->query('SELECT MIN(id) FROM studio_calendar_events WHERE recurrence_id = ' . (int)$made['recurrence_id'])->fetchColumn());
 
         // A rotina diária roda de novo e um mês depois: não duplica e cria só o mês novo.
-        $recurrence = new MyDayRecurrence($this->pdo);
         self::assertSame(['rules' => 0, 'created' => 0], $recurrence->extendAll($today));
         self::assertSame(['rules' => 1, 'created' => 1], $recurrence->extendAll(new DateTimeImmutable('2026-12-28')));
         self::assertSame(['rules' => 0, 'created' => 0], $recurrence->extendAll(new DateTimeImmutable('2026-12-28')));
@@ -61,7 +79,7 @@ final class MyDayRecurringVisitsTest extends TestCase
     {
         $janitor = $this->user([], [$this->condo]);
         $made = $this->service->create($janitor, ['title' => 'Conferir a portaria', 'date' => '2026-11-23', 'start' => '07:30', 'type' => 'task',
-            'repeat' => 'weekdays', 'repeat_until' => '2026-11-27', 'condominium_id' => $this->condo], new DateTimeImmutable('2026-11-23'));
+            'repeat' => 'daily', 'repeat_until' => '2026-11-27', 'condominium_id' => $this->condo], new DateTimeImmutable('2026-11-23'));
         self::assertSame(5, $made['created']);
         self::assertSame('2026-11-27', $this->pdo->query('SELECT generated_until FROM my_day_recurrences WHERE id = ' . (int)$made['recurrence_id'])->fetchColumn(), 'parou na data final');
         self::assertSame(['rules' => 0, 'created' => 0], (new MyDayRecurrence($this->pdo))->extendAll(new DateTimeImmutable('2026-11-24')), 'nada mais a criar');
@@ -106,15 +124,15 @@ final class MyDayRecurringVisitsTest extends TestCase
         $today = new DateTimeImmutable('2026-11-28');
         $errors = $this->expectStatus(422, fn () => $this->service->create($me, ['title' => 'Tarefa', 'date' => '2026-11-28', 'start' => '09:00', 'repeat' => 'hourly'], $today));
         self::assertArrayHasKey('repeat', $errors);
-        $errors = $this->expectStatus(422, fn () => $this->service->create($me, ['title' => 'Tarefa', 'date' => '2026-11-28', 'start' => '09:00', 'repeat' => 'weekdays', 'repeat_until' => '2026-11-29'], $today));
-        self::assertSame('Com essa regra não cai nenhum dia até a data final.', $errors['repeat_until'], 'sábado e domingo');
+        $errors = $this->expectStatus(422, fn () => $this->service->create($me, ['title' => 'Tarefa', 'date' => '2026-11-01', 'start' => '09:00', 'repeat' => 'every_30_days', 'repeat_until' => '2026-11-20'], $today));
+        self::assertSame('Com essa regra não cai nenhum dia até a data final.', $errors['repeat_until'], 'tudo já passou');
         $errors = $this->expectStatus(422, fn () => $this->service->create($me, ['title' => 'Tarefa', 'date' => '2026-11-28', 'start' => '09:00', 'repeat' => 'daily', 'assigned_to' => $boss->id], $today));
         self::assertArrayHasKey('assigned_to', $errors);
         self::assertSame(0, (int)$this->pdo->query('SELECT COUNT(*) FROM my_day_recurrences')->fetchColumn());
 
         // Gerente marca para outra pessoa: entra no dia dela, e o push avisa só a primeira ocorrência.
-        $made = $this->service->create($boss, ['title' => 'Leitura de água e gás', 'date' => '2026-11-28', 'start' => '09:00', 'repeat' => 'weekly', 'assigned_to' => $me->id], $today);
-        self::assertSame(9, $made['created']);
+        $made = $this->service->create($boss, ['title' => 'Leitura de água e gás', 'date' => '2026-11-28', 'start' => '09:00', 'repeat' => 'every_15_days', 'assigned_to' => $me->id], $today);
+        self::assertSame(5, $made['created'], '28/11, 13/12, 28/12, 12/01 e 27/01');
         self::assertSame([(int)$me->id], array_map('intval', $this->pdo->query("SELECT DISTINCT assigned_to FROM studio_calendar_events WHERE recurrence_id = {$made['recurrence_id']}")->fetchAll(\PDO::FETCH_COLUMN)));
         $sent = [];
         $push = new MyDayPush($this->pdo, function (int $userId, string $title, string $body, array $data) use (&$sent): void {

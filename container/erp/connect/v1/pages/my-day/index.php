@@ -404,10 +404,10 @@ $this->insert('components/layout/page-head', [
             <div class="erp-field erp-col-6">
                 <label for="md-repeat">Repetir</label>
                 <select class="erp-select" id="md-repeat" name="repeat"<?= $error('repeat') !== '' ? ' aria-invalid="true"' : '' ?>>
-                    <option value="">Não repete</option>
-                    <?php foreach (MyDayRecurrence::FREQUENCIES as $key => $label): ?><option value="<?= $key ?>"<?= $value('repeat') === $key ? ' selected' : '' ?>><?= $this->e($key === 'monthly' ? 'Todo mês, no mesmo dia' : $label) ?></option><?php endforeach; ?>
+                    <option value="">Não repetir</option>
+                    <?php foreach (MyDayRecurrence::FREQUENCIES as $key => $label): ?><option value="<?= $key ?>"<?= $value('repeat') === $key ? ' selected' : '' ?>><?= $this->e($label) ?></option><?php endforeach; ?>
                 </select>
-                <small class="erp-field__hint">Ex.: dia 28 com "Todo mês, no mesmo dia" entra sozinha todo dia 28.</small>
+                <small class="erp-field__hint">Conta a partir do campo Dia, que vira o dia de início. Ex.: início dia 20, de 15 em 15 dias: 20, 05, 20...</small>
                 <span class="erp-field__error"><?= $this->e($error('repeat')) ?></span>
             </div>
             <div class="erp-field erp-col-6">

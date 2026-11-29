@@ -6,7 +6,7 @@ import type { EventType, Person, Recurrence, RepeatFrequency } from '../../src/a
 import { useAuth } from '../../src/auth/AuthContext';
 import { addDays, dayKey } from '../../src/lib/day';
 import { parseDate, parseTime } from '../../src/lib/format';
-import { repeatOptions } from '../../src/lib/repeat';
+import { REPEAT_OPTIONS, nextDates } from '../../src/lib/repeat';
 import { colors, fonts } from '../../src/theme';
 import { dialog } from '../../src/ui/Dialog';
 import { Body, Button, Card, Choice, Field, IconRow, Screen, SectionTitle } from '../../src/ui/kit';
@@ -27,8 +27,8 @@ function br(iso: string): string {
 /**
  * Nova tarefa na agenda (POST /api/v1/my-day/events). Para você ou, com "ver a equipe", para outra pessoa: ela recebe
  * um aviso no celular e a tarefa aparece no Meu Dia dela. Vindo de um chamado em "Para agendar", já chega preenchida.
- * Repetir (ADR 0689): todo dia, de segunda a sexta, toda semana, a cada 2 semanas ou todo mês no mesmo dia; as próximas
- * entram sozinhas na agenda. Embaixo, a lista das suas tarefas que se repetem, com Parar de repetir.
+ * Repetir (ADR 0689, simplificado na ADR 0701): Não repetir, Todo dia, De 15 em 15 dias ou De 30 em 30 dias, contados
+ * a partir do dia de início (o campo Dia vira "A partir do dia" e mostra as próximas datas); as próximas entram sozinhas na agenda. Embaixo, a lista das suas tarefas que se repetem, com Parar de repetir.
  */
 export default function NewTask() {
   const { api, me } = useAuth();
@@ -153,6 +153,9 @@ export default function NewTask() {
     }
   }
 
+  const repeating = repeat !== 'none' && !ticketId;
+  const upcoming = repeating ? nextDates(parseDate(date), repeat) : [];
+
   const people: { value: number; label: string }[] = [
     { value: me?.id ?? 0, label: 'Para mim' },
     ...team.filter((p) => p.id !== me?.id).map((p) => ({ value: p.id, label: p.name })),
@@ -163,7 +166,20 @@ export default function NewTask() {
       <Card style={{ gap: 14 }}>
         <Field label="O que fazer" value={title} onChangeText={setTitle} error={errors.title} maxLength={180} placeholder="Ex.: Ligar para o síndico do Lafayette" />
         <Choice label="Tipo" options={TYPES} value={type} onChange={setType} />
-        <Field label="Dia" value={date} onChangeText={setDate} mask="date" error={errors.date} />
+        {!ticketId ? (
+          <>
+            <Choice label="Repetir" options={REPEAT_OPTIONS} value={repeat} onChange={setRepeat} />
+            {errors.repeat ? <Text style={{ color: colors.danger, fontFamily: fonts.medium }}>{errors.repeat}</Text> : null}
+          </>
+        ) : null}
+        <Field
+          label={repeating ? 'A partir do dia' : 'Dia'}
+          hint={repeating ? (upcoming.length ? `A contagem parte deste dia. Próximas: ${upcoming.join(', ')}...` : 'A contagem parte deste dia.') : undefined}
+          value={date}
+          onChangeText={setDate}
+          mask="date"
+          error={errors.date}
+        />
         <Choice
           label="Atalhos"
           options={[
@@ -174,6 +190,9 @@ export default function NewTask() {
           value={parseDate(date)}
           onChange={(v) => setDate(br(v))}
         />
+        {repeating ? (
+          <Field label="Repetir até (opcional)" hint="Vazio: repete até você parar." value={until} onChangeText={setUntil} mask="date" error={errors.repeat_until} />
+        ) : null}
         <Field label="Começa às" value={start} onChangeText={setStart} mask="time" error={errors.start} />
         <Field label="Termina às (opcional)" value={end} onChangeText={setEnd} mask="time" error={errors.end} />
         {me?.can_see_team && team.length > 0 ? (
@@ -184,15 +203,6 @@ export default function NewTask() {
         ) : (
           <Body muted>A tarefa entra no seu dia. Para marcar para outra pessoa, peça a permissão "Ver o dia da equipe" no ERP.</Body>
         )}
-        {!ticketId ? (
-          <>
-            <Choice label="Repetir" options={repeatOptions(parseDate(date))} value={repeat} onChange={setRepeat} />
-            {errors.repeat ? <Text style={{ color: colors.danger, fontFamily: fonts.medium }}>{errors.repeat}</Text> : null}
-            {repeat !== 'none' ? (
-              <Field label="Repetir até (opcional)" hint="Vazio: repete até você parar." value={until} onChangeText={setUntil} mask="date" error={errors.repeat_until} />
-            ) : null}
-          </>
-        ) : null}
         <Field label="Detalhes (opcional)" value={description} onChangeText={setDescription} multiline maxLength={2000} />
         {errors.ticket_id ? <Text style={{ color: colors.danger, fontFamily: fonts.medium }}>{errors.ticket_id}</Text> : null}
         <Button title="Salvar tarefa" onPress={save} busy={busy} />
