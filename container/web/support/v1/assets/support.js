@@ -92,4 +92,25 @@
     }, { rootMargin: '-90px 0px -70% 0px' });
     byId.forEach((_, id) => { const el = document.getElementById(id); if (el) observer.observe(el); });
   }
+
+  // Escolha do sistema em "Explore por assunto" (ADR 0719): filtra sem recarregar; o link funciona sem JavaScript.
+  const systems = document.querySelector('[data-hc-systems]');
+  if (systems) {
+    systems.addEventListener('click', (event) => {
+      const link = event.target.closest('a[data-system]');
+      if (!link) return;
+      event.preventDefault();
+      const chosen = link.dataset.system;
+      systems.querySelectorAll('a[data-system]').forEach((item) => {
+        if (item === link) item.setAttribute('aria-current', 'true'); else item.removeAttribute('aria-current');
+      });
+      document.querySelectorAll('.hc-topic[data-system]').forEach((topic) => {
+        topic.hidden = chosen !== '' && topic.dataset.system !== chosen;
+      });
+      const url = new URL(window.location.href);
+      if (chosen) url.searchParams.set('sistema', chosen); else url.searchParams.delete('sistema');
+      url.hash = 'assuntos';
+      window.history.replaceState(null, '', url);
+    });
+  }
 })();

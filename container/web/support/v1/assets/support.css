@@ -96,6 +96,15 @@ img { max-width: 100%; height: auto; }
 .hc-topic strong { display: block; font-size: 17px; font-weight: 600; color: var(--hc-green); }
 .hc-topic small { display: block; color: var(--hc-muted); font-size: 14px; line-height: 1.5; margin-top: 2px; }
 .hc-topic em { grid-column: 2; display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-style: normal; font-size: 13px; font-weight: 600; color: var(--hc-brand); }
+.hc-topic[hidden] { display: none; }
+.hc-systems { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 24px; }
+.hc-systems a { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 16px; border: 1px solid var(--hc-line); border-radius: 999px; background: #fff; color: var(--hc-green); font-size: 14px; font-weight: 600; text-decoration: none; transition: border-color .2s, background .2s; }
+.hc-systems a .hc-icon { width: 18px; height: 18px; color: var(--hc-brand); }
+.hc-systems a:hover { border-color: var(--hc-brand); }
+.hc-systems a:focus-visible { outline: 2px solid var(--hc-brand); outline-offset: 2px; }
+.hc-systems a[aria-current="true"] { background: var(--hc-green); border-color: var(--hc-green); color: #fff; }
+.hc-systems a[aria-current="true"] .hc-icon { color: #fff; }
+@media (max-width: 640px) { .hc-systems { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 20px; padding: 0 16px 4px; } .hc-systems a { flex: 0 0 auto; } }
 .hc-popular { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
 .hc-popular a { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 12px; background: var(--hc-canvas); text-decoration: none; transition: background .2s; }
 .hc-popular a:hover { background: var(--hc-mint); }
