@@ -36,6 +36,7 @@ use Source\Support\Access;
  *  POST /api/v1/erp-users/{id}/condominiums {condominium_ids[]}         (erp.users.manage)
  *  POST /api/v1/erp-users/{id}/access {permission, effect}              ERP, SAC, Talk e partes do Studio (erp.permissions.manage)
  *  POST /api/v1/erp-users/{id}/block | /unblock | /password-link        (erp.users.manage)
+ *  POST /api/v1/erp-users/{id}/password-link/whatsapp  link de senha pelo WhatsApp: { whatsapp_url, phone } (ADR 0710)
  * Fora do escopo = 404; inválido = 422; sem poder sobre o papel ou a permissão = 403; nada a desativar = 409.
  */
 final class ErpAdmin
@@ -200,6 +201,19 @@ final class ErpAdmin
                 return;
             }
             $this->run(fn (): array => (new StaffAccounts())->passwordLink($user, $this->id($data)));
+        }
+    }
+
+    /** Link de senha pelo WhatsApp (ADR 0710): devolve o endereço wa.me com o texto pronto; o servidor não manda nada. */
+    public function passwordLinkWhatsapp(array $data): void
+    {
+        [$user] = $this->write(['erp.users.view', 'erp.users.manage']);
+        if ($user !== null) {
+            if (request_limit('erp_staff_password_link', 10, 600)) {
+                JsonResponse::send(429, ['error' => ['code' => 'too_many_attempts', 'message' => 'Muitos envios. Aguarde alguns minutos.']]);
+                return;
+            }
+            $this->run(fn (): array => (new StaffAccounts())->whatsappLink($user, $this->id($data)));
         }
     }
 

@@ -8,7 +8,7 @@ menu: Cadastros > Proprietários e inquilinos
 icone: list-outline
 situacao: funciona
 relacionados: sindico-e-conselho, funcionarios, fornecedores, advogados
-palavras: proprietários e inquilinos, cadastros, AP-005, morador, condômino, proprietário, inquilino, responsável financeiro, cpf
+palavras: proprietários e inquilinos, cadastros, AP-005, morador, condômino, proprietário, inquilino, responsável financeiro, cpf, boas-vindas, convite, whatsapp, acesso ao app
 rascunho: nao
 ---
 
@@ -58,12 +58,14 @@ recorte: main form:not([method=get])
 - **CPF/CNPJ**: Exemplo: CPF ou CNPJ.
 - **E-mail**: Exemplo: nome@exemplo.com.
 - **Telefone**.
+- **É WhatsApp**: Marque se o telefone é WhatsApp. Com ela marcada, dá para mandar as boas-vindas pelo WhatsApp.
 - **Início do vínculo**.
 - **Fim do vínculo**.
 - **Recebe boleto por e-mail**.
 - **Não quer receber comunicados por e-mail**.
 - **Observações**.
 - **Situação** (obrigatório): Opções: Ativo e Inativo.
+- **Boas-vindas** (só no cadastro novo): Não enviar agora, Enviar por e-mail ao salvar ou Enviar pelo WhatsApp ao salvar.
 
 ## Pesquisar e filtrar
 
@@ -72,11 +74,12 @@ Depois clique em {{Filtrar}}. Para voltar à lista completa, limpe os filtros.
 
 ## O que a lista mostra
 
-Colunas: **Nome completo ou razão social**, **Condomínio**, **Unidade (texto)**, **Vínculo**, **Cpf/cnpj**, **Telefone** e **Situação**.
+Colunas: **Nome completo ou razão social**, **Condomínio**, **Unidade (texto)**, **Vínculo**, **Cpf/cnpj**, **Telefone**, **Acesso ao app** e **Situação**.
 
 ## Ações de cada linha
 
 - Clique no nome (primeira coluna) para abrir o registro.
+- **Boas-vindas** abre a janela para mandar o convite do app por e-mail ou pelo WhatsApp (some quando a pessoa já entrou).
 - **Editar** abre o cadastro para alterar. Salve para gravar a mudança, que fica no histórico.
 
 > O responsável financeiro é quem recebe a cobrança. Marque também se a pessoa aceita cobrança e comunicados por e-mail.
@@ -84,6 +87,20 @@ Colunas: **Nome completo ou razão social**, **Condomínio**, **Unidade (texto)*
 > Para ligar uma pessoa já cadastrada a outra unidade, abra o cadastro dela e acrescente o vínculo.
 
 >! CPF, e-mail e telefone são dados pessoais (LGPD): cadastre só o necessário e não envie listas para fora do sistema.
+
+## Enviar boas-vindas
+
+1. Ninguém recebe nada só por estar cadastrado: as boas-vindas saem quando você manda.
+2. Na lista, a coluna **Acesso ao app** mostra em que pé está cada pessoa: *Sem acesso*, *Convite enviado*, *Convite vencido* ou *Já entrou*.
+3. Clique em {{Boas-vindas}} na linha da pessoa (ou abra a ficha e use o quadro **Boas-vindas**).
+4. Escolha {{Enviar por e-mail}} ou {{Abrir no WhatsApp}}. O WhatsApp abre no seu celular ou computador, já na conversa com a pessoa e com o texto pronto: confira e aperte enviar.
+5. No cadastro novo, escolha em **Boas-vindas** se quer mandar ao salvar (vem marcado *Não enviar agora*).
+
+> As boas-vindas são o convite para criar a conta no app do morador: o link vale 7 dias e só funciona uma vez. Mandar de novo cancela o anterior.
+
+> Para mandar, a pessoa precisa de **E-mail** (vira o login) e **CPF/CNPJ** no cadastro. Pelo WhatsApp, também do **Telefone** com DDD e da caixa **É WhatsApp** marcada.
+
+>! O texto do WhatsApp leva só o primeiro nome, o condomínio e o link. Não mande CPF, valores ou dados da unidade pela conversa.
 
 ## O que acontece por trás
 
@@ -94,6 +111,7 @@ Quando você usa esta tela, o sistema faz o seguinte:
 - O vínculo vale do **Início** ao **Fim do vínculo**. Quando o inquilino sai, preencha o fim ou inative o vínculo, em vez de excluir: o histórico de quem morou ali continua.
 - Vínculo com **Fim do vínculo** já passado é gravado como inativo: a pessoa sem unidade sai das listas de ativos.
 - O CPF/CNPJ é opcional, mas cada documento é de uma pessoa só: o mesmo CPF pode estar em vários vínculos, sempre com o mesmo nome. Com outro nome, o sistema avisa e não grava.
+- As boas-vindas por e-mail são o mesmo convite de Configurações › Criação de usuários para moradores: não é um e-mail a mais para o morador. Pelo WhatsApp, o sistema não manda nada sozinho: só monta a conversa com o texto e o link, e quem clicou envia. Os dois envios ficam registrados no histórico do sistema (quem mandou e quando), sem o link.
 - Antes de gravar, o sistema confere os campos obrigatórios e se o condomínio escolhido está no seu acesso. Se algo estiver errado, nada é gravado e o formulário mostra o que corrigir.
 - Toda inclusão, alteração e exclusão entra no histórico (quem fez, quando e o que mudou), que você vê no próprio registro.
 - Excluir não apaga de verdade: o registro sai das listas, mas continua guardado com o histórico. Por isso, para quem saiu ou deixou de valer, prefira mudar a **Situação** para inativo.

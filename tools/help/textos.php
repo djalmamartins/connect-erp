@@ -80,7 +80,9 @@ return [
         'para' => 'Cadastre as pessoas de cada unidade: proprietário, inquilino, morador e responsável financeiro. A mesma pessoa pode estar em várias unidades e em vários condomínios: pesquise antes de cadastrar e só acrescente o vínculo.',
         'dicas' => ['O responsável financeiro é quem recebe a cobrança. Marque também se a pessoa aceita cobrança e comunicados por e-mail.', 'Para ligar uma pessoa já cadastrada a outra unidade, abra o cadastro dela e acrescente o vínculo.'],
         'atencao' => ['CPF, e-mail e telefone são dados pessoais (LGPD): cadastre só o necessário e não envie listas para fora do sistema.'],
-        'palavras' => ['morador', 'condômino', 'proprietário', 'inquilino', 'responsável financeiro', 'cpf'],
+        // ADR 0710: boas-vindas por e-mail ou pelo WhatsApp.
+        'secoes' => ['Enviar boas-vindas' => "1. Ninguém recebe nada só por estar cadastrado: as boas-vindas saem quando você manda.\n2. Na lista, a coluna **Acesso ao app** mostra em que pé está cada pessoa: *Sem acesso*, *Convite enviado*, *Convite vencido* ou *Já entrou*.\n3. Clique em {{Boas-vindas}} na linha da pessoa (ou abra a ficha e use o quadro **Boas-vindas**).\n4. Escolha {{Enviar por e-mail}} ou {{Abrir no WhatsApp}}. O WhatsApp abre no seu celular ou computador, já na conversa com a pessoa e com o texto pronto: confira e aperte enviar.\n5. No cadastro novo, escolha em **Boas-vindas** se quer mandar ao salvar (vem marcado *Não enviar agora*).\n\n> As boas-vindas são o convite para criar a conta no app do morador: o link vale 7 dias e só funciona uma vez. Mandar de novo cancela o anterior.\n\n> Para mandar, a pessoa precisa de **E-mail** (vira o login) e **CPF/CNPJ** no cadastro. Pelo WhatsApp, também do **Telefone** com DDD e da caixa **É WhatsApp** marcada.\n\n>! O texto do WhatsApp leva só o primeiro nome, o condomínio e o link. Não mande CPF, valores ou dados da unidade pela conversa."],
+        'palavras' => ['morador', 'condômino', 'proprietário', 'inquilino', 'responsável financeiro', 'cpf', 'boas-vindas', 'convite', 'whatsapp', 'acesso ao app'],
     ],
     'AP-014' => [
         'titulo' => 'Cadastrar síndico e conselho',

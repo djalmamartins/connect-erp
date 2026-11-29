@@ -124,6 +124,54 @@ final class ResidentInvitations
     }
 
     /**
+     * Convite entregue por link, sem e-mail (ADR 0710): para as boas-vindas pelo WhatsApp. Mesmas regras de invite()
+     * (morador ativo do condomínio, e-mail e CPF/CNPJ válidos, teto do dia, um pendente por morador), mas não grava o
+     * evento na outbox: o token nasce aqui e volta só para quem pediu, que o manda pelo WhatsApp. Se fosse para a
+     * outbox, a entrega do e-mail trocaria o token e o link do WhatsApp deixaria de valer.
+     *
+     * @return array{invitation_id:int, token:string, expires_at:string}
+     */
+    public function inviteByLink(User $admin, int $condominiumId, int $residentId, ?\DateTimeImmutable $now = null): array
+    {
+        $now ??= new \DateTimeImmutable();
+        $this->scope->assertAccess($admin, $condominiumId);
+        $stmt = $this->pdo->prepare("SELECT id, email, document FROM erp_residents WHERE id = :r AND condominium_id = :c AND deleted_at IS NULL AND status = 'active'");
+        $stmt->execute(['r' => $residentId, 'c' => $condominiumId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($row)) {
+            throw new RegistryNotFound();
+        }
+        InvitationRules::assertInvitable([$residentId => $row['document']]);
+        if (filter_var((string)($row['email'] ?? ''), FILTER_VALIDATE_EMAIL) === false) {
+            throw new InvalidArgumentException('Cadastre o e-mail da pessoa: ele vira o login dela no app.');
+        }
+        $token = self::newToken();
+        $expires = $now->modify('+' . self::VALID_DAYS . ' days')->format('Y-m-d H:i:s');
+        $this->pdo->beginTransaction();
+        try {
+            $this->pdo->prepare('SELECT id FROM condominiums WHERE id = :c FOR UPDATE')->execute(['c' => $condominiumId]);
+            $count = $this->pdo->prepare('SELECT COUNT(*) FROM erp_resident_invitations WHERE condominium_id = :c AND created_at >= DATE_SUB(NOW(), INTERVAL 1 DAY)');
+            $count->execute(['c' => $condominiumId]);
+            if ((int)$count->fetchColumn() >= self::MAX_PER_DAY) {
+                throw new DomainException(sprintf('O condomínio já mandou %d convites nas últimas 24 horas. Tente amanhã.', self::MAX_PER_DAY));
+            }
+            $this->pdo->prepare("UPDATE erp_resident_invitations SET status = 'revoked', revoked_at = :t WHERE resident_id = :r AND status = 'pending'")
+                ->execute(['t' => $now->format('Y-m-d H:i:s'), 'r' => $residentId]);
+            $this->pdo->prepare('INSERT INTO erp_resident_invitations (condominium_id, resident_id, token_hash, expires_at, created_by) VALUES (:c, :r, :h, :e, :u)')
+                ->execute(['c' => $condominiumId, 'r' => $residentId, 'h' => hash('sha256', $token), 'e' => $expires, 'u' => (int)$admin->id]);
+            $invitation = (int)$this->pdo->lastInsertId();
+            $this->pdo->commit();
+        } catch (\Throwable $error) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $error;
+        }
+        Audit::record('create', 'erp_resident_invitations', $invitation, null, ['condominium_id' => $condominiumId, 'resident_id' => $residentId, 'channel' => 'whatsapp']);
+        return ['invitation_id' => $invitation, 'token' => $token, 'expires_at' => $expires];
+    }
+
+    /**
      * Para a entrega (NotificationDispatcher, no alinhamento): gera o token na hora do envio, troca o hash e
      * devolve o token para o link do e-mail. O token nunca passa pela outbox (ADR 0054 tira chaves "token").
      * Cada chamada invalida o token anterior. Convite que não está pendente ou venceu = null.
