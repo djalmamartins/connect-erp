@@ -25,6 +25,7 @@ import type { ApiError } from '../api/client';
 import { statusLabel, statusTone, type StatusKind, type Tone } from '../lib/format';
 import { applyMask, MASK_INPUT, type MaskName } from '../lib/masks';
 import { colors, controlHeight, fonts, radius, space, TABLET_WIDTH } from '../theme';
+import { reportTabScroll } from './tabBarMotion';
 
 /** Espaço livre no fim das telas com a barra de baixo flutuante. */
 export const TAB_BAR_SPACE = 104;
@@ -76,12 +77,15 @@ export function Screen({
         scrollEventThrottle={16}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
           useNativeDriver: true,
-          listener: onEndReached
-            ? (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-                const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
-                if (contentOffset.y + layoutMeasurement.height >= contentSize.height - 400) onEndReached();
-              }
-            : undefined,
+          listener:
+            onEndReached || tab
+              ? (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+                  const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
+                  // Barra de abas: encolhe ao rolar para baixo e volta ao subir (ADR 0721).
+                  if (tab) reportTabScroll({ y: contentOffset.y, contentHeight: contentSize.height, viewportHeight: layoutMeasurement.height });
+                  if (onEndReached && contentOffset.y + layoutMeasurement.height >= contentSize.height - 400) onEndReached();
+                }
+              : undefined,
         })}
         refreshControl={
           onRefresh ? (
