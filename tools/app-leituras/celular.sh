@@ -48,12 +48,15 @@ echo "Mac em ${ip}"
 say "4/5 Ponte para o celular (porta ${bridge_port})"
 PONTE_APP=leituras node tools/app-morador/ponte.mjs "$bridge_port" "$connect_port" &
 bridge_pid=$!
-trap 'kill "$bridge_pid" 2>/dev/null || true' EXIT
+# O Expo e o npm regravam o tsconfig.json e o package-lock.json; voltam ao original ao sair (ADR 0702).
+. "$root/tools/apps-guardar-arquivos.sh"
+guardar_arquivos_app "$root/apps/leituras"
+trap 'kill "$bridge_pid" 2>/dev/null || true; devolver_arquivos_app' EXIT
 sleep 1
 curl -fsS "http://${ip}:${bridge_port}/api/v1/health" >/dev/null || stop "a ponte não respondeu em ${ip}:${bridge_port}. Se o macOS perguntar sobre conexões de entrada para o node, clique em Permitir."
 echo "Ponte ok: http://${ip}:${bridge_port}"
 
 say "5/5 Expo (leia o QR code com o celular)"
 cd apps/leituras
-[ -d node_modules ] && [ node_modules -nt package-lock.json ] || npm install
+instalar_app
 EXPO_PUBLIC_API_URL="http://${ip}:${bridge_port}" npx expo start --lan --clear --port "$expo_port"
