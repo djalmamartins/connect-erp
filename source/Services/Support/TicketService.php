@@ -327,10 +327,12 @@ final class TicketService
         }
         $search = trim((string)($filters['q'] ?? ''));
         if ($search !== '') {
-            // "sac 2026 1116 0008" acha SAC202611160008; protocolos antigos (CH, OC) também (ADR 0637).
-            $terms[] = '(t.subject LIKE :q OR t.protocol LIKE :q2)';
+            // "sac 2026 1116 0008" acha SAC202611160008; protocolos antigos (CH, OC) também (ADR 0637). O número da
+            // conversa no Connect Talk (TLK202611160004, em external_ref) também acha o chamado (ADR 0690).
+            $terms[] = '(t.subject LIKE :q OR t.protocol LIKE :q2 OR t.external_ref LIKE :q3)';
             $params['q'] = '%' . $search . '%';
             $params['q2'] = '%' . (TicketProtocol::normalize($search) ?? $search) . '%';
+            $params['q3'] = '%' . strtoupper((string)preg_replace('/[^0-9A-Za-z._-]/', '', $search)) . '%';
         }
         $stmt = $this->pdo()->prepare(self::SELECT . ' WHERE ' . implode(' AND ', $terms)
             . ' ORDER BY t.created_at DESC, t.id DESC LIMIT ' . max(1, min(200, $limit)));
