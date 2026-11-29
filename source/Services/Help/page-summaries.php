@@ -2991,6 +2991,14 @@ return [
                 'title' => 'Responsável e chamado automático',
             ],
             [
+                'id' => 'a-vistoria-em-quadro-igual-ao-checklist-de-chegada',
+                'title' => 'A vistoria em quadro, igual ao checklist de chegada',
+            ],
+            [
+                'id' => 'depois-de-concluir-problemas-ate-resolvido',
+                'title' => 'Depois de concluir: problemas até Resolvido',
+            ],
+            [
                 'id' => 'pesquisar-e-filtrar',
                 'title' => 'Pesquisar e filtrar',
             ],

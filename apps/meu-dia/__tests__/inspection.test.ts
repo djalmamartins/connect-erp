@@ -68,3 +68,29 @@ describe('vistoria concluída', () => {
     expect(visibleItems(items, true)).toEqual([{ result: 'issue' }]);
   });
 });
+
+import { choicesFor, crewLine, isOpenIssue, needsNote, situationOf } from '../src/lib/inspection';
+
+describe('quadro da vistoria (ADR 0723)', () => {
+  it('usa a situação do servidor e cai no resultado quando ela não vem', () => {
+    expect(situationOf({ result: 'issue', situation: 'resolved' })).toBe('resolved');
+    expect(situationOf({ result: 'ok' })).toBe('ok');
+    expect(isOpenIssue({ result: 'issue', situation: 'in_progress' })).toBe(true);
+    expect(isOpenIssue({ result: 'issue', situation: 'resolved' })).toBe(false);
+  });
+
+  it('concluída, só o andamento do problema', () => {
+    expect(choicesFor('completed', { result: 'issue' })).toEqual(['issue', 'in_progress', 'resolved']);
+    expect(choicesFor('completed', { result: 'ok' })).toEqual([]);
+    expect(choicesFor('cancelled', { result: 'issue' })).toEqual([]);
+    expect(choicesFor('in_progress', { result: 'pending' })).toContain('not_applicable');
+    expect(needsNote('resolved')).toBe(true);
+    expect(needsNote('ok')).toBe(false);
+  });
+
+  it('mostra quem cuida, o prazo e o dia no Meu Dia', () => {
+    expect(crewLine({ responsible: { id: 1, name: 'Ana' }, team: [{ id: 2, name: 'Rafael', in_my_day: true }], due_date: '2026-12-10', work_date: '2026-12-07', in_my_day: true }))
+      .toBe('Ana e Rafael · resolver até 10/12 · Meu Dia 07/12');
+    expect(crewLine({ responsible: null, team: [], due_date: null, work_date: null, in_my_day: false })).toBeNull();
+  });
+});
