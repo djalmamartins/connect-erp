@@ -3269,6 +3269,10 @@ return [
         'artigo' => 'app-da-portaria',
         'topicos' => [
             [
+                'id' => 'ao-abrir-o-app',
+                'title' => 'Ao abrir o app',
+            ],
+            [
                 'id' => 'quem-usa',
                 'title' => 'Quem usa',
             ],
