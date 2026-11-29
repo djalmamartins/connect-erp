@@ -18,3 +18,4 @@ Depois da ADR 0713 a logo já ocupava toda a largura livre ao lado do botão de 
 ## Consequências
 
 - A área das telas fica 20 px mais estreita no desktop com o menu aberto. `erp.min.css` regerado.
+- Studio e Help Desk usam a mesma medida (`--cx-sidebar-width` em `connect-shell.css`, conferida pelo `StudioErpShellTest`), então o menu deles também passa a 270 px.
