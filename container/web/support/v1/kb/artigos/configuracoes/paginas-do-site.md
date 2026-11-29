@@ -15,6 +15,11 @@ rascunho: nao
 
 Em [[Studio > Conteúdo > Páginas do site]] ficam as páginas fixas do site, como **Política de Privacidade**, **Termos de Uso** ou uma página **Quem somos**. A página publicada abre no site, no endereço mostrado na coluna **Endereço** (por exemplo `www.connectcondominios.com.br/quem-somos`).
 
+```tela studio-paginas-config
+rota: /!/studio/pages
+legenda: Páginas do site no Studio
+```
+
 ## Criar uma página
 
 1. Clique em {{Nova página}}.

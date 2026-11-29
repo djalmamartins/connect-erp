@@ -15,6 +15,21 @@ manual: sim
 
 Em todo o sistema, quando um campo pede **uma pessoa** ou **um e-mail**, basta começar a digitar: a partir da **3ª letra** aparece uma lista com quem já está cadastrado. Aprendeu numa tela, sabe usar em todas.
 
+```tela erp-sugestao-pessoa
+rota: /operacional/chamados
+condominio: residencial-jardim-das-acacias
+legenda: Sugestão de pessoa ao digitar o nome
+antes: clicar main .erp-page-head__actions :is(a,button):has-text("Abrir chamado")
+antes: esperar 500
+antes: clicar dialog[open] input[name=requester][value=other]
+antes: preencher dialog[open] #tk-rname => Mar
+antes: esperar 1200
+recorte: dialog[open]
+1: dialog[open] #tk-rname | Comece a digitar o nome (a partir da 3ª letra)
+2: .cx-suggest >> nth=0 | Lista de quem já está cadastrado
+3: dialog[open] #tk-remail | O e-mail vem junto
+```
+
 ## Como usar
 
 1. Comece a digitar o nome (ou o e-mail) no campo.

@@ -23,7 +23,7 @@ rota: /relatorios/recebimentos-por-conta
 condominio: residencial-jardim-das-acacias
 legenda: Tela Recebimentos por Conta
 1: menu | Recebimentos por Conta no menu lateral
-2: main .erp-page-head__actions :is(a,button):has-text("Download") | Botão {{Download}}
+2: main .erp-page-head__actions :is(a,button,summary):has-text("Download") | Botão {{Download}}
 3: main .erp-page-head__actions :is(a,button):has-text("Imprimir") | Botão {{Imprimir}}
 4: main :is(form[method=get], .erp-filters) | Filtros: De, Até e Agrupar por
 5: main table thead | Colunas da lista

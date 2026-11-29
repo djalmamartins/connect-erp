@@ -17,6 +17,17 @@ Os campos onde você escreve um texto mais longo usam o mesmo **editor de texto*
 
 Campos curtos, como nome, CPF, assunto ou pesquisa, continuam simples.
 
+```tela erp-editor-de-texto
+rota: /operacional/chamados
+condominio: residencial-jardim-das-acacias
+legenda: O editor de texto na abertura de chamado
+antes: clicar main .erp-page-head__actions :is(a,button):has-text("Abrir chamado")
+antes: esperar 800
+recorte: dialog[open]
+1: dialog[open] .me-chrome-top | Barra de ferramentas: negrito, itálico, cor, listas, link
+2: dialog[open] [contenteditable=true] >> nth=0 | Onde você escreve
+```
+
 ## A barra de ferramentas
 
 Selecione o trecho e clique no botão da barra:

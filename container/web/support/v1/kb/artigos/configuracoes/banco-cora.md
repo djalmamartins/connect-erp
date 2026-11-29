@@ -17,6 +17,13 @@ A Cora é o segundo banco ligado à cobrança do ERP Connect Condomínios, pelo 
 
 >! Por enquanto só o **ambiente de teste da Cora** (stage) está liberado. Nenhum boleto real é emitido. O uso em produção depende da homologação no ambiente de teste e de aprovação.
 
+```tela erp-integracoes-cora
+rota: /configuracoes/integracoes
+legenda: Integrações: a linha da Cora
+1: menu | Configurações > Integrações no menu lateral
+2: main :text("Banco: cora") | Situação da Cora
+```
+
 ## Antes de começar
 
 - A conta da Cora precisa ter o plano **Cora Pro**, que é o que libera a **Integração Direta** (a API).

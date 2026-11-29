@@ -15,6 +15,12 @@ rascunho: nao
 
 O **Connect SAC** é o aplicativo de celular da equipe para atender os chamados do SAC. Ele mostra os mesmos chamados da tela [[Agenda > Atendimento > Chamados]], com as mesmas regras: cada pessoa vê só os condomínios dela, e só quem atende chamados pode responder, assumir e mudar a situação.
 
+```tela app-sac-fila-erp
+app: sac
+rota: /
+legenda: A fila do SAC no celular
+```
+
 ## Como entrar
 
 Use a **mesma conta do ERP** (e-mail ou CPF e senha). Se você usa a verificação em duas etapas no ERP, o app pede o código do autenticador logo depois da senha. O app guarda o acesso no cofre do celular; você não precisa entrar de novo todo dia. O acesso cai sozinho depois de 30 dias sem usar ou se você sair de todos os aparelhos pelo ERP.

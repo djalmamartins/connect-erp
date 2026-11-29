@@ -25,7 +25,7 @@ rota: /prestacao-de-contas/balanco-patrimonial
 condominio: residencial-jardim-das-acacias
 legenda: Tela Balanço Patrimonial
 1: menu | Balanço Patrimonial no menu lateral
-2: main :is(a,button):has-text("Download") | Botão {{Download}}
+2: main :is(a,button,summary):has-text("Download") | Botão {{Download}}
 3: main form.erp-filters | Data do balanço
 4: main .erp-grid--kpi | Totais do balanço
 ```

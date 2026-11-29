@@ -40,3 +40,7 @@
 - Tela nova de app precisa da rota da API no fixture do app, senão o print sai com "Não encontrado".
 - O Mac regera os prints dos apps com `bash tools/help/apps.sh` e os do ERP/site com `bash tools/help/prints.sh`.
 - Pendente: prints do Talk (rodar no escritório) e conferência dos textos do Talk pelo Djalma.
+- 29/11 (16h10), Djalma: "coloque print em toda a base de conhecimento". Os 27 artigos que ainda não tinham print
+  ganharam um (ERP, Studio, apps e o link público da prestação de contas). O `demo-seed.php` marca o mês passado do
+  primeiro condomínio como fechado e cria o link da prestação com token fixo (`/prestacao/611092d7...`), só na base
+  fictícia. Ficam sem print só os 4 artigos do Talk, que roda no computador do escritório.

@@ -23,7 +23,7 @@ rota: /prestacao-de-contas/extrato-conta
 condominio: residencial-jardim-das-acacias
 legenda: Tela Extrato Conta
 1: menu | Extrato Conta no menu lateral
-2: main .erp-page-head__actions :is(a,button):has-text("Download") | Botão {{Download}}
+2: main .erp-page-head__actions :is(a,button,summary):has-text("Download") | Botão {{Download}}
 3: main .erp-page-head__actions :is(a,button):has-text("Imprimir") | Botão {{Imprimir}}
 4: main :is(form[method=get], .erp-filters) | Filtros: Conta bancária, De e Até
 5: main table thead | Colunas da lista

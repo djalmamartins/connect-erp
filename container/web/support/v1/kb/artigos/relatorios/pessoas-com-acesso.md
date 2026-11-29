@@ -23,7 +23,7 @@ rota: /relatorios/pessoas-com-acesso
 condominio: residencial-jardim-das-acacias
 legenda: Tela Pessoas com Acesso
 1: menu | Pessoas com Acesso no menu lateral
-2: main .erp-page-head__actions :is(a,button):has-text("Download") | Botão {{Download}}
+2: main .erp-page-head__actions :is(a,button,summary):has-text("Download") | Botão {{Download}}
 3: main .erp-page-head__actions :is(a,button):has-text("Imprimir") | Botão {{Imprimir}}
 4: main table thead | Colunas da lista
 ```

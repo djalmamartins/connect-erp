@@ -39,7 +39,7 @@ condominio: residencial-jardim-das-acacias
 legenda: Novo comunicado
 recorte: main form:not([method=get])
 1: main form:not([method=get]) [name="subject"] | Assunto (obrigatório)
-2: main form:not([method=get]) [name="body"] | Texto (obrigatório)
+2: main form:not([method=get]) .me-chrome-top | Texto (obrigatório), com o editor de texto
 3: main form:not([method=get]) button:has-text("Enviar comunicado") | Botão {{Enviar comunicado}}
 ```
 

@@ -12,6 +12,14 @@ palavras: aplicativo, app, morador, termos, lgpd, privacidade, meus dados, exclu
 rascunho: nao
 ---
 
+```tela app-morador-visao
+app: morador
+rota: /
+legenda: O app do morador aberto no celular
+1: text=Residencial Serra do Curral >> nth=0 | Condomínio e unidade
+2: text=2ª via do boleto | Boleto do mês
+```
+
 ## Para que serve
 
 O aplicativo do morador é o site **app.connect.lab**, feito para o celular. O morador vê as coisas da **própria unidade**: boletos e segunda via, prestação de contas, comunicados, reservas das áreas comuns, encomendas na portaria, visitantes, ocorrências, assembleias e documentos do condomínio. Ele pode instalar o site na tela inicial do celular como um aplicativo.

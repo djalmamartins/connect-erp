@@ -15,6 +15,15 @@ rascunho: nao
 
 O **Connect Talk** é o atendimento da Connect pelo WhatsApp. O Talk em uso roda num computador no escritório da Connect e conversa com o ERP pela API (veja a última seção). Quando um morador escreve, o Talk descobre de quem é aquele telefone e abre um chamado no SAC.
 
+```tela erp-chamados-talk
+rota: /operacional/chamados
+condominio: residencial-jardim-das-acacias
+legenda: Chamados no ERP: os que vêm do WhatsApp chegam com a origem Talk
+1: menu | Chamados no menu lateral
+2: main :is(form[method=get], .erp-filters) | Filtro por origem (Talk, site, app, ERP)
+3: main table thead | Lista dos chamados
+```
+
 ## Onde fica o Talk
 
 O Talk roda só no computador do escritório. Desde 20/11/2026 o ERP não tem mais uma versão própria do Talk: o item **Talk** do alternador de ambientes abre o Talk do escritório, e o ERP só responde às consultas que ele faz pela API.

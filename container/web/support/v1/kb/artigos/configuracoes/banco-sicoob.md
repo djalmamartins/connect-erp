@@ -17,6 +17,13 @@ O Sicoob é ligado à cobrança do ERP Connect Condomínios pelo mesmo caminho d
 
 >! Por enquanto só o **sandbox do Sicoob** (ambiente de testes) está liberado. Nenhum boleto real é emitido. O uso em produção depende de homologação e de aprovação.
 
+```tela erp-integracoes-sicoob
+rota: /configuracoes/integracoes
+legenda: Integrações: a linha do Sicoob
+1: menu | Configurações > Integrações no menu lateral
+2: main :text("Banco: sicoob") | Situação do Sicoob
+```
+
 ## Antes de começar
 
 - A conta bancária de cobrança do condomínio precisa estar cadastrada em [[Financeiro > Contas bancárias]] com o banco **756 (Sicoob)**, a agência e o número da conta corrente. O condomínio precisa ter endereço completo (CEP, rua, bairro, cidade e UF).

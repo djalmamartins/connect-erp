@@ -14,6 +14,13 @@ rascunho: nao
 
 Cadastre a proposta, anexe os PDFs prontos (administradora e síndico profissional) e envie por e-mail, tudo no ERP. Os pedidos do site chegam aqui com aviso no sino.
 
+```tela erp-propostas-lista
+rota: /comunicacao/propostas
+legenda: Propostas que chegaram pelo site
+1: menu | Comunicação > Comercial > Propostas no menu lateral
+2: main :is(a,button):has-text("Nova proposta") | Botão {{Nova proposta}}
+```
+
 ## Onde fica
 
 No menu lateral, abra [[Comunicação > Comercial > Propostas]]. Só aparece para a administração e o desenvolvimento (quem tem a permissão de **gerenciar propostas**).

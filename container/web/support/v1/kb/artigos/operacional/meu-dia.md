@@ -14,6 +14,14 @@ rascunho: nao
 
 Veja num lugar só os compromissos do dia e da semana, os chamados que estão com você, as vistorias que vencem e os documentos para vencer.
 
+```tela erp-meu-dia
+rota: /meu-dia
+legenda: Meu Dia no ERP
+1: menu | Meu Dia no menu lateral
+2: main :is(a,button):has-text("Novo compromisso") | Botão {{Novo compromisso}}
+3: main :text("Ficou para trás") | O que ficou para trás, em vermelho
+```
+
 ## Onde fica
 
 No menu lateral, clique em [[Meu Dia]], logo abaixo do Dashboard. A tela abre sempre no dia de hoje.

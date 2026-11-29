@@ -11,6 +11,13 @@ rascunho: nao
 
 O **Connect Morador** é o aplicativo de celular dos moradores. Ele usa os mesmos dados do ERP e as mesmas regras do app do morador na web: o morador só vê a própria unidade, e só aparecem as funções que o condomínio ligou.
 
+```tela app-morador-celular-entrar
+app: morador
+rota: /login
+sessao: nenhuma
+legenda: Entrada do app do morador no celular
+```
+
 ## Quem pode entrar
 
 1. A administração convida o morador pelo cadastro de moradores. O convite chega por e-mail e vale 7 dias.

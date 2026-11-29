@@ -15,6 +15,14 @@ rascunho: nao
 
 Onde hoje aparece o círculo com as suas iniciais (por exemplo **DM** ou **JL**), o sistema mostra a sua foto assim que você coloca uma. Sem foto, continuam as iniciais: a primeira letra do primeiro e do último nome.
 
+```tela erp-foto-do-perfil
+rota: /seguranca
+legenda: Foto do perfil em Minha conta
+recorte: main .erp-profile-photo
+1: main .erp-profile-photo [type=file] >> nth=0 | Escolher foto: clique ou arraste a imagem
+2: main .erp-profile-photo button[type=submit] | Botão {{Salvar a foto}}
+```
+
 ## Onde a foto aparece
 
 - No alto do ERP, ao lado do seu nome, e no fim do menu lateral.

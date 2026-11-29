@@ -15,6 +15,12 @@ rascunho: nao
 
 O app **Meu Dia** é a mesma agenda da tela [[Meu Dia]] do ERP, no celular. Ele mostra o que você tem para fazer, avisa antes de cada compromisso e deixa em vermelho o que ficou para trás.
 
+```tela app-meu-dia-erp
+app: meu-dia
+rota: /semana
+legenda: A semana no app Meu Dia
+```
+
 ## Como entrar
 
 1. Abra o app **Meu Dia Connect** no celular.

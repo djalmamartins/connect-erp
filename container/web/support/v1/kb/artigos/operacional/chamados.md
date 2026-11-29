@@ -54,7 +54,7 @@ recorte: dialog[open]
 1: dialog[open] [name="condominium_id"] | Condomínio
 2: dialog[open] [name="unit_id"] | Unidade
 3: dialog[open] [name="subject"] | Assunto (obrigatório)
-4: dialog[open] [name="message"] | Descrição (obrigatório)
+4: dialog[open] .me-chrome-top | Descrição (obrigatório), com o editor de texto
 5: dialog[open] [name="area"] | Área
 6: dialog[open] button:has-text("Enviar para o SAC") | Botão {{Enviar para o SAC}}
 ```
