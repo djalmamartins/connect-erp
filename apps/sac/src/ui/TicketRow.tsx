@@ -2,7 +2,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Ticket } from '../api/sac';
-import { ago, CHANNEL_LABELS, channelOf, dueText, initials, isFinal, placeLine, STATUS_LABELS, ticketKind, type Channel } from '../lib/tickets';
+import { ago, CHANNEL_LABELS, channelOf, dueText, isFinal, placeLine, STATUS_LABELS, ticketKind, type Channel } from '../lib/tickets';
+import { PersonAvatar } from './PersonAvatar';
 import { colors, fonts, radius, space } from '../theme';
 
 /** Cor do selo de cada canal: verde só no WhatsApp, dourado no app, cinza nos outros (prévia aprovada em 27/11). */
@@ -18,12 +19,11 @@ const CHANNEL_TONE: Record<Channel, { bg: string; fg: string }> = {
 
 /**
  * Linha da fila do SAC: protocolo dourado e há quanto tempo; assunto; canal, onde e quem pediu;
- * iniciais de quem atende. Atrasado ganha borda vermelha e o prazo em vermelho.
+ * foto ou iniciais de quem atende (avatar único, ADR 0699). Atrasado ganha borda vermelha e o prazo em vermelho.
  */
 export function TicketRow({ ticket: t }: { ticket: Ticket }) {
   const channel = channelOf(t);
   const tone = CHANNEL_TONE[channel];
-  const who = initials(t.assigned_to?.name);
   const oc = ticketKind(t) === 'ocorrencia';
   return (
     <Pressable
@@ -48,10 +48,8 @@ export function TicketRow({ ticket: t }: { ticket: Ticket }) {
         <Text style={styles.place} numberOfLines={1}>
           {placeLine(t)}
         </Text>
-        {who ? (
-          <View style={styles.who} accessibilityLabel={`Com ${t.assigned_to?.name}`}>
-            <Text style={styles.whoText}>{who}</Text>
-          </View>
+        {t.assigned_to ? (
+          <PersonAvatar name={t.assigned_to.name} photo={t.assigned_to.photo} size={24} />
         ) : (
           <View style={[styles.who, styles.nobody]}>
             <Ionicons name="person-outline" size={11} color={colors.faint} />
@@ -81,7 +79,6 @@ const styles = StyleSheet.create({
   chipText: { fontFamily: fonts.bold, fontSize: 11 },
   place: { flex: 1, fontFamily: fonts.regular, fontSize: 13, color: colors.muted },
   who: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.sidebar, alignItems: 'center', justifyContent: 'center' },
-  whoText: { fontFamily: fonts.bold, fontSize: 10, color: colors.onDark },
   nobody: { backgroundColor: colors.surfaceMuted, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.faint },
   due: { fontFamily: fonts.medium, fontSize: 12, color: colors.faint },
   dueLate: { color: colors.danger, fontFamily: fonts.semibold },

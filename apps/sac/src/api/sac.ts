@@ -12,6 +12,8 @@ export type Me = {
   name: string;
   first_name: string;
   email: string;
+  /** Foto do perfil (miniatura) ou null: o app mostra as iniciais (ADR 0699). */
+  photo?: string | null;
   role: { slug: string; name: string } | null;
   two_factor_enabled: boolean;
   can_see_team: boolean;
@@ -34,7 +36,7 @@ export type Ticket = {
   condominium: { id: number; name: string } | null;
   unit: { id: number; label: string } | null;
   requester: { user_id: number | null; name: string | null; email: string | null; phone: string | null };
-  assigned_to: { id: number; name: string } | null;
+  assigned_to: { id: number; name: string; photo?: string | null } | null;
   due_at: string;
   created_at: string;
   updated_at: string;

@@ -29,7 +29,9 @@ $statusHint = [
     'resolved' => 'A equipe marcou como resolvido. Se algo ficou pendente, responda e o chamado é reaberto.',
     'closed' => 'Chamado encerrado. Uma nova mensagem reabre o atendimento.',
 ][$ticket['status']] ?? '';
-$initial = static fn (?string $name): string => mb_strtoupper(mb_substr(trim((string)$name) !== '' ? (string)$name : '?', 0, 1));
+// Foto do perfil de quem tem conta da equipe, ou as iniciais (avatar único, ADR 0699). A foto do morador é só dele (ADR 0302).
+\Source\Support\Avatar::preload(array_merge([$ticket['requester']['user_id'] ?? null], array_column($messages, 'author_id')));
+$avatar = static fn (?int $userId, ?string $name, string $kind): string => \Source\Support\Avatar::forUser($userId, trim((string)$name) !== '' ? (string)$name : '?', 'erp-ticket-avatar erp-ticket-avatar--' . $kind);
 $workTime = static fn (int $seconds): string => sprintf('%02d:%02d:%02d', intdiv($seconds, 3600), intdiv($seconds % 3600, 60), $seconds % 60);
 ob_start(); ?>
     <a class="erp-btn" href="<?= erp_url($base) ?>"><?= $icon('chevron-left', 'erp-icon--sm') ?>Voltar à fila</a>
@@ -51,7 +53,7 @@ $this->insert('components/layout/page-head', [
         <h2 class="erp-sr-only">Conversa</h2>
         <article class="erp-card erp-ticket-msg erp-ticket-msg--origin">
             <header>
-                <span class="erp-ticket-person"><span class="erp-ticket-avatar erp-ticket-avatar--requester" aria-hidden="true"><?= $this->e($initial($ticket['requester']['name'] ?? null)) ?></span><span><strong><?= $this->e($ticket['requester']['name'] ?? 'Solicitante') ?></strong><small>Abriu o chamado · <?= $when($ticket['created_at']) ?></small></span></span>
+                <span class="erp-ticket-person"><?= $avatar($ticket['requester']['user_id'] ?? null, $ticket['requester']['name'] ?? null, 'requester') ?><span><strong><?= $this->e($ticket['requester']['name'] ?? 'Solicitante') ?></strong><small>Abriu o chamado · <?= $when($ticket['created_at']) ?></small></span></span>
                 <span class="erp-ticket-protocol">#<?= $this->e($ticket['protocol']) ?></span>
             </header>
             <h3 class="erp-ticket-subject"><?= $this->e($ticket['subject']) ?></h3>
@@ -64,7 +66,7 @@ $this->insert('components/layout/page-head', [
                 $kind = !empty($message['internal']) ? 'internal' : ($message['from_team'] ? 'team' : 'requester'); ?>
                 <li class="erp-card erp-ticket-msg erp-ticket-msg--<?= $kind ?>">
                     <header>
-                        <span class="erp-ticket-person"><span class="erp-ticket-avatar erp-ticket-avatar--<?= $kind ?>" aria-hidden="true"><?= $this->e($initial($message['author'])) ?></span><span><strong><?= $this->e($message['author']) ?></strong><small><?= $when($message['created_at']) ?> · <?= $kind === 'internal' ? 'Nota interna' : ($kind === 'team' ? 'Equipe Connect' : 'Solicitante') ?></small></span></span>
+                        <span class="erp-ticket-person"><?= $avatar($message['author_id'] ?? null, $message['author'], $kind) ?><span><strong><?= $this->e($message['author']) ?></strong><small><?= $when($message['created_at']) ?> · <?= $kind === 'internal' ? 'Nota interna' : ($kind === 'team' ? 'Equipe Connect' : 'Solicitante') ?></small></span></span>
                         <span class="erp-badge erp-badge--<?= $kind === 'internal' ? 'warning' : ($kind === 'team' ? 'success' : 'plain') ?>"><?= $kind === 'internal' ? 'Interna' : ($kind === 'team' ? 'Enviada' : 'Recebida') ?></span>
                     </header>
                     <div class="erp-rich-text"><?= $message['message_html'] ?? \Source\Support\RichText::html((string)($message['message'] ?? '')) /* já limpo (ADR 0610) */ ?></div>

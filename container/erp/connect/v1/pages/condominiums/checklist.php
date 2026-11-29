@@ -41,12 +41,14 @@ $list = static function (array $names): string {
     $names = array_values($names);
     return count($names) > 1 ? implode(', ', array_slice($names, 0, -1)) . ' e ' . end($names) : (string)($names[0] ?? '');
 };
-$initials = static function (string $name): string {
-    $parts = preg_split('/\s+/u', trim($name)) ?: [];
-    $first = mb_substr($parts[0] ?? '', 0, 1);
-    $last = count($parts) > 1 ? mb_substr((string)end($parts), 0, 1) : '';
-    return mb_strtoupper($first . $last) ?: '?';
-};
+// Foto do perfil ou as iniciais (avatar único, ADR 0699); as fotos da página saem numa consulta só.
+\Source\Support\Avatar::preload(array_merge(
+    array_map(static fn(array $i): ?int => $i['responsible']['id'] ?? null, $items),
+    array_merge([], ...array_map(static fn(array $i): array => array_column($i['team'] ?? [], 'id'), $items)),
+    array_column($comments, 'author_id'),
+    array_column($responsibles ?? [], 'id'),
+));
+$avatar = static fn(?int $userId, string $name, string $class = 'chk-avatar', bool $title = true, ?string $tip = null): string => \Source\Support\Avatar::forUser($userId, $name, $class, $tip ?? ($title ? $name : ''));
 $today = date('Y-m-d');
 $days = static fn(string $from, string $to): int => (int)(new DateTimeImmutable($from))->diff(new DateTimeImmutable($to))->format('%r%a');
 
@@ -158,7 +160,7 @@ $this->insert('components/layout/page-head', [
         </div>
         <?php if ($people !== []): ?>
             <div class="chk-team" aria-label="Equipe com itens neste checklist">
-                <?php foreach (array_slice($people, 0, 6, true) as $name): ?><span class="chk-avatar" title="<?= $this->e($name) ?>"><?= $this->e($initials($name)) ?></span><?php endforeach; ?>
+                <?php foreach (array_slice($people, 0, 6, true) as $personId => $name): ?><?= $avatar((int)$personId, $name) ?><?php endforeach; ?>
                 <span class="chk-team__label"><?= count($people) ?> na equipe</span>
             </div>
         <?php endif; ?>
@@ -203,7 +205,7 @@ $this->insert('components/layout/page-head', [
                                         </span>
                                     </th>
                                     <?php $crew = array_merge($item['responsible'] ? [$item['responsible'] + ['lead' => true]] : [], $item['team']); ?>
-                                    <td class="chk-who"><?php if ($crew !== []): ?><span class="chk-crew"><?php foreach (array_slice($crew, 0, 3) as $p): ?><span class="chk-avatar<?= !empty($p['lead']) ? ' chk-avatar--lead' : '' ?>" title="<?= $this->e($p['name']) ?><?= !empty($p['lead']) ? ' (responsável)' : ' (equipe)' ?>"><?= $this->e($initials($p['name'])) ?></span><?php endforeach; ?><?php if (count($crew) > 3): ?><span class="chk-avatar chk-avatar--more" title="<?= $this->e(implode(', ', array_column(array_slice($crew, 3), 'name'))) ?>">+<?= count($crew) - 3 ?></span><?php endif; ?></span><span class="erp-sr-only"><?= $this->e(implode(', ', array_column($crew, 'name'))) ?></span><?php else: ?><span class="chk-nobody" title="Sem responsável"><?= $icon('user', 'erp-icon--sm') ?><span class="erp-sr-only">Sem responsável</span></span><?php endif; ?></td>
+                                    <td class="chk-who"><?php if ($crew !== []): ?><span class="chk-crew"><?php foreach (array_slice($crew, 0, 3) as $p): ?><?= $avatar((int)$p['id'], (string)$p['name'], 'chk-avatar' . (!empty($p['lead']) ? ' chk-avatar--lead' : ''), false, (string)$p['name'] . (!empty($p['lead']) ? ' (responsável)' : ' (equipe)')) ?><?php endforeach; ?><?php if (count($crew) > 3): ?><span class="chk-avatar chk-avatar--more" title="<?= $this->e(implode(', ', array_column(array_slice($crew, 3), 'name'))) ?>">+<?= count($crew) - 3 ?></span><?php endif; ?></span><span class="erp-sr-only"><?= $this->e(implode(', ', array_column($crew, 'name'))) ?></span><?php else: ?><span class="chk-nobody" title="Sem responsável"><?= $icon('user', 'erp-icon--sm') ?><span class="erp-sr-only">Sem responsável</span></span><?php endif; ?></td>
                                     <td class="chk-status chk-s-<?= $this->e($item['situation']) ?>">
                                         <?php if ($canManage): ?>
                                             <details class="chk-status__menu" data-erp-float>
@@ -325,7 +327,7 @@ $this->insert('components/layout/page-head', [
                                 <input type="hidden" name="team_present" value="1">
                                 <?php $teamIds = array_column($s['team'], 'id'); ?>
                                 <?php foreach ($responsibles as $person): ?>
-                                    <label class="chk-person"><input type="checkbox" name="team_user_ids[]" value="<?= $person['id'] ?>"<?= in_array($person['id'], $teamIds, true) ? ' checked' : '' ?>><span class="chk-avatar chk-avatar--sm" aria-hidden="true"><?= $this->e($initials($person['name'])) ?></span><?= $this->e($person['name']) ?></label>
+                                    <label class="chk-person"><input type="checkbox" name="team_user_ids[]" value="<?= $person['id'] ?>"<?= in_array($person['id'], $teamIds, true) ? ' checked' : '' ?>><?= $avatar((int)$person['id'], (string)$person['name'], 'chk-avatar chk-avatar--sm', false) ?><?= $this->e($person['name']) ?></label>
                                 <?php endforeach; ?>
                             </fieldset>
                             <label>Fazer em (Meu Dia)
@@ -419,7 +421,7 @@ $this->insert('components/layout/page-head', [
                     <ol class="chk-talk-list">
                         <?php foreach ($comments as $c): ?>
                             <li>
-                                <span class="chk-avatar chk-avatar--sm"><?= $this->e($initials((string)($c['author'] ?? '?'))) ?></span>
+                                <?= $avatar($c['author_id'] ?? null, (string)($c['author'] ?? '?'), 'chk-avatar chk-avatar--sm', false) ?>
                                 <div><b><?= $this->e($c['author'] ?? 'Usuário removido') ?></b> <time datetime="<?= $this->e($c['created_at']) ?>"><?= date('d/m H:i', strtotime($c['created_at'])) ?></time>
                                     <p><?= nl2br($this->e($c['body'])) ?></p></div>
                             </li>

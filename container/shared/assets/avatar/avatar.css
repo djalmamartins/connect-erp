@@ -1,0 +1,9 @@
+/*
+ * Avatar único (ADR 0699): a foto do perfil ocupa o círculo da tela; sem foto ficam as iniciais.
+ * Tamanho, forma e cor vêm da classe de cada tela (erp-avatar, chk-avatar, studio-erp-avatar...).
+ */
+.cx-avatar { overflow: hidden; }
+.cx-avatar--photo { padding: 0; background: var(--cx-avatar-bg, #e5e7eb); }
+.cx-avatar > img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+/* Studio e Help Desk: o círculo no alto do menu do usuário. */
+.studio-profile-menu > header > .cx-avatar { grid-row: span 2; flex: none; width: 44px; height: 44px; }

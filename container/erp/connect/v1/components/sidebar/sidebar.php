@@ -32,7 +32,8 @@ $navBadges ??= [];
 // Selo do item e do grupo (ADR 0644): o número aparece no item e, com o grupo fechado, no nome do grupo.
 $badge = static fn (int $count, string $what): string => $count > 0
     ? '<span class="erp-nav__badge"><span aria-hidden="true">' . ($count > 99 ? '99+' : $count) . '</span><span class="erp-sr-only">, ' . $count . ' ' . $what . '</span></span>' : '';
-$initial = mb_strtoupper(mb_substr(trim((string)($user->first_name ?? 'C')), 0, 1));
+// Foto do perfil ou as iniciais (avatar único, ADR 0699).
+$avatar = \Source\Support\Avatar::forUser((int)($user->id ?? 0), trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')), 'erp-avatar');
 ?>
 <aside class="erp-sidebar" id="erp-sidebar" aria-label="Navegação do ERP">
     <div class="erp-sidebar__head">
@@ -107,8 +108,8 @@ $initial = mb_strtoupper(mb_substr(trim((string)($user->first_name ?? 'C')), 0, 
             <input type="hidden" name="menu" value="<?= $navMode === 'atual' ? 'novo' : 'atual' ?>">
             <button type="submit" title="<?= $navMode === 'atual' ? 'Voltar para o menu novo, com Agenda, Portaria e Leituras' : 'Usar o menu de antes, com o grupo Operacional' ?>"><?= $icon('menu', 'erp-icon--sm') ?><span class="erp-nav__label"><?= $navMode === 'atual' ? 'Usar o menu novo' : 'Usar o menu antigo' ?></span></button>
         </form>
-        <a class="erp-sidebar__profile" href="<?= erp_url('/configuracoes') ?>" title="Minha conta">
-            <span class="erp-avatar" aria-hidden="true"><?= $this->e($initial) ?></span>
+        <a class="erp-sidebar__profile" href="<?= erp_url('/seguranca') . '#foto' ?>" title="Minha conta">
+            <?= $avatar ?>
             <div><strong><?= $this->e(trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? ''))) ?></strong><small>Connect · administradora</small></div>
         </a>
     </div>

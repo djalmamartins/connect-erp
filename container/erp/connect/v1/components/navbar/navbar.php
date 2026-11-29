@@ -11,7 +11,8 @@
  * @var list<array{id:int,name:string}> $condoOptions  condomínios do escopo do usuário (CondominiumScope)
  * @var ?array{id:int,name:string,slug:string} $condoCurrent  condomínio em contexto (slug na URL, ADR 0030; null = todos)
  */
-$initial = mb_strtoupper(mb_substr(trim((string)($user->first_name ?? 'C')), 0, 1));
+// Foto do perfil ou as iniciais (avatar único, ADR 0699).
+$avatar = \Source\Support\Avatar::forUser((int)($user->id ?? 0), trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')), 'erp-avatar');
 ?>
 <header class="erp-navbar">
     <button type="button" class="erp-icon-button erp-navbar__menu" data-erp-nav-open aria-label="Abrir menu" aria-controls="erp-sidebar" aria-expanded="false"><?= $icon('menu') ?></button>
@@ -80,10 +81,10 @@ $initial = mb_strtoupper(mb_substr(trim((string)($user->first_name ?? 'C')), 0, 
         </details>
         <a class="erp-icon-button" href="<?= erp_url('/configuracoes') ?>" aria-label="Configurações" title="Configurações"><?= $icon('settings') ?></a>
         <details class="erp-dropdown" data-erp-dropdown>
-            <summary class="erp-user-chip" aria-label="Menu do usuário"><span class="erp-avatar" aria-hidden="true"><?= $this->e($initial) ?></span><span><?= $this->e($user->first_name ?? '') ?></span></summary>
+            <summary class="erp-user-chip" aria-label="Menu do usuário"><?= $avatar ?><span><?= $this->e($user->first_name ?? '') ?></span></summary>
             <div class="erp-dropdown__panel">
                 <h2><?= $this->e(trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? ''))) ?><br><small><?= $this->e($user->email ?? '') ?></small></h2>
-                <a class="erp-dropdown__item" href="<?= erp_url('/configuracoes/usuarios-do-sistema') ?>"><?= $icon('user', 'erp-icon--sm') ?><span>Meu perfil</span></a>
+                <a class="erp-dropdown__item" href="<?= erp_url('/seguranca') . '#foto' ?>"><?= $icon('user', 'erp-icon--sm') ?><span>Meu perfil<small>Foto do perfil</small></span></a>
                 <a class="erp-dropdown__item" href="<?= erp_url('/seguranca') ?>"><?= $icon('shield', 'erp-icon--sm') ?><span>Segurança e 2FA<small>Verificação em duas etapas</small></span></a>
                 <a class="erp-dropdown__item" href="<?= erp_url('/configuracoes') ?>"><?= $icon('settings', 'erp-icon--sm') ?><span>Configurações</span></a>
                 <div class="erp-dropdown__sep"></div>
