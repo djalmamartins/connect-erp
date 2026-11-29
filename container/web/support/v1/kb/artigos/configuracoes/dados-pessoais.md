@@ -14,6 +14,13 @@ rascunho: nao
 
 Veja tudo o que o sistema guarda de uma pessoa, entregue o relatório para ela e anonimize os dados de quem já saiu do condomínio.
 
+```tela erp-dados-pessoais
+rota: /configuracoes/dados-pessoais
+legenda: Dados pessoais (LGPD)
+1: menu | Configurações > Dados pessoais no menu lateral
+2: main form >> nth=0 | Buscar o titular por CPF ou e-mail
+```
+
 ## Onde fica
 
 No menu lateral, abra [[Configurações > Acesso > Dados pessoais (LGPD)]]. A busca vale para todos os condomínios que você acessa.

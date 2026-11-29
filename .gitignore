@@ -35,3 +35,6 @@ tools/help/.inventario.json
 tools/help/node_modules/
 tools/help/package-lock.json
 tools/help/.detalhes.json
+
+# Serviços só do Mac (mailpit etc.): o compose junta sozinho com o compose.yaml e o testar-main não vê alteração.
+compose.override.yaml

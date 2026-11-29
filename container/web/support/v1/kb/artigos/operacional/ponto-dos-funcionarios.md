@@ -14,6 +14,14 @@ rascunho: nao
 
 Acompanha o ponto dos funcionários dos condomínios e da equipe da Connect. O ponto é batido no app [Connect Ponto](app-ponto) e só vale no local de trabalho.
 
+```tela erp-ponto
+rota: /operacional/ponto
+condominio: residencial-jardim-das-acacias
+legenda: Ponto dos funcionários
+1: menu | Agenda > Ponto dos funcionários no menu lateral
+2: main :is(a,button):has-text("Ativar celular") >> nth=0 | Botão {{Ativar celular}}: gera o código de 6 números
+```
+
 ## Onde fica
 
 No menu lateral, abra [[Agenda > Equipe > Ponto dos funcionários]]. Confira o condomínio na barra superior: a tela mostra só os funcionários dele. Quem tem acesso a todos os condomínios vê também o botão **Equipe da Connect**, com o ponto do escritório.
@@ -22,7 +30,10 @@ No menu lateral, abra [[Agenda > Equipe > Ponto dos funcionários]]. Confira o c
 
 1. Na lista, ache a pessoa e toque em **Ativar celular** (ou **Novo código**, se ela já tem um).
 2. Aparece um código de 6 números. Ele vale por **24 horas** e **uma vez só**.
-3. A pessoa instala o app Connect Ponto, digita o **CPF** e o código.
+3. O código fica também na coluna **Celular**, na linha da pessoa, até ser usado. Assim dá para consultar de novo se ela perder o número. Ele não vai por e-mail.
+4. A pessoa instala o app Connect Ponto, digita o **CPF** e o código. Depois disso o app fica conectado e ela não precisa digitar de novo.
+
+Se o código vencer, a linha mostra **Código vencido**: toque em **Novo código**. Só quem pode gerar código vê o número.
 
 Cada pessoa bate ponto em **um celular só**. Ativar um celular novo desliga o anterior. Se o celular for perdido ou a pessoa sair, toque em **Desligar**.
 
@@ -41,6 +52,19 @@ Quando a pessoa esquece de bater ou bate errado, ela pede o ajuste pelo app, com
 
 A marcação original nunca é apagada nem alterada.
 
+## Ajustar uma batida pelo ERP
+
+Se a pessoa esqueceu de bater ou bateu errado e avisou você, ajuste direto, sem esperar o pedido pelo app:
+
+1. Toque em **Espelho** na linha da pessoa e escolha o mês.
+2. Em **Ajustar batida**, escolha o que fazer:
+   - **Incluir batida esquecida**: informe o dia e a hora certos.
+   - **Corrigir o horário de uma batida**: escolha a batida e informe o dia e a hora certos.
+   - **Desconsiderar uma batida errada**: escolha a batida.
+3. Escreva o **motivo** (obrigatório) e toque em **Salvar ajuste**.
+
+O ajuste entra já aprovado, com o seu nome, o motivo e a hora em que foi feito, e aparece em **Pedidos de ajuste** como "feito no ERP". A batida original continua guardada: corrigir desconsidera a original e inclui uma nova. Dá para ajustar até 1 ano para trás, nunca no futuro.
+
 ## Local de trabalho e QR code da portaria
 
 O ponto do prédio é o mesmo usado na vistoria. Prédio sem localização não aceita ponto: marque o local na vistoria ou no app Leituras antes de ativar os celulares.
@@ -54,6 +78,7 @@ Na **Equipe da Connect**, em **Escritório da Connect**, cadastre o escritório 
 Quando você usa esta tela, o sistema faz o seguinte:
 
 - O ponto só vale no local de trabalho: o app Connect Ponto confere o GPS do celular contra o ponto do prédio (o mesmo da vistoria) e recusa local falso, GPS fraco e marcação longe do prédio. As tentativas recusadas ficam guardadas por 90 dias.
-- Gerar código de ativação cria um código de 6 números que vale por 24 horas e uma vez só. Ativar um celular novo desliga o anterior: cada pessoa bate ponto em um celular só.
+- Gerar código de ativação cria um código de 6 números que vale por 24 horas e uma vez só. Ele fica guardado cifrado e aparece na linha da pessoa até ser usado, só para quem pode gerar código. Ativar um celular novo desliga o anterior: cada pessoa bate ponto em um celular só.
+- O ajuste feito pelo gestor fica registrado com quem fez, o motivo e a hora, e entra na mesma sequência numerada das marcações.
 - Toda marcação recebe um número em sequência e uma assinatura que depende da anterior. Nenhuma marcação é apagada nem alterada: aprovar um ajuste cria uma marcação nova e a original continua guardada.
 - Trocar o QR code faz o impresso antes deixar de valer. O QR só é aceito perto do prédio, então foto do QR usada de longe é recusada.

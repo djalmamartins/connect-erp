@@ -36,6 +36,15 @@ use Source\Services\Erp\Registry\RegistryService;
 use Source\Services\Support\TicketService;
 
 /** @var PDO $pdo */
+// Tabelas antigas que o Studio ainda usa (acessos e sessões, ADR 0714) e que o bootstrap dos testes não cria:
+// sem elas o Painel e Usuários do Studio dão erro 500 na base de demonstração. Vêm do esquema base.
+$baseSchema = (string)file_get_contents($root . '/database/base/schema.sql');
+foreach (['report_access', 'report_online', 'app_session'] as $legacyTable) {
+    $exists = $pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = '{$legacyTable}'")->fetchColumn();
+    if ((int)$exists === 0 && preg_match('/CREATE TABLE `' . $legacyTable . '` \(.*?\) ENGINE[^;]*;/s', $baseSchema, $create)) {
+        $pdo->exec($create[0]);
+    }
+}
 $pdo->exec('SET FOREIGN_KEY_CHECKS=0');
 foreach ($pdo->query("SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'")->fetchAll(PDO::FETCH_COLUMN) as $table) {
     if (!in_array($table, ['settings', 'access_permissions', 'migrations', 'schema_migrations'], true)) {
@@ -81,9 +90,9 @@ $save = static function (string $slug, array $data) use ($registry, $admin): int
 };
 
 $condominiums = [
-    ['Residencial Jardim das Acácias', 'Condomínio Residencial Jardim das Acácias', 'Rua das Acácias', '480', 'Jardim Botânico', 'Ribeirão Preto', 'SP', '14021650', 2, ['A', 'B'], 4],
-    ['Edifício Mirante do Lago', 'Condomínio Edifício Mirante do Lago', 'Avenida do Lago', '1200', 'Lagoa Nova', 'Ribeirão Preto', 'SP', '14025120', 1, [''], 6],
-    ['Condomínio Parque das Palmeiras', 'Associação Parque das Palmeiras', 'Alameda das Palmeiras', '90', 'Vila Verde', 'Sertãozinho', 'SP', '14160300', 1, [''], 4],
+    ['Residencial Jardim das Acácias', 'Condomínio Residencial Jardim das Acácias', 'Rua das Acácias', '480', 'Santa Lúcia', 'Belo Horizonte', 'MG', '30360260', 2, ['A', 'B'], 4],
+    ['Edifício Mirante do Lago', 'Condomínio Edifício Mirante do Lago', 'Avenida do Lago', '1200', 'Pampulha', 'Belo Horizonte', 'MG', '31270705', 1, [''], 6],
+    ['Condomínio Parque das Palmeiras', 'Associação Parque das Palmeiras', 'Alameda das Palmeiras', '90', 'Vila da Serra', 'Nova Lima', 'MG', '34006056', 1, [''], 4],
 ];
 $firstNames = ['Mariana', 'Rafael', 'Beatriz', 'Lucas', 'Fernanda', 'Gustavo', 'Juliana', 'Thiago', 'Camila', 'Bruno', 'Larissa', 'Diego', 'Patrícia', 'Rodrigo', 'Aline', 'Felipe', 'Renata', 'Marcelo', 'Vanessa', 'André'];
 $lastNames = ['Albuquerque', 'Monteiro', 'Figueira', 'Sampaio', 'Teixeira', 'Valadares', 'Queiroz', 'Rezende', 'Bittencourt', 'Pacheco'];
@@ -97,7 +106,7 @@ $unitsBy = [];
 $n = 0;
 foreach ($condominiums as $index => [$name, $legal, $street, $number, $district, $city, $state, $zip, $blocks, $blockNames, $floors]) {
     $pdo->prepare("INSERT INTO condominiums (name, legal_name, document, status, zip_code, street, number, district, city, state, phone, email, blocks_count, units_count, contract_start_date, fee_due_day, created_by) VALUES (?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 10, ?)")
-        ->execute([$name, $legal, cnpj(10 + $index), $zip, $street, $number, $district, $city, $state, '1636001' . (200 + $index), 'sindico' . ($index + 1) . '@exemplo.com.br', $blocks, 0, $date(-400 + $index * 90), $userId]);
+        ->execute([$name, $legal, cnpj(10 + $index), $zip, $street, $number, $district, $city, $state, '3136001' . (200 + $index), 'sindico' . ($index + 1) . '@exemplo.com.br', $blocks, 0, $date(-400 + $index * 90), $userId]);
     $condo = (int)$pdo->lastInsertId();
     $ids[] = $condo;
     $scope->grant($userId, $condo);
@@ -114,18 +123,18 @@ foreach ($condominiums as $index => [$name, $legal, $street, $number, $district,
 
     foreach ($unitsBy[$condo] as $i => $unit) {
         $n++;
-        $save('residents', ['condominium_id' => $condo, 'unit_id' => $unit, 'relationship' => 'owner', 'name' => $person($n), 'document' => cpf(100 + $n), 'email' => 'morador' . $n . '@exemplo.com.br', 'phone' => '(16) 9' . (8100 + $n) . '-' . (2000 + $n), 'starts_on' => $date(-700 + $n), 'billing_by_email' => '1']);
+        $save('residents', ['condominium_id' => $condo, 'unit_id' => $unit, 'relationship' => 'owner', 'name' => $person($n), 'document' => cpf(100 + $n), 'email' => 'morador' . $n . '@exemplo.com.br', 'phone' => '(31) 9' . (8100 + $n) . '-' . (2000 + $n), 'starts_on' => $date(-700 + $n), 'billing_by_email' => '1']);
         if ($i % 3 === 1) {
             $n++;
-            $save('residents', ['condominium_id' => $condo, 'unit_id' => $unit, 'relationship' => 'tenant', 'name' => $person($n), 'document' => cpf(100 + $n), 'email' => 'morador' . $n . '@exemplo.com.br', 'phone' => '(16) 9' . (8100 + $n) . '-' . (2000 + $n), 'starts_on' => $date(-200 + $n)]);
+            $save('residents', ['condominium_id' => $condo, 'unit_id' => $unit, 'relationship' => 'tenant', 'name' => $person($n), 'document' => cpf(100 + $n), 'email' => 'morador' . $n . '@exemplo.com.br', 'phone' => '(31) 9' . (8100 + $n) . '-' . (2000 + $n), 'starts_on' => $date(-200 + $n)]);
         }
     }
-    $save('board', ['condominium_id' => $condo, 'role' => 'sindico', 'name' => $person(30 + $index), 'document' => cpf(300 + $index), 'unit_id' => $unitsBy[$condo][0], 'term_starts_on' => $date(-300), 'term_ends_on' => $date(430), 'email' => 'sindico' . ($index + 1) . '@exemplo.com.br', 'phone' => '(16) 99100-120' . $index]);
-    $save('board', ['condominium_id' => $condo, 'role' => 'fiscal', 'name' => $person(40 + $index), 'unit_id' => $unitsBy[$condo][2], 'term_starts_on' => $date(-300), 'term_ends_on' => $date(430), 'email' => 'conselho' . ($index + 1) . '@exemplo.com.br', 'phone' => '(16) 99100-130' . $index]);
-    $save('employees', ['condominium_id' => $condo, 'job' => 'zelador', 'name' => $person(50 + $index), 'document' => cpf(500 + $index), 'hired_on' => $date(-900), 'shift' => 'comercial', 'salary_cents' => '2.850,00', 'phone' => '(16) 99200-310' . $index]);
+    $save('board', ['condominium_id' => $condo, 'role' => 'sindico', 'name' => $person(30 + $index), 'document' => cpf(300 + $index), 'unit_id' => $unitsBy[$condo][0], 'term_starts_on' => $date(-300), 'term_ends_on' => $date(430), 'email' => 'sindico' . ($index + 1) . '@exemplo.com.br', 'phone' => '(31) 99100-120' . $index]);
+    $save('board', ['condominium_id' => $condo, 'role' => 'fiscal', 'name' => $person(40 + $index), 'unit_id' => $unitsBy[$condo][2], 'term_starts_on' => $date(-300), 'term_ends_on' => $date(430), 'email' => 'conselho' . ($index + 1) . '@exemplo.com.br', 'phone' => '(31) 99100-130' . $index]);
+    $save('employees', ['condominium_id' => $condo, 'job' => 'zelador', 'name' => $person(50 + $index), 'document' => cpf(500 + $index), 'hired_on' => $date(-900), 'shift' => 'comercial', 'salary_cents' => '2.850,00', 'phone' => '(31) 99200-310' . $index]);
     $save('employees', ['condominium_id' => $condo, 'job' => 'porteiro', 'name' => $person(60 + $index), 'document' => cpf(600 + $index), 'hired_on' => $date(-500), 'shift' => '12x36', 'salary_cents' => '2.300,00']);
     $save('vehicles', ['condominium_id' => $condo, 'unit_id' => $unitsBy[$condo][1], 'plate' => 'BRA2E1' . $index, 'kind' => 'carro', 'model' => 'Hatch compacto', 'color' => 'Prata', 'parking_spot' => 'G-0' . ($index + 1)]);
-    $save('visitors', ['condominium_id' => $condo, 'unit_id' => $unitsBy[$condo][3], 'name' => $person(70 + $index), 'phone' => '(16) 99300-410' . $index, 'permanent_access' => '1']);
+    $save('visitors', ['condominium_id' => $condo, 'unit_id' => $unitsBy[$condo][3], 'name' => $person(70 + $index), 'phone' => '(31) 99300-410' . $index, 'permanent_access' => '1']);
     $save('pets', ['condominium_id' => $condo, 'unit_id' => $unitsBy[$condo][4], 'name' => ['Thor', 'Mel', 'Bidu'][$index], 'species' => 'cao', 'size' => 'medio', 'breed' => 'SRD', 'vaccinated' => '1']);
     $party = $save('common_areas', ['condominium_id' => $condo, 'name' => 'Salão de festas', 'booking_mode' => 'approval', 'capacity' => '80', 'booking_fee_cents' => '150,00', 'min_advance_days' => '3', 'max_advance_days' => '90', 'opening_time' => '10:00', 'closing_time' => '23:00', 'rules' => 'Uso até 23h. Limpeza por conta do morador.']);
     $grill = $save('common_areas', ['condominium_id' => $condo, 'name' => 'Churrasqueira', 'booking_mode' => 'free', 'capacity' => '30', 'opening_time' => '10:00', 'closing_time' => '22:00']);
@@ -140,14 +149,14 @@ foreach ($condominiums as $index => [$name, $legal, $street, $number, $district,
 
 $suppliers = [];
 foreach ([['Elevadores Ascensão Ltda', 'elevadores'], ['Limpa Bem Serviços', 'limpeza'], ['Verde Vivo Jardinagem', 'jardinagem'], ['Águas da Cidade', 'concessionaria']] as $i => [$supplierName, $category]) {
-    $suppliers[] = $save('suppliers', ['legal_name' => $supplierName, 'document' => cnpj(40 + $i), 'trade_name' => explode(' ', $supplierName)[0], 'category' => $category, 'email' => 'contato' . $i . '@fornecedor.exemplo', 'phone' => '(16) 3300-450' . $i]);
+    $suppliers[] = $save('suppliers', ['legal_name' => $supplierName, 'document' => cnpj(40 + $i), 'trade_name' => explode(' ', $supplierName)[0], 'category' => $category, 'email' => 'contato' . $i . '@fornecedor.exemplo', 'phone' => '(31) 3300-450' . $i]);
 }
 // Síndicos profissionais (ADR 0686), escolhidos em Síndico e conselho.
-$save('professional_managers', ['name' => 'Sindicatura Prime Gestão Ltda', 'document' => cnpj(60), 'contact_name' => 'Marcos Prado', 'email' => 'atendimento@sindicatura.exemplo', 'phone' => '(16) 3300-4600']);
-$save('professional_managers', ['name' => 'Renata Coelho Síndica Profissional', 'document' => cpf(910), 'email' => 'renata@sindica.exemplo', 'phone' => '(16) 99300-4700']);
+$save('professional_managers', ['name' => 'Sindicatura Prime Gestão Ltda', 'document' => cnpj(60), 'contact_name' => 'Marcos Prado', 'email' => 'atendimento@sindicatura.exemplo', 'phone' => '(31) 3300-4600']);
+$save('professional_managers', ['name' => 'Renata Coelho Síndica Profissional', 'document' => cpf(910), 'email' => 'renata@sindica.exemplo', 'phone' => '(31) 99300-4700']);
 $save('lawyers', ['name' => 'Helena Duarte Ramos', 'oab' => 'SP123456', 'document' => cpf(900), 'firm' => 'Duarte Ramos Advocacia', 'email' => 'helena@advocacia.exemplo', 'fee_percent' => '10']);
-$save('contacts', ['service' => 'eletricista', 'name' => 'Eletro Luz Plantão', 'phone' => '(16) 99400-5100']);
-$save('contacts', ['service' => 'encanador', 'name' => 'Hidráulica Rápida', 'phone' => '(16) 99400-5200']);
+$save('contacts', ['service' => 'eletricista', 'name' => 'Eletro Luz Plantão', 'phone' => '(31) 99400-5100']);
+$save('contacts', ['service' => 'encanador', 'name' => 'Hidráulica Rápida', 'phone' => '(31) 99400-5200']);
 foreach ($ids as $index => $condo) {
     $save('maintenances', ['condominium_id' => $condo, 'service' => 'Manutenção preventiva dos elevadores', 'supplier_id' => $suppliers[0], 'planned_on' => $date(6 + $index), 'frequency' => 'mensal', 'description' => 'Visita mensal obrigatória.']);
     $save('contracts', ['condominium_id' => $condo, 'supplier_id' => $suppliers[1], 'object' => 'Limpeza das áreas comuns', 'starts_on' => $date(-200), 'ends_on' => $date(165), 'monthly_cents' => '4.200,00', 'readjustment' => 'ipca']);
@@ -292,11 +301,62 @@ $talk = new \Source\Services\OnboardingComments($pdo);
 $talk->add($admin, $alpha, $byCode['cnpj'], 'Falei com o síndico: ele manda o cartão CNPJ até sexta.');
 $talk->add($admin, $alpha, $byCode['cnpj'], 'Quando chegar, anexo aqui e já vai para o app dos moradores.');
 
+// Minha empresa (ADR 0703): honorários fictícios dos condomínios e contas fixas de exemplo da Connect, em Minas Gerais.
+$fees = new \Source\Services\Erp\ManagementFees($pdo);
+foreach ($ids as $i => $condo) {
+    $fees->save($admin, $condo, ['monthly_fee' => [ '2.400,00', '1.850,00', '3.100,00', '1.600,00', '2.200,00'][$i % 5], 'start_date' => date('Y-m-01', strtotime('-8 months')), 'due_day' => 10]);
+}
+$company = new \Source\Services\Erp\CompanyFinance($pdo);
+$companyBills = [
+    ['Aluguel do escritório', 'casa', '1.800,00', false, 5, 'boleto'], ['Energia (Cemig)', 'casa', '', true, 18, 'debito_automatico'],
+    ['Água (Copasa)', 'casa', '', true, 22, 'debito_automatico'], ['Telefone e internet', 'casa', '389,90', false, 15, 'debito_automatico'],
+    ['Escritório de contabilidade', 'servicos', '650,00', false, 10, 'pix'], ['Salários da equipe', 'equipe', '2.400,00', false, 5, 'transferencia'],
+    ['DAS (Simples Nacional)', 'imposto', '520,00', false, 20, 'boleto'], ['ISS do município', 'imposto', '147,00', false, 10, 'boleto'],
+];
+foreach ($companyBills as [$billName, $category, $amount, $variable, $dueDay, $method]) {
+    $company->saveBill($admin, null, ['name' => $billName, 'category' => $category, 'amount' => $amount, 'variable_amount' => $variable, 'due_day' => $dueDay,
+        'payment_method' => $method, 'starts_on' => date('Y-m', strtotime('-2 months'))]);
+}
+$today = date('Y-m-d');
+foreach ([date('Y-m', strtotime('first day of -2 months')), date('Y-m', strtotime('first day of -1 month')), date('Y-m')] as $monthIndex => $competence) {
+    foreach ($company->entries($competence, null, $today) as $entry) {
+        $current = $monthIndex === 2;
+        if ($entry['amount_cents'] === null && (!$current || $entry['due_date'] < $today)) {
+            $company->update($admin, $entry['id'], ['amount' => $entry['description'] === 'Energia (Cemig)' ? '412,37' : '138,20']);
+            $entry['amount_cents'] = 1;
+        }
+        if ($entry['amount_cents'] !== null && (!$current || ($entry['due_date'] < $today && $entry['id'] % 4 !== 0))) {
+            $company->pay($admin, $entry['id'], ['paid_on' => min($today, $entry['due_date'])]);
+        }
+    }
+}
+
 echo "Base de demonstração pronta em {$database}: " . count($ids) . " condomínios fictícios.\n";
-// Feriados locais de exemplo no prazo da prestação de contas (ADR 0306): o estadual de SP e um municipal fictício.
+// Feriados locais de exemplo no prazo da prestação de contas (ADR 0306): dois municipais de Belo Horizonte (Minas Gerais, regra de 29/11).
 $holiday = $pdo->prepare('INSERT IGNORE INTO erp_local_holidays (state, city, city_key, month, day, year, name, created_by) VALUES (?, ?, ?, ?, ?, 0, ?, ?)');
-$holiday->execute(['SP', null, '', 7, 9, 'Revolução Constitucionalista', $userId]);
-$holiday->execute(['SP', 'Ribeirão Preto', 'ribeirao preto', 12, 4, 'Feriado municipal (exemplo)', $userId]);
+$holiday->execute(['MG', 'Belo Horizonte', 'belo horizonte', 8, 15, 'Assunção de Nossa Senhora', $userId]);
+$holiday->execute(['MG', 'Belo Horizonte', 'belo horizonte', 12, 8, 'Imaculada Conceição', $userId]);
+
+// Convite pendente de um morador (ADR 0714), para o print da tela "Ative sua conta" do artigo do convite.
+// Token fixo e fictício: só vale nesta base de demonstração.
+$inviteToken = hash('sha256', 'convite-ficticio-dos-prints');
+$invitee = $pdo->query('SELECT id FROM erp_residents WHERE condominium_id = ' . $alpha . ' AND user_id IS NULL ORDER BY id LIMIT 1')->fetchColumn();
+if ($invitee !== false) {
+    $pdo->prepare("DELETE FROM erp_resident_invitations WHERE resident_id = ?")->execute([(int)$invitee]);
+    $pdo->prepare("INSERT INTO erp_resident_invitations (condominium_id, resident_id, token_hash, status, expires_at, created_by) VALUES (?, ?, ?, 'pending', ?, ?)")
+        ->execute([$alpha, (int)$invitee, hash('sha256', $inviteToken), date('Y-m-d H:i:s', strtotime('+30 days')), $userId]);
+}
+
+// Link fictício da prestação de contas do mês passado (ADR 0714): o print da página pública usa este token fixo.
+$accountabilityToken = substr(hash('sha256', 'prestacao-ficticia-dos-prints'), 0, 32);
+try {
+    // O fechamento de verdade confere o balanço; na base fictícia o mês passado é só marcado como fechado.
+    $pdo->prepare("INSERT IGNORE INTO erp_month_closings (condominium_id, competence, status, closed_by, closed_at) VALUES (?, ?, 'closed', ?, NOW())")->execute([$alpha, $month(-1), $userId]);
+    $link = (new \Source\Services\Erp\AccountabilityLinks($pdo))->generate($admin, $alpha, 'monthly', $month(-1));
+    $pdo->prepare('UPDATE erp_accountability_links SET token = ? WHERE id = ?')->execute([$accountabilityToken, (int)($link['id'] ?? 0)]);
+} catch (\Throwable $error) {
+    fwrite(STDERR, 'Prestação de contas fictícia não gerada: ' . $error->getMessage() . "\n");
+}
 
 echo "HELP_USER=ajuda@connect.demo\nHELP_PASSWORD={$password}\nHELP_RESIDENT=morador@connect.demo\n";
 

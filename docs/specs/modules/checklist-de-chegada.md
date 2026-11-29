@@ -45,6 +45,7 @@ Tabela `onboarding_item_templates`. Prazo = dias para regularizar; Renovação =
 | Manutenção | Dedetização e desratização | 30 | 6 |
 | Seguros | Seguro obrigatório da edificação (CC art. 1.346) | 15 | 12 |
 | Financeiro e fiscal | Conta bancária em nome do condomínio | 30 | — |
+| Financeiro e fiscal | Contas fixas do condomínio (ADR 0724: lista dos lançamentos fixos e atalhos para Copasa, Cemig, Gasmig, salários e guias) | 15 | — |
 | Financeiro e fiscal | Prestação de contas da gestão anterior | 30 | — |
 | Financeiro e fiscal | Levantamento de inadimplência | 30 | — |
 | Financeiro e fiscal | Certidões negativas (Receita e FGTS) | 30 | 6 |

@@ -54,7 +54,7 @@
   --erp-shadow-raised: 0 14px 34px rgba(20, 44, 33, .12);
   --erp-shadow-modal: 0 30px 80px rgba(4, 30, 22, .32);
 
-  --erp-sidebar-width: 250px;
+  --erp-sidebar-width: 270px;
   --erp-sidebar-collapsed: 76px;
   --erp-navbar-height: 68px;
   --erp-control-height: 40px;
@@ -99,11 +99,12 @@ p { margin: 0; }
   padding: var(--erp-space-5) var(--erp-space-3) var(--erp-space-3); background: var(--erp-sidebar); color: var(--erp-sidebar-ink);
   overflow: hidden; z-index: 40;
 }
-.erp-sidebar__head { display: flex; align-items: center; justify-content: space-between; gap: var(--erp-space-2); padding: 0 var(--erp-space-2); min-height: 40px; }
+.erp-sidebar__head { display: flex; align-items: center; justify-content: space-between; gap: var(--erp-space-2); padding: 0 var(--erp-space-2); min-height: 62px; }
 .erp-brand { display: flex; align-items: center; gap: 10px; color: var(--erp-sidebar-strong); min-width: 0; }
 .erp-brand:hover { text-decoration: none; }
-.erp-brand__logo { width: 152px; max-height: 44px; height: auto; object-fit: contain; object-position: left center; }
-.erp-brand__mark { width: 34px; height: 34px; display: none; }
+/* Logo um pouco maior e mais visível (ADR 0713; menu de 270 px na ADR 0718, pedidos do Djalma em 29/11): ocupa a largura livre ao lado do botão de recolher. */
+.erp-brand__logo { width: 186px; max-height: 62px; height: auto; object-fit: contain; object-position: left center; }
+.erp-brand__mark { width: 40px; height: 40px; display: none; }
 .erp-brand__tag { margin-left: auto; padding: 2px 8px; border-radius: var(--erp-radius-pill); background: rgba(197, 161, 49, .2); color: #f0d98a; font-size: 11px; font-weight: 700; letter-spacing: .06em; }
 .erp-sidebar__collapse, .erp-sidebar__close { border: 0; background: var(--erp-sidebar-hover); color: var(--erp-sidebar-strong); border-radius: var(--erp-radius-sm); width: 34px; height: 34px; display: grid; place-items: center; flex: none; }
 .erp-sidebar__collapse:hover, .erp-sidebar__close:hover { background: var(--erp-sidebar-active); color: var(--erp-sidebar-strong); }
@@ -276,6 +277,11 @@ p { margin: 0; }
 .erp-btn--ghost { border-color: transparent; background: transparent; }
 .erp-btn--ghost:hover { background: var(--erp-brand-soft); }
 .erp-btn--danger { border-color: var(--erp-danger); background: var(--erp-danger); color: #fff; }
+/* Minha empresa (ADR 0709): + Entrada em verde e + Saída em vermelho bem claro. */
+.erp-btn--income { border-color: var(--erp-success); background: var(--erp-success); color: #fff; }
+.erp-btn--income:hover { filter: brightness(.94); }
+.erp-btn--expense { border-color: #f6c9c4; background: var(--erp-danger-soft); color: #8a1c13; }
+.erp-btn--expense:hover { border-color: var(--erp-danger); }
 .erp-btn--sm { min-height: 32px; padding: 0 12px; font-size: 13px; border-radius: var(--erp-radius-sm); }
 .erp-btn--block { width: 100%; }
 .erp-btn[disabled], .erp-btn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; box-shadow: none; transform: none; }
@@ -360,6 +366,9 @@ p { margin: 0; }
 .erp-closing-status strong { color: var(--erp-text); }
 .erp-filters .erp-field.erp-field--actions { flex: 0 0 auto; }
 .erp-filters .erp-field.erp-field--compact { flex: 0 1 240px; }
+/* ADR 0716: filtro de um campo só + botão (Mês, Competência, Ano, Data) fica numa linha, inclusive no cabeçalho do quadro e no celular. */
+.erp-filters:has(> div.erp-field--actions:last-child):not(:has(> div:nth-of-type(3))) { display: flex; flex-wrap: nowrap; }
+.erp-filters:has(> div.erp-field--actions:last-child):not(:has(> div:nth-of-type(3))) > .erp-field:not(.erp-field--actions) { flex: 0 1 240px; width: 240px; min-width: 160px; }
 .erp-muted { color: var(--erp-muted); }
 .erp-trace { margin-top: 8px; font-size: 12px; }
 .erp-body:not(.erp-body--trace) .erp-trace { display: none; }
@@ -1047,6 +1056,10 @@ td.is-num .erp-inline-form + .erp-btn { margin-top: var(--erp-space-2, 8px); }
 .erp-dash-buckets dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* Avisos no canto superior direito (ADR 0120): sucesso, alerta, erro e informação. */
+/* Versão do sistema no canto inferior direito da tela (ADR 0715): discreta, não pega clique. */
+.erp-version { position: fixed; right: 14px; bottom: 8px; z-index: 30; margin: 0; padding: 2px 8px; border-radius: var(--erp-radius-pill); background: rgba(255, 255, 255, .85); color: var(--erp-muted); font-size: 11.5px; font-weight: 600; letter-spacing: .02em; font-variant-numeric: tabular-nums; pointer-events: none; }
+@media print { .erp-version { display: none !important; } }
+@media (max-width: 767px) { .erp-version { display: none; } } /* no celular cobriria o conteúdo */
 .erp-toasts { position: fixed; top: calc(var(--erp-navbar-height) + 12px); right: 20px; z-index: 99999; display: grid; gap: 10px; width: min(400px, calc(100vw - 32px)); pointer-events: none; }
 .erp-notice { --tone: var(--erp-info); --tone-soft: var(--erp-info-soft); display: flex; align-items: center; gap: 14px; padding: 12px 10px 12px 12px; border: 1px solid color-mix(in srgb, var(--tone) 22%, transparent); border-radius: var(--erp-radius-md); background: var(--tone-soft); color: var(--tone); box-shadow: var(--erp-shadow-raised); pointer-events: auto; animation: erp-notice-in .28s var(--erp-ease) both; }
 .erp-notice--success { --tone: var(--erp-success); --tone-soft: var(--erp-success-soft); }
@@ -1227,3 +1240,11 @@ td.is-num .erp-inline-form + .erp-btn { margin-top: var(--erp-space-2, 8px); }
   .erp-report-sheet thead { display: table-header-group; }
   .erp-report-sheet tfoot { display: table-row-group; }
 }
+
+/* Boas-vindas do proprietário e do inquilino (ADR 0710): botões empilhados na ficha e na janela da lista. */
+.erp-welcome__actions { display: grid; gap: 8px; margin-top: 12px; }
+.erp-welcome__who { margin: 0 0 8px; }
+.erp-table .erp-welcome-open { margin-right: 4px; }
+
+/* Código de ativação do app Connect Ponto na linha da pessoa (ADR 0721) */
+.erp-clock-code { display: inline-block; margin-top: 4px; font-size: 1.15rem; letter-spacing: .12em; font-variant-numeric: tabular-nums; color: var(--erp-text, inherit); user-select: all; }

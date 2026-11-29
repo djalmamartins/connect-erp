@@ -1,4 +1,11 @@
 [
+  {"chave": "app-morador", "titulo": "App do morador", "descricao": "Boletos, prestação de contas, reservas, chamados, encomendas e comunicados do seu condomínio, no celular e no computador.", "icone": "home-outline"},
+  {"chave": "app-portaria", "titulo": "App da portaria", "descricao": "Para o porteiro: entrar no turno, liberar visitantes, receber encomendas, livro da portaria e ocorrências.", "icone": "shield-checkmark-outline"},
+  {"chave": "app-ponto", "titulo": "App de ponto", "descricao": "Bater o ponto no local de trabalho, ver o mês e os comprovantes e pedir ajuste.", "icone": "finger-print-outline"},
+  {"chave": "app-leituras", "titulo": "App de leituras", "descricao": "Leituras de água, gás e energia com a foto do relógio, mesmo sem internet.", "icone": "speedometer-outline"},
+  {"chave": "app-meu-dia", "titulo": "App Meu Dia", "descricao": "A agenda da equipe: tarefas, visitas, vistorias e prazos de cada dia.", "icone": "calendar-outline"},
+  {"chave": "app-sac", "titulo": "App do SAC", "descricao": "Atender os chamados pelo celular: fila, resposta, fotos e avisos.", "icone": "headset-outline"},
+  {"chave": "site-e-atendimento", "titulo": "Site e atendimento", "descricao": "Pedir uma proposta, abrir e acompanhar um chamado, conferir uma certidão e recuperar a senha.", "icone": "globe-outline"},
   {"chave": "primeiros-passos", "titulo": "Primeiros passos", "descricao": "Entrar no sistema, escolher o condomínio, navegar pelo menu e pedir ajuda.", "icone": "rocket-outline"},
   {"chave": "condominios", "titulo": "Condomínios e unidades", "descricao": "Cadastro do condomínio, checklist de chegada, unidades, áreas comuns e patrimônio.", "icone": "business-outline"},
   {"chave": "cadastros", "titulo": "Cadastros de pessoas", "descricao": "Proprietários, inquilinos, síndico e conselho, funcionários, fornecedores e mais.", "icone": "people-outline"},
@@ -10,5 +17,10 @@
   {"chave": "documentos", "titulo": "Documentos", "descricao": "Certidão de débitos, declarações, Disco Virtual e documentos da unidade.", "icone": "document-text-outline"},
   {"chave": "relatorios", "titulo": "Relatórios e gráficos", "descricao": "Relatórios financeiros, de cobrança, cadastrais e gráficos do condomínio.", "icone": "bar-chart-outline"},
   {"chave": "importacoes", "titulo": "Importações", "descricao": "Importar planilhas, extratos, leituras, índices e notas fiscais.", "icone": "cloud-upload-outline"},
-  {"chave": "configuracoes", "titulo": "Configurações", "descricao": "Plano de contas, tipos de fatura, regras de cobrança, avisos e integrações.", "icone": "settings-outline"}
+  {"chave": "minha-empresa", "titulo": "Minha empresa", "descricao": "O financeiro da própria Connect: honorários recebidos, contas fixas, impostos e o painel do mês.", "icone": "bar-chart-outline"},
+  {"chave": "configuracoes", "titulo": "Configurações", "descricao": "Plano de contas, tipos de fatura, regras de cobrança, avisos e integrações.", "icone": "settings-outline"},
+  {"chave": "sac-por-dentro", "titulo": "SAC por dentro", "descricao": "A fila do atendimento, respostas, notas internas, prazos, equipes e o balão do site.", "icone": "chatbubbles-outline"},
+  {"chave": "studio", "titulo": "Studio", "descricao": "Site, artigos, páginas, propostas, usuários e as configurações gerais.", "icone": "grid-outline"},
+  {"chave": "email", "titulo": "E-mail Connect", "descricao": "O webmail da equipe: entrar só com o usuário, duas etapas, caixa de entrada, pastas, contatos e agenda.", "icone": "mail-outline"},
+  {"chave": "talk", "titulo": "Connect Talk", "descricao": "Atendimento pelo WhatsApp: conversas, chamados e consultas dos moradores.", "icone": "logo-whatsapp"}
 ]

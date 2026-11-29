@@ -227,6 +227,12 @@ final class Invoices
         return $cents > 0 && $cents <= self::MAX_CENTS ? $cents : null;
     }
 
+    /** Vencimento padrão da competência (regra pura): o dia do parâmetro, limitado a 1..28 (AP-157). */
+    public static function defaultDueOn(string $competence, int $day): string
+    {
+        return $competence . '-' . str_pad((string)max(1, min(28, $day)), 2, '0', STR_PAD_LEFT);
+    }
+
     /**
      * @param array{condominium_id?:mixed, invoice_type_id?:mixed, competence?:mixed, due_on?:mixed, method?:mixed, amount_cents?:mixed, notes?:mixed} $input
      */
@@ -245,6 +251,10 @@ final class Invoices
         }
         if (!RecurringEntries::isCompetence($competence)) {
             throw new InvalidArgumentException('Competência inválida. Use AAAA-MM.');
+        }
+        if (trim($dueOn) === '') {
+            // Sem vencimento informado, vale o dia padrão do parâmetro Financeiro (AP-157, finance.default_due_day).
+            $dueOn = self::defaultDueOn($competence, (int)ErpSettings::value($this->pdo, $condominium, 'finance.default_due_day'));
         }
         $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $dueOn);
         if ($date === false || $date->format('Y-m-d') !== $dueOn) {

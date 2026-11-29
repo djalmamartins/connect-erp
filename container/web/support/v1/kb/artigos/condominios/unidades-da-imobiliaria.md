@@ -15,6 +15,12 @@ rascunho: nao
 
 Tela da imobiliária parceira, só de consulta: as unidades que ela administra em cada condomínio, se o condomínio está em dia ou em atraso e quem mora em cada uma.
 
+```tela erp-unidades-imobiliaria
+rota: /condominios/imobiliaria
+legenda: Unidades da imobiliária
+1: menu | Condomínios > Unidades da imobiliária no menu lateral
+```
+
 ## Quem vê esta tela
 
 Só a conta de uma **imobiliária parceira**. Quando a pessoa da imobiliária entra no ERP, o menu mostra apenas esta tela. A equipe da Connect não a vê no menu.

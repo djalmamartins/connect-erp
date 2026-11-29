@@ -30,7 +30,7 @@ legenda: Tela Layout da Aplicação
 
 ## Os parâmetros
 
-- **Nome exibido no aplicativo**: texto, de 2 a 80 caracteres. Padrão do sistema: Connect. Vale para todos os condomínios.
+- **Nome exibido no aplicativo**: texto, de 2 a 80 caracteres. Padrão do sistema: Connect. Vale para todos os condomínios. Aparece no título da aba do aplicativo do morador ("Início · Connect Morador") e no nome do atalho quando o morador instala o app na tela do celular.
 
 ## Como alterar
 

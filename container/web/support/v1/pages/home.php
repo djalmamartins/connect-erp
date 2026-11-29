@@ -50,9 +50,24 @@ $contact = \Source\Services\Help\SupportContact::data();
         <h2 id="hc-topics-title">Encontre o passo a passo de cada área</h2>
         <p>Cada tela do sistema tem um tutorial com prints reais e marcações mostrando onde clicar.</p>
     </header>
+    <?php
+    $systemOf = static fn ($category): string => \Source\Services\Help\Systems::of((string)$category->uri);
+    $systemTotals = [];
+    foreach ($categories as $category) {
+        $total = $counts[(int)$category->id] ?? 0;
+        if ($total) { $key = $systemOf($category); $systemTotals[$key] = ($systemTotals[$key] ?? 0) + $total; }
+    }
+    $chosen = \Source\Services\Help\Systems::valid($_GET['sistema'] ?? null);
+    ?>
+    <nav class="hc-systems" aria-label="Escolha o sistema" data-hc-systems>
+        <a href="<?= url('/suporte') ?>#assuntos" data-system="" <?= $chosen === null ? 'aria-current="true"' : '' ?>><?= \Source\Services\Help\Icons::svg('albums-outline') ?>Todos</a>
+        <?php foreach (\Source\Services\Help\Systems::LIST as $key => [$title, $icon]): if (empty($systemTotals[$key])) { continue; } ?>
+            <a href="<?= url('/suporte') ?>?sistema=<?= $key ?>#assuntos" data-system="<?= $key ?>" <?= $chosen === $key ? 'aria-current="true"' : '' ?>><?= \Source\Services\Help\Icons::svg($icon) ?><?= htmlspecialchars($title) ?></a>
+        <?php endforeach; ?>
+    </nav>
     <div class="hc-topics">
-        <?php foreach ($categories as $category): $total = $counts[(int)$category->id] ?? 0; if (!$total) { continue; } ?>
-            <a class="hc-topic" href="<?= url('/suporte/' . $category->uri) ?>">
+        <?php foreach ($categories as $category): $total = $counts[(int)$category->id] ?? 0; if (!$total) { continue; } $system = $systemOf($category); ?>
+            <a class="hc-topic" href="<?= url('/suporte/' . $category->uri) ?>" data-system="<?= $system ?>"<?= $chosen !== null && $chosen !== $system ? ' hidden' : '' ?>>
                 <i><?= \Source\Services\Help\Icons::svg($category->icon) ?></i>
                 <span><strong><?= htmlspecialchars($category->title) ?></strong><small><?= htmlspecialchars((string)$category->description) ?></small></span>
                 <em><?= $total ?> <?= $total === 1 ? 'tutorial' : 'tutoriais' ?> <?= \Source\Services\Help\Icons::svg('arrow-forward-outline') ?></em>

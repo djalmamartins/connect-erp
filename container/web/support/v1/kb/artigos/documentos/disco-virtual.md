@@ -31,7 +31,7 @@ legenda: Tela Disco Virtual
 
 PDF, imagem (JPG, PNG, WebP), DOCX, XLSX, ODT, ODS, CSV, TXT ou XML, até 20 MB.
 
-1. Preencha **Pasta** e **Arquivo** (arraste para a área tracejada ou clique em {{Escolher arquivo}}; o envio mostra a barra de progresso e, se falhar, o botão de tentar de novo).
+1. Preencha **Pasta** e **Arquivo** (clique na área tracejada ou em {{Escolher arquivo}} para procurar no computador, ou arraste até ela; o envio mostra a barra de progresso e, se falhar, o botão de tentar de novo).
 2. Clique em {{Enviar}}.
 
 ```tela disco-virtual-form
@@ -40,7 +40,7 @@ condominio: residencial-jardim-das-acacias
 legenda: Enviar arquivo
 recorte: main form:not([method=get])
 1: main form:not([method=get]) [name="folder"] | Pasta (obrigatório)
-2: main form:not([method=get]) .cx-upload__zone | Arquivo: arraste ou clique em Escolher arquivo (obrigatório)
+2: main form:not([method=get]) .cx-upload__zone | Arquivo: clique para procurar no computador ou arraste (obrigatório)
 3: main form:not([method=get]) [name="title"] | Título (opcional)
 4: main form:not([method=get]) button:has-text("Enviar") | Botão {{Enviar}}
 ```
@@ -48,7 +48,7 @@ recorte: main form:not([method=get])
 ### O que preencher
 
 - **Pasta** (obrigatório): Opções: Atas, Contratos, Plantas, Notas fiscais e Outros.
-- **Arquivo** (obrigatório): arraste o arquivo ou clique em {{Escolher arquivo}}. Veja [como funciona o envio](artigo:enviar-arquivos-e-escolher-datas).
+- **Arquivo** (obrigatório): clique em {{Escolher arquivo}} (ou em qualquer ponto da área) para procurar no computador, ou arraste o arquivo. Veja [como funciona o envio](artigo:enviar-arquivos-e-escolher-datas).
 - **Título (opcional)**: Exemplo: Vazio = nome do arquivo.
 
 ## Pesquisar e filtrar

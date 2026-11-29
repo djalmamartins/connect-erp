@@ -82,6 +82,10 @@ return [
                 'id' => 'acoes-de-cada-linha',
                 'title' => 'Ações de cada linha',
             ],
+            [
+                'id' => 'enviar-boas-vindas',
+                'title' => 'Enviar boas-vindas',
+            ],
         ],
     ],
     'AP-006' => [
@@ -433,6 +437,10 @@ return [
             [
                 'id' => 'como-cadastrar',
                 'title' => 'Como cadastrar',
+            ],
+            [
+                'id' => 'as-contas-do-mes-nascem-sozinhas',
+                'title' => 'As contas do mês nascem sozinhas',
             ],
             [
                 'id' => 'pesquisar-e-filtrar',
@@ -2715,6 +2723,10 @@ return [
         'artigo' => 'banners',
         'topicos' => [
             [
+                'id' => 'onde-o-morador-ve',
+                'title' => 'Onde o morador vê',
+            ],
+            [
                 'id' => 'como-cadastrar',
                 'title' => 'Como cadastrar',
             ],
@@ -2779,6 +2791,10 @@ return [
             [
                 'id' => 'os-parametros',
                 'title' => 'Os parâmetros',
+            ],
+            [
+                'id' => 'onde-o-alerta-aparece',
+                'title' => 'Onde o alerta aparece',
             ],
             [
                 'id' => 'como-alterar',
@@ -2977,6 +2993,14 @@ return [
             [
                 'id' => 'responsavel-e-chamado-automatico',
                 'title' => 'Responsável e chamado automático',
+            ],
+            [
+                'id' => 'a-vistoria-em-quadro-igual-ao-checklist-de-chegada',
+                'title' => 'A vistoria em quadro, igual ao checklist de chegada',
+            ],
+            [
+                'id' => 'depois-de-concluir-problemas-ate-resolvido',
+                'title' => 'Depois de concluir: problemas até Resolvido',
             ],
             [
                 'id' => 'pesquisar-e-filtrar',
@@ -3201,8 +3225,8 @@ return [
                 'title' => 'Como agendar um chamado',
             ],
             [
-                'id' => 'tarefa-que-ficou-para-tras',
-                'title' => 'Tarefa que ficou para trás',
+                'id' => 'contas-a-pagar-da-semana',
+                'title' => 'Contas a pagar da semana',
             ],
         ],
     ],
@@ -3273,6 +3297,10 @@ return [
         'artigo' => 'app-da-portaria',
         'topicos' => [
             [
+                'id' => 'ao-abrir-o-app',
+                'title' => 'Ao abrir o app',
+            ],
+            [
                 'id' => 'quem-usa',
                 'title' => 'Quem usa',
             ],
@@ -3311,8 +3339,66 @@ return [
                 'title' => 'Pedidos de ajuste',
             ],
             [
+                'id' => 'ajustar-uma-batida-pelo-erp',
+                'title' => 'Ajustar uma batida pelo ERP',
+            ],
+            [
                 'id' => 'local-de-trabalho-e-qr-code-da-portaria',
                 'title' => 'Local de trabalho e QR code da portaria',
+            ],
+        ],
+    ],
+    'CN-016' => [
+        'faz' => 'Veja quanto a própria Connect recebeu, quanto pagou e quanto sobrou no mês, o que ainda falta receber e pagar e como foram os últimos 6 meses.',
+        'artigo' => 'painel-do-mes',
+        'topicos' => [
+            [
+                'id' => 'o-que-o-painel-mostra',
+                'title' => 'O que o painel mostra',
+            ],
+        ],
+    ],
+    'CN-017' => [
+        'faz' => 'Confira os honorários e as contas do mês da Connect, confirme os valores que variam, marque o que foi pago ou recebido e lance receitas e despesas, inclusive as que se repetem todo mês.',
+        'artigo' => 'entradas-e-saidas',
+        'topicos' => [
+            [
+                'id' => 'de-onde-vem-os-lancamentos',
+                'title' => 'De onde vêm os lançamentos',
+            ],
+            [
+                'id' => 'confirmar-o-valor-de-uma-conta-que-varia',
+                'title' => 'Confirmar o valor de uma conta que varia',
+            ],
+            [
+                'id' => 'marcar-como-pago-ou-recebido',
+                'title' => 'Marcar como pago ou recebido',
+            ],
+            [
+                'id' => 'lancar-uma-receita-ou-despesa',
+                'title' => 'Lançar uma receita ou despesa',
+            ],
+            [
+                'id' => 'saida-que-se-repete-todo-mes',
+                'title' => 'Saída que se repete todo mês',
+            ],
+            [
+                'id' => 'cancelar-um-lancamento',
+                'title' => 'Cancelar um lançamento',
+            ],
+        ],
+    ],
+    'CN-018' => [
+        'faz' => 'Cadastre uma vez o aluguel, a Cemig, a Copasa, o telefone, o contador, a folha e os impostos da Connect. Cada conta aparece sozinha todo mês em Entradas e saídas.',
+        'artigo' => 'contas-fixas-e-impostos',
+        'topicos' => [
+            [
+                'id' => 'como-cadastrar-uma-conta',
+                'title' => 'Como cadastrar uma conta',
+            ],
+            [
+                'id' => 'alterar-pausar-ou-encerrar',
+                'title' => 'Alterar, pausar ou encerrar',
             ],
         ],
     ],

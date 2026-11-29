@@ -35,6 +35,14 @@ legenda: Tela Alertas
 - **Alertar contrato e seguro que vencem em (dias)**: número inteiro, de 1 a 365. Padrão do sistema: 30. Cada condomínio pode ter o seu.
 - **Alertar conta bancária com saldo abaixo de**: valor em reais. Padrão do sistema: R$ 0,00. Cada condomínio pode ter o seu.
 
+## Onde o alerta aparece
+
+Os três valores valem nos alertas do [[Dashboard]], cada condomínio com o seu:
+
+- **Unidades em atraso há mais de N dias**: conta as unidades com conta vencida há mais dias que o limite. Só aparece para quem vê o financeiro.
+- **Seguros e contratos a renovar**: entram os que vencem dentro do prazo escolhido.
+- **Contas bancárias com saldo abaixo do mínimo**: com o padrão de R$ 0,00, alerta só a conta com saldo negativo. Só aparece para quem vê o financeiro.
+
 ## Como alterar
 
 1. Para mudar o padrão da Connect, deixe "Todos os condomínios" na barra superior. Para mudar só um condomínio, escolha-o na barra.

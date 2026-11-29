@@ -121,6 +121,7 @@ $route->get("/condominiums", "Condominiums:index", null, \Source\Support\Middlew
 $route->get("/condominiums/{id}", "Condominiums:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/condominiums/{id}/onboarding", "CondominiumOnboarding:index", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/condominiums/{id}/onboarding", "CondominiumOnboarding:start", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/condominiums/{id}/onboarding/fixed-bills", "CondominiumOnboarding:fixedBills", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/condominiums/{id}/onboarding/items", "CondominiumOnboarding:add", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->patch("/condominiums/{id}/onboarding/items/{item}", "CondominiumOnboarding:update", null, \Source\Support\Middleware\ApiAuthenticated::class);
 // Quadro da equipe do checklist (ADR 0694): anexos (Disco Virtual + app do morador) e conversa do item.
@@ -237,6 +238,7 @@ $route->post("/erp-users/{id}/access", "ErpAdmin:setAccess", null, \Source\Suppo
 $route->post("/erp-users/{id}/block", "ErpAdmin:block", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/erp-users/{id}/unblock", "ErpAdmin:unblock", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/erp-users/{id}/password-link", "ErpAdmin:passwordLink", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/erp-users/{id}/password-link/whatsapp", "ErpAdmin:passwordLinkWhatsapp", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/erp-users/{id}/two-factor/reset", "UserTwoFactor:reset", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/erp-users/{id}/permissions", "ErpAdmin:userPermissions", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/erp-users/{id}/permissions", "ErpAdmin:setUserPermission", null, \Source\Support\Middleware\ApiAuthenticated::class);
@@ -542,6 +544,17 @@ $route->post("/condominiums/{id}/management-fee", "ManagementFees:save", null, \
 $route->get("/condominiums/{id}/nfse-requests", "ManagementFees:requests", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/condominiums/{id}/nfse-requests", "ManagementFees:request", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/nfse-requests/{id}/cancel", "ManagementFees:cancel", null, \Source\Support\Middleware\ApiAuthenticated::class);
+// Minha empresa: o financeiro da própria Connect (ADR 0703), só para o Administrador global.
+$route->get("/company-finance/summary", "CompanyFinance:summary", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/company-finance/entries", "CompanyFinance:entries", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/company-finance/entries", "CompanyFinance:create", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/company-finance/entries/{id}/pay", "CompanyFinance:pay", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/company-finance/entries/{id}/reopen", "CompanyFinance:reopen", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/company-finance/entries/{id}/cancel", "CompanyFinance:cancel", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/company-finance/entries/{id}", "CompanyFinance:update", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/company-finance/bills", "CompanyFinance:bills", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/company-finance/bills", "CompanyFinance:createBill", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/company-finance/bills/{id}", "CompanyFinance:updateBill", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/meter-readings", "MeterReadings:index", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/meter-readings", "MeterReadings:store", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/meter-readings/bill", "MeterReadings:bill", null, \Source\Support\Middleware\ApiAuthenticated::class);
@@ -559,6 +572,7 @@ $route->post("/time-clock/devices", "TimeClock:issue", null, \Source\Support\Mid
 $route->post("/time-clock/devices/{id}/revoke", "TimeClock:revoke", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/time-clock/adjustments", "TimeClock:adjustments", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/time-clock/adjustments/{id}/decide", "TimeClock:decide", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/time-clock/manual-adjustments", "TimeClock:manualAdjust", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/time-clock/offices", "TimeClock:offices", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/time-clock/offices", "TimeClock:saveOffice", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/time-clock/qr", "TimeClock:qr", null, \Source\Support\Middleware\ApiAuthenticated::class);
@@ -671,6 +685,9 @@ $route->get("/partner/view", "AccessAdmin:partnerView", null, \Source\Support\Mi
 $route->get("/resident-invitations", "AccessAdmin:invitations", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/resident-invitations", "AccessAdmin:invite", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/resident-invitations/{id}/revoke", "AccessAdmin:revokeInvitation", null, \Source\Support\Middleware\ApiAuthenticated::class);
+// Boas-vindas do proprietário e do inquilino (ADR 0710): o convite por e-mail ou pelo WhatsApp, uma pessoa por vez.
+$route->get("/resident-welcome/{id}", "ResidentWelcome:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/resident-welcome/{id}", "ResidentWelcome:send", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/resident-portal-permissions", "AccessAdmin:portal", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/resident-portal-permissions", "AccessAdmin:setPortal", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/communication-addresses", "Announcements:addresses", null, \Source\Support\Middleware\ApiAuthenticated::class);
@@ -713,6 +730,9 @@ $route->post("/inspections", "Inspections:store", null, \Source\Support\Middlewa
 $route->get("/inspections/{id}", "Inspections:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->put("/inspections/{id}/items/{item}", "Inspections:answer", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/inspections/{id}/items/{item}/photos", "Inspections:photo", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->put("/inspections/{id}/items/{item}/board", "Inspections:board", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/inspections/{id}/items/{item}/comments", "Inspections:comments", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/inspections/{id}/items/{item}/comments", "Inspections:comment", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/inspections/{id}/photos/{photo}", "Inspections:photoFile", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->delete("/inspections/{id}/photos/{photo}", "Inspections:deletePhoto", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/inspections/{id}/complete", "Inspections:complete", null, \Source\Support\Middleware\ApiAuthenticated::class);
@@ -731,6 +751,9 @@ $route->get("/my-day/team", "MyDay:team", null, \Source\Support\Middleware\ApiAu
 $route->get("/my-day/recurrences", "MyDay:recurrences", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/my-day/recurrences/{id}/stop", "MyDay:stopRecurrence", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/my-day/visit-cycle", "MyDay:visitCycle", null, \Source\Support\Middleware\ApiAuthenticated::class);
+// Contas da semana no Meu Dia (ADR 0706): Paguei e a conferência do débito automático.
+$route->post("/my-day/bills/{id}/pay", "MyDay:payBill", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/my-day/bills/{id}/debit", "MyDay:debitBill", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/my-day/visit-cycle/schedule", "MyDay:scheduleVisits", null, \Source\Support\Middleware\ApiAuthenticated::class);
 // Propostas do site (CN-011, ADR 0644): as mesmas do Studio > Gestão > Propostas; só com proposals.manage.
 $route->get("/proposals", "Proposals:index", null, \Source\Support\Middleware\ApiAuthenticated::class);
@@ -991,6 +1014,12 @@ if ($route->error() && erp_host()) {
 } elseif ($route->error() && app_host()) {
     AppLogger::log((int)$route->error() >= 500 ? 'error' : 'notice', 'Rota do app do morador finalizada com erro HTTP', ['event_type' => 'http_error', 'code' => 'HTTP_' . $route->error(), 'http_status' => (int)$route->error(), 'status' => 'resolved'], 'http');
     (new \Source\Controllers\App\Resident\AppScreens())->error(['errcode' => (int)$route->error()]);
+} elseif ((int)$route->error() === 404 && !studio_host() && !talk_host() && (CONF_ACCESS_SITE || $developerBypass)
+    && ($_SERVER["REQUEST_METHOD"] ?? "GET") === "GET"
+    && preg_match("~^/([a-z0-9]+(?:-[a-z0-9]+)*)/?$~", (string)parse_url($_SERVER["REQUEST_URI"] ?? "", PHP_URL_PATH), $sitePageMatch)
+    && (new \Source\Controllers\Web\Connect\Web())->page($sitePageMatch[1])) {
+    // Página criada no Studio (ADR 0712): /{endereço} no site, quando nenhuma rota fixa respondeu.
+    http_response_code(200);
 } elseif ($route->error()) {
     AppLogger::log((int)$route->error() >= 500 ? 'error' : 'notice', 'Rota finalizada com erro HTTP', ['event_type' => 'http_error', 'code' => 'HTTP_' . $route->error(), 'http_status' => (int)$route->error(), 'status' => (int)$route->error() >= 500 ? 'open' : 'resolved'], 'http');
     $requestPath = parse_url($_SERVER["REQUEST_URI"] ?? "", PHP_URL_PATH);

@@ -31,7 +31,7 @@ legenda: Tela Notificações da prestação de contas
 
 ## Os parâmetros
 
-- **Avisar o conselho quando o mês for fechado**: Sim ou Não. Padrão do sistema: Não. Cada condomínio pode ter o seu.
+- **Avisar o conselho quando o mês for fechado**: Sim ou Não. Padrão do sistema: Não. Cada condomínio pode ter o seu. Com Sim, o síndico e os conselheiros em mandato (cadastrados em Síndico e conselho e ligados ao próprio cadastro de morador) veem no sininho do aplicativo o aviso "Mês fechado para o conselho" por 30 dias depois de cada fechamento. O aviso não vai por e-mail, porque o morador recebe só os cinco e-mails da regra.
 
 ## Como alterar
 

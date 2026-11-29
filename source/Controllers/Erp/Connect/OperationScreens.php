@@ -128,7 +128,8 @@ final class OperationScreens
         $data['canManageBankCredentials'] = Access::can('erp.settings.manage', $user) && Access::can('erp.bank_accounts.manage', $user);
         if (Access::can('erp.bank_accounts.view', $user)) {
             try {
-                $data['bankCredentialAccounts'] = (new \Source\Services\Erp\Banking\BankCredentialSetup())->accounts($user);
+                $data['bankCredentialAccounts'] = array_values(array_filter((new \Source\Services\Erp\Banking\BankCredentialSetup())->accounts($user),
+                    static fn (array $acc): bool => in_array($acc['bank'], \Source\Services\Erp\Banking\BankCredentials::OFFERED_IN_SCREEN, true)));
             } catch (\Throwable $error) {
                 \Source\Support\AppLogger::exception($error, 'erp', ['event_type' => 'bank_credentials_screen_failed']);
             }

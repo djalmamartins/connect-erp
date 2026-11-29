@@ -23,7 +23,7 @@ rota: /relatorios/relatorio-de-ocorrencias
 condominio: residencial-jardim-das-acacias
 legenda: Tela Relatório de ocorrências
 1: menu | Relatório de ocorrências no menu lateral
-2: main .erp-page-head__actions :is(a,button):has-text("Download") | Botão {{Download}}
+2: main .erp-page-head__actions :is(a,button,summary):has-text("Download") | Botão {{Download}}
 3: main .erp-page-head__actions :is(a,button):has-text("Imprimir") | Botão {{Imprimir}}
 4: main :is(form[method=get], .erp-filters) | Filtros: De, Até e Situação
 5: main table thead | Colunas da lista

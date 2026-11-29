@@ -403,8 +403,20 @@ final class InspectionService
         if (!$row || !$this->scope->canAccess($user, (int)$row['condominium_id'])) {
             throw InspectionError::notFound();
         }
-        $answers = $this->pdo->prepare('SELECT id, position, section, label, requires_photo, result, note, answered_at FROM inspection_answers WHERE inspection_id = ? ORDER BY position');
+        $answers = $this->pdo->prepare("SELECT a.id, a.position, a.section, a.label, a.requires_photo, a.result, a.note, a.answered_at,
+                a.follow_up, a.responsible_user_id, NULLIF(TRIM(CONCAT_WS(' ', ru.first_name, ru.last_name)), '') AS responsible_name,
+                a.due_date, a.work_date, a.calendar_event_id, a.resolved_at,
+                (SELECT COUNT(*) FROM inspection_answer_comments k WHERE k.answer_id = a.id) AS comments_count
+            FROM inspection_answers a LEFT JOIN users ru ON ru.id = a.responsible_user_id WHERE a.inspection_id = ? ORDER BY a.position");
         $answers->execute([$id]);
+        $members = $this->pdo->prepare("SELECT m.answer_id, m.user_id, m.calendar_event_id, NULLIF(TRIM(CONCAT_WS(' ', u.first_name, u.last_name)), '') AS name
+            FROM inspection_answer_members m JOIN users u ON u.id = m.user_id WHERE m.inspection_id = ? ORDER BY m.id");
+        $members->execute([$id]);
+        $teams = [];
+        foreach ($members->fetchAll(PDO::FETCH_ASSOC) ?: [] as $member) {
+            $teams[(int)$member['answer_id']][] = ['id' => (int)$member['user_id'], 'name' => (string)($member['name'] ?? ('#' . $member['user_id'])),
+                'in_my_day' => $member['calendar_event_id'] !== null];
+        }
         $photos = $this->pdo->prepare('SELECT id, answer_id, width, height, latitude, longitude, created_at FROM inspection_photos WHERE inspection_id = ? ORDER BY id');
         $photos->execute([$id]);
         $byAnswer = [];
@@ -418,15 +430,31 @@ final class InspectionService
         }
         $items = [];
         $counts = ['pending' => 0, 'ok' => 0, 'issue' => 0, 'not_applicable' => 0];
+        $situations = array_fill_keys(array_keys(InspectionBoard::SITUATIONS), 0);
         foreach ($answers->fetchAll(PDO::FETCH_ASSOC) as $answer) {
             $counts[$answer['result']]++;
+            $situation = InspectionBoard::situation((string)$answer['result'], $answer['follow_up']);
+            $situations[$situation]++;
             $items[] = [
                 'id' => (int)$answer['id'], 'position' => (int)$answer['position'], 'section' => (string)$answer['section'],
                 'label' => (string)$answer['label'], 'requires_photo' => (bool)$answer['requires_photo'],
                 'result' => (string)$answer['result'], 'note' => $answer['note'], 'answered_at' => $answer['answered_at'],
                 'photos' => $byAnswer[(int)$answer['id']] ?? [],
+                // Quadro (ADR 0723): situação, quem cuida, prazo, dia no Meu Dia e conversa.
+                'situation' => $situation, 'situation_label' => InspectionBoard::SITUATIONS[$situation],
+                'responsible' => $answer['responsible_user_id'] !== null
+                    ? ['id' => (int)$answer['responsible_user_id'], 'name' => (string)($answer['responsible_name'] ?? '#' . $answer['responsible_user_id'])] : null,
+                'team' => $teams[(int)$answer['id']] ?? [],
+                'due_date' => $answer['due_date'], 'work_date' => $answer['work_date'], 'in_my_day' => $answer['calendar_event_id'] !== null,
+                'resolved_at' => $answer['resolved_at'], 'comments_count' => (int)$answer['comments_count'],
             ];
         }
+        $canPerform = $this->can(self::PERFORM, $user);
+        $canManage = $this->can(self::MANAGE, $user);
+        foreach ($items as &$item) {
+            $item['editable'] = InspectionBoard::itemEditable(['status' => $row['status'], 'inspector_id' => $row['inspector_id']], $item, (int)$user->id, $canPerform, $canManage);
+        }
+        unset($item);
         $deliveries = $this->pdo->prepare('SELECT recipient_email, recipient_name, queued_at FROM inspection_report_deliveries WHERE inspection_id = ? ORDER BY id');
         $deliveries->execute([$id]);
         return [
@@ -444,7 +472,8 @@ final class InspectionService
                 'note' => $row['checkin_note'],
             ],
             'summary' => $row['summary'], 'completed_at' => $row['completed_at'],
-            'counts' => $counts, 'items' => $items,
+            'counts' => $counts, 'situations' => $situations, 'items' => $items,
+            'issues_ticket_id' => isset($row['issues_ticket_id']) && $row['issues_ticket_id'] !== null ? (int)$row['issues_ticket_id'] : null,
             'deliveries' => $deliveries->fetchAll(PDO::FETCH_ASSOC),
             'editable' => $row['status'] === 'in_progress' && $this->canEdit($user, $row),
         ];
@@ -493,7 +522,7 @@ final class InspectionService
     /** @param array{result?: mixed, note?: mixed} $input */
     public function answer(User $user, int $inspectionId, int $answerId, array $input): void
     {
-        $inspection = $this->editable($user, $inspectionId);
+        $inspection = $this->editable($user, $inspectionId, $answerId);
         $answer = $this->findAnswer($inspection, $answerId);
         $result = (string)($input['result'] ?? '');
         $note = trim((string)($input['note'] ?? ''));
@@ -510,9 +539,11 @@ final class InspectionService
         if ($errors !== []) {
             throw InspectionError::invalid($errors);
         }
-        $this->pdo->prepare('UPDATE inspection_answers SET result = ?, note = ?, answered_by = ?, answered_at = IF(? = \'pending\', NULL, NOW()) WHERE id = ? AND inspection_id = ?')
-            ->execute([$result, $note !== '' ? $note : null, (int)$user->id, $result, $answerId, $inspectionId]);
+        $this->pdo->prepare('UPDATE inspection_answers SET result = ?, note = ?, answered_by = ?, answered_at = IF(? = \'pending\', NULL, NOW()),
+                follow_up = IF(? = \'issue\', follow_up, NULL) WHERE id = ? AND inspection_id = ?')
+            ->execute([$result, $note !== '' ? $note : null, (int)$user->id, $result, $result, $answerId, $inspectionId]);
         Audit::record('update', 'inspection_answers', $answerId, ['result' => $answer['result'], 'note' => $answer['note']], ['result' => $result, 'note' => $note ?: null]);
+        (new InspectionSchedule($this->pdo))->sync($inspectionId, $answerId, (int)$user->id);
     }
 
     /**
@@ -521,7 +552,7 @@ final class InspectionService
      */
     public function addPhoto(User $user, int $inspectionId, int $answerId, array $upload, array $position = []): int
     {
-        $inspection = $this->editable($user, $inspectionId);
+        $inspection = $this->editable($user, $inspectionId, $answerId);
         $answer = $this->findAnswer($inspection, $answerId);
         if (count($answer['photos']) >= self::MAX_PHOTOS_PER_ITEM) {
             throw InspectionError::invalid(['photo' => 'Cada item aceita até ' . self::MAX_PHOTOS_PER_ITEM . ' fotos.']);
@@ -548,13 +579,16 @@ final class InspectionService
 
     public function deletePhoto(User $user, int $inspectionId, int $photoId): void
     {
-        $this->editable($user, $inspectionId);
-        $stmt = $this->pdo->prepare('SELECT path FROM inspection_photos WHERE id = ? AND inspection_id = ?');
+        $this->require(self::PERFORM, $user);
+        $this->get($user, $inspectionId);   // escopo do condomínio antes de olhar a foto
+        $stmt = $this->pdo->prepare('SELECT path, answer_id FROM inspection_photos WHERE id = ? AND inspection_id = ?');
         $stmt->execute([$photoId, $inspectionId]);
-        $path = $stmt->fetchColumn();
-        if ($path === false) {
+        $photo = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($photo)) {
             throw InspectionError::notFound('Foto');
         }
+        $this->editable($user, $inspectionId, (int)$photo['answer_id']);
+        $path = $photo['path'];
         $this->pdo->prepare('DELETE FROM inspection_photos WHERE id = ?')->execute([$photoId]);
         $this->photos->delete((string)$path);
         Audit::record('delete', 'inspection_photos', $photoId, ['inspection_id' => $inspectionId], null);
@@ -609,6 +643,12 @@ final class InspectionService
             throw InspectionError::conflict('A vistoria já foi concluída ou cancelada.');
         }
         Audit::record('update', 'inspections', $inspectionId, ['status' => 'in_progress'], ['status' => 'completed']);
+        // Itens Conforme ou Não se aplica saem do Meu Dia; problemas ganham o dia automático (ADR 0723).
+        try {
+            (new InspectionSchedule($this->pdo))->syncInspection($inspectionId, (int)$user->id);
+        } catch (\Throwable $error) {
+            AppLogger::exception($error, 'inspections', ['event_type' => 'inspection_schedule_failed', 'inspection_id' => $inspectionId]);
+        }
         // Resolve o chamado da vistoria e abre o das pendências (ADR 0630). Falha aqui não desfaz a conclusão.
         try {
             (new InspectionTickets($this->pdo))->completed($user, $inspectionId);
@@ -636,6 +676,7 @@ final class InspectionService
             throw InspectionError::conflict('A vistoria já foi concluída ou cancelada.');
         }
         Audit::record('update', 'inspections', $inspectionId, ['status' => 'in_progress'], ['status' => 'cancelled']);
+        (new InspectionSchedule($this->pdo))->syncInspection($inspectionId, (int)$user->id);
     }
 
     /**
@@ -695,15 +736,25 @@ final class InspectionService
             && ((int)($row['inspector_id'] ?? 0) === (int)$user->id || $this->can(self::MANAGE, $user));
     }
 
-    /** @return array<string, mixed> */
-    private function editable(User $user, int $inspectionId): array
+    /**
+     * Vistoria em andamento que o usuário pode alterar. Com $answerId, quem está na equipe do item também pode (ADR 0723).
+     *
+     * @return array<string, mixed>
+     */
+    private function editable(User $user, int $inspectionId, ?int $answerId = null): array
     {
         $this->require(self::PERFORM, $user);
         $inspection = $this->get($user, $inspectionId);
         if ($inspection['status'] !== 'in_progress') {
             throw InspectionError::conflict('A vistoria já foi concluída ou cancelada e não pode mais ser alterada.');
         }
-        if (!$inspection['editable']) {
+        $crew = false;
+        foreach ($answerId !== null ? $inspection['items'] : [] as $item) {
+            if ($item['id'] === $answerId) {
+                $crew = $item['editable'];
+            }
+        }
+        if (!$inspection['editable'] && !$crew) {
             throw InspectionError::forbidden();
         }
         return $inspection;

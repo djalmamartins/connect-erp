@@ -17,6 +17,13 @@ O Banco Inter é o primeiro banco ligado à cobrança do ERP Connect Condomínio
 
 >! Por enquanto só o **ambiente de testes do Inter** (sandbox) está liberado. Nenhum boleto real é emitido. O uso em produção depende da homologação no sandbox e de aprovação.
 
+```tela erp-integracoes-inter
+rota: /configuracoes/integracoes
+legenda: Integrações: a linha do Banco Inter
+1: menu | Configurações > Integrações no menu lateral
+2: main :text("Banco: inter") | Situação do Banco Inter
+```
+
 ## Antes de começar
 
 - A conta bancária de cobrança do condomínio precisa estar cadastrada em [[Financeiro > Contas bancárias]] com o banco **077 (Inter)**, e o condomínio precisa ter endereço completo (CEP, rua, cidade e UF).

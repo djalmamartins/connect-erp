@@ -1154,6 +1154,15 @@
       var types = $('[data-invoice-types]', prepareForm);
       var method = $('[name="method"]', prepareForm);
       var amountLabel = $('[data-invoice-amount-label]', prepareForm);
+      /* Vencimento segue a competência no dia padrão (Configurações › Financeiro, AP-157). */
+      var competenceInput = $('[name="competence"]', prepareForm);
+      var dueInput = $('[data-default-due-day]', prepareForm);
+      if (competenceInput && dueInput) {
+        competenceInput.addEventListener('change', function () {
+          var day = ('0' + Math.min(28, Math.max(1, parseInt(dueInput.getAttribute('data-default-due-day') || '10', 10)))).slice(-2);
+          if (/^\d{4}-\d{2}$/.test(competenceInput.value)) dueInput.value = competenceInput.value + '-' + day;
+        });
+      }
       var loadTypes = function () {
         var id = parseInt(condo.value || '0', 10);
         types.innerHTML = '<option value="">' + (id ? 'Carregando…' : 'Escolha o condomínio') + '</option>';
@@ -2763,6 +2772,94 @@
         button.hidden = true;
         toast(message, 'success');
       }).catch(function (error) { busy(button, false); result.innerHTML = '<div class="erp-alert erp-alert--warning" role="alert"><div>' + esc(error.message) + '</div></div>'; });
+    });
+  });
+
+  /* Boas-vindas pelo e-mail ou pelo WhatsApp (ADR 0710). O WhatsApp abre no clique: a janela nasce vazia antes da
+     resposta (senão o navegador bloqueia) e recebe o endereço wa.me com o texto pronto que a API devolveu. */
+  var whatsappPost = function (call, api, body, button) {
+    var win = body && body.channel === 'email' ? null : window.open('', '_blank');
+    if (win) { try { win.opener = null; } catch (e) { /* janela de outra origem */ } }
+    busy(button, true);
+    return call('POST', api, body || {}).then(function (json) {
+      busy(button, false);
+      var data = json.data || {};
+      if (data.whatsapp_url) {
+        if (win) win.location.href = data.whatsapp_url; else window.location.href = data.whatsapp_url;
+      } else if (win) { win.close(); }
+      return data;
+    }, function (error) { busy(button, false); if (win) win.close(); throw error; });
+  };
+  var welcomeMessage = function (channel, data) {
+    return channel === 'whatsapp' ? 'WhatsApp aberto para ' + (data.phone || 'a pessoa') + ' com o texto pronto. Confira e aperte enviar.'
+      : 'Boas-vindas enviadas por e-mail. Chegam em poucos minutos.';
+  };
+  var welcomeAlert = function (box, message, ok) {
+    if (box) box.innerHTML = '<div class="erp-alert erp-alert--' + (ok ? 'success' : 'warning') + '" role="' + (ok ? 'status' : 'alert') + '"><div>' + esc(message) + '</div></div>';
+  };
+  var welcomeBadge = function (badge, data) {
+    if (!badge || !data.label) return;
+    badge.textContent = data.label;
+    badge.className = 'erp-badge erp-badge--' + (data.state === 'active' ? 'success' : data.state === 'pending' ? 'warning' : 'plain');
+  };
+  $$('[data-erp-welcome]').forEach(function (box) {
+    var call = apiClient(box);
+    var result = $('[data-welcome-result]', box);
+    $$('[data-welcome-send]', box).forEach(function (button) {
+      button.addEventListener('click', function () {
+        var channel = button.getAttribute('data-welcome-send');
+        whatsappPost(call, box.getAttribute('data-api'), { channel: channel }, button).then(function (data) {
+          welcomeBadge($('[data-welcome-badge]', box), data);
+          welcomeAlert(result, welcomeMessage(channel, data), true);
+          toast(welcomeMessage(channel, data), 'success');
+        }).catch(function (error) { welcomeAlert(result, error.message, false); });
+      });
+    });
+  });
+  $$('[data-erp-welcome-list]').forEach(function (root) {
+    var call = apiClient(root);
+    var dialog = $('#welcome-dialog', root);
+    if (!dialog) return;
+    var current = null;
+    var result = $('[data-welcome-result]', dialog);
+    $$('[data-welcome-open]', root).forEach(function (opener) {
+      opener.addEventListener('click', function () {
+        current = opener;
+        var missing = opener.getAttribute('data-missing') || '';
+        var waMissing = opener.getAttribute('data-wa-missing') || '';
+        $('[data-welcome-name]', dialog).textContent = opener.getAttribute('data-name') || '';
+        $('[data-welcome-status]', dialog).textContent = opener.getAttribute('data-label') || '';
+        var note = $('[data-welcome-note]', dialog);
+        note.textContent = missing || waMissing;
+        note.hidden = !(missing || waMissing);
+        $('[data-welcome-send="email"]', dialog).disabled = !!missing;
+        $('[data-welcome-send="whatsapp"]', dialog).disabled = !!waMissing;
+        result.innerHTML = '';
+        openDialog(dialog);
+      });
+    });
+    $$('[data-welcome-send]', dialog).forEach(function (button) {
+      button.addEventListener('click', function () {
+        if (!current) return;
+        var channel = button.getAttribute('data-welcome-send');
+        var row = current.closest('tr');
+        whatsappPost(call, root.getAttribute('data-api') + '/' + encodeURIComponent(current.getAttribute('data-id')), { channel: channel }, button).then(function (data) {
+          welcomeBadge(row && $('[data-welcome-badge]', row), data);
+          current.setAttribute('data-label', data.label || '');
+          $('[data-welcome-status]', dialog).textContent = data.label || '';
+          welcomeAlert(result, welcomeMessage(channel, data), true);
+          toast(welcomeMessage(channel, data), 'success');
+        }).catch(function (error) { welcomeAlert(result, error.message, false); });
+      });
+    });
+  });
+  /* Link de senha da equipe pelo WhatsApp (ADR 0710), na ficha de Usuários do Sistema. */
+  $$('[data-whatsapp-post]').forEach(function (button) {
+    var call = apiClient(button.closest('[data-erp-access]') || document);
+    button.addEventListener('click', function () {
+      whatsappPost(call, button.getAttribute('data-api'), {}, button).then(function (data) {
+        toast('WhatsApp aberto para ' + (data.phone || 'a pessoa') + ' com o link de senha. Confira e aperte enviar.', 'success');
+      }).catch(function (error) { toast(error.message, 'danger'); });
     });
   });
 

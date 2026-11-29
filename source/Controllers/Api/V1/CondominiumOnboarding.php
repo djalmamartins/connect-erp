@@ -15,7 +15,9 @@ use Source\Services\OnboardingChecklist;
 use Source\Services\OnboardingComments;
 use Source\Services\OnboardingItemNotFound;
 use Source\Services\OnboardingValidationError;
+use Source\Services\Erp\FixedBills;
 use Source\Support\Access;
+
 
 /**
  * /api/v1/condominiums/{id}/onboarding — checklist de chegada (ADR 0013).
@@ -26,6 +28,7 @@ use Source\Support\Access;
  *  DELETE .../items/{item}/attachments/{attachment}   tira o vínculo; o arquivo fica no Disco   (manage)
  *  GET    .../items/{item}/comments                   conversa da equipe                        (view)
  *  POST   .../items/{item}/comments                   {body}                                    (view)
+ *  GET    .../fixed-bills                             contas fixas do condomínio (ADR 0724)    (view + erp.recurring_entries.view)
  *  PATCH  .../items/{item} aceita também work_date (dia no Meu Dia do responsável).
  * Sessão e CSRF (X-CSRF-Token) validados pelo middleware ApiAuthenticated.
  */
@@ -40,6 +43,24 @@ final class CondominiumOnboarding
         $service = new OnboardingChecklist();
         $items = $service->items((int)$data['id']);
         JsonResponse::send(200, ['data' => ['items' => $items, 'summary' => $service->summary((int)$data['id'], $items)]]);
+    }
+
+    /**
+     * GET .../onboarding/fixed-bills — contas fixas do condomínio (ADR 0724): lançamentos fixos de despesa ativos,
+     * o responsável financeiro e as contas comuns de MG que faltam, cada uma com os valores para criar o
+     * lançamento fixo em POST /api/v1/recurring-entries. Exige ver o condomínio e os lançamentos fixos.
+     */
+    public function fixedBills(array $data): void
+    {
+        $user = $this->authorize('erp.condominiums.view', $data, 'erp.recurring_entries.view');
+        if ($user === null) {
+            return;
+        }
+        $service = new FixedBills();
+        $result = $service->forCondominium((int)$data['id']);
+        $competence = date('Y-m');
+        $result['missing'] = array_map(static fn(array $m): array => $m + ['prefill' => $service->prefill((int)$data['id'], $m['key'], $competence)], $result['missing']);
+        JsonResponse::send(200, ['data' => $result]);
     }
 
     public function start(array $data): void

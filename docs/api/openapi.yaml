@@ -63,6 +63,37 @@ components:
         Token do turno do porteiro (ADR 0696), gsh_ + 64 hexadecimais, devolvido por POST /gatehouse-app/shifts com o PIN.
         Vale 14 horas, só nas rotas /gatehouse-app e só no condomínio do aparelho. Sem sessão, cookie nem CSRF.
   schemas:
+    MyDayBill:
+      type: object
+      description: >-
+        Conta a pagar no Meu Dia de quem cuida do financeiro do condomínio (ADR 0706). ADR 0707: quem cuida de Minha
+        empresa também recebe as saídas da própria Connect, com source company, id negativo (o lançamento -id de
+        /company-finance/entries), condominium_id 0, automatic false e bank_account_id null; a baixa é em Minha empresa
+        (link), nunca em /my-day/bills/{id}/pay ou /debit.
+      properties:
+        id: { type: integer, description: 'Negativo nas contas da Connect (source company)' }
+        source: { type: string, enum: [condominium, company] }
+        link: { type: string, description: 'Caminho no ERP para abrir ou dar a baixa' }
+        amount_pending: { type: boolean, description: 'Conta da Connect que varia e ainda não tem o valor do mês' }
+        condominium_id: { type: integer }
+        condominium: { type: string }
+        description: { type: string }
+        supplier: { type: [string, "null"] }
+        amount_cents: { type: integer }
+        due_on: { type: string, format: date }
+        paid_on: { type: [string, "null"], format: date }
+        payment_method: { type: [string, "null"], enum: [boleto, debito_automatico, pix, guia, transferencia, cartao, dinheiro, null] }
+        payment_label: { type: [string, "null"] }
+        automatic: { type: boolean, description: Débito automático (conferir se caiu) }
+        bank_account_id: { type: [integer, "null"] }
+        debit_failed: { type: boolean }
+        debit_failed_note: { type: [string, "null"] }
+        recurring: { type: boolean, description: Gerada por lançamento fixo }
+        amount_varies: { type: boolean }
+        above_average_pct: { type: [integer, "null"], description: 'Quanto ficou acima da média dos 3 últimos pagamentos, quando passa de 30%' }
+        overdue: { type: boolean }
+        days_late: { type: integer }
+        status: { type: string, enum: [open, due_today, overdue, debit_failed, paid] }
     UnitBatchInput:
       type: object
       required: [condominium_id]
@@ -1324,6 +1355,56 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '419': { $ref: '#/components/responses/CsrfInvalid' }
+  /condominiums/{id}/onboarding/fixed-bills:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    get:
+      operationId: getCondominiumFixedBills
+      summary: Contas fixas do condomínio no checklist de chegada (ADR 0724)
+      description: >-
+        Requer erp.access, erp.condominiums.view e erp.recurring_entries.view. Lançamentos fixos de despesa ativos
+        (água da Copasa, energia da Cemig, salários, guias), o responsável financeiro e as contas comuns que faltam.
+        Cada uma que falta traz `prefill`, os valores para criar o lançamento fixo em POST /recurring-entries
+        (o valor fica por conta de quem cadastra).
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: Contas fixas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      bills:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id: { type: integer }
+                            description: { type: string }
+                            amount_cents: { type: integer }
+                            day: { type: integer }
+                            due_rule: { type: string, enum: [day, business_day] }
+                            due_label: { type: string, examples: ['5º dia útil'] }
+                            payment_method: { type: [string, "null"] }
+                            payment_label: { type: [string, "null"] }
+                            amount_varies: { type: boolean }
+                      finance_owner: { type: [string, "null"] }
+                      total_cents: { type: integer }
+                      missing:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            key: { type: string, examples: [agua] }
+                            label: { type: string, examples: ['Água e esgoto (Copasa)'] }
+                            prefill: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /condominiums/{id}/onboarding/items:
     parameters:
       - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
@@ -3000,6 +3081,22 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '419': { $ref: '#/components/responses/CsrfInvalid' }
         '429': { description: Muitos envios em pouco tempo }
+  /erp-users/{id}/password-link/whatsapp:
+    post:
+      operationId: erpUserPasswordLinkWhatsapp
+      summary: Link de criar a senha (72 horas) pelo WhatsApp; devolve o endereço wa.me com o texto pronto, nada é enviado pelo servidor (erp.users.manage, ADR 0710)
+      security: [{ session: [], csrf: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: '{ data: { user_id, whatsapp_url, phone (mascarado) } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Banco sem a coluna phone_cell_whatsapp }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { description: Celular não cadastrado ou não marcado como WhatsApp }
+        '429': { description: Muitos envios em pouco tempo }
   /erp-users/{id}/two-factor/reset:
     post:
       operationId: erpUserTwoFactorReset
@@ -4484,6 +4581,151 @@ paths:
         '409': { description: 'Nota já emitida ou pedido mudou de situação' }
         '419': { $ref: '#/components/responses/CsrfInvalid' }
         '422': { description: 'Motivo inválido' }
+  /company-finance/summary:
+    get:
+      operationId: companyFinanceSummary
+      summary: Minha empresa, painel do mês da própria Connect (entrou, saiu, sobrou, por categoria, atenção e últimos 6 meses); gera antes as contas fixas e os honorários do mês (erp.access, erp.company_finance.view e acesso a todos os condomínios, ADR 0703)
+      security: [{ session: [] }]
+      parameters:
+        - { name: competence, in: query, required: false, schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' } }
+      responses:
+        '200': { description: '{ data: { competence, in_paid_cents, out_paid_cents, result_cents, in_expected_cents, out_expected_cents, in_open_cents, out_open_cents, margin_percent, by_category, attention{overdue,due_soon,no_amount}, fees{total,paid,open_cents}, history[] } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { description: 'Competência inválida' }
+  /company-finance/entries:
+    get:
+      operationId: listCompanyFinanceEntries
+      summary: Minha empresa, entradas e saídas do mês (honorários, contas fixas e lançamentos à mão) (erp.access, erp.company_finance.view e acesso a todos os condomínios, ADR 0703)
+      security: [{ session: [] }]
+      parameters:
+        - { name: competence, in: query, required: false, schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' } }
+        - { name: direction, in: query, required: false, schema: { type: string, enum: [in, out] } }
+      responses:
+        '200': { description: '{ data: [{ id, competence, direction, category, description, amount_cents, due_date, status, paid_on, payment_method, bill_id, contract_id, origin, condominium_name, notes, cancel_reason }] }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { description: 'Competência inválida' }
+    post:
+      operationId: createCompanyFinanceEntry
+      summary: Minha empresa, lança à mão outra receita ou uma despesa avulsa; a competência é o mês do vencimento (erp.access, erp.company_finance.view, erp.company_finance.manage e acesso a todos os condomínios, ADR 0703)
+      security: [{ session: [], csrf: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [direction, category, description, amount, due_date], properties: { direction: { type: string, enum: [in, out] }, category: { type: string, enum: [receita, casa, imposto, equipe, servicos, outros] }, description: { type: string, maxLength: 160 }, amount: { type: string, example: '389,90' }, due_date: { type: string, format: date }, payment_method: { type: string, enum: [boleto, debito_automatico, pix, transferencia, cartao, dinheiro] }, notes: { type: string, maxLength: 500 }, paid: { type: boolean }, paid_on: { type: string, format: date }, repeat: { type: boolean, description: 'Só saída: repete todo mês no dia do vencimento (vira conta fixa, ADR 0709)' }, variable_amount: { type: boolean, description: 'Com repeat: o valor muda de um mês para o outro' } } } } }
+      responses:
+        '201': { description: '{ data: lançamento }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { description: 'Entrada inválida (errors por campo)' }
+  /company-finance/entries/{id}:
+    post:
+      operationId: updateCompanyFinanceEntry
+      summary: Minha empresa, altera um lançamento em aberto (valor, vencimento, descrição, forma e observações) (erp.access, erp.company_finance.view, erp.company_finance.manage e acesso a todos os condomínios, ADR 0703)
+      security: [{ session: [], csrf: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { amount: { type: string, nullable: true }, due_date: { type: string, format: date }, description: { type: string }, payment_method: { type: string }, notes: { type: string } } } } }
+      responses:
+        '200': { description: '{ data: lançamento }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'Lançamento pago ou cancelado' }
+        '422': { description: 'Entrada inválida (errors por campo)' }
+  /company-finance/entries/{id}/pay:
+    post:
+      operationId: payCompanyFinanceEntry
+      summary: Minha empresa, marca pago (saída) ou recebido (entrada), com a data e o valor efetivo (erp.access, erp.company_finance.view, erp.company_finance.manage e acesso a todos os condomínios, ADR 0703)
+      security: [{ session: [], csrf: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { paid_on: { type: string, format: date }, amount: { type: string }, payment_method: { type: string } } } } }
+      responses:
+        '200': { description: '{ data: lançamento }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'Já pago ou cancelado' }
+        '422': { description: 'Data no futuro ou valor a confirmar' }
+  /company-finance/entries/{id}/reopen:
+    post:
+      operationId: reopenCompanyFinanceEntry
+      summary: Minha empresa, desfaz o pagamento (volta para em aberto com o mesmo valor) (erp.access, erp.company_finance.view, erp.company_finance.manage e acesso a todos os condomínios, ADR 0703)
+      security: [{ session: [], csrf: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: '{ data: lançamento }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'O lançamento não está pago' }
+  /company-finance/entries/{id}/cancel:
+    post:
+      operationId: cancelCompanyFinanceEntry
+      summary: Minha empresa, cancela um lançamento em aberto com motivo; o gerado por conta fixa ou honorário não volta no mês (erp.access, erp.company_finance.view, erp.company_finance.manage e acesso a todos os condomínios, ADR 0703)
+      security: [{ session: [], csrf: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string, minLength: 3, maxLength: 255 } } } } }
+      responses:
+        '200': { description: '{ data: lançamento }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'Pago ou já cancelado' }
+        '422': { description: 'Motivo inválido' }
+  /company-finance/bills:
+    get:
+      operationId: listCompanyBills
+      summary: Minha empresa, contas fixas e impostos da Connect (erp.access, erp.company_finance.view e acesso a todos os condomínios, ADR 0703)
+      security: [{ session: [] }]
+      responses:
+        '200': { description: '{ data: [{ id, name, category, amount_cents, variable_amount, due_day, payment_method, starts_on, ends_on, status, notes }] }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      operationId: createCompanyBill
+      summary: Minha empresa, cadastra uma conta fixa ou imposto (erp.access, erp.company_finance.view, erp.company_finance.manage e acesso a todos os condomínios, ADR 0703)
+      security: [{ session: [], csrf: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [name, category, due_day, starts_on], properties: { name: { type: string, maxLength: 120 }, category: { type: string, enum: [casa, imposto, equipe, servicos, outros] }, amount: { type: string, example: '3.200,00', description: 'Obrigatório quando variable_amount é false' }, variable_amount: { type: boolean }, due_day: { type: integer, minimum: 1, maximum: 31 }, payment_method: { type: string, enum: [boleto, debito_automatico, pix, transferencia, cartao, dinheiro] }, starts_on: { type: string, example: '2026-12' }, ends_on: { type: string, nullable: true }, status: { type: string, enum: [active, paused] }, notes: { type: string, maxLength: 500 } } } } }
+      responses:
+        '201': { description: '{ data: conta fixa }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { description: 'Entrada inválida (errors por campo)' }
+  /company-finance/bills/{id}:
+    post:
+      operationId: updateCompanyBill
+      summary: Minha empresa, altera a conta fixa; as contas em aberto do mês atual em diante acompanham, e pausar cancela as em aberto (erp.access, erp.company_finance.view, erp.company_finance.manage e acesso a todos os condomínios, ADR 0703)
+      security: [{ session: [], csrf: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [name, category, due_day, starts_on], properties: { name: { type: string, maxLength: 120 }, category: { type: string, enum: [casa, imposto, equipe, servicos, outros] }, amount: { type: string, example: '3.200,00', description: 'Obrigatório quando variable_amount é false' }, variable_amount: { type: boolean }, due_day: { type: integer, minimum: 1, maximum: 31 }, payment_method: { type: string, enum: [boleto, debito_automatico, pix, transferencia, cartao, dinheiro] }, starts_on: { type: string, example: '2026-12' }, ends_on: { type: string, nullable: true }, status: { type: string, enum: [active, paused] }, notes: { type: string, maxLength: 500 } } } } }
+      responses:
+        '200': { description: '{ data: conta fixa }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { description: 'Entrada inválida (errors por campo)' }
   /reports/assembly-history:
     get:
       operationId: assemblyHistory
@@ -7114,7 +7356,7 @@ paths:
       parameters:
         - { name: condominium_id, in: query, schema: { type: integer } }
       responses:
-        '200': { description: '{ data: [{ type, id, name, job, shift, document_masked, device: { id, name, state: active|waiting } | null, last_punch_at, refused_7d }] } (sem condominium_id = equipe da Connect, só acesso global)' }
+        '200': { description: '{ data: [{ type, id, name, job, shift, document_masked, device: { id, name, state: active|waiting, code_expires_at, code (só com erp.time_clock.manage, enquanto vale; ADR 0721), code_expired } | null, last_punch_at, refused_7d }] } (sem condominium_id = equipe da Connect, só acesso global)' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
   /time-clock/mirror:
@@ -7184,6 +7426,20 @@ paths:
         '200': { description: '{ data: { id, status, punch_id } }' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
+  /time-clock/manual-adjustments:
+    post:
+      operationId: manualTimeClockAdjustment
+      tags: [Ponto]
+      summary: Gestor inclui a batida esquecida, corrige o horário ou desconsidera uma batida; motivo obrigatório, original guardada (erp.time_clock.manage, ADR 0721)
+      security: [{ teamApp: [] }, { session: [], csrf: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [type, id, kind, reason], properties: { type: { type: string, enum: [employee, team] }, id: { type: integer }, kind: { type: string, enum: [include, correct, disregard] }, punch_id: { type: integer, description: 'Batida a corrigir ou desconsiderar' }, punched_at: { type: string, description: 'AAAA-MM-DD HH:MM:SS, hora de Brasília (incluir e corrigir)' }, reason: { type: string, minLength: 5, maxLength: 255 } } } } }
+      responses:
+        '201': { description: '{ data: { adjustment_ids, punch_id } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
   /time-clock/offices:
     get:
       operationId: listTimeClockOffices
@@ -8515,6 +8771,34 @@ paths:
         '409': { description: Evento de convite não registrado na outbox }
         '419': { $ref: '#/components/responses/CsrfInvalid' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+  /resident-welcome/{id}:
+    get:
+      operationId: residentWelcomeState
+      summary: Situação do acesso ao app do proprietário ou inquilino e o que dá para mandar (erp.residents.view e erp.residents.manage, ADR 0710)
+      security: [{ session: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: '{ data: { resident_id, state (active, pending, expired, none), label, tone, expires_at, email, whatsapp, missing, whatsapp_missing } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: sendResidentWelcome
+      summary: Boas-vindas por e-mail (o convite de sempre, pela outbox) ou pelo WhatsApp (convite de uso único e o endereço wa.me com o texto pronto) (erp.residents.view e erp.residents.manage, ADR 0710)
+      security: [{ session: [], csrf: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [channel], properties: { channel: { type: string, enum: [email, whatsapp] } } } } }
+      responses:
+        '200': { description: '{ data: { resident_id, channel, state, label, whatsapp_url? , phone? } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: A pessoa já tem conta no app ou o condomínio passou do limite do dia }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { description: Falta e-mail, CPF/CNPJ ou o telefone marcado como WhatsApp }
+        '429': { description: Muitos envios em pouco tempo }
   /resident-invitations/{id}/revoke:
     post:
       operationId: revokeResidentInvitation
@@ -8721,7 +9005,7 @@ paths:
         - { name: date, in: query, schema: { type: string, format: date } }
         - { name: person_id, in: query, schema: { type: integer } }
       responses:
-        '200': { description: 'O dia (summary, week, strip, events, to_schedule, waiting, visits, deadlines, overdue, unassigned). ADR 0658: overdue é a lista do que ficou para trás (mesmo formato de MyDayOverdueItem), levada para hoje até fechar; cada evento tem overdue (bool); cada dia de week/strip tem overdue (int) e carried (int, só hoje); summary ganha overdue_oldest e unassigned; unassigned são os chamados do SAC sem responsável, só para quem tem support.manage.' }
+        '200': { description: 'O dia (summary, week, strip, events, to_schedule, waiting, visits, deadlines, overdue, unassigned). ADR 0658: overdue é a lista do que ficou para trás (mesmo formato de MyDayOverdueItem), levada para hoje até fechar; cada evento tem overdue (bool); cada dia de week/strip tem overdue (int) e carried (int, só hoje); summary ganha overdue_oldest e unassigned; unassigned são os chamados do SAC sem responsável, só para quem tem support.manage. ADR 0706: bills (contas da semana, MyDayBill), day_bills (as do dia), summary.week_bills (count, open, total_cents, open_cents, automatic, failed); conta vencida e não paga entra em overdue com kind bill, amount_cents, payment_method, payment_label, automatic e bank_account_id.' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -9038,6 +9322,76 @@ paths:
         '419': { $ref: '#/components/responses/CsrfInvalid' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
 
+  /my-day/bills/{id}/pay:
+    post:
+      operationId: payMyDayBill
+      tags: [MyDay]
+      summary: Paguei, baixa a conta a pagar pelo Meu Dia (ADR 0706)
+      description: Mesmas regras da Baixa em lote (conta em aberto, mês do pagamento aberto, conta bancária ativa do condomínio, data não futura). Exige erp.entries.manage e o condomínio no escopo. Sem paid_on, hoje; sem bank_account_id, a conta bancária sugerida na conta.
+      security: [{ session: [], csrf: [] }, { teamApp: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                paid_on: { type: string, format: date }
+                bank_account_id: { type: integer }
+      responses:
+        '200':
+          description: Conta baixada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/MyDayBill' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { description: Sem erp.entries.manage }
+        '404': { description: Conta fora do escopo ou inexistente }
+        '409': { description: Conta já paga }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /my-day/bills/{id}/debit:
+    post:
+      operationId: checkMyDayBillDebit
+      tags: [MyDay]
+      summary: Débito automático caiu ou não caiu (ADR 0706)
+      description: ok=true baixa na data do vencimento, na conta bancária da conta (ou bank_account_id). ok=false registra quem, quando e o motivo, avisa os gerentes do condomínio no sininho, e a conta segue em aberto e em vermelho no Meu Dia. Só a partir do dia do vencimento.
+      security: [{ session: [], csrf: [] }, { teamApp: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ok]
+              properties:
+                ok: { type: boolean }
+                note: { type: string, maxLength: 500 }
+                bank_account_id: { type: integer }
+      responses:
+        '200':
+          description: Conferência registrada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/MyDayBill' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { description: Sem erp.entries.manage }
+        '404': { description: Conta fora do escopo ou inexistente }
+        '409': { description: Conta já paga }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
   /my-day/team:
     get:
       operationId: listMyDayTeam
@@ -9288,6 +9642,71 @@ paths:
         '404': { description: Não encontrada }
         '409': { description: Vistoria concluída ou cancelada }
         '422': { description: Inválido, content: { application/json: { schema: { $ref: '#/components/schemas/ValidationError' } } } }
+  /inspections/{id}/items/{item}/board:
+    put:
+      operationId: updateInspectionBoardItem
+      tags: [Inspections]
+      summary: Quadro da vistoria (ADR 0723) — situação, observação, responsável, equipe e datas do item; problemas seguem depois de concluir até Resolvido
+      security: [{ session: [], csrf: [] }, { teamApp: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: item, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                situation: { type: string, enum: [pending, ok, issue, in_progress, resolved, not_applicable] }
+                note: { type: string, maxLength: 1000 }
+                responsible_user_id: { type: integer, nullable: true }
+                team_user_ids: { type: array, maxItems: 10, items: { type: integer } }
+                due_date: { type: string, format: date, nullable: true }
+                work_date: { type: string, format: date, nullable: true }
+      responses:
+        '200': { description: 'Vistoria atualizada (mesmo corpo de GET /inspections/{id})' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { description: Não encontrada }
+        '409': { description: Vistoria cancelada, ou concluída e o item não é problema }
+        '422': { description: Situação, descrição do problema, equipe ou data inválida }
+  /inspections/{id}/items/{item}/comments:
+    get:
+      operationId: listInspectionItemComments
+      tags: [Inspections]
+      summary: Conversa da equipe no item da vistoria (ADR 0723)
+      security: [{ session: [] }, { teamApp: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: item, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Mensagens em ordem de envio }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { description: Não encontrada }
+    post:
+      operationId: createInspectionItemComment
+      tags: [Inspections]
+      summary: Escreve na conversa da equipe do item (ADR 0723)
+      security: [{ session: [], csrf: [] }, { teamApp: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: item, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { type: string, minLength: 1, maxLength: 2000 }
+      responses:
+        '201': { description: Conversa atualizada }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { description: Não encontrada }
+        '422': { description: Mensagem vazia ou longa demais }
   /inspections/{id}/items/{item}/photos:
     post:
       operationId: addInspectionPhoto

@@ -177,6 +177,7 @@ return [
             'O vínculo vale do **Início** ao **Fim do vínculo**. Quando o inquilino sai, preencha o fim ou inative o vínculo, em vez de excluir: o histórico de quem morou ali continua.',
             'Vínculo com **Fim do vínculo** já passado é gravado como inativo: a pessoa sem unidade sai das listas de ativos.',
             'O CPF/CNPJ é opcional, mas cada documento é de uma pessoa só: o mesmo CPF pode estar em vários vínculos, sempre com o mesmo nome. Com outro nome, o sistema avisa e não grava.',
+            'As boas-vindas por e-mail são o mesmo convite de Configurações › Criação de usuários para moradores: não é um e-mail a mais para o morador. Pelo WhatsApp, o sistema não manda nada sozinho: só monta a conversa com o texto e o link, e quem clicou envia. Os dois envios ficam registrados no histórico do sistema (quem mandou e quando), sem o link.',
             ...$registry,
         ],
     ],
@@ -204,10 +205,11 @@ return [
     ],
 
     'CN-015' => [
-        'faz' => 'Mostra o ponto dos funcionários do condomínio da barra de cima (ou da equipe da Connect): o celular de cada um, o espelho do mês com as horas, os pedidos de ajuste para aprovar e o QR code da portaria para imprimir.',
+        'faz' => 'Mostra o ponto dos funcionários do condomínio da barra de cima (ou da equipe da Connect): o celular de cada um, o espelho do mês com as horas, o ajuste de batidas pelo gestor, os pedidos de ajuste para aprovar e o QR code da portaria para imprimir.',
         'por_tras' => [
             'O ponto só vale no local de trabalho: o app Connect Ponto confere o GPS do celular contra o ponto do prédio (o mesmo da vistoria) e recusa local falso, GPS fraco e marcação longe do prédio. As tentativas recusadas ficam guardadas por 90 dias.',
-            'Gerar código de ativação cria um código de 6 números que vale por 24 horas e uma vez só. Ativar um celular novo desliga o anterior: cada pessoa bate ponto em um celular só.',
+            'Gerar código de ativação cria um código de 6 números que vale por 24 horas e uma vez só. Ele fica guardado cifrado e aparece na linha da pessoa até ser usado, só para quem pode gerar código. Ativar um celular novo desliga o anterior: cada pessoa bate ponto em um celular só.',
+            'O ajuste feito pelo gestor fica registrado com quem fez, o motivo e a hora, e entra na mesma sequência numerada das marcações.',
             'Toda marcação recebe um número em sequência e uma assinatura que depende da anterior. Nenhuma marcação é apagada nem alterada: aprovar um ajuste cria uma marcação nova e a original continua guardada.',
             'Trocar o QR code faz o impresso antes deixar de valer. O QR só é aceito perto do prédio, então foto do QR usada de longe é recusada.',
         ],

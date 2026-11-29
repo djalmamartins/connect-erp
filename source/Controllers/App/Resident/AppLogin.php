@@ -44,7 +44,7 @@ final class AppLogin extends Controller
             return;
         }
         echo $this->view->render('components/login/login', [
-            'head' => $this->seo->render('Entrar · Connect Morador', 'Aplicativo do morador da Connect.', app_url('/login'), themeApp('/assets/images/icon-512.png'), false),
+            'head' => $this->seo->render('Entrar · ' . AppScreens::appName() . ' Morador', 'Aplicativo do morador da Connect.', app_url('/login'), themeApp('/assets/images/icon-512.png'), false),
             'cookie' => (string)(filter_input(INPUT_COOKIE, 'authEmail') ?? ''),
             'adminBase' => rtrim(app_base(), '/'),
             'loginEnvironment' => 'app',

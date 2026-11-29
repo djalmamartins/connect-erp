@@ -132,3 +132,20 @@
 .md-cycle__progress { min-width: 220px; }
 .md-cycle__actions { text-align: right; white-space: nowrap; }
 .md-cycle__note { font-size: 13px; margin: 0; }
+
+/* Contas da semana (ADR 0706): conta a pagar no dia do vencimento, borda dourada; débito automático, atrasada, paga. */
+.md-bills { display: grid; gap: 10px; }
+.md-bills__head { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; font-size: 13px; }
+.md-bills__head h3 { margin: 0; font-size: 15px; display: flex; gap: 8px; align-items: center; }
+.md-bills__head span { font-variant-numeric: tabular-nums; color: var(--erp-text-muted); }
+.md-bill-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.md-bill { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 8px 12px; border: 1px solid var(--erp-border); border-left: 4px solid var(--erp-accent, #b8903a); border-radius: var(--erp-radius-md); background: var(--erp-surface); }
+.md-bill.is-auto { border-left-color: var(--erp-warning, #a66a00); }
+.md-bill.is-late { border-left-color: var(--erp-danger); background: var(--erp-danger-soft, #fdecec); }
+.md-bill.is-paid { border-left-color: var(--erp-success, #1f7a4d); opacity: .8; }
+.md-bill__body { display: grid; gap: 2px; min-width: 0; }
+.md-bill__body small { color: var(--erp-text-muted); }
+.md-bill__tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.md-bill__amount { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.md-bill__actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.md-bill__actions form { margin: 0; }

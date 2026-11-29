@@ -44,10 +44,10 @@ final class PrivacyCenter
         $terms = $this->log()->latestForUser($userId, 'terms');
         $privacy = $this->log()->latestForUser($userId, 'privacy');
         $marketing = $this->log()->latestForUser($userId, 'marketing');
-        $accepted = self::current($terms, LegalDocuments::TERMS) && self::current($privacy, LegalDocuments::PRIVACY);
+        $accepted = self::current($terms, LegalDocuments::termsVersion()) && self::current($privacy, LegalDocuments::privacyVersion());
         return [
-            'terms_version' => LegalDocuments::TERMS,
-            'privacy_version' => LegalDocuments::PRIVACY,
+            'terms_version' => LegalDocuments::termsVersion(),
+            'privacy_version' => LegalDocuments::privacyVersion(),
             'accepted' => $accepted,
             'accepted_at' => $accepted ? (string)$terms['created_at'] : null,
             'marketing' => $marketing !== null && (int)$marketing['granted'] === 1,
@@ -70,17 +70,17 @@ final class PrivacyCenter
             throw new InvalidArgumentException('Conta inválida.');
         }
         $who = ['user_id' => $userId];
-        $this->log()->record('terms', true, LegalDocuments::TERMS, $channel, $who);
-        $this->log()->record('privacy', true, LegalDocuments::PRIVACY, $channel, $who);
+        $this->log()->record('terms', true, LegalDocuments::termsVersion(), $channel, $who);
+        $this->log()->record('privacy', true, LegalDocuments::privacyVersion(), $channel, $who);
         if ($marketing !== null) {
-            $this->log()->record('marketing', $marketing, LegalDocuments::PRIVACY, $channel, $who);
+            $this->log()->record('marketing', $marketing, LegalDocuments::privacyVersion(), $channel, $who);
         }
         return $this->status($userId);
     }
 
     public function setMarketing(int $userId, bool $granted, string $channel): array
     {
-        $this->log()->record('marketing', $granted, LegalDocuments::PRIVACY, $channel, ['user_id' => $userId]);
+        $this->log()->record('marketing', $granted, LegalDocuments::privacyVersion(), $channel, ['user_id' => $userId]);
         return $this->status($userId);
     }
 

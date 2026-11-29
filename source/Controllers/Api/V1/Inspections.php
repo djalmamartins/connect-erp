@@ -7,6 +7,7 @@ namespace Source\Controllers\Api\V1;
 use Connect\Http\JsonResponse;
 use Source\Models\Auth;
 use Source\Models\User;
+use Source\Services\Inspections\InspectionBoard;
 use Source\Services\Inspections\InspectionError;
 use Source\Services\Inspections\InspectionService;
 
@@ -70,6 +71,43 @@ final class Inspections
             $id = (int)($data['id'] ?? 0);
             $service->answer($user, $id, (int)($data['item'] ?? 0), $this->body());
             return [200, ['data' => $this->public($service->get($user, $id))]];
+        });
+    }
+
+    /**
+     * PUT /api/v1/inspections/{id}/items/{item}/board — quadro da vistoria (ADR 0723): situação (pending, ok, issue,
+     * in_progress, resolved, not_applicable), observação, responsável, equipe, due_date e work_date. Campo ausente
+     * fica como está. Na vistoria concluída, só os itens com problema (issue, in_progress, resolved).
+     */
+    public function board(array $data): void
+    {
+        $this->run(function (User $user, InspectionService $service) use ($data): array {
+            $id = (int)($data['id'] ?? 0);
+            $body = $this->body();
+            if (array_key_exists('team_user_ids', $body)) {
+                $body['team_present'] = true;
+            }
+            (new InspectionBoard(null, $service))->update($user, $id, (int)($data['item'] ?? 0), $body);
+            return [200, ['data' => $this->public($service->get($user, $id))]];
+        });
+    }
+
+    /** GET /api/v1/inspections/{id}/items/{item}/comments — conversa da equipe no item. */
+    public function comments(array $data): void
+    {
+        $this->run(fn(User $user, InspectionService $service): array => [200, ['data' => (new InspectionBoard(null, $service))
+            ->comments($user, (int)($data['id'] ?? 0), (int)($data['item'] ?? 0))]]);
+    }
+
+    /** POST /api/v1/inspections/{id}/items/{item}/comments {body} */
+    public function comment(array $data): void
+    {
+        $this->run(function (User $user, InspectionService $service) use ($data): array {
+            $board = new InspectionBoard(null, $service);
+            $id = (int)($data['id'] ?? 0);
+            $item = (int)($data['item'] ?? 0);
+            $board->comment($user, $id, $item, (string)($this->body()['body'] ?? ''));
+            return [201, ['data' => $board->comments($user, $id, $item)]];
         });
     }
 

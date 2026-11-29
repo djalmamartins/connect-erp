@@ -14,6 +14,14 @@ rascunho: nao
 
 Veja num lugar só os compromissos do dia e da semana, os chamados que estão com você, as vistorias que vencem e os documentos para vencer.
 
+```tela erp-meu-dia
+rota: /meu-dia
+legenda: Meu Dia no ERP
+1: menu | Meu Dia no menu lateral
+2: main :is(a,button):has-text("Novo compromisso") | Botão {{Novo compromisso}}
+3: main :text("Ficou para trás") | O que ficou para trás, em vermelho
+```
+
 ## Onde fica
 
 No menu lateral, clique em [[Meu Dia]], logo abaixo do Dashboard. A tela abre sempre no dia de hoje.
@@ -79,6 +87,18 @@ Use as setas para ver as quinzenas anteriores: é o **fechamento**, com quais pr
 3. Clique em {{Marcar}}. O chamado sai da lista e entra na agenda.
 
 Quando terminar, use o botão de concluir (✓) no compromisso. Para desmarcar, use o de cancelar (×).
+
+## Contas a pagar da semana
+
+Quem cuida do financeiro de um condomínio vê as contas a pagar do prédio no Meu Dia, no dia do vencimento: água, luz, telefone, salários, guias de impostos e qualquer outra conta lançada em [[Financeiro > Contas a pagar]].
+
+- **De quem é a conta**: do **Responsável financeiro** escolhido no cadastro do condomínio ([[Condomínios > Editar]], em Contrato de administração). Sem responsável, a conta aparece para todos do papel **Financeiro** que atendem o prédio.
+- **Na segunda-feira às 7h**, o sininho avisa "Contas da semana" com quantas vencem de segunda a domingo, o total e quantas são débito automático. A visão **Semana** mostra cada conta no seu dia.
+- **Paguei hoje** dá a baixa na hora, com a data de hoje e a conta bancária sugerida da conta. É a mesma baixa de Contas a pagar. Sem conta bancária sugerida, use **Dar baixa**, que abre a conta.
+- **Débito automático**: no dia do vencimento aparece **Caiu, conferido** (confira no extrato; a conta é baixada na data do vencimento) e **Não caiu** (os gerentes recebem um aviso e a conta continua em vermelho até ser paga).
+- Conta vencida e não paga entra em **Ficou para trás**, em vermelho, até ser paga.
+- Conta de valor que muda todo mês (água, por exemplo) ganha o aviso **% acima da média** quando passa 30% da média dos 3 últimos pagamentos. Pode ser vazamento: vale conferir antes de pagar.
+- **Contas da Connect**: quem cuida de [[Minha empresa > Painel do mês]] também vê, no mesmo lugar, as contas da própria Connect (aluguel, Cemig, Copasa, CRA-MG, impostos), com o nome **Connect (Minha empresa)**. A baixa dessas é em Minha empresa: o botão **Dar baixa** abre os lançamentos do mês. Conta de luz ou água ainda sem o valor do mês aparece com **Falta o valor do mês**.
 
 ## Tarefa que ficou para trás
 

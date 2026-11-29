@@ -17,6 +17,17 @@ O **Connect Portaria** é o aplicativo que fica no **tablet ou celular da portar
 
 Nesta tela, [[Portaria > App da portaria]], a equipe da Connect ativa o aparelho e cadastra os porteiros de cada prédio.
 
+```tela erp-app-portaria
+rota: /operacional/app-da-portaria
+condominio: residencial-jardim-das-acacias
+legenda: Tablets e porteiros do app da portaria
+1: menu | Portaria > App da portaria no menu lateral
+```
+
+## Ao abrir o app
+
+O app abre com uma animação curta, igual à dos outros apps da Connect: no vinho, com o floral da Connect, a marca da Connect gira e some, entra o **escudo dourado** do ícone e aparece **Portaria**. Leva cerca de 2 segundos e some sozinha. Com **Reduzir movimento** ligado no celular, aparece só o símbolo, sem movimento.
+
 ## Quem usa
 
 - **Equipe da Connect** (Administrador global, Gerente e Operador): ativa e desliga aparelhos e cadastra porteiros, por esta tela.

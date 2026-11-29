@@ -295,6 +295,8 @@ final class Condominiums extends Controller
             'errors' => $errors,
             'states' => CondominiumValidator::STATES,
             'statuses' => CondominiumValidator::STATUSES,
+            // Responsável financeiro (ADR 0706): a equipe, como no seletor de pessoa do Meu Dia.
+            'financeUsers' => (new \Source\Services\Erp\MyDay())->team(),
         ]));
     }
 

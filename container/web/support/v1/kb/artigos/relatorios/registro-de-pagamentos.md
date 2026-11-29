@@ -23,7 +23,7 @@ rota: /relatorios/registro-de-pagamentos
 condominio: residencial-jardim-das-acacias
 legenda: Tela Registro de Pagamentos
 1: menu | Registro de Pagamentos no menu lateral
-2: main .erp-page-head__actions :is(a,button):has-text("Download") | Botão {{Download}}
+2: main .erp-page-head__actions :is(a,button,summary):has-text("Download") | Botão {{Download}}
 3: main .erp-page-head__actions :is(a,button):has-text("Imprimir") | Botão {{Imprimir}}
 4: main :is(form[method=get], .erp-filters) | Filtros: De, Até e Natureza
 5: main table thead | Colunas da lista

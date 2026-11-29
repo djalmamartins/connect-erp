@@ -15,6 +15,11 @@ rascunho: nao
 
 Quando alguém preenche **Solicite uma proposta** no site (`/solicite-sua-proposta`), o pedido chega no ERP, em **Comunicação > Comercial > Propostas**, e também aparece no Studio para consulta. Só quem tem a permissão de **gerenciar propostas** vê o item no menu e abre a tela.
 
+```tela studio-propostas
+rota: /!/studio/proposals
+legenda: Propostas no Studio
+```
+
 ## O que o site pede
 
 O formulário pede só o necessário para responder: **nome**, **WhatsApp**, **e-mail**, **condomínio**, **número de unidades**, a **função** da pessoa (síndico, conselheiro, morador, administrador ou outro) e, se ela quiser, uma mensagem.

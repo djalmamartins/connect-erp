@@ -59,7 +59,7 @@ $unit = function (string $id) use ($link, $links): string {
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#f8faf9">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="Connect">
+    <meta name="apple-mobile-web-app-title" content="<?= $this->e(\Source\Controllers\App\Resident\AppScreens::appName()) ?>">
     <?= $head ?? '' ?>
     <link rel="manifest" href="<?= app_url('/manifest.webmanifest') ?>">
     <link rel="icon" type="image/svg+xml" href="<?= themeApp('/assets/images/favicon.svg') ?>">
@@ -70,7 +70,7 @@ $unit = function (string $id) use ($link, $links): string {
     <link rel="stylesheet" href="<?= url('/container/shared/assets/avatar/avatar.css') . '?v=' . filemtime(dirname(__DIR__, 3) . '/shared/assets/avatar/avatar.css') ?>">
     <?= connect_fields_assets('css') /* upload e datas padrão (ADR 0628) */ ?>
 </head>
-<body class="app-body" data-sw="<?= $this->e(app_url('/sw.js')) ?>" data-scope="<?= $this->e(app_url('/')) ?>">
+<body class="app-body" data-sw="<?= $this->e(app_url('/sw.js')) ?>" data-scope="<?= $this->e(rtrim(app_url('/'), '/') . '/') ?>">
 <a class="app-skip" href="#app-main">Ir para o conteúdo</a>
 <?php $this->insert('partials/icons'); ?>
 <header class="app-top">

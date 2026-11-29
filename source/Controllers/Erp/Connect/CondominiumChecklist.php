@@ -15,6 +15,7 @@ use Source\Services\OnboardingChecklist;
 use Source\Services\OnboardingComments;
 use Source\Services\OnboardingItemNotFound;
 use Source\Services\OnboardingValidationError;
+use Source\Services\Erp\FixedBills;
 use Source\Support\Access;
 
 /**
@@ -65,6 +66,9 @@ final class CondominiumChecklist extends Controller
             'canAttach' => $canManage && Access::can('erp.documents.manage', $user),
             'filter' => is_string($_GET['ver'] ?? null) ? (string)$_GET['ver'] : 'todos',
             'userId' => (int)$user->id,
+            // Contas fixas do condomínio (ADR 0724): a ficha do item mostra os lançamentos fixos e o que falta.
+            'fixedBills' => self::isFixedBillsItem($items, $editing) && Access::can('erp.recurring_entries.view', $user) ? (new FixedBills())->forCondominium($condominium['id']) : null,
+            'canRecurring' => Access::can('erp.recurring_entries.manage', $user),
         ]));
     }
 
@@ -275,5 +279,16 @@ final class CondominiumChecklist extends Controller
     private function layoutData(User $user, string $title, array $data): array
     {
         return (new Panel())->layoutData($user, 'AP-004', $data, $title);
+    }
+
+    /** @param list<array<string, mixed>> $items */
+    private static function isFixedBillsItem(array $items, int $itemId): bool
+    {
+        foreach ($items as $item) {
+            if ($item['id'] === $itemId) {
+                return ($item['code'] ?? null) === FixedBills::ITEM_CODE;
+            }
+        }
+        return false;
     }
 }

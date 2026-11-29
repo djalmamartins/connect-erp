@@ -15,7 +15,9 @@ use Source\Services\Erp\Registry\RegistryNotFound;
 use Source\Services\Erp\Registry\RegistryPaymentLocked;
 use Source\Services\Erp\Registry\RegistryService;
 use Source\Services\Erp\Registry\RegistryValidationException;
+use Source\Services\Erp\FixedBills;
 use Source\Services\Erp\ListDocument;
+use Source\Services\Erp\ResidentWelcome;
 use Source\Services\Erp\ReportExportLimit;
 use Source\Services\Erp\VirtualDisk;
 use Source\Support\Audit;
@@ -67,9 +69,11 @@ final class Registry extends Controller
             $this->download($user, $definition, $service, $filters, $format);
             return;
         }
+        $result = $service->list($user, $slug, $filters);
         echo $this->view->render('pages/registry/index', $this->layoutData($user, $definition, null, [
             'definition' => $definition,
-            'result' => $service->list($user, $slug, $filters),
+            'result' => $result,
+            'welcomeStates' => self::welcomeStates($user, $slug, $result['data']),
             'filters' => $filters,
             'filterField' => $service->filterField($definition),
             'condominiums' => $service->condominiums($user),
@@ -98,7 +102,24 @@ final class Registry extends Controller
         if ($user === null) {
             return;
         }
-        $this->renderForm($user, $definition, null, ['status' => 'active', 'condominium_id' => CondominiumContext::id()], []);
+        $values = ['status' => 'active', 'condominium_id' => CondominiumContext::id()];
+        if ($slug === 'recurring_entries' && CondominiumContext::id() !== null && (isset($_GET['conta']) || isset($_GET['checklist']))) {
+            // Contas fixas no checklist de chegada (ADR 0724): cadastro já preenchido e volta para a ficha do item.
+            $values = (new FixedBills())->prefill((int)CondominiumContext::id(), is_string($_GET['conta'] ?? null) ? $_GET['conta'] : null, date('Y-m'));
+            $values['_return'] = self::checklistReturn((int)CondominiumContext::id(), $_GET['checklist'] ?? null);
+        }
+        $this->renderForm($user, $definition, null, $values, []);
+    }
+
+    /**
+     * Volta do cadastro de conta fixa para a ficha do item do checklist (ADR 0724). Só aceita o formato
+     * /condominios/{id}/checklist?item={id}, nunca um endereço qualquer.
+     */
+    public static function checklistReturn(int $condominiumId, mixed $item): ?string
+    {
+        $item = is_scalar($item) ? (string)$item : '';
+        return $condominiumId > 0 && ctype_digit($item) && (int)$item > 0
+            ? "/condominios/{$condominiumId}/checklist?item=" . (int)$item . '#ficha' : null;
     }
 
     /** GET {rota}/{id}: detalhe com edição (somente leitura sem a permissão manage). */
@@ -146,7 +167,7 @@ final class Registry extends Controller
                 // Várias unidades num único cadastro (ADR 0313): um lançamento por unidade, tudo ou nada.
                 $many = count((new \Source\Services\Erp\EntryUnits(null, null, $service))->create($user, $slug, $data));
             } else {
-                $service->save($user, $slug, $data, $id);
+                $saved = $service->save($user, $slug, $data, $id);
             }
         } catch (RegistryNotFound) {
             $this->notFound($user, $definition);
@@ -160,8 +181,32 @@ final class Registry extends Controller
             return;
         }
         $label = self::upperFirst($definition['entity']);
+        // ADR 0710: "Boas-vindas" do cadastro novo de proprietário ou inquilino (desmarcado de começo).
+        $welcome = $slug === 'residents' && $id === null && !is_int($many) ? (string)($data['send_welcome'] ?? '') : '';
+        $newId = (int)(($saved ?? [])['id'] ?? 0);
+        if ($newId > 0 && $welcome === 'email') {
+            try {
+                (new ResidentWelcome())->email($user, $newId);
+                (new Message())->success("{$label} cadastrad{$definition['gender']} e boas-vindas enviadas por e-mail.")->flash();
+            } catch (\InvalidArgumentException | \DomainException $error) {
+                (new Message())->warning("{$label} cadastrad{$definition['gender']}, mas as boas-vindas não saíram: " . $error->getMessage())->flash();
+            }
+            redirect(erp_url($definition['route']));
+            return;
+        }
+        if ($newId > 0 && $welcome === 'whatsapp') {
+            // O WhatsApp abre no clique de quem cadastrou (o navegador bloqueia janela aberta sozinha): vai para a ficha.
+            redirect(erp_url($definition['route'] . '/' . $newId) . '?boas-vindas=whatsapp#boas-vindas');
+            return;
+        }
         (new Message())->success(is_int($many) ? "{$many} lançamentos cadastrados, um para cada unidade escolhida."
             : ($id === null ? "{$label} cadastrad{$definition['gender']} com sucesso." : "{$label} atualizad{$definition['gender']} com sucesso."))->flash();
+        $return = is_string($data['_return'] ?? null) ? $data['_return'] : '';
+        if ($slug === 'recurring_entries' && preg_match('#^/condominios/(\d+)/checklist\?item=(\d+)\#ficha$#', $return, $m) === 1
+            && (int)$m[1] === (int)(($saved ?? [])['condominium_id'] ?? 0)) {
+            redirect(erp_url($return));
+            return;
+        }
         redirect(erp_url($definition['route']));
     }
 
@@ -246,8 +291,48 @@ final class Registry extends Controller
                 'newProfessional' => erp_url('/cadastros/sindicos-profissionais/novo'),
                 'residentsAllowed' => Access::can('erp.residents.view', $user),
             ] : null,
+            'residentWelcome' => $definition['slug'] === 'residents' && $id !== null && $canManage ? self::welcomeCard($user, $id) : null,
+            'welcomeOnSave' => $definition['slug'] === 'residents' && $id === null && $canManage,
             'entryUnits' => $id === null && $canManage && in_array($definition['slug'], \Source\Services\Erp\EntryUnits::SLUGS, true),
         ]));
+    }
+
+    /**
+     * Boas-vindas na lista de Proprietários e inquilinos (ADR 0710): situação do acesso ao app de cada linha, só para quem
+     * pode cadastrar pessoas. Banco sem a migration 20261129_1600 = sem a coluna (a lista segue sem ela).
+     *
+     * @param list<array> $rows
+     * @return array<int, array>|null
+     */
+    private static function welcomeStates(User $user, string $slug, array $rows): ?array
+    {
+        if ($slug !== 'residents' || $rows === [] || \Source\Core\Connect::databaseDisabled() || !Access::can('erp.residents.manage', $user)) {
+            return null;
+        }
+        try {
+            return (new ResidentWelcome())->states($user, array_column($rows, 'id'));
+        } catch (\PDOException $error) {
+            \Source\Support\AppLogger::exception($error, 'erp', ['event_type' => 'resident_welcome_states_failed']);
+            return null;
+        }
+    }
+
+    /** Quadro "Boas-vindas" da ficha (ADR 0710). @return array{residentId:int, api:string, state:array, justSaved:?string}|null */
+    private static function welcomeCard(User $user, int $id): ?array
+    {
+        if (\Source\Core\Connect::databaseDisabled()) {
+            return null;
+        }
+        try {
+            $state = (new ResidentWelcome())->one($user, $id);
+        } catch (RegistryNotFound) {
+            return null;   // inativo ou fora do escopo: sem quadro
+        } catch (\PDOException $error) {
+            \Source\Support\AppLogger::exception($error, 'erp', ['event_type' => 'resident_welcome_state_failed']);
+            return null;
+        }
+        return ['residentId' => $id, 'api' => url('/api/v1/resident-welcome/' . $id), 'state' => $state,
+            'justSaved' => ($_GET['boas-vindas'] ?? null) === 'whatsapp' ? 'whatsapp' : null];
     }
 
     /**

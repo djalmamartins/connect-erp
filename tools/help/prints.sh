@@ -31,18 +31,37 @@ echo "== 1/5 subindo o banco e o app"
 docker compose up -d --wait legacy-db app
 
 echo "== 2/5 banco de demonstração $db (dados fictícios)"
-docker compose exec -T -e MOVESOS_ENV=testing -e MOVESOS_TEST_DB="$db" -e MOVESOS_TEST_DB_HOST=legacy-db \
+# MOVESOS_TEST_DB_FRESH=1: a base de demonstração é recriada do zero (só dados fictícios, banco *_test).
+docker compose exec -T -e MOVESOS_ENV=testing -e MOVESOS_TEST_DB="$db" -e MOVESOS_TEST_DB_FRESH=1 -e MOVESOS_TEST_DB_HOST=legacy-db \
   -e MOVESOS_TEST_DB_PORT=3306 -e MOVESOS_TEST_DB_USER=root -e MOVESOS_TEST_DB_PASS="$root_pass" \
   -e HELP_DEMO_PASSWORD="$password" app php tools/help/demo-seed.php
 
 echo "== 3/5 servidor dos prints (porta 8089 dentro da rede do compose)"
-docker compose exec -T app sh -c 'pkill -f "php -S 0.0.0.0:8089" 2>/dev/null || true'
+# O padrão com [ ] não casa com a própria linha do sh -c (o pkill matava o shell e o passo parava).
+stop_server() { docker compose exec -T app sh -c 'pkill -f "php -S 0.0.0.0:[8]089" 2>/dev/null; true' || true; }
+stop_server
+# O log do servidor fica em /tmp/help-prints-server.log dentro do app (aparece aqui se ele não subir).
 docker compose exec -d -e MOVESOS_ENV=local -e APP_URL=http://app:8089 \
   -e MOVESOS_DB_HOST=legacy-db -e MOVESOS_DB_PORT=3306 -e MOVESOS_DB_NAME="$db" -e MOVESOS_DB_USER=root -e MOVESOS_DB_PASS="$root_pass" \
   -e DB_HOST=legacy-db -e DB_PORT=3306 -e DB_NAME="$db" -e DB_USER=root -e DB_PASS="$root_pass" \
-  app php -S 0.0.0.0:8089 tools/help/router.php
-trap 'docker compose exec -T app sh -c "pkill -f \"php -S 0.0.0.0:8089\" 2>/dev/null || true"' EXIT
-sleep 2
+  app sh -c 'exec php -S 0.0.0.0:8089 tools/help/router.php >/tmp/help-prints-server.log 2>&1'
+trap stop_server EXIT
+# Espera o servidor responder (até 60 s) antes dos prints: com 2 s fixos, num Mac ocupado o Playwright
+# chegava antes e todos os prints davam ERR_CONNECTION_REFUSED.
+ready=0
+for _ in $(seq 1 60); do
+  if docker compose exec -T app php -r '$c = @fsockopen("127.0.0.1", 8089, $e, $m, 1); exit($c ? 0 : 1);' >/dev/null 2>&1; then
+    ready=1
+    break
+  fi
+  sleep 1
+done
+if [ "$ready" != 1 ]; then
+  echo "PAROU: o servidor dos prints não respondeu na porta 8089 em 60 s. Log do servidor:"
+  docker compose exec -T app sh -c 'tail -n 40 /tmp/help-prints-server.log 2>/dev/null || true'
+  exit 1
+fi
+echo "servidor respondendo"
 
 echo "== 4/5 prints com Playwright $playwright_version"
 mkdir -p .local/help

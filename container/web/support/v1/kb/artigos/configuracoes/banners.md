@@ -27,6 +27,10 @@ legenda: Tela Banners
 3: main :is(form[method=get], .erp-filters) | Filtros: Pesquisar, Condomínio e Situação
 ```
 
+## Onde o morador vê
+
+O banner aparece no **Início** do aplicativo do morador, acima do cartão da unidade, do dia do **Início** até o dia do **Fim**. Aparecem até cinco banners, na ordem do campo **Ordem**. O banner é só texto: não tem link nem imagem.
+
 ## Como cadastrar
 
 1. Clique em {{Novo banner}}, no alto da lista.

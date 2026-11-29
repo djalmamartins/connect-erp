@@ -63,12 +63,34 @@ final class EnvironmentSwitcherTest extends TestCase
         self::assertStringContainsString('<small>&lt;i&gt;</small><strong>Nome &amp; Cia</strong>', $html);
     }
 
-    public function testEveryEnvironmentHasItsOwnIcon(): void
+    public function testEveryEnvironmentShowsItsRealIcon(): void
     {
-        $html = EnvironmentSwitcher::markup($this->items('erp'), 'erp', 'ERP', 'Connect Condomínios');
-        preg_match_all('~<svg class="cx-envswitch__icon"[^>]*>(.*?)</svg>~s', $html, $icons);
+        $html = EnvironmentSwitcher::markup($this->items('erp'), 'erp', 'ERP', 'Connect Condomínios', 'https://erp.connect.lab/container/shared/assets/envswitch/icons/');
+        preg_match_all('~<img class="cx-envswitch__icon" src="([^"]+)"[^>]*alt=""~', $html, $icons);
         self::assertCount(6, $icons[1]);
         self::assertCount(6, array_unique($icons[1]));
+        self::assertStringNotContainsString('<svg class="cx-envswitch__icon"', $html);
+        foreach (['erp' => 'erp.svg', 'studio' => 'studio.svg', 'helpdesk' => 'helpdesk.png', 'residents' => 'residents.png', 'talk' => 'talk.png', 'site' => 'site.svg'] as $key => $file) {
+            self::assertSame($file, EnvironmentSwitcher::ICON_FILES[$key]);
+            self::assertMatchesRegularExpression('~src="https://erp\.connect\.lab/container/shared/assets/envswitch/icons/' . preg_quote($file, '~') . '\?v=\d+"~', $html);
+        }
+    }
+
+    public function testIconFilesAreTheSystemsOwnFavicons(): void
+    {
+        $dir = self::ROOT . EnvironmentSwitcher::ICON_DIR;
+        foreach (EnvironmentSwitcher::ICON_FILES as $file) {
+            self::assertFileExists($dir . $file);
+        }
+        // Os favicons dos sistemas web são cópias exatas dos arquivos de cada um (ADR 0711).
+        self::assertFileEquals(self::ROOT . '/container/erp/connect/v1/assets/images/favicon.svg', $dir . 'erp.svg');
+        self::assertFileEquals(self::ROOT . '/container/cms/studio/v1/assets/images/favicon-studio.svg', $dir . 'studio.svg');
+        self::assertFileEquals(self::ROOT . '/container/web/default/v1/assets/images/favicon.svg', $dir . 'site.svg');
+        foreach (['helpdesk.png', 'residents.png', 'talk.png', 'email.png'] as $png) {
+            $size = getimagesize($dir . $png);
+            self::assertNotFalse($size);
+            self::assertSame([96, 96], [$size[0], $size[1]]);
+        }
     }
 
     public function testErpStudioAndHelpDeskUseTheSharedComponent(): void

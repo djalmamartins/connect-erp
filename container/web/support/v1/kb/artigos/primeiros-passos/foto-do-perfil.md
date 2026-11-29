@@ -15,6 +15,14 @@ rascunho: nao
 
 Onde hoje aparece o círculo com as suas iniciais (por exemplo **DM** ou **JL**), o sistema mostra a sua foto assim que você coloca uma. Sem foto, continuam as iniciais: a primeira letra do primeiro e do último nome.
 
+```tela erp-foto-do-perfil
+rota: /seguranca
+legenda: Foto do perfil em Minha conta
+recorte: main .erp-profile-photo
+1: main .erp-profile-photo [type=file] >> nth=0 | Escolher foto: clique ou arraste a imagem
+2: main .erp-profile-photo button[type=submit] | Botão {{Salvar a foto}}
+```
+
 ## Onde a foto aparece
 
 - No alto do ERP, ao lado do seu nome, e no fim do menu lateral.
@@ -28,7 +36,7 @@ Onde hoje aparece o círculo com as suas iniciais (por exemplo **DM** ou **JL**)
 ## Como colocar ou trocar
 
 1. Clique no seu nome no alto do ERP e escolha {{Meu perfil}}. A tela **Minha conta** abre no quadro **Foto do perfil**.
-2. Em **Escolher foto**, arraste a imagem ou clique para escolher. Vale JPG, PNG ou WebP de até 3 MB.
+2. Em **Escolher foto**, clique para procurar a imagem no computador (abre o Finder ou o Explorador de Arquivos) ou arraste a imagem até lá. Vale JPG, PNG ou WebP de até 3 MB.
 3. Clique em {{Salvar a foto}} (ou {{Trocar a foto}}, se já houver uma).
 
 A foto é recortada em quadrado, reduzida e regravada sem os dados de localização do arquivo. Quem tem acesso ao Studio também pode trocar a foto em Minha conta, no Studio.

@@ -168,10 +168,14 @@ foreach ($catalog['pages'] as $id => $page) {
     if ($id === 'CN-001') {
         // Vistoria presencial: páginas próprias (pages/inspections), com dados de exemplo e escape.
         $evil = '<b>Residencial</b>';
-        $item = static fn (int $n, string $result, array $photos = []): array => ['id' => $n, 'position' => $n, 'section' => 'Portaria', 'label' => "Item <i>{$n}</i>", 'requires_photo' => $n === 2, 'result' => $result, 'note' => $result === 'issue' ? 'Nota <script>' : null, 'answered_at' => null, 'photos' => $photos];
+        $item = static fn (int $n, string $result, array $photos = []): array => ['id' => $n, 'position' => $n, 'section' => 'Portaria', 'label' => "Item <i>{$n}</i>", 'requires_photo' => $n === 2, 'result' => $result, 'note' => $result === 'issue' ? 'Nota <script>' : null, 'answered_at' => null, 'photos' => $photos,
+            'situation' => $result, 'situation_label' => \Source\Services\Inspections\InspectionBoard::SITUATIONS[$result], 'responsible' => $n === 2 ? ['id' => 1, 'name' => 'Ana <b>'] : null,
+            'team' => $n === 2 ? [['id' => 2, 'name' => 'Rafael', 'in_my_day' => true]] : [], 'due_date' => $n === 2 ? '2026-12-10' : null, 'work_date' => $n === 2 ? '2026-12-07' : null,
+            'in_my_day' => $n === 2, 'resolved_at' => null, 'comments_count' => $n === 2 ? 1 : 0, 'editable' => true];
         $inspection = ['id' => 5, 'condominium_id' => 7, 'condominium' => $evil, 'template_id' => 1, 'template' => 'Ronda semanal', 'plan_id' => 1, 'inspector_id' => 1, 'inspector' => 'Ana Exemplo', 'status' => 'in_progress',
             'checkin' => ['at' => '2026-11-08 09:00:00', 'status' => 'outside', 'latitude' => -22.9, 'longitude' => -47.06, 'accuracy_m' => 12.0, 'distance_m' => 480.0, 'note' => 'GPS <ruim>'],
             'summary' => null, 'completed_at' => null, 'counts' => ['pending' => 1, 'ok' => 1, 'issue' => 1, 'not_applicable' => 0],
+            'situations' => ['pending' => 1, 'ok' => 1, 'issue' => 1, 'in_progress' => 0, 'resolved' => 0, 'not_applicable' => 0], 'issues_ticket_id' => null,
             'items' => [$item(1, 'ok'), $item(2, 'issue', [['id' => 3, 'width' => 10, 'height' => 10, 'latitude' => null, 'longitude' => null, 'created_at' => '2026-11-08 09:05:00']]), $item(3, 'pending')],
             'deliveries' => [], 'editable' => true];
         $cnCommon = ['flash' => ['type' => 'success', 'text' => 'Ok <x>'], 'base' => '/operacional/vistorias'];
@@ -181,8 +185,10 @@ foreach ($catalog['pages'] as $id => $page) {
                 'filters' => ['condominium_id' => 0, 'status' => ''], 'condominiums' => [['id' => 7, 'name' => $evil, 'document' => null, 'status' => 'active']], 'canPerform' => true, 'canManage' => true], 'Vistorias'],
             'create' => ['pages/inspections/create', ['condominiums' => [['id' => 7, 'name' => $evil, 'document' => null, 'status' => 'active']], 'templates' => [['id' => 1, 'name' => 'Ronda', 'description' => null, 'frequency' => 'weekly', 'status' => 'active', 'items' => 3]],
                 'geolocations' => [7 => ['latitude' => -22.9, 'longitude' => -47.06, 'radius_m' => 150]], 'selected' => ['condominium_id' => 7, 'template_id' => 1], 'old' => [], 'errors' => ['checkin_note' => 'Explique']], 'Nova vistoria'],
-            'show' => ['pages/inspections/show', ['inspection' => $inspection, 'errors' => ['item_3' => 'Responda: Item 3'], 'canPerform' => true], $evil],
-            'show-done' => ['pages/inspections/show', ['inspection' => ['status' => 'completed', 'editable' => false, 'summary' => 'Resumo <b>'] + $inspection, 'errors' => [], 'canPerform' => true], $evil],
+            'show' => ['pages/inspections/show', ['inspection' => $inspection, 'errors' => ['item_3' => 'Responda: Item 3'], 'canPerform' => true, 'editing' => 2, 'userId' => 1,
+                'comments' => [['id' => 1, 'author_id' => 2, 'author' => 'Rafael', 'body' => 'Liguei <script>', 'created_at' => '2026-11-08 10:00:00']], 'staff' => [['id' => 1, 'name' => 'Ana <b>'], ['id' => 2, 'name' => 'Rafael']]], $evil],
+            'show-done' => ['pages/inspections/show', ['inspection' => ['status' => 'completed', 'editable' => false, 'summary' => 'Resumo <b>',
+                'items' => [$item(1, 'ok'), $item(2, 'issue')]] + $inspection, 'errors' => [], 'canPerform' => true], $evil],
             'settings' => ['pages/inspections/settings', ['templates' => [['id' => 1, 'name' => 'Ronda <x>', 'description' => null, 'frequency' => 'weekly', 'status' => 'active', 'items' => 3]], 'editing' => null, 'editingText' => '',
                 'plans' => [['id' => 1, 'condominium_id' => 7, 'condominium' => $evil, 'template_id' => 1, 'template' => 'Ronda', 'frequency' => 'weekly', 'starts_on' => '2026-11-01', 'status' => 'active']],
                 'condominiums' => [['id' => 7, 'name' => $evil, 'document' => null, 'status' => 'active']], 'geolocations' => [], 'old' => [], 'errors' => ['items' => 'Informe']], 'Configurar vistorias'],
@@ -195,10 +201,15 @@ foreach ($catalog['pages'] as $id => $page) {
             $save('cn-001-' . $name, $html);
         }
         $show = $render('pages/inspections/show', $layoutData->invoke($panel, $user, 'CN-001', $pagesToRender['show'][1] + $cnCommon, 'x'));
-        $assert(substr_count($show, 'enctype="multipart/form-data"') === 3 && str_contains($show, 'capture="environment"') && str_contains($show, '/operacional/vistorias/5/fotos/3'), 'CN-001: itens com foto pela câmera e foto servida por rota autorizada');
+        $assert(substr_count($show, 'enctype="multipart/form-data"') === 1 && str_contains($show, 'capture="environment"') && str_contains($show, '/operacional/vistorias/5/fotos/3'), 'CN-001: ficha do item com foto pela câmera e foto servida por rota autorizada');
         $assert(substr_count($show, "name='csrf'") >= 6, 'CN-001: formulários com CSRF');
+        // Quadro igual ao checklist de chegada (ADR 0723): menu flutuante, seis situações, ficha, equipe e Meu Dia.
+        $assert(substr_count($show, 'data-erp-float>') === 3 && str_contains($show, '/operacional/vistorias/5/itens/2/situacao') && str_contains($show, 'value="resolved"')
+            && str_contains($show, 'id="ficha"') && str_contains($show, '/itens/2/ficha') && str_contains($show, '/itens/2/conversa') && str_contains($show, 'name="team_user_ids[]"')
+            && str_contains($show, 'Meu Dia 07/12') && str_contains($show, 'chk-ring') && !str_contains($show, 'Ana <b>') && !str_contains($show, 'Liguei <script>'), 'CN-001: vistoria em quadro com ficha, equipe e Meu Dia');
         $done = $render('pages/inspections/show', $layoutData->invoke($panel, $user, 'CN-001', $pagesToRender['show-done'][1] + $cnCommon, 'x'));
-        $assert(!str_contains($done, 'multipart/form-data') && str_contains($done, 'id="enviar"'), 'CN-001: concluída fica só leitura e oferece envio');
+        $assert(!str_contains($done, 'multipart/form-data') && str_contains($done, 'id="enviar"'), 'CN-001: concluída não recebe foto e oferece envio');
+        $assert(substr_count($done, 'data-erp-float>') === 2 && !str_contains($done, 'value="ok" class="chk-s-ok') && str_contains($done, 'value="resolved"'), 'CN-001: concluída, o problema segue até Resolvido');
         continue;
     }
     if ($id === 'CN-010') {
@@ -363,6 +374,61 @@ foreach ($catalog['pages'] as $id => $page) {
         $assert(str_contains($html, 'Fila indisponível'), 'CN-005: sem banco');
         continue;
     }
+    if (in_array($id, ['CN-016', 'CN-017', 'CN-018'], true)) {
+        // Minha empresa (ADR 0703): painel, lançamentos e contas fixas da Connect, com escape, CSRF e sem manage só consulta.
+        $entry = static fn (array $over = []): array => $over + ['id' => 11, 'competence' => '2026-11', 'direction' => 'out', 'category' => 'casa', 'description' => 'Energia <b>Cemig</b>',
+            'amount_cents' => null, 'due_date' => '2026-11-12', 'status' => 'open', 'paid_on' => null, 'payment_method' => 'debito_automatico', 'bill_id' => 4, 'contract_id' => null,
+            'origin' => 'bill', 'condominium_name' => null, 'notes' => null, 'cancel_reason' => null, 'updated_at' => '2026-11-01 10:00:00'];
+        $fee = $entry(['id' => 12, 'direction' => 'in', 'category' => 'honorarios', 'description' => 'Honorários · <i>Alpha</i>', 'amount_cents' => 250000, 'due_date' => '2026-11-10',
+            'status' => 'paid', 'paid_on' => '2026-11-10', 'bill_id' => null, 'contract_id' => 3, 'origin' => 'fee', 'condominium_name' => '<i>Alpha</i>']);
+        if ($id === 'CN-016') {
+            $summary = Source\Services\Erp\CompanyFinance::summarize('2026-11', [$entry(), $fee, $entry(['id' => 13, 'category' => 'imposto', 'description' => 'DAS', 'amount_cents' => 40000, 'status' => 'paid'])], '2026-11-08')
+                + ['history' => Source\Services\Erp\CompanyFinance::history(['2026-10' => ['in_paid_cents' => 100, 'out_paid_cents' => 300], '2026-11' => ['in_paid_cents' => 250000, 'out_paid_cents' => 40000]])];
+            $html = $render('pages/company/dashboard', $layoutData->invoke($panel, $user, 'CN-016', ['company' => $summary, 'companyCompetence' => '2026-11', 'companyError' => null, 'canManage' => true, 'flash' => null]));
+            $common($html, $id, 'Painel do mês');
+            $save('cn-016', $html);
+            $assert(str_contains($html, 'R$ 2.100,00') && str_contains($html, '1 de 1 honorário(s) recebido(s)') && str_contains($html, 'Confirmar o valor') && str_contains($html, '- R$ 2,00')
+                && !str_contains($html, '<b>Cemig') && str_contains($html, 'Contas da casa') && str_contains($html, 'out/2026'), 'CN-016: totais, atenção, histórico e escape');
+            $html = $render('pages/company/dashboard', $layoutData->invoke($panel, $user, 'CN-016', ['company' => null, 'companyCompetence' => '2026-11', 'companyError' => null, 'canManage' => true, 'flash' => null]));
+            $assert(str_contains($html, 'Painel indisponível'), 'CN-016: sem banco');
+            continue;
+        }
+        if ($id === 'CN-017') {
+            $entriesData = static fn (array $over = []): array => $over + ['companyEntries' => [$fee, $entry(), $entry(['id' => 14, 'description' => 'Aluguel', 'amount_cents' => 320000])],
+                'companyCompetence' => '2026-11', 'companyType' => '', 'companyEditing' => null, 'companyNew' => null, 'companyError' => null, 'canManage' => true, 'flash' => null];
+            $html = $render('pages/company/entries', $layoutData->invoke($panel, $user, 'CN-017', $entriesData()));
+            $common($html, $id, 'Entradas e saídas');
+            $save('cn-017', $html);
+            $assert(substr_count($html, '/minha-empresa/lancamentos/14/pagar') === 1 && !str_contains($html, '/lancamentos/11/pagar') && !str_contains($html, '/lancamentos/12/pagar')
+                && str_contains($html, 'a confirmar') && !str_contains($html, '<b>Cemig') && !str_contains($html, '<i>Alpha') && str_contains($html, 'erp-btn--income') && str_contains($html, 'erp-btn--expense'), 'CN-017: pagar só com valor e em aberto, escape');
+            $html = $render('pages/company/entries', $layoutData->invoke($panel, $user, 'CN-017', $entriesData(['companyEditing' => $entry()])));
+            $assert(str_contains($html, '/minha-empresa/lancamentos/11/cancelar') && str_contains($html, 'name="back_competence" value="2026-11"') && str_contains($html, 'Registrar pagamento')
+                && substr_count($html, "name='csrf'") >= substr_count($html, '<form method="post"'), 'CN-017: editar, pagar e cancelar com CSRF');
+            $html = $render('pages/company/entries', $layoutData->invoke($panel, $user, 'CN-017', $entriesData(['companyEditing' => $fee])));
+            $assert(str_contains($html, '/lancamentos/12/desfazer') && str_contains($html, 'Desfazer recebimento') && str_contains($html, 'contrato de honorários'), 'CN-017: recebido desfaz');
+            $html = $render('pages/company/entries', $layoutData->invoke($panel, $user, 'CN-017', $entriesData(['companyNew' => 'entrada'])));
+            $assert(str_contains($html, 'name="direction" value="in"') && str_contains($html, 'value="receita"') && !str_contains($html, 'value="honorarios"'), 'CN-017: nova entrada sem honorários à mão');
+            $html = $render('pages/company/entries', $layoutData->invoke($panel, $user, 'CN-017', $entriesData(['canManage' => false, 'companyEditing' => $entry()])));
+            $assert(!str_contains($html, '/pagar"') && !str_contains($html, 'Nova saída') && !str_contains($html, '/cancelar"'), 'CN-017: sem manage só consulta');
+            $html = $render('pages/company/entries', $layoutData->invoke($panel, $user, 'CN-017', $entriesData(['companyEntries' => null])));
+            $assert(str_contains($html, 'Lançamentos indisponíveis'), 'CN-017: sem banco');
+            continue;
+        }
+        $bill = ['id' => 4, 'name' => 'Energia <b>Cemig</b>', 'category' => 'casa', 'amount_cents' => null, 'variable_amount' => true, 'due_day' => 12, 'payment_method' => 'debito_automatico',
+            'starts_on' => '2026-11', 'ends_on' => null, 'status' => 'active', 'notes' => null, 'updated_at' => '2026-11-01 10:00:00'];
+        $billsData = static fn (array $over = []): array => $over + ['companyBills' => [$bill, ['id' => 5, 'name' => 'Aluguel', 'variable_amount' => false, 'amount_cents' => 320000, 'status' => 'paused'] + $bill],
+            'companyBill' => null, 'companyBillNew' => false, 'companyError' => null, 'canManage' => true, 'flash' => null];
+        $html = $render('pages/company/bills', $layoutData->invoke($panel, $user, 'CN-018', $billsData()));
+        $common($html, $id, 'Contas fixas e impostos');
+        $save('cn-018', $html);
+        $assert(str_contains($html, 'varia') && str_contains($html, 'Débito automático') && str_contains($html, 'Pausada') && !str_contains($html, '<b>Cemig') && str_contains($html, 'Nova conta fixa'), 'CN-018: lista e escape');
+        $html = $render('pages/company/bills', $layoutData->invoke($panel, $user, 'CN-018', $billsData(['companyBill' => $bill])));
+        $assert(str_contains($html, 'action="' . $erpRoot . '/minha-empresa/contas-fixas/4"') && str_contains($html, 'name="variable_amount" value="1" checked') && str_contains($html, 'Água (Copasa)')
+            && substr_count($html, "name='csrf'") >= substr_count($html, '<form method="post"'), 'CN-018: editar com CSRF e sugestões de MG');
+        $html = $render('pages/company/bills', $layoutData->invoke($panel, $user, 'CN-018', $billsData(['canManage' => false, 'companyBill' => $bill])));
+        $assert(!str_contains($html, '/minha-empresa/contas-fixas/4"') && !str_contains($html, 'name="variable_amount"') && !str_contains($html, 'Nova conta fixa'), 'CN-018: sem manage só consulta');
+        continue;
+    }
     if ($id === 'CN-008') {
         // Honorários (ADR 0402): total mensal, contrato, pedido da nota só com a chave ligada, escape e CSRF.
         $contract = static fn (array $over = []): array => $over + ['id' => 3, 'condominium_id' => 7, 'monthly_fee_cents' => 250000, 'start_date' => '2026-01-01', 'end_date' => null,
@@ -511,6 +577,13 @@ foreach ($catalog['pages'] as $id => $page) {
     }
     [$template, $data] = $panel->pageView($user, $id);
     $html = $render($template, $data);
+    if ($template === 'pages/system/not-ready') {
+        // Tela que ainda não funciona (ADR 0717): diz o motivo, sem o modelo com dados inventados.
+        $assert(isset(\Source\Controllers\Erp\Connect\Panel::NOT_READY[$id]), "$id: só telas listadas em NOT_READY");
+        $assert(str_contains($html, 'Esta tela ainda não funciona') && !str_contains($html, 'registros de demonstração'), "$id: estado honesto, sem demonstração");
+        $common($html, $id, $page['name']);
+        continue;
+    }
     $kinds[$page['kind']] = ($kinds[$page['kind']] ?? 0) + 1;
     $common($html, $id, $page['name']);
     $assert($template === 'pages/modules/' . $page['kind'], "$id: template do tipo {$page['kind']}");

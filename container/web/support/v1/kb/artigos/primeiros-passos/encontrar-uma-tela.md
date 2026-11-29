@@ -38,12 +38,12 @@ No alto do menu lateral, o quadro **ERP / Connect Condomínios** mostra em que s
 
 - **Studio**: conteúdo do site, usuários e configurações.
 - **ERP**: a gestão dos condomínios (este sistema).
-- **Help Desk**: a fila de chamados da equipe.
+- **SAC**: a fila de chamados da equipe.
 - **Moradores**: o aplicativo do morador.
 - **Talk**: o atendimento por WhatsApp, para quem atende por lá.
 - **Site**: o site institucional.
 
-O sistema em que você está fica destacado e marcado **Atual**. O quadro é o mesmo no ERP, no Studio e no Help Desk; só a cor muda (verde no ERP, roxo no Studio, azul no Help Desk). Cada pessoa vê só os sistemas liberados para ela.
+Cada sistema aparece com o próprio ícone, o mesmo da aba do navegador ou do app no celular: o pino dourado no verde-escuro para o ERP, o pino branco no roxo para o Studio, o fone dourado para o SAC, o pino dourado no branco para Moradores e para o site e o "Talk" no cinza para o Talk. O sistema em que você está fica destacado e marcado **Atual**. O quadro é o mesmo no ERP, no Studio e no Help Desk; só a cor muda (verde no ERP, roxo no Studio, azul no Help Desk). Cada pessoa vê só os sistemas liberados para ela.
 
 ```tela menu-ambientes
 rota: /dashboard

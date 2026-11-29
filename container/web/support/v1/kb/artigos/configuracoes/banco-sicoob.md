@@ -17,6 +17,13 @@ O Sicoob é ligado à cobrança do ERP Connect Condomínios pelo mesmo caminho d
 
 >! Por enquanto só o **sandbox do Sicoob** (ambiente de testes) está liberado. Nenhum boleto real é emitido. O uso em produção depende de homologação e de aprovação.
 
+```tela erp-integracoes-sicoob
+rota: /configuracoes/integracoes
+legenda: Integrações: a linha do Sicoob
+1: menu | Configurações > Integrações no menu lateral
+2: main :text("Banco: sicoob") | Situação do Sicoob
+```
+
 ## Antes de começar
 
 - A conta bancária de cobrança do condomínio precisa estar cadastrada em [[Financeiro > Contas bancárias]] com o banco **756 (Sicoob)**, a agência e o número da conta corrente. O condomínio precisa ter endereço completo (CEP, rua, bairro, cidade e UF).
@@ -33,7 +40,7 @@ O Sicoob é ligado à cobrança do ERP Connect Condomínios pelo mesmo caminho d
 
 ## 2. Enviar pela tela
 
-1. Abra [[Configurações > Aplicativo e notificações > Integrações]] e vá até o card **Banco Inter, Cora e Sicoob**.
+1. Abra [[Configurações > Aplicativo e notificações > Integrações]] e vá até o card **Banco Inter e Sicoob**.
 2. Escolha a conta do Sicoob. O campo de secret passa a se chamar **Access token do sandbox** e aparece o campo **Número do cliente**.
 3. Preencha o **client ID**, o **access token** e o **número do cliente** (o código do beneficiário na cooperativa, só números; no sandbox pode ser um número de exemplo). No sandbox não precisa de certificado.
 4. Clique em **Testar e gravar**. O sistema faz uma consulta de teste ao Sicoob, sem emitir nada.

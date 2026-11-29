@@ -69,6 +69,7 @@ final class StaffAccounts
     private CondominiumScope $scope;
     private ErpAccess $access;
     private ?bool $phoneColumn = null;
+    private ?bool $whatsappColumn = null;
     /** @var \Closure(int, string, string, string, string): bool */
     private \Closure $sendLink;
 
@@ -119,7 +120,9 @@ final class StaffAccounts
      * Dados da conta conferidos (regra pura). Nome, sobrenome, e-mail e CPF obrigatórios (CPF com dígito verificador,
      * porque users.document é único); celular opcional, com DDD.
      *
-     * @return array{first_name:string, last_name:string, email:string, document:string, phone_cell:?string}
+     * "O celular é WhatsApp" (ADR 0710) só vale com celular informado.
+     *
+     * @return array{first_name:string, last_name:string, email:string, document:string, phone_cell:?string, phone_cell_whatsapp:int}
      */
     public static function profile(array $input): array
     {
@@ -142,7 +145,12 @@ final class StaffAccounts
         if ($phone !== '' && preg_match('/^\d{10,11}$/', $phone) !== 1) {
             throw new InvalidArgumentException('Informe o celular com DDD (10 ou 11 dígitos).');
         }
-        return ['first_name' => $first, 'last_name' => $last, 'email' => $email, 'document' => $document, 'phone_cell' => $phone !== '' ? $phone : null];
+        $whatsapp = filter_var($input['phone_cell_whatsapp'] ?? false, FILTER_VALIDATE_BOOL);
+        if ($whatsapp && $phone === '') {
+            throw new InvalidArgumentException('Informe o celular que é WhatsApp.');
+        }
+        return ['first_name' => $first, 'last_name' => $last, 'email' => $email, 'document' => $document, 'phone_cell' => $phone !== '' ? $phone : null,
+            'phone_cell_whatsapp' => $whatsapp ? 1 : 0];
     }
 
     /** Nível legado de users.level para o papel (o mesmo do Studio e da migration 20261127_2030). */
@@ -183,10 +191,11 @@ final class StaffAccounts
         $this->pdo->beginTransaction();
         try {
             $phone = $this->hasPhone();
-            $this->pdo->prepare("INSERT INTO users (first_name, last_name, email, document, password, level, status" . ($phone ? ', phone_cell' : '') . ")
-                VALUES (:f, :l, :e, :d, :p, :lv, 'confirmed'" . ($phone ? ', :ph' : '') . ")")->execute(['f' => $profile['first_name'], 'l' => $profile['last_name'],
+            $whatsapp = $this->hasWhatsapp();
+            $this->pdo->prepare("INSERT INTO users (first_name, last_name, email, document, password, level, status" . ($phone ? ', phone_cell' : '') . ($whatsapp ? ', phone_cell_whatsapp' : '') . ")
+                VALUES (:f, :l, :e, :d, :p, :lv, 'confirmed'" . ($phone ? ', :ph' : '') . ($whatsapp ? ', :wa' : '') . ")")->execute(['f' => $profile['first_name'], 'l' => $profile['last_name'],
                 'e' => $profile['email'], 'd' => $profile['document'], 'p' => password_hash(bin2hex(random_bytes(24)), PASSWORD_DEFAULT),
-                'lv' => self::legacyLevel($role['slug'])] + ($phone ? ['ph' => $profile['phone_cell']] : []));
+                'lv' => self::legacyLevel($role['slug'])] + ($phone ? ['ph' => $profile['phone_cell']] : []) + ($whatsapp ? ['wa' => $profile['phone_cell_whatsapp']] : []));
             $userId = (int)$this->pdo->lastInsertId();
             $this->pdo->prepare('INSERT INTO access_user_roles (user_id, role_id, assigned_by) VALUES (:u, :r, :by)')
                 ->execute(['u' => $userId, 'r' => $role['id'], 'by' => (int)$admin->id]);
@@ -211,7 +220,7 @@ final class StaffAccounts
     public function detail(User $admin, int $userId): array
     {
         $this->assertVisible($admin, $userId);
-        $stmt = $this->pdo->prepare('SELECT id, first_name, last_name, email, document' . ($this->hasPhone() ? ', phone_cell' : '') . ' FROM users WHERE id = :u');
+        $stmt = $this->pdo->prepare('SELECT id, first_name, last_name, email, document' . ($this->hasPhone() ? ', phone_cell' : '') . ($this->hasWhatsapp() ? ', phone_cell_whatsapp' : '') . ' FROM users WHERE id = :u');
         $stmt->execute(['u' => $userId]);
         $u = $stmt->fetch(PDO::FETCH_ASSOC);
         $role = $this->roleOf($userId);
@@ -219,7 +228,8 @@ final class StaffAccounts
         $condos->execute(['u' => $userId]);
         return [
             'id' => $userId, 'first_name' => (string)$u['first_name'], 'last_name' => (string)$u['last_name'], 'email' => (string)$u['email'],
-            'document' => (string)$u['document'], 'phone_cell' => (string)($u['phone_cell'] ?? ''), 'role' => $role['slug'],
+            'document' => (string)$u['document'], 'phone_cell' => (string)($u['phone_cell'] ?? ''), 'phone_cell_whatsapp' => (bool)($u['phone_cell_whatsapp'] ?? false),
+            'role' => $role['slug'],
             'manageable' => ErpAccess::canManage($this->roleOf((int)$admin->id), $role, $userId === (int)$admin->id),
             'condominiums' => array_map('intval', $condos->fetchAll(PDO::FETCH_COLUMN)),
             'access' => $this->accessRows($userId, $role['slug']),
@@ -235,16 +245,20 @@ final class StaffAccounts
         $this->assertUnique($profile, $userId);
         $role = $this->assignableRole($admin, $input['role'] ?? null);
         $phone = $this->hasPhone();
+        $whatsapp = $this->hasWhatsapp();
         if (!$phone) {
             $profile['phone_cell'] = null;   // banco sem a coluna do celular: o campo é ignorado
         }
-        $stmt = $this->pdo->prepare('SELECT first_name, last_name, email, document' . ($phone ? ', phone_cell' : '') . ' FROM users WHERE id = :u');
+        if (!$whatsapp) {
+            $profile['phone_cell_whatsapp'] = 0;
+        }
+        $stmt = $this->pdo->prepare('SELECT first_name, last_name, email, document' . ($phone ? ', phone_cell' : '') . ($whatsapp ? ', phone_cell_whatsapp' : '') . ' FROM users WHERE id = :u');
         $stmt->execute(['u' => $userId]);
-        $before = $stmt->fetch(PDO::FETCH_ASSOC) + ['phone_cell' => null];
+        $before = $stmt->fetch(PDO::FETCH_ASSOC) + ['phone_cell' => null, 'phone_cell_whatsapp' => 0];
         $oldRole = $this->roleOf($userId)['slug'];
-        $this->pdo->prepare('UPDATE users SET first_name = :f, last_name = :l, email = :e, document = :d, level = :lv' . ($phone ? ', phone_cell = :ph' : '') . ' WHERE id = :u')
+        $this->pdo->prepare('UPDATE users SET first_name = :f, last_name = :l, email = :e, document = :d, level = :lv' . ($phone ? ', phone_cell = :ph' : '') . ($whatsapp ? ', phone_cell_whatsapp = :wa' : '') . ' WHERE id = :u')
             ->execute(['f' => $profile['first_name'], 'l' => $profile['last_name'], 'e' => $profile['email'], 'd' => $profile['document'],
-                'lv' => self::legacyLevel($role['slug']), 'u' => $userId] + ($phone ? ['ph' => $profile['phone_cell']] : []));
+                'lv' => self::legacyLevel($role['slug']), 'u' => $userId] + ($phone ? ['ph' => $profile['phone_cell']] : []) + ($whatsapp ? ['wa' => $profile['phone_cell_whatsapp']] : []));
         if ($oldRole !== $role['slug']) {
             $this->pdo->prepare('DELETE FROM access_user_roles WHERE user_id = :u')->execute(['u' => $userId]);
             $this->pdo->prepare('INSERT INTO access_user_roles (user_id, role_id, assigned_by) VALUES (:u, :r, :by)')
@@ -354,6 +368,33 @@ final class StaffAccounts
         return ['user_id' => $userId, 'link_sent' => $sent];
     }
 
+    /**
+     * Boas-vindas da equipe pelo WhatsApp (ADR 0710): gera o link de criar a senha (72 horas, o mesmo do e-mail) e devolve
+     * o endereço wa.me com o texto pronto. Nada é enviado pelo servidor: abre o WhatsApp de quem clicou, que aperta enviar.
+     * Precisa do celular marcado como WhatsApp. O link não vai para a auditoria.
+     *
+     * @return array{user_id:int, whatsapp_url:string, phone:string}
+     */
+    public function whatsappLink(User $admin, int $userId): array
+    {
+        $this->assertManageable($admin, $userId);
+        if (!$this->hasWhatsapp()) {
+            throw new DomainException('Atualize o banco (migration 20261129_1600) para marcar o celular como WhatsApp.');
+        }
+        $stmt = $this->pdo->prepare('SELECT u.first_name, u.phone_cell, u.phone_cell_whatsapp, r.name FROM users u LEFT JOIN access_user_roles ur ON ur.user_id = u.id
+            LEFT JOIN access_roles r ON r.id = ur.role_id WHERE u.id = :u');
+        $stmt->execute(['u' => $userId]);
+        $u = $stmt->fetch(PDO::FETCH_ASSOC);
+        $number = WhatsappLink::number((string)($u['phone_cell'] ?? ''));
+        if ((int)($u['phone_cell_whatsapp'] ?? 0) !== 1 || $number === null) {
+            throw new InvalidArgumentException('Cadastre o celular da pessoa e marque "É WhatsApp" nos dados da ficha.');
+        }
+        $token = (new PasswordResetService($this->pdo))->issue($userId, $_SERVER['REMOTE_ADDR'] ?? null, null, self::LINK_TTL);
+        $text = WhatsappLink::staffText((string)$u['first_name'], (string)($u['name'] ?? ''), url("/forget/{$token}"), intdiv(self::LINK_TTL, 3600));
+        Audit::record('update', 'user_password_resets', $userId, null, ['origin' => 'erp_users', 'channel' => 'whatsapp']);
+        return ['user_id' => $userId, 'whatsapp_url' => WhatsappLink::url($number, $text), 'phone' => WhatsappLink::mask($number)];
+    }
+
     /** O banco tem users.phone_cell? (o esquema do lab tem; instalações mais novas, não). */
     private function hasPhone(): bool
     {
@@ -364,8 +405,16 @@ final class StaffAccounts
                 $names[] = (string)($stmt->getColumnMeta($i)['name'] ?? '');
             }
             $this->phoneColumn = in_array('phone_cell', $names, true);
+            $this->whatsappColumn = $this->phoneColumn && in_array('phone_cell_whatsapp', $names, true);
         }
         return $this->phoneColumn;
+    }
+
+    /** O banco tem users.phone_cell_whatsapp (migration 20261129_1600, ADR 0710)? */
+    private function hasWhatsapp(): bool
+    {
+        $this->hasPhone();
+        return (bool)$this->whatsappColumn;
     }
 
     /** @return list<array{slug:string, name:string, group:string, description:string, role:bool, override:?string, effective:bool}> */

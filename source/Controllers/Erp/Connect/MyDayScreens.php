@@ -11,6 +11,7 @@ use Source\Models\Auth;
 use Source\Models\User;
 use Source\Services\CondominiumScope;
 use Source\Services\Erp\MyDay;
+use Source\Services\Erp\MyDayBills;
 use Source\Services\Erp\MyDayError;
 use Source\Services\Erp\MyDayRecurrence;
 use Source\Services\Erp\VisitCycle;
@@ -209,6 +210,49 @@ final class MyDayScreens extends Controller
         }
         (new Session())->unset('erpMyDayLate');
         $this->flash('success', ['completed' => 'Compromisso concluído.', 'cancelled' => 'Compromisso cancelado.'][$status] ?? 'Compromisso reaberto.');
+        redirect($this->backUrl($_POST));
+    }
+
+    /** POST /meu-dia/contas/{id}/paguei — Paguei: baixa a conta pelo Meu Dia (ADR 0706). */
+    public function payBill(array $data): void
+    {
+        $user = $this->guardPost();
+        if ($user === null) {
+            return;
+        }
+        $id = (int)(filter_var($data['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0);
+        try {
+            $bill = (new MyDayBills())->pay($user, $id, ['paid_on' => $_POST['paid_on'] ?? '', 'bank_account_id' => $_POST['bank_account_id'] ?? '']);
+        } catch (MyDayError $error) {
+            $this->flash('danger', $error->errors !== [] ? (string)array_values($error->errors)[0] : $error->getMessage());
+            redirect($this->backUrl($_POST));
+            return;
+        }
+        (new Session())->unset('erpMyDayLate');
+        $this->flash('success', 'Pronto: ' . $bill['description'] . ' paga em ' . date('d/m', (int)strtotime((string)$bill['paid_on'])) . '. A baixa já está em Contas a pagar.');
+        redirect($this->backUrl($_POST));
+    }
+
+    /** POST /meu-dia/contas/{id}/debito — débito automático caiu (ok=1) ou não caiu (ok=0) (ADR 0706). */
+    public function debitBill(array $data): void
+    {
+        $user = $this->guardPost();
+        if ($user === null) {
+            return;
+        }
+        $id = (int)(filter_var($data['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0);
+        $ok = ($_POST['ok'] ?? '') === '1';
+        try {
+            $bill = (new MyDayBills())->debit($user, $id, ['ok' => $ok, 'note' => $_POST['note'] ?? '']);
+        } catch (MyDayError $error) {
+            $this->flash('danger', $error->errors !== [] ? (string)array_values($error->errors)[0] : $error->getMessage());
+            redirect($this->backUrl($_POST));
+            return;
+        }
+        (new Session())->unset('erpMyDayLate');
+        $this->flash('success', $ok
+            ? 'Conferido: o débito de ' . $bill['description'] . ' caiu e a conta foi baixada.'
+            : 'Registrado: o débito de ' . $bill['description'] . ' não caiu. Os gerentes foram avisados e a conta continua em vermelho até ser paga.');
         redirect($this->backUrl($_POST));
     }
 

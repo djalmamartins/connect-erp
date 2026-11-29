@@ -14,6 +14,13 @@ rascunho: nao
 
 Cadastre o valor mensal que cada condomínio paga à Connect pela administração, acompanhe o total do mês e peça a nota fiscal de serviço (NFS-e) de cada um.
 
+```tela erp-honorarios
+rota: /condominios/honorarios
+legenda: Honorários dos condomínios
+1: menu | Condomínios > Honorários no menu lateral
+2: main table thead | Valor, situação e nota de cada condomínio
+```
+
 ## Onde fica
 
 No menu lateral, abra [[Condomínios > Honorários]]. A tela lista todos os condomínios que você administra, com o valor mensal, a situação do contrato e a nota da competência escolhida. No alto aparecem o total mensal dos contratos ativos, quantos contratos estão ativos e quantas notas já foram pedidas no mês.

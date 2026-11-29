@@ -38,8 +38,8 @@ $avatar = \Source\Support\Avatar::forUser((int)($user->id ?? 0), trim(($user->fi
 <aside class="erp-sidebar" id="erp-sidebar" aria-label="Navegação do ERP">
     <div class="erp-sidebar__head">
         <a class="erp-brand" href="<?= erp_url('/dashboard') ?>" aria-label="ERP Connect Condomínios — início">
-            <img class="erp-brand__logo" src="<?= $this->e(function_exists('site_logo_url') ? site_logo_url() : theme('/assets/images/logo-connect-condominios.svg')) ?>" alt="Connect Condomínios" width="152" height="40">
-            <img class="erp-brand__mark" src="<?= theme('/assets/images/marca_connect.svg') ?>" alt="" width="34" height="34">
+            <img class="erp-brand__logo" src="<?= $this->e(function_exists('site_logo_url') ? site_logo_url() : theme('/assets/images/logo-connect-condominios.svg')) ?>" alt="Connect Condomínios" width="186" height="62">
+            <img class="erp-brand__mark" src="<?= theme('/assets/images/marca_connect.svg') ?>" alt="" width="40" height="40">
         </a>
         <button type="button" class="erp-sidebar__collapse" data-erp-collapse aria-label="Recolher menu" aria-controls="erp-sidebar" aria-expanded="true"><?= $icon('chevron-left') ?></button>
         <button type="button" class="erp-sidebar__close" data-erp-nav-close aria-label="Fechar menu"><?= $icon('close') ?></button>
@@ -58,6 +58,9 @@ $avatar = \Source\Support\Avatar::forUser((int)($user->id ?? 0), trim(($user->fi
                 <a class="erp-nav__link" href="<?= erp_url('/dashboard') ?>"<?= $currentPageId === 'AP-001' ? ' aria-current="page"' : '' ?> title="Dashboard"><?= $icon($group['icon']) ?><span class="erp-nav__label">Dashboard</span></a>
                 <?php if (isset($pages['CN-010'])): // Meu Dia (ADR 0630): link direto logo abaixo do Dashboard ?>
                     <a class="erp-nav__link" href="<?= erp_url('/meu-dia') ?>"<?= $currentPageId === 'CN-010' ? ' aria-current="page"' : '' ?> title="Meu Dia"><?= $icon('clock') ?><span class="erp-nav__label">Meu Dia</span><?php $late = (int)($navBadges['CN-010'] ?? 0); if ($late > 0): // ADR 0658: tarefas atrasadas, em vermelho ?><span class="erp-nav__badge" style="background:var(--erp-danger);color:#fff"><span aria-hidden="true"><?= $late > 99 ? '99+' : $late ?></span><span class="erp-sr-only">, <?= $late ?> tarefa(s) atrasada(s)</span></span><?php endif; ?></a>
+                <?php endif; ?>
+                <?php if (\Source\Services\Environments::canAccess($user, 'email')): // E-mail (ADR 0720): o webmail da Connect, com login próprio, numa aba nova ?>
+                    <a class="erp-nav__link" href="<?= $this->e((string)\Source\Services\Environments::webmailUrl()) ?>" target="_blank" rel="noopener" title="E-mail (abre em outra aba)"><?= $icon('mail') ?><span class="erp-nav__label">E-mail</span><span class="erp-sr-only"> (abre em outra aba)</span></a>
                 <?php endif; ?>
                 <?php continue;
             endif;

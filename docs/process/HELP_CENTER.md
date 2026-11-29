@@ -8,7 +8,7 @@ Toda página ou funcionalidade nova do ERP entra na base de conhecimento **no me
 - Categorias: `container/web/support/v1/kb/categorias.json`
 - Artigos: `container/web/support/v1/kb/artigos/<categoria>/<slug>.md`
 - Prints gerados: `container/web/support/v1/assets/kb/<id>.jpg`
-- Página pública: `/suporte` (tema `container/web/support/v1`); no ERP, o menu **Suporte** (ícone ?) da barra superior tem "Ajuda desta página", que abre o
+- Página pública: `/suporte` (tema `container/web/support/v1`), com a escolha do sistema antes dos assuntos (`?sistema=`, ADR 0719; a categoria de outro sistema entra em `source/Services/Help/Systems.php`); no ERP, o menu **Suporte** (ícone ?) da barra superior tem "Ajuda desta página", que abre o
   artigo da página atual (`/suporte/tela/{código}`).
 
 ## Passo a passo para uma página nova
@@ -89,6 +89,40 @@ sessao: nenhuma                               # só para telas sem login
 As marcações usam seletores do Playwright (`:has-text()` vale). `menu` aponta para o item ativo do menu lateral.
 Rota que começa com `/!` sai do `/erp` (ex.: `/!/suporte`). Marcação não encontrada aparece no relatório do
 `shots.mjs`; `--strict` faz falhar.
+
+Outras opções do bloco (ADR 0714):
+
+- `tamanho: celular` (com `sessao: nenhuma`): a tela do site em 390 × 844, como no celular, na moldura de celular do artigo.
+- `host: app` (ou `studio`): abre a rota no host próprio do ambiente (`app.connect.lab`), que o navegador resolve
+  para o mesmo servidor dos prints. Serve para o convite do morador (`/!/convite#<token>`).
+- `cookies: sim`: mostra o aviso de cookies do site (nos outros prints ele fica escondido).
+- `altura: janela`: o print fica na altura da janela mesmo com marcação mais embaixo (telas do Studio e do SAC
+  que mudam de layout quando o print aumenta).
+- `HELP_IONICONS_DIR`: pasta `dist/` do pacote `ionicons@7.1.0` (`npm pack`), para os ícones do Studio e do SAC
+  quando o `unpkg.com` não responde.
+
+## Prints dos apps de celular (ADR 0714)
+
+Os blocos com `app: <nome>` (morador, portaria, ponto, leituras, meu-dia, sac) são tirados pelo
+`tools/help/apps.mjs`, não pelo `shots.mjs`. No Mac: `bash tools/help/apps.sh` (ou `--only ponto`). Ele exporta
+cada app para a web com o Expo em `.local/help/apps/<app>`, abre no Chromium em tamanho de iPhone (390 × 844) e
+responde toda chamada da API com os dados fictícios de `tools/help/apps/<app>.mjs` (prédios e pessoas de Minas
+Gerais, inventados). Nenhum servidor do Connect é chamado. A hora fica fixa em 29/11/2026, 9h12 (o fixture pode
+trocar em `now`).
+
+````
+```tela app-ponto-inicio
+app: ponto
+rota: /                       # caminho dentro do app
+etapa: ativar                 # opção lida pelo login() do fixture (cada app tem as suas)
+tamanho: tablet               # só na portaria: tablet deitado (1180 × 820)
+antes: clicar text=Bater saída  # clicar, preencher sel => valor, rolar, esperar ms, ir /rota
+1: text=Bater saída | O botão já diz se é Entrada ou Saída
+```
+````
+
+A marcação abraça o botão inteiro em volta do texto. Tela nova de app: acrescente no fixture a rota da API que ela
+chama (`'GET /caminho'` ou uma expressão regular) com os dados fictícios no formato que o app espera.
 
 ## Regras
 

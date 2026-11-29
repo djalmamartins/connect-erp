@@ -10,12 +10,19 @@ situacao: guia
 relacionados: banco-inter, boletos, remessas, integracoes, contas-bancarias
 palavras: cora, banco cora, api, certificado, integração direta, stage, ambiente de teste, credencial, integração bancária, pix, boleto
 manual: sim
-rascunho: nao
+rascunho: sim
 ---
 
 A Cora é o segundo banco ligado à cobrança do ERP Connect Condomínios, pelo mesmo caminho do Banco Inter. Com a integração ligada, o boleto é registrado direto na Cora, já com Pix, e o pagamento é baixado sozinho pela consulta automática de hora em hora.
 
 >! Por enquanto só o **ambiente de teste da Cora** (stage) está liberado. Nenhum boleto real é emitido. O uso em produção depende da homologação no ambiente de teste e de aprovação.
+
+```tela erp-integracoes-cora
+rota: /configuracoes/integracoes
+legenda: Integrações: a linha da Cora
+1: menu | Configurações > Integrações no menu lateral
+2: main :text("Banco: cora") | Situação da Cora
+```
 
 ## Antes de começar
 

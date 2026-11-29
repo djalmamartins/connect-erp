@@ -15,6 +15,12 @@ rascunho: nao
 
 O app **Meu Dia** é a mesma agenda da tela [[Meu Dia]] do ERP, no celular. Ele mostra o que você tem para fazer, avisa antes de cada compromisso e deixa em vermelho o que ficou para trás.
 
+```tela app-meu-dia-erp
+app: meu-dia
+rota: /semana
+legenda: A semana no app Meu Dia
+```
+
 ## Como entrar
 
 1. Abra o app **Meu Dia Connect** no celular.
@@ -37,6 +43,14 @@ Esqueceu a senha? Troque pela tela de login do ERP no computador. Só entra quem
 O que ficou para trás (um compromisso de ontem que não foi concluído, um chamado com o prazo vencido, uma vistoria vencida) aparece num quadro **vermelho** no alto da aba **Hoje**, com há quantos dias está atrasado. Ele continua aparecendo todos os dias, até ser fechado. Na faixa dos dias, o dia em que a tarefa ficou para trás também fica vermelho. O número no ícone do app é a quantidade de tarefas atrasadas.
 
 Para fechar: toque na tarefa e escolha **Concluir**. Chamado fecha no SAC: toque nele e escolha **Abrir no app do SAC** para responder, ou **Marcar horário para atender**. Quando fecha, sai do vermelho e tudo volta ao normal.
+
+## Contas a pagar
+
+Quem cuida do financeiro de um condomínio vê, em **Hoje**, as contas a pagar que vencem no dia, com o resumo da semana, e em **Semana** cada conta no seu dia. Toque na conta:
+
+- **Paguei hoje** dá a baixa no ERP com a data de hoje e a conta bancária sugerida.
+- No **débito automático**, a partir do dia do vencimento: **Caiu, conferido** (baixa na data do vencimento) ou **Não caiu** (avisa os gerentes e a conta fica em vermelho até ser paga).
+- Conta vencida e não paga aparece em vermelho no topo de Hoje até ser paga.
 
 ## Painel da visita
 

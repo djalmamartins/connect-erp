@@ -6,9 +6,10 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root"
-# Portas próprias (ADR 0697): SAC 8091/8082, Meu Dia 8092/8083 e Leituras 8093/8084, então todos abrem juntos.
-bridge_port="${PONTE_PORTA:-8094}"
-expo_port="${EXPO_PORTA:-8085}"
+# Portas próprias: Morador 8090/8081, SAC 8091/8082, Meu Dia 8092/8083, Leituras 8093/8084, Portaria 8094/8085
+# e Ponto 8095/8086 (ADR 0721: antes o Ponto usava as da Portaria e falava com a ponte errada), então todos abrem juntos.
+bridge_port="${PONTE_PORTA:-8095}"
+expo_port="${EXPO_PORTA:-8086}"
 connect_port="${CONNECT_HTTP_PORT:-8088}"
 
 say() { printf '\n== %s\n' "$*"; }
@@ -53,6 +54,8 @@ bridge_pid=$!
 guardar_arquivos_app "$root/apps/ponto"
 trap 'kill "$bridge_pid" 2>/dev/null || true; devolver_arquivos_app' EXIT
 sleep 1
+# Se a porta já estiver ocupada (outro app aberto), a ponte sai na hora: para aqui, em vez de o app dar "Sem conexão".
+kill -0 "$bridge_pid" 2>/dev/null || stop "a ponte do Ponto não abriu na porta ${bridge_port} (outro programa já usa essa porta). Feche o outro app ou rode com PONTE_PORTA=8096 bash tools/app-ponto/celular.sh"
 curl -fsS "http://${ip}:${bridge_port}/api/v1/health" >/dev/null || stop "a ponte não respondeu em ${ip}:${bridge_port}. Se o macOS perguntar sobre conexões de entrada para o node, clique em Permitir."
 echo "Ponte ok: http://${ip}:${bridge_port}"
 
