@@ -71,9 +71,16 @@ final class NotificationDispatcher
     {
         $this->pdo = $pdo ?? Connect::getInstance();
         $this->scope = new CondominiumScope($this->pdo);
-        $this->sandboxTo = $sandboxTo ?? (getenv('ERP_MAIL_SANDBOX_TO') ?: null);
-        $this->mode = self::deliveryMode($appEnv ?? (defined('CONF_APP_ENV') ? (string)CONF_APP_ENV : 'development'),
-            $configured ?? (getenv('ERP_MAIL_DELIVERY') ?: 'log'), $this->sandboxTo);
+        if ($appEnv === null && $configured === null && $sandboxTo === null) {
+            // Processo real: .env + Studio › Configurações › Modo de teste (ADR 0728).
+            $state = \Source\Support\TestMode::mail();
+            $this->sandboxTo = $state['box'];
+            $this->mode = $state['mode'];
+        } else {
+            $this->sandboxTo = $sandboxTo ?? (getenv('ERP_MAIL_SANDBOX_TO') ?: null);
+            $this->mode = self::deliveryMode($appEnv ?? (defined('CONF_APP_ENV') ? (string)CONF_APP_ENV : 'development'),
+                $configured ?? (getenv('ERP_MAIL_DELIVERY') ?: 'log'), $this->sandboxTo);
+        }
         $this->enqueue = $enqueue ?? fn (string $subject, string $body, string $email, string $name): ?int => $this->queueMail($subject, $body, $email, $name);
     }
 

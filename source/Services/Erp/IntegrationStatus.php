@@ -79,7 +79,11 @@ final class IntegrationStatus
         $banks[] = ['adapter' => 'sicoob', 'available' => Banking\BankVault::isConfigured(), 'production' => false];
         return [
             'bank' => ['adapters' => $banks, 'note' => 'Inter e Sicoob ligados só no ambiente de teste de cada banco (ADR 0156 e 0633). Produção só depois de homologação, com credenciais no cofre e aprovação (ADR 0035).'],
-            'mail' => self::mail(defined('CONF_APP_ENV') ? (string)CONF_APP_ENV : 'development', getenv('ERP_MAIL_DELIVERY') ?: 'log', getenv('ERP_MAIL_SANDBOX_TO') ?: null),
+            'mail' => (static function (): array {
+                // .env + Studio › Configurações › Modo de teste (ADR 0728).
+                $state = \Source\Support\TestMode::mail();
+                return ['mode' => $state['mode'], 'sandbox_inbox_configured' => $state['box'] !== null, 'reaches_residents' => $state['mode'] === 'production'];
+            })(),
             'price_indexes' => $indexes,
             'outbox' => $outbox,
             'antivirus' => self::antivirus((string)(getenv('ERP_AV_MODE') ?: ''), UploadScanPolicy::scannerFromEnvironment()->available(), $this->scanCounts($ids)),
