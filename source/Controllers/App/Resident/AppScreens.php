@@ -144,7 +144,7 @@ final class AppScreens extends Controller
         $this->termsScreen = true;
         $this->action(null, '/', $data, function (User $u) use ($data): string {
             (new PrivacyCenter())->accept((int)$u->id, 'app', ($data['marketing'] ?? '') === '1');
-            (new Session())->set(self::TERMS_SESSION, LegalDocuments::TERMS . '|' . LegalDocuments::PRIVACY);
+            (new Session())->set(self::TERMS_SESSION, LegalDocuments::termsVersion() . '|' . LegalDocuments::privacyVersion());
             return 'Obrigado! Aceite registrado.';
         }, '/termos');
     }
@@ -786,7 +786,7 @@ final class AppScreens extends Controller
             return true;
         }
         $session = new Session();
-        $current = LegalDocuments::TERMS . '|' . LegalDocuments::PRIVACY;
+        $current = LegalDocuments::termsVersion() . '|' . LegalDocuments::privacyVersion();
         if (($session->{self::TERMS_SESSION} ?? null) === $current) {
             return true;
         }

@@ -1005,6 +1005,12 @@ if ($route->error() && erp_host()) {
 } elseif ($route->error() && app_host()) {
     AppLogger::log((int)$route->error() >= 500 ? 'error' : 'notice', 'Rota do app do morador finalizada com erro HTTP', ['event_type' => 'http_error', 'code' => 'HTTP_' . $route->error(), 'http_status' => (int)$route->error(), 'status' => 'resolved'], 'http');
     (new \Source\Controllers\App\Resident\AppScreens())->error(['errcode' => (int)$route->error()]);
+} elseif ((int)$route->error() === 404 && !studio_host() && !talk_host() && (CONF_ACCESS_SITE || $developerBypass)
+    && ($_SERVER["REQUEST_METHOD"] ?? "GET") === "GET"
+    && preg_match("~^/([a-z0-9]+(?:-[a-z0-9]+)*)/?$~", (string)parse_url($_SERVER["REQUEST_URI"] ?? "", PHP_URL_PATH), $sitePageMatch)
+    && (new \Source\Controllers\Web\Connect\Web())->page($sitePageMatch[1])) {
+    // Página criada no Studio (ADR 0712): /{endereço} no site, quando nenhuma rota fixa respondeu.
+    http_response_code(200);
 } elseif ($route->error()) {
     AppLogger::log((int)$route->error() >= 500 ? 'error' : 'notice', 'Rota finalizada com erro HTTP', ['event_type' => 'http_error', 'code' => 'HTTP_' . $route->error(), 'http_status' => (int)$route->error(), 'status' => (int)$route->error() >= 500 ? 'open' : 'resolved'], 'http');
     $requestPath = parse_url($_SERVER["REQUEST_URI"] ?? "", PHP_URL_PATH);

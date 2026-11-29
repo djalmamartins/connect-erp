@@ -74,8 +74,8 @@ final class ProposalService
         try {
             $log = new ConsentLog();
             $who = ['proposal_id' => (int)$proposal->id, 'email' => (string)$proposal->email];
-            $log->record('privacy', true, LegalDocuments::PRIVACY, 'proposta', $who);
-            $log->record('marketing', $marketing, LegalDocuments::PRIVACY, 'proposta', $who);
+            $log->record('privacy', true, LegalDocuments::privacyVersion(), 'proposta', $who);
+            $log->record('marketing', $marketing, LegalDocuments::privacyVersion(), 'proposta', $who);
         } catch (\Throwable $e) {
             AppLogger::log('error', 'Aceite da proposta não registrado', ['event_type' => 'privacy_consent_failed', 'proposal_id' => $proposal->id, 'error' => $e->getMessage(), 'status' => 'open'], 'privacy');
         }
