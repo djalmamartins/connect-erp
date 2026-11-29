@@ -107,6 +107,8 @@ final class FinanceScreens
         }
         $data['canManageInvoices'] = Access::can('erp.invoices.manage', $user);
         $data['canManageCharges'] = Access::can('erp.bank_charges.view', $user) && Access::can('erp.bank_charges.manage', $user);
+        // Dia de vencimento padrão (AP-157): preenche o vencimento ao preparar a fatura.
+        $data['defaultDueDay'] = (int)\Source\Services\Erp\ErpSettings::value(Connect::getInstance(), CondominiumContext::id(), 'finance.default_due_day');
         return $data;
     }
 

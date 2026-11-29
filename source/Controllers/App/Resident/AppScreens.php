@@ -345,7 +345,7 @@ final class AppScreens extends Controller
             return;
         }
         echo $this->view->render($page['template'], $page['data'] + [
-            'head' => $this->seo->render($page['title'] . ' · Connect Morador', 'Aplicativo do morador da Connect.', app_url('/'), themeApp('/assets/images/icon-512.png'), false),
+            'head' => $this->seo->render($page['title'] . ' · ' . self::appName() . ' Morador', 'Aplicativo do morador da Connect.', app_url('/'), themeApp('/assets/images/icon-512.png'), false),
             'title' => $page['title'], 'user' => $context[0], 'link' => $context[1],
         ]);
     }
@@ -692,12 +692,30 @@ final class AppScreens extends Controller
         $this->render('pages/codes', 'Códigos de recuperação', 'unit', $user, $all, $link, ['codes' => $codes === null ? [] : array_values(array_map('strval', (array)$codes))]);
     }
 
+    /**
+     * Nome exibido no aplicativo (Configurações › Layout da aplicação, AP-154, app.display_name): título da aba,
+     * nome do atalho instalado e o nome no topo. Sem banco, fica o padrão "Connect".
+     */
+    public static function appName(): string
+    {
+        static $name = null;
+        if ($name === null) {
+            try {
+                $name = trim((string)\Source\Services\Erp\ErpSettings::value(\Source\Core\Connect::getInstance(), null, 'app.display_name'));
+            } catch (\Throwable) {
+                $name = '';
+            }
+            $name = $name !== '' ? $name : 'Connect';
+        }
+        return $name;
+    }
+
     public function manifest(): void
     {
         header('Content-Type: application/manifest+json; charset=utf-8');
         header('Cache-Control: public, max-age=3600');
         echo json_encode([
-            'name' => 'Connect Morador', 'short_name' => 'Connect', 'lang' => 'pt-BR',
+            'name' => self::appName() . ' Morador', 'short_name' => self::appName(), 'lang' => 'pt-BR',
             'description' => 'Boletos, reservas, encomendas, visitantes e avisos do seu condomínio.',
             'start_url' => app_url('/'), 'scope' => app_url('/'), 'display' => 'standalone',
             'background_color' => '#0d2e27', 'theme_color' => '#f8faf9',
@@ -723,14 +741,14 @@ final class AppScreens extends Controller
     public function offline(): void
     {
         header('Cache-Control: public, max-age=300');
-        echo $this->view->render('pages/offline', ['head' => $this->seo->render('Sem conexão · Connect Morador', '', app_url('/offline'), themeApp('/assets/images/icon-512.png'), false)]);
+        echo $this->view->render('pages/offline', ['head' => $this->seo->render('Sem conexão · ' . self::appName() . ' Morador', '', app_url('/offline'), themeApp('/assets/images/icon-512.png'), false)]);
     }
 
     public function error(array $data): void
     {
         $code = (int)($data['errcode'] ?? 404);
         http_response_code(in_array($code, [400, 403, 404, 405, 500, 501], true) ? $code : 404);
-        echo $this->view->render('pages/error', ['head' => $this->seo->render('Página não encontrada · Connect Morador', '', app_url('/'), themeApp('/assets/images/icon-512.png'), false), 'code' => $code]);
+        echo $this->view->render('pages/error', ['head' => $this->seo->render('Página não encontrada · ' . self::appName() . ' Morador', '', app_url('/'), themeApp('/assets/images/icon-512.png'), false), 'code' => $code]);
     }
 
     /** @param list<string> $keys */
@@ -862,7 +880,7 @@ final class AppScreens extends Controller
     private function render(string $template, string $title, string $active, User $user, array $all, ?array $link, array $data): void
     {
         echo $this->view->render($template, $data + [
-            'head' => $this->seo->render($title . ' · Connect Morador', 'Aplicativo do morador da Connect.', app_url('/'), themeApp('/assets/images/icon-512.png'), false),
+            'head' => $this->seo->render($title . ' · ' . self::appName() . ' Morador', 'Aplicativo do morador da Connect.', app_url('/'), themeApp('/assets/images/icon-512.png'), false),
             'title' => $title,
             'user' => $user,
             'links' => $all,

@@ -54,7 +54,19 @@ final class FinancialDashboard
         'erp_assemblies' => ['Assembleia', 'Assembleias', 'users', '/comunicacao/assembleia-virtual'],
     ];
 
-    public const ACTION_LABELS = ['create' => 'cadastrado', 'update' => 'alterado', 'delete' => 'excluído', 'cancel' => 'cancelado'];
+    public const ACTION_LABELS = ['create' => 'cadastrado', 'update' => 'alterado', 'delete' => 'excluído', 'cancel' => 'cancelado',
+        'export' => 'exportado', 'read' => 'consultado', 'expire' => 'vencido', 'readjust' => 'reajustado', 'settle' => 'baixado',
+        'reply' => 'respondido', 'renew' => 'renovado', 'refuse' => 'recusado', 'restore' => 'restaurado', 'reschedule' => 'remarcado',
+        'send' => 'enviado', 'complete' => 'concluído', 'deactivate' => 'desativado', 'terminate' => 'encerrado', 'reassign' => 'repassado',
+        'notify' => 'avisado', 'ticket_follow' => 'atualizado', 'ticket_sync' => 'atualizado'];
+
+    /** Permissão da tela de cada módulo das atividades (a mesma do menu). */
+    public const ACTIVITY_PERMISSIONS = [
+        'erp_entries' => 'erp.entries.view', 'erp_agreements' => 'erp.agreements.view', 'erp_invoices' => 'erp.invoices.view',
+        'erp_units' => 'erp.units.view', 'erp_residents' => 'erp.residents.view', 'erp_occurrences' => 'erp.occurrences.view',
+        'erp_maintenances' => 'erp.maintenances.view', 'erp_reservations' => 'erp.reservations.view',
+        'erp_announcements' => 'erp.announcements.view', 'erp_assemblies' => 'erp.assemblies.view',
+    ];
 
     /** Módulos de nome feminino ("Fatura alterada", "Reserva cancelada"). */
     public const FEMININE = ['erp_invoices', 'erp_units', 'erp_residents', 'erp_occurrences', 'erp_maintenances', 'erp_reservations', 'erp_assemblies'];
@@ -63,7 +75,8 @@ final class FinancialDashboard
     public static function activityTitle(string $entity, string $action): string
     {
         $label = self::ACTIVITY_ENTITIES[$entity][0] ?? $entity;
-        $verb = self::ACTION_LABELS[$action] ?? $action;
+        // Ação sem rótulo não aparece com o nome técnico (ticket_follow) na tela (ADR 0715).
+        $verb = self::ACTION_LABELS[$action] ?? 'alterado';
         if (in_array($entity, self::FEMININE, true) && str_ends_with($verb, 'o')) {
             $verb = substr($verb, 0, -1) . 'a';
         }
@@ -317,6 +330,8 @@ final class FinancialDashboard
         $out = [];
         foreach ($logs as $log) {
             $entity = (string)$log['entity'];
+            // Link só para a tela que o papel abre (ADR 0715); sem ela a atividade aparece sem link.
+            $opens = Access::can(self::ACTIVITY_PERMISSIONS[$entity] ?? 'erp.access', $user);
             $condo = $owner[$entity][(int)$log['entity_id']] ?? null;
             if ($condo === null || !isset($allowed[$condo])) {
                 continue;
@@ -326,7 +341,7 @@ final class FinancialDashboard
             $out[] = ['at' => (string)$log['created_at'], 'icon' => $icon,
                 'title' => self::activityTitle($entity, (string)$log['action']),
                 'text' => '#' . (int)$log['entity_id'] . ' · ' . ($names[$condo] ?? 'Condomínio') . ' · ' . ($who !== '' ? $who : 'Sistema'),
-                'href' => $href];
+                'href' => $opens ? $href : ''];
             if (count($out) === self::ACTIVITY_LIMIT) {
                 break;
             }

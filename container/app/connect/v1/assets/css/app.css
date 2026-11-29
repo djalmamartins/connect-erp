@@ -598,3 +598,8 @@ a.app-action:focus-visible { outline: 2px solid var(--app-brand); outline-offset
 .app-terms__list { margin: 12px 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; }
 .app-terms__links { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 12px 0; }
 .app-terms__links a { text-decoration: underline; }
+
+/* Banners do condomínio no Início (AP-156): só texto, destaque discreto em verde-claro. */
+.app-banner { margin: 0 0 14px; padding: 14px 16px; background: var(--app-brand-soft); border: 1px solid var(--app-ghost-border); border-left: 4px solid var(--app-brand); }
+.app-banner strong { display: block; color: var(--app-text); font-size: 14px; }
+.app-banner p { margin: 4px 0 0; color: var(--app-muted); font-size: 13px; white-space: pre-line; }

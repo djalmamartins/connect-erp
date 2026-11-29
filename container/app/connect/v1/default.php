@@ -59,7 +59,7 @@ $unit = function (string $id) use ($link, $links): string {
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#f8faf9">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="Connect">
+    <meta name="apple-mobile-web-app-title" content="<?= $this->e(\Source\Controllers\App\Resident\AppScreens::appName()) ?>">
     <?= $head ?? '' ?>
     <link rel="manifest" href="<?= app_url('/manifest.webmanifest') ?>">
     <link rel="icon" type="image/svg+xml" href="<?= themeApp('/assets/images/favicon.svg') ?>">

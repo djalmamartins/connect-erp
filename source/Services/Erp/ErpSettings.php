@@ -43,8 +43,8 @@ final class ErpSettings
         'admin.page_intro' => ['page' => 'AP-147', 'group' => 'Administrativo', 'label' => 'Mostrar o quadro "Sobre esta tela" no topo das telas do ERP', 'type' => 'bool', 'default' => true, 'scope' => 'global'],
         'closing.notify_board' => ['page' => 'AP-151', 'group' => 'Notificações da prestação de contas', 'label' => 'Avisar o conselho quando o mês for fechado', 'type' => 'bool', 'default' => false, 'scope' => 'condominium'],
         'app.display_name' => ['page' => 'AP-154', 'group' => 'Layout da aplicação', 'label' => 'Nome exibido no aplicativo', 'type' => 'text', 'default' => 'Connect', 'scope' => 'global', 'min' => 2, 'max' => 80],
-        'app.notices_enabled' => ['page' => 'AP-155', 'group' => 'Notificações do aplicativo', 'label' => 'Enviar comunicados por e-mail', 'type' => 'bool', 'default' => true, 'scope' => 'condominium'],
-        'app.collection_cooldown_days' => ['page' => 'AP-155', 'group' => 'Notificações do aplicativo', 'label' => 'Dias entre avisos de cobrança da mesma unidade', 'type' => 'int', 'default' => 7, 'scope' => 'global', 'min' => 1, 'max' => 90],
+        'app.notices_enabled' => ['page' => 'AP-155', 'group' => 'Notificações do aplicativo', 'label' => 'Enviar comunicados por e-mail', 'type' => 'bool', 'default' => true, 'unused' => 'Ainda sem efeito: pela regra dos cinco e-mails (ADR 0601) o comunicado não vai por e-mail ao morador; ele aparece no app.', 'scope' => 'condominium'],
+        'app.collection_cooldown_days' => ['page' => 'AP-155', 'group' => 'Notificações do aplicativo', 'label' => 'Dias entre avisos de cobrança da mesma unidade', 'type' => 'int', 'default' => 7, 'unused' => 'Ainda sem efeito: os avisos de atraso seguem o calendário fixo da regra dos cinco e-mails (10, 15, 30, 45 e 60 dias, ADR 0601).', 'scope' => 'global', 'min' => 1, 'max' => 90],
         // ADR 0402: chave geral das notas fiscais (NFS-e). Desligada, nenhum pedido de nota é aceito e nada é emitido.
         'nfse.enabled' => ['page' => 'AP-157', 'group' => 'Financeiro', 'label' => 'Notas fiscais (NFS-e) ligadas: permitir solicitar e emitir notas', 'type' => 'bool', 'default' => false, 'scope' => 'global'],
         // ADR 0319: textos da carta de cobrança impressa. A aba externa vale para todos; o aviso da parte interna, por condomínio.
@@ -58,8 +58,8 @@ final class ErpSettings
         'letter.notice_title' => ['page' => 'AP-157', 'group' => 'Carta de cobrança', 'label' => 'Carta de cobrança · avisos da parte interna: título', 'type' => 'text', 'default' => '', 'scope' => 'condominium', 'max' => 80],
         'letter.notice_body' => ['page' => 'AP-157', 'group' => 'Carta de cobrança', 'label' => 'Carta de cobrança · avisos da parte interna: texto', 'type' => 'textarea', 'default' => '', 'scope' => 'condominium', 'max' => 300],
         'finance.default_due_day' => ['page' => 'AP-157', 'group' => 'Financeiro', 'label' => 'Dia de vencimento padrão das faturas', 'type' => 'int', 'default' => 10, 'scope' => 'condominium', 'min' => 1, 'max' => 28],
-        'statement.show_open_entries' => ['page' => 'AP-158', 'group' => 'Demonstrativo', 'label' => 'Mostrar contas em aberto no demonstrativo', 'type' => 'bool', 'default' => true, 'scope' => 'condominium'],
-        'statement.group_by' => ['page' => 'AP-158', 'group' => 'Demonstrativo', 'label' => 'Agrupar o demonstrativo por', 'type' => 'enum', 'default' => 'chart', 'scope' => 'condominium',
+        'statement.show_open_entries' => ['page' => 'AP-158', 'group' => 'Demonstrativo', 'label' => 'Mostrar contas em aberto no demonstrativo', 'type' => 'bool', 'default' => true, 'unused' => 'Ainda sem efeito: a prestação de contas ainda não lê esta opção.', 'scope' => 'condominium'],
+        'statement.group_by' => ['page' => 'AP-158', 'group' => 'Demonstrativo', 'label' => 'Agrupar o demonstrativo por', 'type' => 'enum', 'default' => 'chart', 'unused' => 'Ainda sem efeito: a prestação de contas ainda não lê esta opção.', 'scope' => 'condominium',
             'options' => ['chart' => 'Conta do plano', 'cost_center' => 'Centro de custo']],
         'alerts.overdue_days' => ['page' => 'AP-159', 'group' => 'Alertas', 'label' => 'Alertar unidade em atraso há mais de (dias)', 'type' => 'int', 'default' => 30, 'scope' => 'condominium', 'min' => 1, 'max' => 365],
         'alerts.contract_expiry_days' => ['page' => 'AP-159', 'group' => 'Alertas', 'label' => 'Alertar contrato e seguro que vencem em (dias)', 'type' => 'int', 'default' => 30, 'scope' => 'condominium', 'min' => 1, 'max' => 365],
@@ -158,7 +158,9 @@ final class ErpSettings
             $groups[$spec['page']]['settings'][] = ['key' => $key, 'label' => $spec['label'], 'type' => $spec['type'], 'scope' => $spec['scope'],
                 'options' => $spec['options'] ?? null, 'min' => $spec['min'] ?? null, 'max' => $spec['max'] ?? null, 'default' => $spec['default'],
                 'value' => ($own ?? $connect)['value'] ?? $spec['default'], 'source' => $source,
-                'editable_here' => $condominiumId === null || $spec['scope'] === 'condominium'];
+                'editable_here' => $condominiumId === null || $spec['scope'] === 'condominium',
+                // Chave gravada que nenhum módulo lê ainda (ADR 0715): a tela avisa, para não parecer que funciona.
+                'unused' => $spec['unused'] ?? null];
         }
         return ['condominium_id' => $condominiumId, 'groups' => array_values($groups)];
     }

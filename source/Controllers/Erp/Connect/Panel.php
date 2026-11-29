@@ -75,6 +75,20 @@ final class Panel extends Controller
         return self::PAGE_PERMISSIONS + ReportScreens::pagePermissions() + SettingsScreens::pagePermissions() + AssemblyScreens::pagePermissions() + DeliveryScreens::pagePermissions() + AccountabilityScreens::pagePermissions() + BalanceSheetScreens::pagePermissions() + CashBookScreens::pagePermissions() + PatrimonialEntryScreens::pagePermissions() + AccessScreens::pagePermissions() + AdminScreens::pagePermissions() + Definitions::pagePermissions();
     }
 
+    /**
+     * O menu mostra a tela quando o papel tem a permissão dela e a segunda que a tela também pede (aviso de cobrança
+     * pede acordos; listas com moradores pedem moradores). Sem a segunda, o item aparecia e a tela dava 403 (ADR 0715).
+     */
+    public static function menuAllows(string $pageId, callable $can): bool
+    {
+        $pages = self::pagePermissions();
+        if (isset($pages[$pageId]) && !$can($pages[$pageId])) {
+            return false;
+        }
+        $extra = CommunicationScreens::EXTRA_PERMISSION + AccessScreens::EXTRA_PERMISSION;
+        return !isset($extra[$pageId]) || $can($extra[$pageId]);
+    }
+
     /** @var array{groups: array<string, array<string, string>>, pages: array<string, array<string, string>>} */
     private array $catalog;
 
@@ -172,6 +186,14 @@ final class Panel extends Controller
      * @param array<string, int> $cards
      * @return list<array{key:string,label:string,value:string,meta:string,icon:string,tone:string,trend:null,href:string}>
      */
+    public static function visibleKpis(array $cards): array
+    {
+        // Card cuja contagem o serviço tirou (sem permissão da tela, ADR 0715) não aparece com zero nem com link.
+        $source = ['receivables_overdue' => 'receivables_overdue_cents', 'payables_week' => 'payables_week_cents'];
+        return array_values(array_filter(self::dashboardKpis($cards), static fn (array $kpi): bool => array_key_exists($source[$kpi['key']] ?? $kpi['key'], $cards)));
+    }
+
+    /** @param array<string, int> $cards */
     public static function dashboardKpis(array $cards): array
     {
         $brl = static fn (int $cents): string => 'R$ ' . number_format($cents / 100, 2, ',', '.');
@@ -388,7 +410,26 @@ final class Panel extends Controller
                 return ['pages/system/state', $this->layoutData($user, $id, self::forbiddenState($missing, self::permissionNames($missing)))];
             }
         }
+        if ($template === null && !Connect::databaseDisabled()) {
+            // Com banco, tela sem função pronta não mostra o modelo com dados inventados (ADR 0715): diz o que falta.
+            return ['pages/system/not-ready', $this->layoutData($user, $id, self::notReady($id))];
+        }
         return [$template ?? 'pages/modules/' . $kind, $this->layoutData($user, $id, $data)];
+    }
+
+    /** Motivo de cada tela que ainda não funciona e o atalho para o que já funciona (ADR 0715). */
+    public const NOT_READY = [
+        'AP-031' => ['Os pagamentos pelo banco dependem da integração de pagamentos do Banco Inter, que ainda não foi homologada. Enquanto isso, registre o pagamento em Contas a pagar, informando "Pago em" e a conta bancária.',
+            ['route' => '/financeiro/contas-a-pagar', 'label' => 'Ir para Contas a pagar']],
+        'AP-037' => ['As remessas dependem do banco do condomínio: o Banco Inter registra os boletos pela API, sem arquivo de remessa. A remessa CNAB entra quando chegar um banco que use arquivo.',
+            ['route' => '/cobranca/boletos', 'label' => 'Ir para Boletos']],
+    ];
+
+    /** @return array{notReadyReason: string, notReadyLink: ?array} */
+    public static function notReady(string $id): array
+    {
+        [$reason, $link] = self::NOT_READY[$id] ?? ['A função desta tela ainda não foi construída. Ela não grava nem mostra dados enquanto isso, para não parecer que funciona.', null];
+        return ['notReadyReason' => $reason, 'notReadyLink' => $link];
     }
 
     /**
@@ -660,7 +701,7 @@ final class Panel extends Controller
             // Conta só de imobiliária (ADR 0684): o menu mostra só as unidades dela; as telas da equipe dariam 403.
             'canSee' => PartnerUnitScreens::partnerOnly($user)
                 ? static fn (string $pageId): bool => $pageId === PartnerUnitScreens::PAGE_ID
-                : static fn (string $pageId): bool => !isset(self::pagePermissions()[$pageId]) || $user->can(self::pagePermissions()[$pageId]),
+                : static fn (string $pageId): bool => self::menuAllows($pageId, static fn (string $permission): bool => $user->can($permission)),
             'icon' => static function (string $name, string $class = '') use ($icons): string {
                 $paths = $icons[$name] ?? $icons['info'];
                 return '<svg class="erp-icon ' . htmlspecialchars($class, ENT_QUOTES) . '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' . $paths . '</svg>';

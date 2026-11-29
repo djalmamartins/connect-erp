@@ -32,7 +32,7 @@ final class OperationalDashboard
     public const FREQUENCY_MONTHS = ['mensal' => 1, 'trimestral' => 3, 'semestral' => 6, 'anual' => 12];
 
     /** Cartões com valores do financeiro: só para quem tem erp.entries.view (ADR 0061). */
-    public const FINANCE_CARDS = ['receivables_overdue_cents', 'receivables_week_cents', 'payables_week_cents'];
+    public const FINANCE_CARDS = ['receivables_overdue_cents', 'receivables_week_cents', 'payables_week_cents', 'units_overdue', 'banks_low_balance'];
 
     private PDO $pdo;
     private CondominiumScope $scope;
@@ -52,6 +52,24 @@ final class OperationalDashboard
      * @param array<string, int> $cards
      * @return array<string, int>
      */
+    /**
+     * Permissão de ver cada contagem operacional (ADR 0715): a mesma da tela para onde o card leva. Sem ela, o
+     * card e o alerta somem; antes o Financeiro via quantas ocorrências, entregas e reservas havia e o link dava 403.
+     */
+    public const CARD_PERMISSIONS = [
+        'maintenances_late' => 'erp.maintenances.view', 'maintenances_week' => 'erp.maintenances.view',
+        'insurances_renewal' => 'erp.insurances.view', 'insurances_expired' => 'erp.insurances.view',
+        'contracts_renewal' => 'erp.contracts.view', 'contracts_expired' => 'erp.contracts.view',
+        'reservations_pending' => 'erp.reservations.manage', 'waitlist_to_call' => 'erp.reservations.view',
+        'occurrences_open' => 'erp.occurrences.view', 'deliveries_waiting' => 'erp.deliveries.view',
+    ];
+
+    /** @param array<string, int> $cards */
+    public static function withoutForbidden(array $cards, callable $allowed): array
+    {
+        return array_filter($cards, static fn (string $key): bool => !isset(self::CARD_PERMISSIONS[$key]) || $allowed(self::CARD_PERMISSIONS[$key]), ARRAY_FILTER_USE_KEY);
+    }
+
     public static function withoutFinance(array $cards, bool $canSeeFinance): array
     {
         return $canSeeFinance ? $cards : array_diff_key($cards, array_flip(self::FINANCE_CARDS));
@@ -106,7 +124,12 @@ final class OperationalDashboard
         }
         $in = implode(',', $ids);
         $week = (new \DateTimeImmutable($today))->modify('+7 days')->format('Y-m-d');
-        $renew = (new \DateTimeImmutable($today))->modify('+' . self::RENEWAL_DAYS . ' days')->format('Y-m-d');
+        // Limites dos alertas (Configurações › Alertas, AP-159): cada condomínio com o seu valor (ou o padrão da Connect).
+        $limits = $this->alertLimits($ids);
+        $renewSql = self::perCondominiumDays($limits, 'contract_expiry_days');
+        $overdueSql = self::perCondominiumDays($limits, 'overdue_days');
+        $renewWords = self::daysLabel(array_column($limits, 'contract_expiry_days'));
+        $overdueWords = self::daysLabel(array_column($limits, 'overdue_days'));
         $count = function (string $sql, array $params = []): int {
             $stmt = $this->pdo->prepare($sql);
             $stmt->execute($params);
@@ -120,9 +143,9 @@ final class OperationalDashboard
         $cards = [
             'maintenances_late' => $count("SELECT COUNT(*) FROM erp_maintenances WHERE condominium_id IN ({$in}) AND deleted_at IS NULL AND status = 'active' AND planned_on < :t", ['t' => $today]),
             'maintenances_week' => $count("SELECT COUNT(*) FROM erp_maintenances WHERE condominium_id IN ({$in}) AND deleted_at IS NULL AND status = 'active' AND planned_on BETWEEN :t AND :w", ['t' => $today, 'w' => $week]),
-            'insurances_renewal' => $count("SELECT COUNT(*) FROM erp_insurances WHERE condominium_id IN ({$in}) AND deleted_at IS NULL AND status = 'active' AND ends_on BETWEEN :t AND :r", ['t' => $today, 'r' => $renew]),
+            'insurances_renewal' => $count("SELECT COUNT(*) FROM erp_insurances WHERE condominium_id IN ({$in}) AND deleted_at IS NULL AND status = 'active' AND ends_on BETWEEN :t AND DATE_ADD(:t2, INTERVAL {$renewSql} DAY)", ['t' => $today, 't2' => $today]),
             'insurances_expired' => $count("SELECT COUNT(*) FROM erp_insurances WHERE condominium_id IN ({$in}) AND deleted_at IS NULL AND status = 'active' AND ends_on < :t", ['t' => $today]),
-            'contracts_renewal' => $count("SELECT COUNT(*) FROM erp_contracts WHERE condominium_id IN ({$in}) AND deleted_at IS NULL AND status = 'active' AND ends_on BETWEEN :t AND :r", ['t' => $today, 'r' => $renew]),
+            'contracts_renewal' => $count("SELECT COUNT(*) FROM erp_contracts WHERE condominium_id IN ({$in}) AND deleted_at IS NULL AND status = 'active' AND ends_on BETWEEN :t AND DATE_ADD(:t2, INTERVAL {$renewSql} DAY)", ['t' => $today, 't2' => $today]),
             'contracts_expired' => $count("SELECT COUNT(*) FROM erp_contracts WHERE condominium_id IN ({$in}) AND deleted_at IS NULL AND status = 'active' AND ends_on < :t", ['t' => $today]),
             'reservations_pending' => $count("SELECT COUNT(*) FROM erp_reservations WHERE condominium_id IN ({$in}) AND deleted_at IS NULL AND status = 'active' AND reserved_on >= :t", ['t' => $today]),
             'occurrences_open' => $count("SELECT COUNT(*) FROM erp_occurrences WHERE condominium_id IN ({$in}) AND deleted_at IS NULL AND status IN ('active','running')"),
@@ -135,7 +158,18 @@ final class OperationalDashboard
                 AND nature = 'despesa' AND paid_on IS NULL AND due_on BETWEEN :t AND :w", ['t' => $today, 'w' => $week]),
         ];
         $cards['waitlist_to_call'] = count($this->waitlistCandidates($in, $today));
+        // Unidades com conta em aberto vencida há mais que o limite do condomínio.
+        $cards['units_overdue'] = $count("SELECT COUNT(DISTINCT unit_id) FROM erp_entries WHERE condominium_id IN ({$in}) AND deleted_at IS NULL AND status = 'active'
+            AND nature = 'receita' AND paid_on IS NULL AND unit_id IS NOT NULL AND due_on < DATE_SUB(:t, INTERVAL {$overdueSql} DAY)", ['t' => $today]);
+        // Contas bancárias com saldo abaixo do mínimo do condomínio (mínimo 0 = alerta só de saldo negativo).
+        $cards['banks_low_balance'] = 0;
+        foreach ((new BankBalances($this->pdo, $this->scope))->forUser($user, $condominiumId) as $bank) {
+            if ($bank['balance_cents'] < (int)($limits[$bank['condominium_id']]['low_balance_cents'] ?? 0)) {
+                $cards['banks_low_balance']++;
+            }
+        }
         $cards = self::withoutFinance($cards, ($this->can)('erp.entries.view', $user));
+        $cards = self::withoutForbidden($cards, fn (string $permission): bool => ($this->can)($permission, $user));
 
         $alerts = [];
         $add = static function (array &$alerts, string $kind, string $severity, int $count, string $message, string $route): void {
@@ -143,16 +177,66 @@ final class OperationalDashboard
                 $alerts[] = ['kind' => $kind, 'severity' => $severity, 'count' => $count, 'message' => $message, 'route' => $route];
             }
         };
-        $add($alerts, 'maintenances_late', 'danger', $cards['maintenances_late'], 'Manutenções atrasadas', '/operacional/manutencoes');
-        $add($alerts, 'insurances_expired', 'danger', $cards['insurances_expired'], 'Seguros vencidos', '/operacional/seguros');
-        $add($alerts, 'contracts_expired', 'danger', $cards['contracts_expired'], 'Contratos vencidos', '/operacional/contratos');
-        $add($alerts, 'insurances_renewal', 'warning', $cards['insurances_renewal'], 'Seguros a renovar em até 30 dias', '/operacional/seguros');
-        $add($alerts, 'contracts_renewal', 'warning', $cards['contracts_renewal'], 'Contratos a renovar em até 30 dias', '/operacional/contratos');
-        $add($alerts, 'waitlist_to_call', 'warning', $cards['waitlist_to_call'], 'Reservas canceladas com lista de espera para chamar', '/operacional/lista-de-espera');
-        $add($alerts, 'reservations_pending', 'info', $cards['reservations_pending'], 'Reservas aguardando aprovação', '/operacional/agendamentos-pendentes');
-        $add($alerts, 'occurrences_open', 'info', $cards['occurrences_open'], 'Ocorrências abertas', '/operacional/ocorrencias');
-        $add($alerts, 'deliveries_waiting', 'info', $cards['deliveries_waiting'], 'Entregas aguardando retirada', '/operacional/entregas');
+        $add($alerts, 'maintenances_late', 'danger', $cards['maintenances_late'] ?? 0, 'Manutenções atrasadas', '/operacional/manutencoes');
+        $add($alerts, 'insurances_expired', 'danger', $cards['insurances_expired'] ?? 0, 'Seguros vencidos', '/operacional/seguros');
+        $add($alerts, 'contracts_expired', 'danger', $cards['contracts_expired'] ?? 0, 'Contratos vencidos', '/operacional/contratos');
+        $add($alerts, 'insurances_renewal', 'warning', $cards['insurances_renewal'] ?? 0, 'Seguros a renovar em até ' . $renewWords, '/operacional/seguros');
+        $add($alerts, 'contracts_renewal', 'warning', $cards['contracts_renewal'] ?? 0, 'Contratos a renovar em até ' . $renewWords, '/operacional/contratos');
+        $add($alerts, 'units_overdue', 'danger', $cards['units_overdue'] ?? 0, 'Unidades em atraso há mais de ' . $overdueWords, '/financeiro/contas-a-receber');
+        $add($alerts, 'banks_low_balance', 'danger', $cards['banks_low_balance'] ?? 0, 'Contas bancárias com saldo abaixo do mínimo', '/financeiro/contas-bancarias');
+        $add($alerts, 'waitlist_to_call', 'warning', $cards['waitlist_to_call'] ?? 0, 'Reservas canceladas com lista de espera para chamar', '/operacional/lista-de-espera');
+        $add($alerts, 'reservations_pending', 'info', $cards['reservations_pending'] ?? 0, 'Reservas aguardando aprovação', '/operacional/agendamentos-pendentes');
+        $add($alerts, 'occurrences_open', 'info', $cards['occurrences_open'] ?? 0, 'Ocorrências abertas', '/operacional/ocorrencias');
+        $add($alerts, 'deliveries_waiting', 'info', $cards['deliveries_waiting'] ?? 0, 'Entregas aguardando retirada', '/operacional/entregas');
         return ['as_of' => $today, 'condominium_id' => $condominiumId, 'cards' => $cards, 'alerts' => $alerts];
+    }
+
+    /**
+     * Limites dos alertas de cada condomínio (AP-159): valor do condomínio, senão o padrão da Connect, senão o do código.
+     *
+     * @param list<int> $ids
+     * @return array<int, array{overdue_days:int, contract_expiry_days:int, low_balance_cents:int}>
+     */
+    private function alertLimits(array $ids): array
+    {
+        $out = [];
+        foreach ($ids as $id) {
+            $out[(int)$id] = [
+                'overdue_days' => (int)ErpSettings::value($this->pdo, (int)$id, 'alerts.overdue_days'),
+                'contract_expiry_days' => (int)ErpSettings::value($this->pdo, (int)$id, 'alerts.contract_expiry_days'),
+                'low_balance_cents' => (int)ErpSettings::value($this->pdo, (int)$id, 'alerts.low_balance_cents'),
+            ];
+        }
+        return $out;
+    }
+
+    /**
+     * Trecho SQL com os dias de cada condomínio (regra pura): um número só quando todos têm o mesmo valor, senão um
+     * CASE por condominium_id. Só inteiros (vindos do ErpSettings, 1 a 365) entram no SQL.
+     *
+     * @param array<int, array<string, int>> $limits
+     */
+    public static function perCondominiumDays(array $limits, string $key): string
+    {
+        $values = array_map(static fn (array $l): int => max(1, min(365, (int)$l[$key])), $limits);
+        if ($values === []) {
+            return (string)self::RENEWAL_DAYS;
+        }
+        if (count(array_unique($values)) === 1) {
+            return (string)reset($values);
+        }
+        $case = 'CASE condominium_id';
+        foreach ($values as $id => $days) {
+            $case .= ' WHEN ' . (int)$id . ' THEN ' . $days;
+        }
+        return $case . ' ELSE ' . self::RENEWAL_DAYS . ' END';
+    }
+
+    /** "30 dias" quando todos os condomínios usam o mesmo prazo; "o prazo de cada condomínio" quando variam (regra pura). */
+    public static function daysLabel(array $values): string
+    {
+        $values = array_values(array_unique(array_map('intval', $values)));
+        return count($values) === 1 ? $values[0] . ($values[0] === 1 ? ' dia' : ' dias') : 'o prazo de cada condomínio';
     }
 
     /**

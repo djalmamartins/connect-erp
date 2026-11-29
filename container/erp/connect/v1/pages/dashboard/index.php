@@ -25,7 +25,7 @@ $finance ??= null;
 $agenda ??= null;
 $activities ??= null;
 $competence ??= date('Y-m');
-$realKpis = $operational !== null && $operational['cards'] !== [] ? \Source\Controllers\Erp\Connect\Panel::dashboardKpis($operational['cards']) : null;
+$realKpis = $operational !== null && $operational['cards'] !== [] ? \Source\Controllers\Erp\Connect\Panel::visibleKpis($operational['cards']) : null;
 $alertTone = ['danger' => 'danger', 'warning' => 'warning', 'info' => ''];
 $brl = static fn (int $cents): string => 'R$ ' . number_format($cents / 100, 2, ',', '.');
 $pct = static fn (?float $rate): string => $rate === null ? '—' : number_format($rate, 1, ',', '.') . '%';
@@ -201,7 +201,7 @@ ob_start(); ?>
                 <?php foreach ($activities as $activity): ?>
                     <li>
                         <span class="erp-list__icon"><?= $icon($activity['icon'], 'erp-icon--sm') ?></span>
-                        <div class="erp-list__body"><a href="<?= erp_url($activity['href']) ?>"><strong><?= $this->e($activity['title']) ?></strong></a><small><?= $this->e($activity['text']) ?></small></div>
+                        <div class="erp-list__body"><?php if ($activity['href'] !== ''): ?><a href="<?= erp_url($activity['href']) ?>"><strong><?= $this->e($activity['title']) ?></strong></a><?php else: ?><strong><?= $this->e($activity['title']) ?></strong><?php endif; ?><small><?= $this->e($activity['text']) ?></small></div>
                         <span class="erp-list__meta"><time datetime="<?= $this->e($activity['at']) ?>"><?= $this->e(FinancialDashboard::ago($activity['at'])) ?></time></span>
                     </li>
                 <?php endforeach; ?>
