@@ -7,8 +7,8 @@ rota: /operacional/vistorias
 menu: Agenda > Atendimento > Vistorias
 icone: list-outline
 situacao: funciona
-relacionados: meu-dia, chamados, manutencoes, ocorrencias, reservas-areas-comuns
-palavras: vistorias, operacional, CN-001
+relacionados: meu-dia, checklist-de-chegada, chamados, manutencoes, ocorrencias, reservas-areas-comuns
+palavras: vistorias, operacional, CN-001, quadro, equipe, problema, resolvido
 rascunho: nao
 ---
 
@@ -36,6 +36,26 @@ legenda: Tela Vistorias
 ## Responsável e chamado automático
 
 No {{Configurar}}, cada plano por condomínio tem um **Responsável** (sem escolher, fica quem criou o plano). Quando a vistoria está para vencer (na quinzenal, 2 dias antes), a rotina das 7h abre um chamado "Vistoria quinzenal" para o responsável, com prazo no dia da vistoria. Ele aparece no [[Meu Dia]] da pessoa. Ao concluir a vistoria, o chamado é resolvido sozinho, e os itens marcados **Com problema** viram um chamado "Pendências da vistoria" do condomínio.
+
+## A vistoria em quadro, igual ao checklist de chegada
+
+Ao abrir uma vistoria, os itens aparecem em quadro, separados pelas seções do modelo (Fachada, Hidráulica, Elétrica...), do mesmo jeito do [[Checklist de chegada]] do condomínio.
+
+1. No alto, o anel mostra quanto da vistoria já foi verificado, quantos problemas estão em aberto e quem está na equipe.
+2. Use os filtros pequenos para ver só **A verificar**, **Com problema**, **Conforme**, **Falta foto** ou o que está **Comigo**.
+3. Clique na cor da coluna **Situação** para trocar: *A verificar*, *Conforme*, *Com problema*, *Em andamento*, *Resolvido* ou *Não se aplica*. A lista abre por cima da tabela.
+4. Clique no nome do item para abrir a **ficha ao lado**: situação, observação, foto, **Responsável**, **Equipe do item**, **Resolver até** e **Fazer em (Meu Dia)**. Clique em {{Salvar}}.
+5. Na mesma ficha ficam as fotos do item e a **Conversa da equipe**, para combinar quem faz o quê.
+
+> Com responsável ou equipe, o problema entra sozinho no [[Meu Dia]] de cada pessoa: no dia escolhido em **Fazer em** ou 3 dias antes do **Resolver até**. Se o dia passar sem resolver, volta em vermelho para hoje.
+
+> **Com problema** pede a descrição do que foi encontrado. Escolhido pelo menu sem descrição, a ficha abre para você escrever.
+
+## Depois de concluir: problemas até Resolvido
+
+A vistoria concluída não muda mais o que foi visto na visita: o relatório e o PDF mostram o resultado do dia. Mas os itens **Com problema** continuam no quadro com a equipe: troque para *Em andamento* quando alguém estiver cuidando e para *Resolvido* quando terminar. Quando o último problema fica *Resolvido*, o chamado "Pendências da vistoria" é resolvido sozinho.
+
+>! Quem está na equipe de um item pode mexer nele mesmo sem ter feito o check-in. Os outros itens da vistoria em andamento continuam com o vistoriador.
 
 ## Pesquisar e filtrar
 

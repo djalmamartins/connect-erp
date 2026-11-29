@@ -135,8 +135,16 @@ final class InspectionTickets
                 'assigned_to' => $inspection['responsible_id'] !== null ? (int)$inspection['responsible_id'] : (int)$user->id,
             ], 'erp', $user);
             $issuesTicket = $opened['id'];
+            // O quadro fecha este chamado quando o último problema fica Resolvido (ADR 0723).
+            $this->pdo->prepare('UPDATE inspections SET issues_ticket_id = ? WHERE id = ?')->execute([(int)$issuesTicket, $inspectionId]);
         }
         return ['resolved' => $resolved, 'issues_ticket' => $issuesTicket];
+    }
+
+    /** Todos os problemas da vistoria ficaram Resolvido no quadro: o chamado das pendências é resolvido (ADR 0723). */
+    public function resolveIssues(User $user, int $ticketId): void
+    {
+        $this->desk()->update($user, $ticketId, ['status' => 'resolved']);
     }
 
     /** @param array<string, mixed> $plan */

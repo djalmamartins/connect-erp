@@ -45,3 +45,21 @@
   .insp-sticky .erp-btn { flex: 1; }
 }
 [data-insp-note][hidden] { display: none; }
+
+/* ---- Vistoria em quadro, igual ao checklist de chegada (ADR 0723). Usa o quadro de checklist.css. ---- */
+.insp-head { margin-bottom: 14px; }
+.chk-s-ok { --sc: #1f9d63; } .chk-s-resolved { --sc: #12805c; } .chk-s-issue { --sc: #d92d36; }
+.insp-table col.c-item { width: 30%; } .insp-table col.c-who { width: 10%; } .insp-table col.c-status { width: 14%; }
+.insp-table col.c-date { width: 13%; } .insp-table col.c-photos { width: 12%; } .insp-table col.c-note { width: 21%; }
+.insp-need { font-size: 11.5px; font-weight: 600; color: var(--erp-danger); text-decoration: none; }
+.chk-name__meta .insp-need { color: var(--erp-info); font-weight: 500; }
+.insp-thumbs { display: inline-flex; align-items: center; gap: 3px; text-decoration: none; }
+.insp-thumbs img { width: 28px; height: 28px; border-radius: 6px; object-fit: cover; display: block; }
+.insp-thumbs b { font-size: 11.5px; color: var(--erp-muted); margin-left: 2px; }
+.chk-board .insp-note-cell { text-align: left; }
+.insp-note-cell span { display: block; font-size: 12.5px; color: var(--erp-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chk-panel .insp-photos { display: flex; flex-wrap: wrap; gap: 8px; }
+.chk-board.has-panel .insp-table col.c-item { width: 34%; } .chk-board.has-panel .insp-table col.c-who { width: 12%; }
+.chk-board.has-panel .insp-table col.c-status { width: 17%; } .chk-board.has-panel .insp-table col.c-date { width: 15%; }
+.chk-board.has-panel .insp-table col.c-photos { width: 22%; } .chk-board.has-panel .insp-table col.c-note { width: 0; }
+.chk-board.has-panel .insp-table .insp-note-cell, .chk-board.has-panel .insp-table thead th:last-child, .chk-board.has-panel .insp-table tfoot td:last-child { display: none; }

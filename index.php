@@ -725,6 +725,9 @@ $route->post("/inspections", "Inspections:store", null, \Source\Support\Middlewa
 $route->get("/inspections/{id}", "Inspections:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->put("/inspections/{id}/items/{item}", "Inspections:answer", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/inspections/{id}/items/{item}/photos", "Inspections:photo", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->put("/inspections/{id}/items/{item}/board", "Inspections:board", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/inspections/{id}/items/{item}/comments", "Inspections:comments", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/inspections/{id}/items/{item}/comments", "Inspections:comment", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/inspections/{id}/photos/{photo}", "Inspections:photoFile", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->delete("/inspections/{id}/photos/{photo}", "Inspections:deletePhoto", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/inspections/{id}/complete", "Inspections:complete", null, \Source\Support\Middleware\ApiAuthenticated::class);

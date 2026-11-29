@@ -168,10 +168,14 @@ foreach ($catalog['pages'] as $id => $page) {
     if ($id === 'CN-001') {
         // Vistoria presencial: páginas próprias (pages/inspections), com dados de exemplo e escape.
         $evil = '<b>Residencial</b>';
-        $item = static fn (int $n, string $result, array $photos = []): array => ['id' => $n, 'position' => $n, 'section' => 'Portaria', 'label' => "Item <i>{$n}</i>", 'requires_photo' => $n === 2, 'result' => $result, 'note' => $result === 'issue' ? 'Nota <script>' : null, 'answered_at' => null, 'photos' => $photos];
+        $item = static fn (int $n, string $result, array $photos = []): array => ['id' => $n, 'position' => $n, 'section' => 'Portaria', 'label' => "Item <i>{$n}</i>", 'requires_photo' => $n === 2, 'result' => $result, 'note' => $result === 'issue' ? 'Nota <script>' : null, 'answered_at' => null, 'photos' => $photos,
+            'situation' => $result, 'situation_label' => \Source\Services\Inspections\InspectionBoard::SITUATIONS[$result], 'responsible' => $n === 2 ? ['id' => 1, 'name' => 'Ana <b>'] : null,
+            'team' => $n === 2 ? [['id' => 2, 'name' => 'Rafael', 'in_my_day' => true]] : [], 'due_date' => $n === 2 ? '2026-12-10' : null, 'work_date' => $n === 2 ? '2026-12-07' : null,
+            'in_my_day' => $n === 2, 'resolved_at' => null, 'comments_count' => $n === 2 ? 1 : 0, 'editable' => true];
         $inspection = ['id' => 5, 'condominium_id' => 7, 'condominium' => $evil, 'template_id' => 1, 'template' => 'Ronda semanal', 'plan_id' => 1, 'inspector_id' => 1, 'inspector' => 'Ana Exemplo', 'status' => 'in_progress',
             'checkin' => ['at' => '2026-11-08 09:00:00', 'status' => 'outside', 'latitude' => -22.9, 'longitude' => -47.06, 'accuracy_m' => 12.0, 'distance_m' => 480.0, 'note' => 'GPS <ruim>'],
             'summary' => null, 'completed_at' => null, 'counts' => ['pending' => 1, 'ok' => 1, 'issue' => 1, 'not_applicable' => 0],
+            'situations' => ['pending' => 1, 'ok' => 1, 'issue' => 1, 'in_progress' => 0, 'resolved' => 0, 'not_applicable' => 0], 'issues_ticket_id' => null,
             'items' => [$item(1, 'ok'), $item(2, 'issue', [['id' => 3, 'width' => 10, 'height' => 10, 'latitude' => null, 'longitude' => null, 'created_at' => '2026-11-08 09:05:00']]), $item(3, 'pending')],
             'deliveries' => [], 'editable' => true];
         $cnCommon = ['flash' => ['type' => 'success', 'text' => 'Ok <x>'], 'base' => '/operacional/vistorias'];
@@ -181,8 +185,10 @@ foreach ($catalog['pages'] as $id => $page) {
                 'filters' => ['condominium_id' => 0, 'status' => ''], 'condominiums' => [['id' => 7, 'name' => $evil, 'document' => null, 'status' => 'active']], 'canPerform' => true, 'canManage' => true], 'Vistorias'],
             'create' => ['pages/inspections/create', ['condominiums' => [['id' => 7, 'name' => $evil, 'document' => null, 'status' => 'active']], 'templates' => [['id' => 1, 'name' => 'Ronda', 'description' => null, 'frequency' => 'weekly', 'status' => 'active', 'items' => 3]],
                 'geolocations' => [7 => ['latitude' => -22.9, 'longitude' => -47.06, 'radius_m' => 150]], 'selected' => ['condominium_id' => 7, 'template_id' => 1], 'old' => [], 'errors' => ['checkin_note' => 'Explique']], 'Nova vistoria'],
-            'show' => ['pages/inspections/show', ['inspection' => $inspection, 'errors' => ['item_3' => 'Responda: Item 3'], 'canPerform' => true], $evil],
-            'show-done' => ['pages/inspections/show', ['inspection' => ['status' => 'completed', 'editable' => false, 'summary' => 'Resumo <b>'] + $inspection, 'errors' => [], 'canPerform' => true], $evil],
+            'show' => ['pages/inspections/show', ['inspection' => $inspection, 'errors' => ['item_3' => 'Responda: Item 3'], 'canPerform' => true, 'editing' => 2, 'userId' => 1,
+                'comments' => [['id' => 1, 'author_id' => 2, 'author' => 'Rafael', 'body' => 'Liguei <script>', 'created_at' => '2026-11-08 10:00:00']], 'staff' => [['id' => 1, 'name' => 'Ana <b>'], ['id' => 2, 'name' => 'Rafael']]], $evil],
+            'show-done' => ['pages/inspections/show', ['inspection' => ['status' => 'completed', 'editable' => false, 'summary' => 'Resumo <b>',
+                'items' => [$item(1, 'ok'), $item(2, 'issue')]] + $inspection, 'errors' => [], 'canPerform' => true], $evil],
             'settings' => ['pages/inspections/settings', ['templates' => [['id' => 1, 'name' => 'Ronda <x>', 'description' => null, 'frequency' => 'weekly', 'status' => 'active', 'items' => 3]], 'editing' => null, 'editingText' => '',
                 'plans' => [['id' => 1, 'condominium_id' => 7, 'condominium' => $evil, 'template_id' => 1, 'template' => 'Ronda', 'frequency' => 'weekly', 'starts_on' => '2026-11-01', 'status' => 'active']],
                 'condominiums' => [['id' => 7, 'name' => $evil, 'document' => null, 'status' => 'active']], 'geolocations' => [], 'old' => [], 'errors' => ['items' => 'Informe']], 'Configurar vistorias'],
@@ -195,10 +201,15 @@ foreach ($catalog['pages'] as $id => $page) {
             $save('cn-001-' . $name, $html);
         }
         $show = $render('pages/inspections/show', $layoutData->invoke($panel, $user, 'CN-001', $pagesToRender['show'][1] + $cnCommon, 'x'));
-        $assert(substr_count($show, 'enctype="multipart/form-data"') === 3 && str_contains($show, 'capture="environment"') && str_contains($show, '/operacional/vistorias/5/fotos/3'), 'CN-001: itens com foto pela câmera e foto servida por rota autorizada');
+        $assert(substr_count($show, 'enctype="multipart/form-data"') === 1 && str_contains($show, 'capture="environment"') && str_contains($show, '/operacional/vistorias/5/fotos/3'), 'CN-001: ficha do item com foto pela câmera e foto servida por rota autorizada');
         $assert(substr_count($show, "name='csrf'") >= 6, 'CN-001: formulários com CSRF');
+        // Quadro igual ao checklist de chegada (ADR 0723): menu flutuante, seis situações, ficha, equipe e Meu Dia.
+        $assert(substr_count($show, 'data-erp-float>') === 3 && str_contains($show, '/operacional/vistorias/5/itens/2/situacao') && str_contains($show, 'value="resolved"')
+            && str_contains($show, 'id="ficha"') && str_contains($show, '/itens/2/ficha') && str_contains($show, '/itens/2/conversa') && str_contains($show, 'name="team_user_ids[]"')
+            && str_contains($show, 'Meu Dia 07/12') && str_contains($show, 'chk-ring') && !str_contains($show, 'Ana <b>') && !str_contains($show, 'Liguei <script>'), 'CN-001: vistoria em quadro com ficha, equipe e Meu Dia');
         $done = $render('pages/inspections/show', $layoutData->invoke($panel, $user, 'CN-001', $pagesToRender['show-done'][1] + $cnCommon, 'x'));
-        $assert(!str_contains($done, 'multipart/form-data') && str_contains($done, 'id="enviar"'), 'CN-001: concluída fica só leitura e oferece envio');
+        $assert(!str_contains($done, 'multipart/form-data') && str_contains($done, 'id="enviar"'), 'CN-001: concluída não recebe foto e oferece envio');
+        $assert(substr_count($done, 'data-erp-float>') === 2 && !str_contains($done, 'value="ok" class="chk-s-ok') && str_contains($done, 'value="resolved"'), 'CN-001: concluída, o problema segue até Resolvido');
         continue;
     }
     if ($id === 'CN-010') {

@@ -4,30 +4,38 @@
 - **Rota de referência (APControle; NÃO rota obrigatória do Connect ERP):** `/relatorios/relatorio`
 - **Situação da rota na auditoria:** CONFIRMADA
 - **Fonte:** `docs/reference/AUDITORIA_COMPLETA_APCONTROLE.pdf`, página 13
-- **Natureza desta ficha:** scaffold gerado automaticamente; detalhes ainda NÃO confirmados
+- **Natureza desta ficha:** atualizada em 29/11/2026 a partir do que já está implementado e das ADRs 0150, 0168 e 0685.
+  O PDF continua só como referência; as regras abaixo são decisões do Connect ERP.
 
 ## Objetivo funcional
-PENDENTE: detalhar com base na auditoria e decisões próprias do Connect ERP.
+Listar os relatórios exportados do ERP (CSV) no período, com quem exportou, quando e qual relatório, para a
+administradora acompanhar a saída de dados (LGPD).
 
 ## Campos, controles, filtros, colunas e links
-PENDENTE: levantar evidências específicas; não inferir a partir da quantidade de controles.
+- Filtros: De, Até e Relatório, por GET; sem filtro, abre no ano corrente até hoje.
+- Colunas: data e hora, quem exportou (nome mascarado), relatório, condomínio e IP mascarado.
+- Aviso de lista cortada quando passa de 5000 linhas.
+- Somente leitura.
+- API REST: `GET /api/v1/reports/sent?from=&to=&report=`.
 
 ## Modelo de dados e dependências
-PROPOSTO: mapear entidades canônicas e relacionamentos após inspeção do Organic Code.
+- Lê a auditoria (`system_audit_logs`) com a ação `export` em entidades `erp_*`, as mesmas que contam o limite de 30 CSV por hora.
+- O período segue `CollectionReports::period`; lê até 20000 registros antes do filtro de escopo e devolve até 5000, com `truncated`.
+- Serviço `AdminReports::sent`, o mesmo da tela e da API.
 
 ## Permissões e segurança
-PROPOSTO: autorização server-side por ação e condomínio (administradora única — ADR-002); testes negativos obrigatórios.
+- `erp.audit.view`, além de `erp.access`; o menu esconde a tela de quem não tem a permissão (ADR 0685).
+- Quem acessa todos os condomínios vê tudo; os demais veem só as exportações de condomínios do seu escopo e as próprias exportações sem condomínio.
+- Nome passa pelo `AuditMask` e o IP vem mascarado.
 
 ## UI e estados
-PROPOSTO: aplicar componentes do design system, incluindo vazio, erro, carregamento e acesso negado.
+- Sem exportações no período, a tela mostra "Nada neste período".
+- Com mais de 5000 linhas, aparece o aviso de lista cortada.
 
 ## Critérios de aceite
-- [ ] Campos e regras confirmados ou decisões documentadas
-- [ ] Fluxo implementado ponta a ponta, com dados sintéticos
-- [ ] Isolamento, validações, auditoria e testes revisados
-- [ ] Navegação e acessibilidade verificadas
+- [x] Filtro de escopo, máscara e corte cobertos por `ErpAccessAdminTest`
+- [x] Tela e filtros cobertos por `ErpAdminScreensTest` e pelo `tests/erp/render-smoke.php`
+- [ ] Navegação e acessibilidade verificadas por pessoa no Mac
 
-## Pendências / perguntas
-- Quais regras não foram exercitadas pela auditoria somente leitura?
-- Quais links e estados condicionais exigem especificação adicional?
-- Qual dependência deve ser entregue antes desta página?
+## Pendências
+- Nenhuma conhecida.
