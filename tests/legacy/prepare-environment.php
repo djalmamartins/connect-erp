@@ -59,6 +59,12 @@ $server = new PDO($serverDsn, $user, $password, [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_OBJ,
 ]);
+// Base de demonstração dos prints (tools/help/demo-seed.php, ADR 0141): começa do zero a cada vez. Reaplicar as migrations
+// num banco que já tem dados quebra quando uma migration antiga estreita um ENUM (ex.: 20261114_0901 sem 'household' com
+// linhas 'household' da execução anterior: "Data truncated for column 'feature'"). Só banco *_test, só com a variável.
+if (getenv('MOVESOS_TEST_DB_FRESH') === '1' && preg_match('/_test$/', $database) === 1) {
+    $server->exec(sprintf('DROP DATABASE IF EXISTS `%s`', str_replace('`', '``', $database)));
+}
 $server->exec(sprintf('CREATE DATABASE IF NOT EXISTS `%s` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci', str_replace('`', '``', $database)));
 
 $pdo = new PDO($databaseDsn, $user, $password, [
