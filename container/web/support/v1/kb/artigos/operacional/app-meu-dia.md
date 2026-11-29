@@ -90,7 +90,9 @@ Num chamado de **Para agendar**, toque nele para marcar o horário de atender: a
 
 ## Tarefa que se repete
 
-Na aba **Nova tarefa**, escolha em **Repetir**: **Todo dia**, **De segunda a sexta**, toda semana no mesmo dia, a cada 2 semanas ou **Todo dia 28 do mês** (o dia do mês é o que você escolheu em **Dia**). Se tiver fim, preencha **Repetir até**. As próximas datas entram sozinhas na agenda, no app e no ERP, com o lembrete de 15 minutos antes. Exemplos: emissão dos boletos todo dia 28 para o Financeiro, leitura de água e gás todo dia 28 para o zelador.
+Na aba **Nova tarefa**, escolha em **Repetir**: **Não repetir** (o normal), **Todo dia**, **De 15 em 15 dias** ou **De 30 em 30 dias**. O campo **Dia** passa a se chamar **A partir do dia**: é dali que a conta começa, e o app mostra as próximas datas. Exemplo: a partir do dia 20, de 15 em 15 dias, a tarefa cai nos dias 20, 5, 20... Se tiver fim, preencha **Repetir até**. As próximas datas entram sozinhas na agenda, no app e no ERP, com o lembrete de 15 minutos antes.
+
+As tarefas que já se repetiam do jeito antigo (de segunda a sexta, toda semana, todo dia 28) continuam como estavam. Para trocar, pare de repetir e marque de novo com a nova opção.
 
 Embaixo da aba **Nova tarefa** fica a lista **Suas tarefas que se repetem**. Toque numa delas, ou no compromisso, e escolha **Parar de repetir**: as datas de amanhã em diante saem da agenda e o que já passou fica.
 

@@ -40,6 +40,25 @@ final class MyDayRecurrenceRulesTest extends TestCase
         self::assertSame(['2026-12-11'], MyDayRecurrence::dates('biweekly', $start, null, self::d('2026-12-05'), self::d('2026-12-20')), 'conta a partir do primeiro dia, não do início da busca');
     }
 
+    public function testEvery15And30DaysCountFromTheStartDay(): void
+    {
+        $start = self::d('2026-11-20');
+        self::assertSame(['2026-11-20', '2026-12-05', '2026-12-20', '2027-01-04'],
+            MyDayRecurrence::dates('every_15_days', $start, null, $start, self::d('2027-01-10')), 'início dia 20, próxima dia 5 (ADR 0701)');
+        self::assertSame(['2026-11-20', '2026-12-20', '2027-01-19'], MyDayRecurrence::dates('every_30_days', $start, null, $start, self::d('2027-01-31')));
+        self::assertSame(['2026-12-20'], MyDayRecurrence::dates('every_15_days', $start, null, self::d('2026-12-06'), self::d('2026-12-31'), self::d('2026-12-31')),
+            'continua contando do dia de início, não do início da busca');
+        self::assertSame(['De 15 em 15 dias', 'De 30 em 30 dias'], [MyDayRecurrence::label('every_15_days', $start), MyDayRecurrence::label('every_30_days', $start)]);
+    }
+
+    public function testOnlyTheSimpleChoicesForNewTasks(): void
+    {
+        self::assertSame(['daily', 'every_15_days', 'every_30_days'], array_keys(MyDayRecurrence::FREQUENCIES));
+        foreach (array_keys(MyDayRecurrence::LEGACY_FREQUENCIES) as $old) {
+            self::assertArrayHasKey('repeat', MyDayRecurrence::parse(['repeat' => $old], self::d('2026-11-28'))[1], $old . ' não se escolhe mais');
+        }
+    }
+
     public function testNeverBeforeTheFirstDayNorAfterTheEnd(): void
     {
         self::assertSame(['2026-12-01', '2026-12-02'], MyDayRecurrence::dates('daily', self::d('2026-12-01'), null, self::d('2026-11-20'), self::d('2026-12-10'), self::d('2026-12-02')));
@@ -60,7 +79,7 @@ final class MyDayRecurrenceRulesTest extends TestCase
     {
         self::assertSame([null, []], MyDayRecurrence::parse([], self::d('2026-11-28')));
         self::assertSame([null, []], MyDayRecurrence::parse(['repeat' => 'none'], self::d('2026-11-28')));
-        self::assertSame([['frequency' => 'monthly', 'until' => null], []], MyDayRecurrence::parse(['repeat' => 'monthly'], self::d('2026-11-28')));
+        self::assertSame([['frequency' => 'every_15_days', 'until' => null], []], MyDayRecurrence::parse(['repeat' => 'every_15_days'], self::d('2026-11-28')));
         self::assertSame([['frequency' => 'daily', 'until' => '2026-12-31'], []], MyDayRecurrence::parse(['repeat' => 'daily', 'repeat_until' => '2026-12-31'], self::d('2026-11-28')));
         self::assertArrayHasKey('repeat', MyDayRecurrence::parse(['repeat' => 'hourly'], self::d('2026-11-28'))[1]);
         self::assertArrayHasKey('repeat_until', MyDayRecurrence::parse(['repeat' => 'daily', 'repeat_until' => '2026-11-01'], self::d('2026-11-28'))[1]);

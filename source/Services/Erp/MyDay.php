@@ -262,7 +262,8 @@ final class MyDay
     }
 
     /**
-     * Igual ao createEvent, com a repetição (ADR 0689): repeat (daily|weekdays|weekly|biweekly|monthly) e repeat_until.
+     * Igual ao createEvent, com a repetição (ADR 0689): repeat (daily|every_15_days|every_30_days, ADR 0701) e repeat_until;
+     * date é o dia de início, de onde a contagem parte.
      * Com repetição, id é a primeira ocorrência e recurrence_id a regra.
      *
      * @param array<string, mixed> $input

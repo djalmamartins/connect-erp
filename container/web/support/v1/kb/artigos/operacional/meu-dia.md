@@ -8,7 +8,7 @@ menu: Meu Dia
 icone: time-outline
 situacao: funciona
 relacionados: vistorias, chamados
-palavras: meu dia, agenda, calendário, tarefas, compromisso, agendar, semana, hoje, atrasada, atrasado, ficou para trás, vermelho, SAC, sem responsável, repetir, recorrente, todo mês, todo dia 28, boletos, leitura de água, gás, visitas, quinzena, 15 dias, fechamento, CN-010
+palavras: meu dia, agenda, calendário, tarefas, compromisso, agendar, semana, hoje, atrasada, atrasado, ficou para trás, vermelho, SAC, sem responsável, repetir, recorrente, todo mês, todo dia 28, boletos, leitura de água, gás, visitas, quinzena, 15 dias, de 15 em 15, de 30 em 30, a partir do dia, dia de início, fechamento, CN-010
 rascunho: nao
 ---
 
@@ -38,14 +38,14 @@ No menu lateral, clique em [[Meu Dia]], logo abaixo do Dashboard. A tela abre se
 
 ## Tarefa que se repete
 
-Para o que acontece sempre, como a emissão dos boletos todo dia 28 ou a leitura de água e gás, marque uma vez só:
+Para o que acontece sempre, como a conferência dos boletos ou a leitura de água e gás, marque uma vez só:
 
-1. Clique em {{Novo compromisso}} e escolha o **Dia** da primeira vez (por exemplo, 28).
-2. Em **Repetir**, escolha **Todo dia**, **De segunda a sexta**, **Toda semana**, **A cada 2 semanas** ou **Todo mês, no mesmo dia**.
+1. Clique em {{Novo compromisso}} e escolha no **Dia** o dia de início, de onde a conta começa (por exemplo, 20).
+2. Em **Repetir**, escolha **Todo dia**, **De 15 em 15 dias** ou **De 30 em 30 dias**. O normal é **Não repetir**. A partir do dia 20, de 15 em 15 dias, a tarefa cai nos dias 20, 5, 20...
 3. Se tiver fim, preencha **Repetir até**. Vazio, repete até você parar.
 4. Clique em {{Marcar}}.
 
-As próximas datas entram sozinhas na agenda (sempre dois meses à frente), no ERP e no app Meu Dia, com o lembrete de 15 minutos antes. No compromisso aparece a regra, como **Todo dia 28 do mês**. Em mês sem dia 29, 30 ou 31, a tarefa cai no último dia do mês. Cada data é um compromisso normal: dá para concluir, cancelar ou adiar só aquela. Se passar sem ser feita, fica em vermelho só até chegar a próxima, para não acumular.
+As próximas datas entram sozinhas na agenda (sempre dois meses à frente), no ERP e no app Meu Dia, com o lembrete de 15 minutos antes. No compromisso aparece a regra, como **De 15 em 15 dias**. As tarefas que já se repetiam do jeito antigo (de segunda a sexta, toda semana, todo dia 28 do mês) continuam como estavam; para trocar, pare de repetir e marque de novo. Cada data é um compromisso normal: dá para concluir, cancelar ou adiar só aquela. Se passar sem ser feita, fica em vermelho só até chegar a próxima, para não acumular.
 
 A lista **Tarefas que se repetem**, na coluna do meio, mostra as suas regras e a próxima data. Para parar, clique em {{Parar de repetir}}: as datas de amanhã em diante saem da agenda e o que já passou fica.
 

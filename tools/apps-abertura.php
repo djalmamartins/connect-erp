@@ -1,6 +1,6 @@
 <?php
 /**
- * Confere a abertura padrão dos apps de celular (ADR 0701):
+ * Confere a abertura padrão dos apps de celular (ADR 0702):
  *  - apps/<app>/src/ui/IntroSplash.tsx é igual ao do SAC (a referência) em todo app da lista;
  *  - cada um tem src/ui/introConfig.ts, o _layout.tsx mostra a abertura e o app.json usa a marca na tela nativa
  *    com o mesmo backgroundColor e imageWidth do introConfig.ts (para a troca não pular).

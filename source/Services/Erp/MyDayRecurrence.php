@@ -23,16 +23,28 @@ use Source\Support\Audit;
  *
  * Parar de repetir encerra a regra hoje e apaga só as ocorrências futuras ainda em aberto (de amanhã em diante);
  * o que já foi feito ou já passou fica no histórico.
+ *
+ * ADR 0701 (pedido do Djalma em 29/11/2026): para tarefa nova só há Todo dia, De 15 em 15 dias e De 30 em 30 dias,
+ * contados a partir do dia de início escolhido (início 20/11 de 15 em 15: 20/11, 05/12, 20/12...). As regras antigas
+ * (de segunda a sexta, toda semana, a cada 2 semanas, todo mês) continuam valendo como foram criadas, até alguém parar.
  */
 final class MyDayRecurrence
 {
+    /** O que se escolhe ao marcar uma tarefa nova (ADR 0701). */
     public const FREQUENCIES = [
         'daily' => 'Todo dia',
+        'every_15_days' => 'De 15 em 15 dias',
+        'every_30_days' => 'De 30 em 30 dias',
+    ];
+    /** Regras criadas antes da ADR 0701: continuam gerando a agenda, mas não se escolhem mais. */
+    public const LEGACY_FREQUENCIES = [
         'weekdays' => 'De segunda a sexta',
         'weekly' => 'Toda semana',
         'biweekly' => 'A cada 2 semanas',
         'monthly' => 'Todo mês',
     ];
+    /** De quantos em quantos dias, contando do dia de início. */
+    private const EVERY_DAYS = ['daily' => 1, 'every_15_days' => 15, 'every_30_days' => 30];
     /** Quantos dias à frente as ocorrências já ficam criadas na agenda. */
     public const HORIZON_DAYS = 62;
     /** Limite de segurança por regra numa geração (todo dia por 62 dias = 63). */
@@ -48,7 +60,7 @@ final class MyDayRecurrence
     /**
      * Valida o pedido de repetição que veio junto com o compromisso.
      *
-     * @param array<string, mixed> $input repeat (daily|weekdays|weekly|biweekly|monthly ou vazio), repeat_until (AAAA-MM-DD, opcional)
+     * @param array<string, mixed> $input repeat (daily|every_15_days|every_30_days ou vazio/none), repeat_until (AAAA-MM-DD, opcional)
      * @return array{0: ?array{frequency:string, until:?string}, 1: array<string,string>} regra (null: não repete) e erros
      */
     public static function parse(array $input, ?DateTimeImmutable $first): array
@@ -58,7 +70,7 @@ final class MyDayRecurrence
             return [null, []];
         }
         if (!isset(self::FREQUENCIES[$frequency])) {
-            return [null, ['repeat' => 'Escolha como repetir.']];
+            return [null, ['repeat' => 'Escolha Não repetir, Todo dia, De 15 em 15 dias ou De 30 em 30 dias.']];
         }
         $until = trim((string)($input['repeat_until'] ?? ''));
         if ($until === '') {
@@ -69,7 +81,7 @@ final class MyDayRecurrence
             return [null, ['repeat_until' => 'Data final inválida.']];
         }
         if ($first !== null && $date < $first) {
-            return [null, ['repeat_until' => 'A data final precisa ser depois do primeiro dia.']];
+            return [null, ['repeat_until' => 'A data final precisa ser depois do dia de início.']];
         }
         return [['frequency' => $frequency, 'until' => $date->format('Y-m-d')], []];
     }
@@ -108,7 +120,7 @@ final class MyDayRecurrence
             $weekday = (int)$d->format('N');
             $diff = (int)$startsOn->diff($d)->format('%a');
             $hit = match ($frequency) {
-                'daily' => true,
+                'daily', 'every_15_days', 'every_30_days' => $diff % self::EVERY_DAYS[$frequency] === 0,
                 'weekdays' => $weekday <= 5,
                 'weekly' => $diff % 7 === 0,
                 'biweekly' => $diff % 14 === 0,
@@ -129,11 +141,13 @@ final class MyDayRecurrence
         $weekdayLabel = in_array($weekday, ['sábado', 'domingo'], true) ? 'Todo ' . $weekday : 'Toda ' . $weekday;
         return match ($frequency) {
             'daily' => 'Todo dia',
+            'every_15_days' => 'De 15 em 15 dias',
+            'every_30_days' => 'De 30 em 30 dias',
             'weekdays' => 'De segunda a sexta',
             'weekly' => $weekdayLabel,
             'biweekly' => ucfirst($weekday) . ' sim, ' . $weekday . ' não',
             'monthly' => 'Todo dia ' . ($monthDay ?? (int)$startsOn->format('j')) . ' do mês',
-            default => self::FREQUENCIES[$frequency] ?? $frequency,
+            default => self::FREQUENCIES[$frequency] ?? self::LEGACY_FREQUENCIES[$frequency] ?? $frequency,
         };
     }
 
