@@ -31,7 +31,8 @@ echo "== 1/5 subindo o banco e o app"
 docker compose up -d --wait legacy-db app
 
 echo "== 2/5 banco de demonstração $db (dados fictícios)"
-docker compose exec -T -e MOVESOS_ENV=testing -e MOVESOS_TEST_DB="$db" -e MOVESOS_TEST_DB_HOST=legacy-db \
+# MOVESOS_TEST_DB_FRESH=1: a base de demonstração é recriada do zero (só dados fictícios, banco *_test).
+docker compose exec -T -e MOVESOS_ENV=testing -e MOVESOS_TEST_DB="$db" -e MOVESOS_TEST_DB_FRESH=1 -e MOVESOS_TEST_DB_HOST=legacy-db \
   -e MOVESOS_TEST_DB_PORT=3306 -e MOVESOS_TEST_DB_USER=root -e MOVESOS_TEST_DB_PASS="$root_pass" \
   -e HELP_DEMO_PASSWORD="$password" app php tools/help/demo-seed.php
 
