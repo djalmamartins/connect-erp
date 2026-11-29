@@ -8,7 +8,7 @@ import { shortDay } from './day';
 export { billOptions, billSubtitle, billTone, type BillLike } from './billRules';
 
 /**
- * Contas da semana no Meu Dia (ADR 0704): as contas a pagar do condomínio aparecem no dia do vencimento para quem cuida
+ * Contas da semana no Meu Dia (ADR 0705): as contas a pagar do condomínio aparecem no dia do vencimento para quem cuida
  * do financeiro. Paguei dá a baixa; no débito automático, Caiu ou Não caiu. Regras puras em billRules.ts.
  */
 

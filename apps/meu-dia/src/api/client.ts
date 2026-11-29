@@ -4,6 +4,8 @@
  * Respostas: {"data": ...}; erros: {"error": {"code", "message", "fields"?}}.
  */
 
+import { appendFile } from './formFile';
+
 export type FieldErrors = Record<string, string>;
 
 export class ApiError extends Error {
@@ -151,16 +153,18 @@ export function createClient(options: ClientOptions) {
     delete<T>(path: string, query: Query = {}): Promise<T> {
       return send<T>('DELETE', path, query, { headers: headers() });
     },
-    /** multipart/form-data (fotos da ocorrência). O fetch do React Native aceita {uri, name, type}. */
+    /** multipart/form-data (fotos). Cada foto entra pelo appendFile, que o fetch do Expo SDK 58 aceita (ADR 0704). */
     upload<T>(path: string, fields: Record<string, string>, files: { field: string; file: UploadFile }[]): Promise<T> {
-      const form = new FormData();
-      for (const [key, value] of Object.entries(fields)) {
-        form.append(key, value);
-      }
-      for (const { field, file } of files) {
-        form.append(field, file as unknown as Blob);
-      }
-      return send<T>('POST', path, {}, { headers: headers(), body: form }, false, UPLOAD_TIMEOUT_MS);
+      return (async () => {
+        const form = new FormData();
+        for (const [key, value] of Object.entries(fields)) {
+          form.append(key, value);
+        }
+        for (const { field, file } of files) {
+          await appendFile(form, field, file);
+        }
+        return send<T>('POST', path, {}, { headers: headers(), body: form }, false, UPLOAD_TIMEOUT_MS);
+      })();
     },
     /** Endereço com resident_id, para baixar arquivo com o cabeçalho de autenticação. */
     url(path: string, query: Query = {}): string {

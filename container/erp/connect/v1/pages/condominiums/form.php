@@ -100,7 +100,7 @@ $this->insert('components/layout/page-head', [
             <?= $field('contract_start_date', 'Início do contrato', 4, 'date', ['min' => '1900-01-01', 'max' => '2100-12-31']) ?>
             <?= $field('fee_due_day', 'Dia de vencimento da taxa', 4, 'number', ['min' => 1, 'max' => 28, 'step' => 1], 'De 1 a 28.') ?>
             <div class="erp-field erp-col-4"><span class="erp-field__label" aria-hidden="true">&nbsp;</span><span class="erp-field__hint">O síndico é cadastrado em <a href="<?= erp_url('/cadastros/sindico-e-conselho') ?>">Síndico e conselho</a>.</span></div>
-            <?php // Responsável financeiro (ADR 0704): recebe as contas do prédio no Meu Dia. ?>
+            <?php // Responsável financeiro (ADR 0705): recebe as contas do prédio no Meu Dia. ?>
             <div class="erp-field erp-col-6">
                 <label for="condominium-finance-user-id">Responsável financeiro</label>
                 <select class="erp-select" id="condominium-finance-user-id" name="finance_user_id"<?= isset($errors['finance_user_id']) ? ' aria-invalid="true" aria-describedby="condominium-finance-user-id-error"' : '' ?>>

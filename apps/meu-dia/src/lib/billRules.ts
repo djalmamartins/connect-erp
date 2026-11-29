@@ -2,7 +2,7 @@ import type { Bill } from '../api/team';
 import { shortDay } from './day';
 
 /**
- * Regras puras das contas da semana no Meu Dia (ADR 0704), sem React: testadas em __tests__/bills.test.ts.
+ * Regras puras das contas da semana no Meu Dia (ADR 0705), sem React: testadas em __tests__/bills.test.ts.
  */
 
 /** A conta tem o que é preciso para o menu (vem de day_bills ou de um item "bill" do que ficou para trás). */

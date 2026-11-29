@@ -24,7 +24,7 @@ use Source\Services\Erp\Registry\RegistryValidationException;
  * - Um modelo com problema (conta inativa ou dia fora de 1 a 28, por exemplo) não impede os outros:
  *   vai para 'failed'. Qualquer outro erro desfaz a transação do modelo antes de subir (ADR 0106).
  *
- * Contas da semana no Meu Dia (ADR 0704):
+ * Contas da semana no Meu Dia (ADR 0705):
  * - "Dia útil do mês": o dia do modelo é o N-ésimo dia útil (salário no 5º dia útil), com os feriados nacionais e os
  *   do estado e da cidade do condomínio (LocalHolidays).
  * - Modelo com forma de pagamento informada e vencimento em fim de semana ou feriado: guia de imposto vem para o dia
@@ -63,7 +63,7 @@ final class RecurringEntries
     }
 
     /**
-     * Vencimento do modelo na competência (regra pura, ADR 0704).
+     * Vencimento do modelo na competência (regra pura, ADR 0705).
      *
      * @param list<string> $holidays feriados locais AAAA-MM-DD (os nacionais já entram)
      */
@@ -168,7 +168,7 @@ final class RecurringEntries
     }
 
     /**
-     * Rotina diária (ADR 0704): gera o mês de $today e, a partir do dia 20, também o seguinte, para todos os condomínios
+     * Rotina diária (ADR 0705): gera o mês de $today e, a partir do dia 20, também o seguinte, para todos os condomínios
      * ativos com lançamento fixo ativo. Sem duplicar (generate pula o que já existe).
      *
      * @return array{competences: list<string>, created: int, skipped: int, failed: int, condominiums: int}

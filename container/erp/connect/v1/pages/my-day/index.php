@@ -125,7 +125,7 @@ $this->insert('components/layout/page-head', [
                     <p>Não foi feito no dia marcado e veio para hoje. Sai daqui quando for concluído.</p>
                     <ul class="md-late-list">
                         <?php foreach ($day['overdue'] as $late):
-                            if ($late['kind'] === 'bill') {   // conta vencida e não paga (ADR 0704)
+                            if ($late['kind'] === 'bill') {   // conta vencida e não paga (ADR 0705)
                                 $this->insert('pages/my-day/partials/bill', ['bill' => $late + ['description' => $late['title']], 'base' => $base, 'back' => $back, 'today' => $day['today'], 'late' => true, 'icon' => $icon]);
                                 continue;
                             }
@@ -172,7 +172,7 @@ $this->insert('components/layout/page-head', [
                     <?php endforeach; ?>
                 </ul>
             <?php endif; ?>
-            <?php // Contas da semana (ADR 0704): as do dia, com o resumo da semana de segunda a domingo.
+            <?php // Contas da semana (ADR 0705): as do dia, com o resumo da semana de segunda a domingo.
             $weekBills = $summary['week_bills'] ?? ['count' => 0];
             if (($day['day_bills'] ?? []) !== [] || $weekBills['count'] > 0): ?>
                 <div class="md-bills" role="region" aria-labelledby="md-bills-title">

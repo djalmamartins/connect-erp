@@ -141,7 +141,7 @@ export type StripDay = { date: string; weekday: string; day: number; count: numb
 
 export type OverdueKind = 'event' | 'ticket' | 'visit' | 'deadline' | 'bill';
 
-/** Conta a pagar no Meu Dia de quem cuida do financeiro do condomínio (ADR 0704). */
+/** Conta a pagar no Meu Dia de quem cuida do financeiro do condomínio (ADR 0705). */
 export type Bill = {
   id: number;
   condominium_id: number;
@@ -179,7 +179,7 @@ export type OverdueItem = {
   ticket_id?: number | null;
   protocol?: string | null;
   status?: string;
-  /** Só nas contas (kind bill, ADR 0704). */
+  /** Só nas contas (kind bill, ADR 0705). */
   amount_cents?: number;
   payment_label?: string | null;
   automatic?: boolean;
@@ -216,7 +216,7 @@ export type Day = {
   overdue?: OverdueItem[];
   unassigned?: Ticket[];
   recurrences?: Recurrence[];
-  /** Contas a pagar da semana e do dia (ADR 0704). */
+  /** Contas a pagar da semana e do dia (ADR 0705). */
   bills?: Bill[];
   day_bills?: Bill[];
 };

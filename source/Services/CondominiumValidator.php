@@ -101,7 +101,7 @@ final class CondominiumValidator
             $errors['bank_code'] = 'Informe banco, agência e conta juntos.';
         }
 
-        // Responsável financeiro (ADR 0704): quem recebe as contas do prédio no Meu Dia. Vazio = todos do papel Financeiro.
+        // Responsável financeiro (ADR 0705): quem recebe as contas do prédio no Meu Dia. Vazio = todos do papel Financeiro.
         $data['finance_user_id'] = $this->integer($value('finance_user_id'), 1, PHP_INT_MAX, 'finance_user_id', 'Responsável financeiro', $errors);
 
         return ['data' => $data, 'errors' => $errors];

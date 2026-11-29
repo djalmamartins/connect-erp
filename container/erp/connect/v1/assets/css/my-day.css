@@ -133,7 +133,7 @@
 .md-cycle__actions { text-align: right; white-space: nowrap; }
 .md-cycle__note { font-size: 13px; margin: 0; }
 
-/* Contas da semana (ADR 0704): conta a pagar no dia do vencimento, borda dourada; débito automático, atrasada, paga. */
+/* Contas da semana (ADR 0705): conta a pagar no dia do vencimento, borda dourada; débito automático, atrasada, paga. */
 .md-bills { display: grid; gap: 10px; }
 .md-bills__head { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; font-size: 13px; }
 .md-bills__head h3 { margin: 0; font-size: 15px; display: flex; gap: 8px; align-items: center; }

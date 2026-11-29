@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Lançamentos fixos do mês (ADR 0704): gera as contas do mês corrente e, a partir do dia 20, as do mês seguinte, para
+ * Lançamentos fixos do mês (ADR 0705): gera as contas do mês corrente e, a partir do dia 20, as do mês seguinte, para
  * todos os condomínios. Pela rotina diária (tools/hosting/cron.sh dia e o scheduler do lab): php tools/recurring-entries.php
  * Pode rodar quantas vezes for: um lançamento fixo gera uma conta só por competência.
  */

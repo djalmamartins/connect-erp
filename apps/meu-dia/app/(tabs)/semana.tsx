@@ -17,7 +17,7 @@ import { EVENT_TONE } from '../../src/ui/tones';
 /**
  * Semana: de segunda a domingo, com os compromissos de cada dia nas cores de Hoje (ADR 0665). Tocar no compromisso abre o
  * mesmo menu de Hoje (concluir, cancelar, adiar; ADR 0671); tocar no resto do dia abre o dia na aba Hoje.
- * Contas a pagar da semana (ADR 0704): cada uma no dia do vencimento, com o mesmo menu de Hoje (Paguei, Caiu, Não caiu).
+ * Contas a pagar da semana (ADR 0705): cada uma no dia do vencimento, com o mesmo menu de Hoje (Paguei, Caiu, Não caiu).
  */
 export default function Week() {
   const { api, me } = useAuth();

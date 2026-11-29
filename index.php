@@ -727,7 +727,7 @@ $route->get("/my-day/team", "MyDay:team", null, \Source\Support\Middleware\ApiAu
 $route->get("/my-day/recurrences", "MyDay:recurrences", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/my-day/recurrences/{id}/stop", "MyDay:stopRecurrence", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/my-day/visit-cycle", "MyDay:visitCycle", null, \Source\Support\Middleware\ApiAuthenticated::class);
-// Contas da semana no Meu Dia (ADR 0704): Paguei e a conferência do débito automático.
+// Contas da semana no Meu Dia (ADR 0705): Paguei e a conferência do débito automático.
 $route->post("/my-day/bills/{id}/pay", "MyDay:payBill", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/my-day/bills/{id}/debit", "MyDay:debitBill", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/my-day/visit-cycle/schedule", "MyDay:scheduleVisits", null, \Source\Support\Middleware\ApiAuthenticated::class);

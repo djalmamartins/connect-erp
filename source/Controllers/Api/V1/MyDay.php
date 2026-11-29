@@ -106,13 +106,13 @@ final class MyDay
     }
 
     /** GET /api/v1/my-day/team — a equipe para escolher "Para quem" no app Meu Dia (ADR 0659). Exige erp.myday.team. */
-    /** POST /api/v1/my-day/bills/{id}/pay — Paguei: baixa a conta (ADR 0704). Corpo: paid_on?, bank_account_id? */
+    /** POST /api/v1/my-day/bills/{id}/pay — Paguei: baixa a conta (ADR 0705). Corpo: paid_on?, bank_account_id? */
     public function payBill(array $data): void
     {
         $this->run(fn (User $user): array => [200, ['data' => (new MyDayBills())->pay($user, (int)($data['id'] ?? 0), $this->body())]]);
     }
 
-    /** POST /api/v1/my-day/bills/{id}/debit — débito automático caiu (ok=true) ou não caiu (ok=false, note?) (ADR 0704). */
+    /** POST /api/v1/my-day/bills/{id}/debit — débito automático caiu (ok=true) ou não caiu (ok=false, note?) (ADR 0705). */
     public function debitBill(array $data): void
     {
         $this->run(fn (User $user): array => [200, ['data' => (new MyDayBills())->debit($user, (int)($data['id'] ?? 0), $this->body())]]);

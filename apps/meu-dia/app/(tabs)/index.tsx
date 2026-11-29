@@ -62,7 +62,7 @@ export default function Today() {
     await eventActions(api, event, d?.today ?? event.starts_at.slice(0, 10), day.reload);
   }
 
-  /** Conta a pagar (ADR 0704): Paguei, Caiu ou Não caiu. */
+  /** Conta a pagar (ADR 0705): Paguei, Caiu ou Não caiu. */
   async function openBill(bill: Bill) {
     await billActions(api, bill, d?.today ?? bill.due_on, day.reload);
   }
@@ -308,7 +308,7 @@ function DayBody({
   );
 }
 
-/** Contas a pagar do dia, com o resumo da semana de segunda a domingo (ADR 0704). */
+/** Contas a pagar do dia, com o resumo da semana de segunda a domingo (ADR 0705). */
 function Bills({ d, onBill }: { d: Day; onBill(b: Bill): void }) {
   const week = d.summary.week_bills;
   const bills = d.day_bills ?? [];

@@ -16,7 +16,7 @@ use Source\Services\Erp\RecurringEntries;
 use Source\Services\Erp\Registry\RegistryService;
 
 /**
- * Contas da semana no Meu Dia (ADR 0704) no MariaDB de teste: de quem é a conta, o que aparece no dia e na semana,
+ * Contas da semana no Meu Dia (ADR 0705) no MariaDB de teste: de quem é a conta, o que aparece no dia e na semana,
  * Paguei, débito automático que caiu ou não caiu, atrasadas, aviso de segunda e a geração automática do mês.
  * Exemplos de Minas Gerais (Copasa, Cemig), como pede o Djalma.
  */
