@@ -600,6 +600,8 @@ class Studio extends Controller
         if (!$queue) { $this->jsonMessage("E-mail não encontrado na fila.", "warning"); return; }
         if ($action === "retry") {
             if ($queue->status === "sent") { $this->jsonMessage("Este e-mail já foi enviado.", "warning"); return; }
+            // Envio direto (ADR 0728): o histórico não guarda o corpo; refaça na tela de origem (ex.: mandar o link de novo).
+            if (str_starts_with((string)$queue->body, '<!--envio-direto-->')) { $this->jsonMessage("Este e-mail foi enviado direto, sem a fila. Para mandar de novo, refaça a ação na tela de origem.", "warning"); return; }
             $stmt = $pdo->prepare("UPDATE mail_queue SET status = 'pending', attempts = 0, scheduled_at = NOW(), next_attempt_at = NULL, failed_at = NULL, cancelled_at = NULL, error_message = NULL WHERE id = :id");
             $message = "E-mail devolvido à fila para nova tentativa.";
         } else {
@@ -1806,6 +1808,10 @@ class Studio extends Controller
                 $this->settingsMailTest($user, $data);
                 return;
             }
+            if ($data["action"] === "test_mode") {
+                $this->settingsTestMode($user, $data);
+                return;
+            }
             if ($data["action"] === "release") {
                 if (!$user->can("system.manage")) { $this->jsonMessage("Somente a administração global pode publicar versões.", "error"); return; }
                 $version = trim((string)($data["version"] ?? ""));
@@ -1901,8 +1907,31 @@ class Studio extends Controller
             "appThemes" => $themes["app"],
             "erpThemes" => $themes["erp"]
             ,"languages" => ["pt_BR" => "Português (Brasil)", "pt_PT" => "Português (Portugal)", "en_US" => "English (United States)", "es_ES" => "Español", "fr_FR" => "Français"],
-            "timezones" => \DateTimeZone::listIdentifiers()
+            "timezones" => \DateTimeZone::listIdentifiers(),
+            "testMode" => $user->can("system.manage") ? (new \Source\Services\TestModeSettings($pdo))->view() : null
         ]));
+    }
+
+    /**
+     * Aba Modo de teste (ADR 0728): liga e desliga o modo de teste dos e-mails, a fila, o push e as notas fiscais, sem
+     * mexer no .env. Só Admin global; a troca que faz algo sair de verdade pede PRODUÇÃO e a senha (5 erros a cada 10 min).
+     */
+    private function settingsTestMode(User $user, array $data): void
+    {
+        if (!$user->can("system.manage")) { $this->jsonMessage("Somente o Admin global muda o modo de teste.", "error"); return; }
+        $now = time();
+        $fails = array_values(array_filter((array)($_SESSION["testModeFails"] ?? []), static fn ($t): bool => is_int($t) && $t > $now - 600));
+        if (count($fails) >= 5) { $this->jsonMessage("Muitas tentativas com a senha errada. Espere 10 minutos.", "warning"); return; }
+        try {
+            $text = (new \Source\Services\TestModeSettings(Connect::getInstance()))->change($user, (string)($data["switch"] ?? ""), $data["value"] ?? "",
+                (string)($data["confirm_word"] ?? ""), (string)($data["confirm_password"] ?? ""));
+        } catch (\InvalidArgumentException | \DomainException $error) {
+            if ($error->getMessage() === "Senha incorreta.") { $fails[] = $now; $_SESSION["testModeFails"] = $fails; }
+            $this->jsonMessage($error->getMessage(), "warning");
+            return;
+        }
+        $this->message->success($text)->flash();
+        echo json_encode(["reload" => true]);
     }
 
     /**
