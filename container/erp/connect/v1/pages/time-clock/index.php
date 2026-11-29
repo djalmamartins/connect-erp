@@ -57,7 +57,8 @@ $this->insert('components/layout/page-head', [
                     <td><strong><?= $this->e($w['name']) ?></strong><br><span class="erp-muted"><?= $this->e(trim(($w['job'] ?? '') . ($w['shift'] ? ' · ' . $w['shift'] : '')) ?: 'Equipe') ?> · CPF <?= $this->e($w['document_masked']) ?></span></td>
                     <td><?php if ($device === null): ?><span class="erp-badge erp-badge--plain">Sem celular</span>
                         <?php elseif ($device['state'] === 'active'): ?><span class="erp-badge erp-badge--success">Ativo</span><br><span class="erp-muted"><?= $this->e((string)($device['name'] ?? 'Celular')) ?></span>
-                        <?php else: ?><span class="erp-badge erp-badge--info">Código gerado</span><br><span class="erp-muted">vale até <?= $this->e($stamp($device['code_expires_at'])) ?></span><?php endif; ?>
+                        <?php elseif (!empty($device['code_expired'])): ?><span class="erp-badge erp-badge--warning">Código vencido</span><br><span class="erp-muted">Gere um código novo.</span>
+                        <?php else: ?><span class="erp-badge erp-badge--info">Código gerado</span><?php if (!empty($device['code'])): ?><br><strong class="erp-clock-code" aria-label="Código de ativação <?= $this->e(implode(' ', str_split((string)$device['code']))) ?>"><?= $this->e(substr((string)$device['code'], 0, 3) . ' ' . substr((string)$device['code'], 3)) ?></strong><?php endif; ?><br><span class="erp-muted">vale até <?= $this->e($stamp($device['code_expires_at'])) ?></span><?php endif; ?>
                         <?php if ($w['refused_7d'] > 0): ?><br><span class="erp-badge erp-badge--warning" title="Fora do local, GPS fraco ou localização falsa"><?= (int)$w['refused_7d'] ?> recusa(s) em 7 dias</span><?php endif; ?></td>
                     <td class="erp-nowrap"><?= $this->e($stamp($w['last_punch_at'])) ?></td>
                     <td class="is-num"><div class="erp-table__actions">
@@ -94,13 +95,35 @@ $this->insert('components/layout/page-head', [
                 </table></div>
             <?php endif; ?>
             <p class="erp-field__hint">E = entrada, S = saída, na ordem do relógio. A jornada da noite conta no dia em que começou. Marcação nunca é apagada: o ajuste aprovado inclui uma nova ou tira uma das horas, e a original fica guardada.</p>
+            <?php if ($canManage): $monthPunches = array_merge(...array_map(static fn (array $d): array => $d['punches'], $m['days'] ?: [['punches' => []]])); ?>
+                <form method="post" action="<?= $this->e($route . '/ajustar') ?>" class="erp-form" aria-labelledby="clock-fix-title" style="margin:16px 0" data-clock-adjust><?= csrf_input() ?>
+                    <h3 id="clock-fix-title">Ajustar batida</h3>
+                    <p class="erp-field__hint">Para quando a pessoa esqueceu de bater ou bateu errado. O motivo é obrigatório e o ajuste fica registrado com o seu nome. A batida original nunca é apagada.</p>
+                    <input type="hidden" name="pessoa" value="<?= $this->e($clockPerson[0] . ':' . $clockPerson[1]) ?>"><input type="hidden" name="mes" value="<?= $this->e($m['month']) ?>"><input type="hidden" name="quem" value="<?= $clockTeam ? 'equipe' : '' ?>">
+                    <div class="erp-form__grid">
+                        <label class="erp-field erp-col-12"><span>O que fazer</span><select class="erp-select" name="acao" required>
+                            <option value="incluir">Incluir batida esquecida</option>
+                            <option value="corrigir"<?= $monthPunches === [] ? ' disabled' : '' ?>>Corrigir o horário de uma batida</option>
+                            <option value="desconsiderar"<?= $monthPunches === [] ? ' disabled' : '' ?>>Desconsiderar uma batida errada</option>
+                        </select></label>
+                        <label class="erp-field erp-col-12"><span>Batida (para corrigir ou desconsiderar)</span><select class="erp-select" name="marcacao">
+                            <option value="">—</option>
+                            <?php foreach ($monthPunches as $p): ?><option value="<?= (int)$p['id'] ?>"><?= $this->e((new DateTimeImmutable($p['punched_at']))->setTimezone($zone)->format('d/m H:i')) ?> · NSR <?= (int)$p['nsr'] ?></option><?php endforeach; ?>
+                        </select></label>
+                        <label class="erp-field erp-col-6"><span>Dia certo</span><input class="erp-input" type="date" name="data" max="<?= $this->e((new DateTimeImmutable('now', $zone))->format('Y-m-d')) ?>"></label>
+                        <label class="erp-field erp-col-6"><span>Hora certa</span><input class="erp-input" type="time" name="hora"></label>
+                        <label class="erp-field erp-col-12"><span>Motivo</span><input class="erp-input" name="motivo" required minlength="5" maxlength="255" placeholder="Ex.: esqueceu de bater a saída; confirmado com o síndico"></label>
+                    </div>
+                    <div class="erp-form__actions"><button type="submit" class="erp-btn erp-btn--primary">Salvar ajuste</button></div>
+                </form>
+            <?php endif; ?>
             <a class="erp-btn erp-btn--block" href="<?= $this->e($link([])) ?>">Fechar o espelho</a>
         </aside>
     <?php endif; ?>
 </div>
 
 <section class="erp-card" aria-labelledby="clock-adjust-title">
-    <div class="erp-card__head"><div><h2 id="clock-adjust-title">Pedidos de ajuste</h2><p><?= count($pending) ?> esperando decisão. A pessoa pede pelo app quando esqueceu de bater ou bateu errado.</p></div></div>
+    <div class="erp-card__head"><div><h2 id="clock-adjust-title">Pedidos de ajuste</h2><p><?= count($pending) ?> esperando decisão. A pessoa pede pelo app quando esqueceu de bater ou bateu errado; o gestor também pode ajustar direto no espelho da pessoa.</p></div></div>
     <?php if ($pending === [] && $decided === []): ?>
         <p class="erp-field__hint">Nenhum pedido de ajuste.</p>
     <?php else: ?>
@@ -108,7 +131,7 @@ $this->insert('components/layout/page-head', [
             <?php foreach (array_merge($pending, $decided) as $a): ?>
                 <li><span class="erp-list__icon"><?= $icon('clock', 'erp-icon--sm') ?></span><div class="erp-list__body">
                     <strong><?= $this->e((string)$a['worker_name']) ?> · <?= $a['kind'] === 'include' ? 'incluir marcação em ' . $this->e($stamp($a['requested_at'])) : 'desconsiderar a marcação de ' . $this->e($stamp($a['punch_at'])) ?></strong>
-                    <small>“<?= $this->e((string)$a['reason']) ?>” · pedido em <?= $this->e($stamp($a['created_at'])) ?><?= $a['status'] !== 'pending' ? ' · ' . ($a['status'] === 'approved' ? 'aprovado' : 'recusado') . ' em ' . $this->e($stamp($a['decided_at'])) . ($a['decision_note'] ? ' (' . $this->e((string)$a['decision_note']) . ')' : '') : '' ?></small>
+                    <small>“<?= $this->e((string)$a['reason']) ?>” · <?= !empty($a['by_manager']) ? 'feito no ERP por ' . $this->e((string)$a['requested_by_name']) . ' em' : 'pedido em' ?> <?= $this->e($stamp($a['created_at'])) ?><?= $a['status'] !== 'pending' ? ' · ' . ($a['status'] === 'approved' ? 'aprovado' : 'recusado') . ' em ' . $this->e($stamp($a['decided_at'])) . ($a['decision_note'] ? ' (' . $this->e((string)$a['decision_note']) . ')' : '') : '' ?></small>
                     <?php if ($a['status'] === 'pending' && $canManage): ?>
                         <form method="post" action="<?= $this->e($route . '/ajustes/' . (int)$a['id']) ?>" class="erp-form__actions" style="margin-top:8px"><?= csrf_input() ?><input type="hidden" name="quem" value="<?= $clockTeam ? 'equipe' : '' ?>">
                             <input class="erp-input" name="nota" maxlength="255" placeholder="Observação (opcional)" aria-label="Observação do ajuste de <?= $this->e((string)$a['worker_name']) ?>">

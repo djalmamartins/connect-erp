@@ -26,7 +26,7 @@ legenda: Ativar este celular
 
 ## Passo a passo
 
-1. Peça ao gestor (o síndico ou a Connect) o **código de ativação**. Ele é gerado no ERP e tem 6 números.
+1. Peça ao gestor (o síndico ou a Connect) o **código de ativação**. Ele é gerado no ERP, tem 6 números e não vai por e-mail: o gestor passa para você.
 2. Instale e abra o app **Connect Ponto**.
 3. Digite o seu **CPF** e o **código** e toque em {{Ativar}}.
 
