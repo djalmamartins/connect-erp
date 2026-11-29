@@ -93,7 +93,7 @@
     byId.forEach((_, id) => { const el = document.getElementById(id); if (el) observer.observe(el); });
   }
 
-  // Escolha do sistema em "Explore por assunto" (ADR 0718): filtra sem recarregar; o link funciona sem JavaScript.
+  // Escolha do sistema em "Explore por assunto" (ADR 0719): filtra sem recarregar; o link funciona sem JavaScript.
   const systems = document.querySelector('[data-hc-systems]');
   if (systems) {
     systems.addEventListener('click', (event) => {
