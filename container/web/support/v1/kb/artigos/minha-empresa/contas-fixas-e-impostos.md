@@ -52,7 +52,7 @@ Quando você usa esta tela, o sistema faz o seguinte:
 
 - A conta de valor que varia nasce todo mês sem valor, para confirmar quando a fatura chegar.
 - Vencimento no dia 29, 30 ou 31 cai no último dia dos meses mais curtos.
-- Mudar a conta atualiza as contas em aberto deste mês em diante. Pausar ou encerrar cancela as em aberto desses meses; as já pagas ficam como estão.
+- Mudar a conta atualiza as contas em aberto deste mês em diante, menos as que foram mudadas à mão só naquele mês. Pausar ou encerrar cancela as em aberto desses meses; as já pagas ficam como estão.
 - Os nomes sugeridos são de Minas Gerais e servem só de ajuda: cada imposto é cadastrado conforme a guia que a Connect recebe.
 - Só o Administrador global, com acesso a todos os condomínios, abre estas telas.
 

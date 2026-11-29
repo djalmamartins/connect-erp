@@ -17,7 +17,7 @@ use Source\Services\Erp\Registry\RegistryValidationException;
  * Minha empresa: o financeiro da própria Connect (ADR 0703):
  *  GET  /api/v1/company-finance/summary?competence=AAAA-MM           painel do mês (view)
  *  GET  /api/v1/company-finance/entries?competence=&direction=in|out lançamentos do mês (view)
- *  POST /api/v1/company-finance/entries                              lançamento à mão (manage), 201
+ *  POST /api/v1/company-finance/entries                              lançamento à mão (manage), 201; repeat=true numa saída vira conta fixa
  *  POST /api/v1/company-finance/entries/{id}                         altera lançamento em aberto (manage)
  *  POST /api/v1/company-finance/entries/{id}/pay {paid_on, amount?}  marca pago/recebido (manage)
  *  POST /api/v1/company-finance/entries/{id}/reopen                  desfaz o pagamento (manage)

@@ -3343,7 +3343,7 @@ return [
         ],
     ],
     'CN-017' => [
-        'faz' => 'Confira os honorários e as contas do mês da Connect, confirme os valores que variam, marque o que foi pago ou recebido e lance receitas e despesas avulsas.',
+        'faz' => 'Confira os honorários e as contas do mês da Connect, confirme os valores que variam, marque o que foi pago ou recebido e lance receitas e despesas, inclusive as que se repetem todo mês.',
         'artigo' => 'entradas-e-saidas',
         'topicos' => [
             [
@@ -3359,8 +3359,12 @@ return [
                 'title' => 'Marcar como pago ou recebido',
             ],
             [
-                'id' => 'lancar-uma-receita-ou-despesa-avulsa',
-                'title' => 'Lançar uma receita ou despesa avulsa',
+                'id' => 'lancar-uma-receita-ou-despesa',
+                'title' => 'Lançar uma receita ou despesa',
+            ],
+            [
+                'id' => 'saida-que-se-repete-todo-mes',
+                'title' => 'Saída que se repete todo mês',
             ],
             [
                 'id' => 'cancelar-um-lancamento',

@@ -15,6 +15,7 @@ API: `GET|POST /api/v1/company-finance/entries`, `POST /api/v1/company-finance/e
 | Pagar/receber com data (não no futuro) e valor efetivo; pagar sem valor é recusado | CONFIRMADO |
 | Pago não muda (desfazer antes); cancelar pede motivo; cancelado gerado não volta no mês | CONFIRMADO |
 | Filtro Tudo / Entradas / Saídas e mês; `?editar=ID` e `?novo=entrada|saida` | CONFIRMADO |
+| "+ Entrada" em verde e "+ Saída" em vermelho claro; saída com "Repetir todo mês" vira conta fixa; lançamento de conta fixa mudado à mão vale só para aquele mês (`adjusted`), ADR 0709 | CONFIRMADO |
 | Consultar: `erp.company_finance.view`; gravar: `erp.company_finance.manage`; acesso a todos os condomínios | CONFIRMADO |
 | Auditoria em toda gravação feita por pessoa | CONFIRMADO |
 

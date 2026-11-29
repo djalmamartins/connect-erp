@@ -143,15 +143,16 @@ final class PrivacyAndConsumerSiteTest extends TestCase
         self::assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}$/', LegalDocuments::PRIVACY);
         self::assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}$/', LegalDocuments::TERMS);
         self::assertSame('20/11/2026', LegalDocuments::label('2026-11-20'));
-        $privacy = $this->file('container/web/default/v1/pages/legal/privacidade.php');
-        foreach (['id="cookies"', 'id="direitos"', 'id="criancas"', 'id="prazos"', 'id="compartilhamento"', 'ANPD', 'art. 18', 'art. 14'] as $section) {
+        // Desde o ADR 0712 o texto padrão fica em source/Services/Privacy/legal e o do site vem do Studio.
+        $privacy = $this->file('source/Services/Privacy/legal/politica-de-privacidade.html');
+        foreach (['id="cookies"', 'id="direitos"', 'id="criancas"', 'id="prazos"', 'id="compartilhamento"', 'ANPD', 'art. 18', 'art. 14', '{{identificacao}}'] as $section) {
             self::assertStringContainsString($section, $privacy);
         }
-        $identity = $this->file('container/web/default/v1/pages/legal/_identity.php');
+        $identity = $this->file('source/Services/Privacy/LegalPages.php');
         foreach (['CONF_SITE_CNPJ', 'CONF_PRIVACY_OFFICER', 'CONF_PRIVACY_EMAIL'] as $const) {
             self::assertStringContainsString($const, $identity);
         }
-        self::assertStringContainsString('art. 101', $this->file('container/web/default/v1/pages/legal/termos.php'), 'foro do consumidor');
+        self::assertStringContainsString('art. 101', $this->file('source/Services/Privacy/legal/termos-de-uso.html'), 'foro do consumidor');
         self::assertFileDoesNotExist(self::root() . '/container/web/default/v1/pages/login/terms.php', 'texto antigo da Agência Moves');
         $footer = $this->file('container/web/default/v1/pages/footer.php');
         self::assertStringContainsString('CONF_SITE_CNPJ', $footer);

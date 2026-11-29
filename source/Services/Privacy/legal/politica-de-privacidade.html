@@ -1,15 +1,8 @@
-<?php
-/*
- * Política de Privacidade, versão Source\Services\Privacy\LegalDocuments::PRIVACY (ADR 0604).
- * RASCUNHO TÉCNICO: revisar com advogado antes da produção. Base: docs/security/LGPD_REGISTRO_OPERACOES.md.
- * Mudou o sentido? Troque LegalDocuments::PRIVACY.
- */
-?>
-<p>Esta política explica, em linguagem simples, quais dados pessoais a <?= htmlspecialchars(CONF_SITE_NAME) ?> trata, para quê, por quanto tempo, com quem compartilha e como você exerce seus direitos, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018, LGPD).</p>
+<p>Esta política explica, em linguagem simples, quais dados pessoais a {{empresa}} trata, para quê, por quanto tempo, com quem compartilha e como você exerce seus direitos, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018, LGPD).</p>
 
 <h2 id="quem-somos">1. Quem somos</h2>
-<?= $this->insert('pages/legal/_identity') ?>
-<p>A <?= htmlspecialchars(CONF_SITE_NAME) ?> é uma administradora de condomínios. Ela decide sobre os dados do site, dos pedidos de proposta e da própria equipe (é a <strong>controladora</strong>). Nos dados dos condomínios que administra (moradores, unidades, cobrança, portaria, assembleias), quem decide é o condomínio, representado pelo síndico, e a <?= htmlspecialchars(CONF_SITE_NAME) ?> trata esses dados em nome dele (é a <strong>operadora</strong>), conforme o contrato de administração.</p>
+{{identificacao}}
+<p>A {{empresa}} é uma administradora de condomínios. Ela decide sobre os dados do site, dos pedidos de proposta e da própria equipe (é a <strong>controladora</strong>). Nos dados dos condomínios que administra (moradores, unidades, cobrança, portaria, assembleias), quem decide é o condomínio, representado pelo síndico, e a {{empresa}} trata esses dados em nome dele (é a <strong>operadora</strong>), conforme o contrato de administração.</p>
 
 <h2 id="dados">2. Quais dados tratamos e para quê</h2>
 <ul>
@@ -60,9 +53,9 @@
 <p>Cookies são pequenos arquivos que o site grava no seu navegador.</p>
 <ul>
     <li><strong>Necessários</strong> (sempre ligados): mantêm a sua sessão, protegem os formulários, lembram a sua escolha sobre cookies e fazem a contagem de visitas do próprio site (um cookie de um dia que só soma visitantes, sem identificar você e sem enviar nada a terceiros).</li>
-    <li><strong>Opcionais</strong> (desligados até você aceitar): o mapa do Google na página de contato<?php if (\Source\Services\Privacy\LegalDocuments::analyticsId() !== ''): ?> e a estatística de visitas (Google Analytics, com IP anonimizado)<?php endif; ?><?php if (isset(\Source\Services\Privacy\LegalDocuments::cookieCategories()['ads'])): ?> e os cookies de anúncios e medição de campanhas (<?= htmlspecialchars(substr(\Source\Services\Privacy\LegalDocuments::cookieCategories()['ads'], strlen('Anúncios e medição de campanhas ('), -1)) ?>), que ajudam a saber se uma campanha trouxe visitas<?php endif; ?>.</li>
+    <li><strong>Opcionais</strong> (desligados até você aceitar): {{cookies-opcionais}}.</li>
 </ul>
-<p>Você pode mudar a sua escolha a qualquer momento pelo link <a href="#cookies" data-cookie-open>Cookies</a>, no rodapé.</p>
+<p>Você pode mudar a sua escolha a qualquer momento pelo link <a href="#cookies">Cookies</a>, no rodapé.</p>
 
 <h2 id="direitos">7. Seus direitos (LGPD, art. 18)</h2>
 <p>Você pode pedir: confirmação de que tratamos seus dados; acesso a eles; correção; anonimização, bloqueio ou eliminação do que for desnecessário; portabilidade; informação sobre com quem compartilhamos; eliminação dos dados tratados com consentimento; e revisão de decisões automatizadas. Também pode retirar o consentimento.</p>

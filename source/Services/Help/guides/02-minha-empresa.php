@@ -25,6 +25,7 @@ return [
         'faz' => 'Lista as entradas e saídas do mês da Connect. Os honorários dos condomínios e as contas fixas aparecem sozinhos; aqui você confirma o valor, marca o que foi pago ou recebido e lança uma receita ou despesa avulsa.',
         'por_tras' => [
             'O mês de cada lançamento é o mês do vencimento. Mudar o vencimento para outro mês muda o lançamento de mês.',
+            'Saída com "Repetir todo mês" vira uma conta fixa no dia do vencimento, e os próximos meses aparecem sozinhos. Mudar o lançamento de um mês vale só para aquele mês: mudar a conta fixa depois não desfaz essa mudança.',
             'O honorário acompanha o valor do contrato enquanto estiver em aberto. Se o contrato deixa de estar ativo, o honorário em aberto do mês é cancelado.',
             'Um lançamento pago não muda: desfaça o pagamento antes. Cancelar pede o motivo, e a conta fixa ou o honorário cancelado não volta a aparecer naquele mês.',
             'Toda gravação entra no histórico (auditoria).',
@@ -36,7 +37,7 @@ return [
         'por_tras' => [
             'A conta de valor que varia nasce todo mês sem valor, para confirmar quando a fatura chegar.',
             'Vencimento no dia 29, 30 ou 31 cai no último dia dos meses mais curtos.',
-            'Mudar a conta atualiza as contas em aberto deste mês em diante. Pausar ou encerrar cancela as em aberto desses meses; as já pagas ficam como estão.',
+            'Mudar a conta atualiza as contas em aberto deste mês em diante, menos as que foram mudadas à mão só naquele mês. Pausar ou encerrar cancela as em aberto desses meses; as já pagas ficam como estão.',
             'Os nomes sugeridos são de Minas Gerais e servem só de ajuda: cada imposto é cadastrado conforme a guia que a Connect recebe.',
             $access,
         ],

@@ -27,7 +27,7 @@
                     <form class="ajax_off" action="<?= $this->e($action); ?>" method="post" autocomplete="off">
                         <?= csrf_input(); ?>
                         <label>
-                            <div><span class="icon-check-square-o">Código de verificação do documento:</span></div>
+                            <div><span class="login-label">Código de verificação do documento</span></div>
                             <input type="text" name="code" id="verify-code" maxlength="40" placeholder="XXXX-XXXX-XXXX-XXXX" autocapitalize="characters" spellcheck="false" required/>
                         </label>
                         <button class="btn btn-full gradient gradient-web gradient-hover transition icon-check-square-o">Verificar</button>

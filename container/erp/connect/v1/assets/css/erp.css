@@ -99,11 +99,12 @@ p { margin: 0; }
   padding: var(--erp-space-5) var(--erp-space-3) var(--erp-space-3); background: var(--erp-sidebar); color: var(--erp-sidebar-ink);
   overflow: hidden; z-index: 40;
 }
-.erp-sidebar__head { display: flex; align-items: center; justify-content: space-between; gap: var(--erp-space-2); padding: 0 var(--erp-space-2); min-height: 40px; }
+.erp-sidebar__head { display: flex; align-items: center; justify-content: space-between; gap: var(--erp-space-2); padding: 0 var(--erp-space-2); min-height: 56px; }
 .erp-brand { display: flex; align-items: center; gap: 10px; color: var(--erp-sidebar-strong); min-width: 0; }
 .erp-brand:hover { text-decoration: none; }
-.erp-brand__logo { width: 152px; max-height: 44px; height: auto; object-fit: contain; object-position: left center; }
-.erp-brand__mark { width: 34px; height: 34px; display: none; }
+/* Logo um pouco maior e mais visível (ADR 0713, pedido do Djalma em 29/11): ocupa a largura livre ao lado do botão de recolher. */
+.erp-brand__logo { width: 168px; max-height: 56px; height: auto; object-fit: contain; object-position: left center; }
+.erp-brand__mark { width: 40px; height: 40px; display: none; }
 .erp-brand__tag { margin-left: auto; padding: 2px 8px; border-radius: var(--erp-radius-pill); background: rgba(197, 161, 49, .2); color: #f0d98a; font-size: 11px; font-weight: 700; letter-spacing: .06em; }
 .erp-sidebar__collapse, .erp-sidebar__close { border: 0; background: var(--erp-sidebar-hover); color: var(--erp-sidebar-strong); border-radius: var(--erp-radius-sm); width: 34px; height: 34px; display: grid; place-items: center; flex: none; }
 .erp-sidebar__collapse:hover, .erp-sidebar__close:hover { background: var(--erp-sidebar-active); color: var(--erp-sidebar-strong); }
@@ -276,6 +277,11 @@ p { margin: 0; }
 .erp-btn--ghost { border-color: transparent; background: transparent; }
 .erp-btn--ghost:hover { background: var(--erp-brand-soft); }
 .erp-btn--danger { border-color: var(--erp-danger); background: var(--erp-danger); color: #fff; }
+/* Minha empresa (ADR 0709): + Entrada em verde e + Saída em vermelho bem claro. */
+.erp-btn--income { border-color: var(--erp-success); background: var(--erp-success); color: #fff; }
+.erp-btn--income:hover { filter: brightness(.94); }
+.erp-btn--expense { border-color: #f6c9c4; background: var(--erp-danger-soft); color: #8a1c13; }
+.erp-btn--expense:hover { border-color: var(--erp-danger); }
 .erp-btn--sm { min-height: 32px; padding: 0 12px; font-size: 13px; border-radius: var(--erp-radius-sm); }
 .erp-btn--block { width: 100%; }
 .erp-btn[disabled], .erp-btn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; box-shadow: none; transform: none; }

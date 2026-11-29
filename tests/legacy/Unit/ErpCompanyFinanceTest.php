@@ -105,4 +105,13 @@ final class ErpCompanyFinanceTest extends TestCase
             }
         }
     }
+
+    public function testRepeatFlagFromTheForm(): void
+    {
+        self::assertTrue(CompanyFinance::repeats(['repeat' => '1']));
+        self::assertTrue(CompanyFinance::repeats(['repeat' => true]));
+        self::assertFalse(CompanyFinance::repeats(['repeat' => '0']));
+        self::assertFalse(CompanyFinance::repeats([]));
+        self::assertContains('Condomínio do escritório', CompanyFinance::SUGGESTIONS);
+    }
 }

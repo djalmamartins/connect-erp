@@ -7,9 +7,11 @@ namespace Source\Services\Privacy;
 /**
  * Versões da política de privacidade, dos termos de uso e do banner de cookies (ADR 0604).
  *
- * O texto fica no código (pages/legal/*.php), não no Studio, para que cada aceite aponte para um texto que não muda depois.
- * Ao mudar o sentido de um texto, troque a versão aqui: quem aceitou a versão anterior aceita de novo na próxima entrada
- * (etapa 2 do ADR 0604) e o banner volta a perguntar quando muda COOKIES.
+ * Desde o ADR 0712 o texto em vigor é o da página do Studio (LegalPages), e a versão aceita vem de privacyVersion() e
+ * termsVersion(): a do Studio quando a página está publicada, senão as constantes abaixo (texto padrão de 20/11/2026).
+ * Cada texto gravado no Studio fica copiado em legal_document_versions, para provar o que cada pessoa aceitou.
+ * Quem aceitou uma versão anterior aceita de novo na próxima entrada (etapa 2 do ADR 0604) e o banner volta a
+ * perguntar quando muda COOKIES.
  */
 final class LegalDocuments
 {
@@ -17,6 +19,18 @@ final class LegalDocuments
     public const TERMS = '2026-11-20';
     /** Muda quando entra uma categoria nova de cookie, para o banner perguntar de novo. */
     public const COOKIES = '1';
+
+    /** Versão em vigor da Política de Privacidade (Studio ou padrão). Use esta, não a constante. */
+    public static function privacyVersion(): string
+    {
+        return (new LegalPages())->version(LegalPages::PRIVACY_URI);
+    }
+
+    /** Versão em vigor dos Termos de Uso (Studio ou padrão). Use esta, não a constante. */
+    public static function termsVersion(): string
+    {
+        return (new LegalPages())->version(LegalPages::TERMS_URI);
+    }
 
     /** Nome do cookie (necessário) que guarda a escolha do banner. */
     public const COOKIE_NAME = 'connect_cookie_consent';

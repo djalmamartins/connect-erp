@@ -36,12 +36,12 @@
                         <form action="<?= url("/convite"); ?>" method="post" autocomplete="off">
                             <?= csrf_input(); ?>
                             <label>
-                                <div><span class="icon-id-card">CPF ou CNPJ do seu cadastro:</span></div>
+                                <div><span class="login-label">CPF ou CNPJ do seu cadastro</span></div>
                                 <input type="text" name="document" inputmode="numeric" maxlength="18" required/>
                             </label>
                             <label>
                                 <div>
-                                    <span class="icon-lock">Crie uma senha:</span>
+                                    <span class="login-label">Crie uma senha</span>
                                     <span><small>(Mínimo <?= (int)CONF_PASSWD_MIN_LEN; ?> caracteres)</small></span>
                                 </div>
                                 <div class="gruop_pass">
@@ -49,7 +49,7 @@
                                 </div>
                             </label>
                             <label>
-                                <div><span class="icon-lock">Repita a senha:</span></div>
+                                <div><span class="login-label">Repita a senha</span></div>
                                 <div class="gruop_pass">
                                     <input type="password" name="password_re" autocomplete="new-password" required/>
                                 </div>

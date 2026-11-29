@@ -119,7 +119,7 @@
 }
 
 /* Páginas legais */
-.legal-hero{padding:150px 0 64px;background:linear-gradient(135deg,#062b22,#0a4938);color:#fff}.legal-hero span{display:block;margin-bottom:12px;color:#d1ad3a;font-size:.75em;font-weight:700;letter-spacing:2px}.legal-hero h1{margin:0;color:#fff;font-size:clamp(2em,4vw,3.5em)}.legal-hero p{margin:14px 0 0;color:rgba(255,255,255,.78)}.legal-page{padding:64px 0 90px;background:#f7f8f7}.legal-page__content{max-width:920px;padding:48px;background:#fff;border:1px solid #e5e9e7;border-radius:14px;box-shadow:0 12px 36px rgba(5,42,32,.06)}.legal-page__content h2,.legal-page__content h3,.legal-page__content strong{color:#082f25}.legal-page__content p,.legal-page__content li{color:#4e5854;line-height:1.75}.legal-page__content ul,.legal-page__content ol{padding-left:24px}.footer__bottom{display:flex;align-items:center;justify-content:center;gap:24px;flex-wrap:wrap}.footer__legal{display:flex;gap:18px}.footer__legal a{font-size:.9em;text-decoration:underline;text-underline-offset:3px}
+.legal-hero{padding:150px 0 64px;background:linear-gradient(135deg,#062b22,#0a4938);color:#fff}.legal-hero span{display:block;margin-bottom:12px;color:#d1ad3a;font-size:.75em;font-weight:700;letter-spacing:2px}.legal-hero h1{margin:0;color:#fff;font-size:clamp(2em,4vw,3.5em)}.legal-hero p{margin:14px 0 0;color:rgba(255,255,255,.78)}.legal-page{padding:64px 0 90px;background:#f7f8f7}.legal-page__content{max-width:920px;padding:48px;background:#fff;border:1px solid #e5e9e7;border-radius:14px;box-shadow:0 12px 36px rgba(5,42,32,.06)}.legal-page__content h2,.legal-page__content h3,.legal-page__content strong{color:#082f25}.legal-page__content p,.legal-page__content li{color:#4e5854;line-height:1.75}.legal-page__content ul,.legal-page__content ol{padding-left:24px}.legal-page__content img{max-width:100%;height:auto;border-radius:10px}.site-page__cover{display:block;width:100%;margin:0 0 28px}.footer__bottom{display:flex;align-items:center;justify-content:center;gap:24px;flex-wrap:wrap}.footer__legal{display:flex;gap:18px}.footer__legal a{font-size:.9em;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:700px){.legal-hero{padding:115px 0 45px}.legal-page{padding:30px 0 55px}.legal-page__content{padding:26px 20px;border-radius:10px}.footer__bottom{gap:12px}.footer__legal{justify-content:center;gap:12px;flex-wrap:wrap}}
 /* Banner de cookies e conteúdo externo com clique (LGPD, ADR 0604) */
 .cookie-consent{position:fixed;left:16px;right:16px;bottom:16px;z-index:2147483001;display:flex;justify-content:center;pointer-events:none}
@@ -160,3 +160,29 @@ figure[data-align] img{display:block;max-width:100%;height:auto;margin:0}
 figure[data-align="center"] img{margin-left:auto;margin-right:auto}
 figure[data-align="right"] img{margin-left:auto}
 figure[data-align] figcaption{margin-top:8px;font-size:.875em;color:#64748b}
+
+/* Telas de cartão do site sem moldura de login (ADR 0714): verificar certidão e ativar a conta pelo convite.
+   Antes não tinham estilo e a marca aparecia do tamanho da tela. */
+.main_login{background:#0d2e27;padding:56px 16px 64px;min-height:70vh}
+.main_login_page{max-width:480px;margin:0 auto;width:100%}
+.main_login .login_logo{text-align:center;margin:0 0 24px}
+.main_login .login_logo img{width:56px;height:auto;display:inline-block}
+.main_login_box{background:#fff;border-radius:16px;padding:32px 28px;box-shadow:0 18px 48px rgba(0,0,0,.28);color:#1f2a27}
+.main_login_box h1{font-size:1.5rem;line-height:1.25;margin:0 0 8px;color:#0d2e27}
+.main_login_box header p{margin:0 0 20px;color:#55615d;font-size:.95rem}
+.main_login_box label{display:block;margin:0 0 14px;font-size:.9rem;font-weight:600;color:#1f2a27}
+.main_login_box label small{font-weight:400;color:#6b7772}
+.main_login_box input[type=text],.main_login_box input[type=password],.main_login_box input[type=email]{display:block;width:100%;height:40px;margin-top:6px;padding:0 12px;border:1px solid #cfd8d4;border-radius:8px;font-size:1rem;background:#fff;box-sizing:border-box}
+.main_login_box input:focus{outline:2px solid #c5a131;outline-offset:1px;border-color:#c5a131}
+.main_login_box .invite-consent{display:flex;gap:8px;align-items:flex-start;font-weight:400}
+.main_login_box .invite-consent input{margin-top:3px}
+.main_login_box .invite-consent a{color:#0d6b4f;text-decoration:underline}
+.main_login_box .btn{display:block;width:100%;height:44px;border:0;border-radius:8px;background:#c5a131;color:#0d2e27;font-weight:700;font-size:1rem;cursor:pointer}
+.main_login_box .btn:hover{background:#b08f27}
+.main_login_box .verify_result{margin:0 0 18px;padding:12px 14px;border-radius:10px;font-size:.95rem}
+.main_login_box .verify_result--ok{background:#e7f5ee;color:#0d5c3f}
+.main_login_box .verify_result--fail{background:#fdecec;color:#8a1c1c}
+.main_login_box label>div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.main_login_box .login-label{font-size:.9rem;font-weight:600;color:#1f2a27}
+.main_login_box .btn[class*="icon-"]{display:flex;align-items:center;justify-content:center;gap:8px;margin:0;padding:0 16px;border:0;box-shadow:none;background:#c5a131;color:#0d2e27;font-size:1rem}
+.main_login_box article>p{margin:0 0 18px}
