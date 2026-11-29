@@ -40,12 +40,28 @@ echo "== 3/5 servidor dos prints (porta 8089 dentro da rede do compose)"
 # O padrão com [ ] não casa com a própria linha do sh -c (o pkill matava o shell e o passo parava).
 stop_server() { docker compose exec -T app sh -c 'pkill -f "php -S 0.0.0.0:[8]089" 2>/dev/null; true' || true; }
 stop_server
+# O log do servidor fica em /tmp/help-prints-server.log dentro do app (aparece aqui se ele não subir).
 docker compose exec -d -e MOVESOS_ENV=local -e APP_URL=http://app:8089 \
   -e MOVESOS_DB_HOST=legacy-db -e MOVESOS_DB_PORT=3306 -e MOVESOS_DB_NAME="$db" -e MOVESOS_DB_USER=root -e MOVESOS_DB_PASS="$root_pass" \
   -e DB_HOST=legacy-db -e DB_PORT=3306 -e DB_NAME="$db" -e DB_USER=root -e DB_PASS="$root_pass" \
-  app php -S 0.0.0.0:8089 tools/help/router.php
+  app sh -c 'exec php -S 0.0.0.0:8089 tools/help/router.php >/tmp/help-prints-server.log 2>&1'
 trap stop_server EXIT
-sleep 2
+# Espera o servidor responder (até 60 s) antes dos prints: com 2 s fixos, num Mac ocupado o Playwright
+# chegava antes e todos os prints davam ERR_CONNECTION_REFUSED.
+ready=0
+for _ in $(seq 1 60); do
+  if docker compose exec -T app php -r '$c = @fsockopen("127.0.0.1", 8089, $e, $m, 1); exit($c ? 0 : 1);' >/dev/null 2>&1; then
+    ready=1
+    break
+  fi
+  sleep 1
+done
+if [ "$ready" != 1 ]; then
+  echo "PAROU: o servidor dos prints não respondeu na porta 8089 em 60 s. Log do servidor:"
+  docker compose exec -T app sh -c 'tail -n 40 /tmp/help-prints-server.log 2>/dev/null || true'
+  exit 1
+fi
+echo "servidor respondendo"
 
 echo "== 4/5 prints com Playwright $playwright_version"
 mkdir -p .local/help
