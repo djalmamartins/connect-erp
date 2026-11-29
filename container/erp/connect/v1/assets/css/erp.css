@@ -366,6 +366,9 @@ p { margin: 0; }
 .erp-closing-status strong { color: var(--erp-text); }
 .erp-filters .erp-field.erp-field--actions { flex: 0 0 auto; }
 .erp-filters .erp-field.erp-field--compact { flex: 0 1 240px; }
+/* ADR 0715: filtro de um campo só + botão (Mês, Competência, Ano, Data) fica numa linha, inclusive no cabeçalho do quadro e no celular. */
+.erp-filters:has(> div.erp-field--actions:last-child):not(:has(> div:nth-of-type(3))) { display: flex; flex-wrap: nowrap; }
+.erp-filters:has(> div.erp-field--actions:last-child):not(:has(> div:nth-of-type(3))) > .erp-field:not(.erp-field--actions) { flex: 0 1 240px; width: 240px; min-width: 160px; }
 .erp-muted { color: var(--erp-muted); }
 .erp-trace { margin-top: 8px; font-size: 12px; }
 .erp-body:not(.erp-body--trace) .erp-trace { display: none; }
