@@ -1,0 +1,47 @@
+---
+codigo:
+titulo: Usuários, relatórios de acesso, versões e logs no Studio
+resumo: O que a área Gestão do Moves Studio mostra: a lista de usuários do sistema, os relatórios de acesso ao site, as versões publicadas e os logs do sistema para localizar e resolver incidentes.
+categoria: studio
+rota:
+menu: Moves Studio > Gestão
+icone: settings-outline
+situacao: funciona
+relacionados: painel-do-studio, configuracao-geral-do-sistema, propostas-do-site, usuarios-do-sistema
+palavras: usuários, relatório, acessos, visitantes, versões, logs, incidente, erro, gestão
+rascunho: nao
+---
+
+## Usuários
+
+**Usuários do sistema** lista quem tem login. Os papéis e as permissões são cuidados no ERP: {{Abrir no ERP}} leva para lá.
+
+## Relatórios de acesso
+
+```tela studio-relatorios
+rota: /!/studio/reports
+legenda: Relatórios de acesso
+1: text=Visualizações por dia | Acessos ao site
+2: text=Visitantes online | Quem está no site agora
+```
+
+Mostra as **visualizações por dia** e os **visitantes online** do site.
+
+## Logs do sistema
+
+```tela studio-logs
+rota: /!/studio/system-logs
+legenda: Logs do sistema
+1: .studio-list-toolbar | Incidentes encontrados e filtros
+2: .studio-content summary >> nth=0 | Abra o incidente para ver o detalhe
+```
+
+1. Em **Gestão**, abra **Log**.
+2. Filtre por situação (**Abertos**, **Resolvidos**, **Ignorados**) e por nível (de Debug a Crítico).
+3. Abra o incidente para ver o detalhe e marque como resolvido quando tratar.
+
+## Versões
+
+**Versões** guarda as versões publicadas do sistema, com o número, o nome da entrega e as notas.
+
+> As **configurações** do site (nome, contato, e-mail, aparência e módulos) e as **propostas** recebidas têm artigos próprios em Configurações.

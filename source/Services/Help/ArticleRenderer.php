@@ -203,11 +203,14 @@ final class ArticleRenderer
             }
             $legend = $items !== '' ? '<ol class="kb-shot__legend">' . $items . '</ol>' : '';
         }
+        // Print de app de celular (ADR 0714, opção "app:" do bloco): em pé, estreito e no centro.
+        $phone = ($screen['options']['app'] ?? '') !== '' || ($screen['options']['tamanho'] ?? '') === 'celular';
+        [$width, $height] = $phone ? [390, 844] : [1440, 900];
         $image = $url === null
             ? '<div class="kb-shot__pending">Print em preparação</div>'
-            : '<a class="kb-shot__zoom" href="' . self::e($url) . '" target="_blank" rel="noopener"><img src="' . self::e($url) . '" alt="' . self::e($caption) . '" loading="lazy" width="1440" height="900"></a>';
+            : '<a class="kb-shot__zoom" href="' . self::e($url) . '" target="_blank" rel="noopener"><img src="' . self::e($url) . '" alt="' . self::e($caption) . '" loading="lazy" width="' . $width . '" height="' . $height . '"></a>';
 
-        return '<figure class="kb-shot" id="tela-' . self::e($screen['id']) . '">' . $image
+        return '<figure class="kb-shot' . ($phone ? ' kb-shot--phone' : '') . '" id="tela-' . self::e($screen['id']) . '">' . $image
             . '<figcaption>' . $this->inline($caption) . '</figcaption>' . $legend . '</figure>';
     }
 

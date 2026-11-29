@@ -160,3 +160,29 @@ figure[data-align] img{display:block;max-width:100%;height:auto;margin:0}
 figure[data-align="center"] img{margin-left:auto;margin-right:auto}
 figure[data-align="right"] img{margin-left:auto}
 figure[data-align] figcaption{margin-top:8px;font-size:.875em;color:#64748b}
+
+/* Telas de cartão do site sem moldura de login (ADR 0714): verificar certidão e ativar a conta pelo convite.
+   Antes não tinham estilo e a marca aparecia do tamanho da tela. */
+.main_login{background:#0d2e27;padding:56px 16px 64px;min-height:70vh}
+.main_login_page{max-width:480px;margin:0 auto;width:100%}
+.main_login .login_logo{text-align:center;margin:0 0 24px}
+.main_login .login_logo img{width:56px;height:auto;display:inline-block}
+.main_login_box{background:#fff;border-radius:16px;padding:32px 28px;box-shadow:0 18px 48px rgba(0,0,0,.28);color:#1f2a27}
+.main_login_box h1{font-size:1.5rem;line-height:1.25;margin:0 0 8px;color:#0d2e27}
+.main_login_box header p{margin:0 0 20px;color:#55615d;font-size:.95rem}
+.main_login_box label{display:block;margin:0 0 14px;font-size:.9rem;font-weight:600;color:#1f2a27}
+.main_login_box label small{font-weight:400;color:#6b7772}
+.main_login_box input[type=text],.main_login_box input[type=password],.main_login_box input[type=email]{display:block;width:100%;height:40px;margin-top:6px;padding:0 12px;border:1px solid #cfd8d4;border-radius:8px;font-size:1rem;background:#fff;box-sizing:border-box}
+.main_login_box input:focus{outline:2px solid #c5a131;outline-offset:1px;border-color:#c5a131}
+.main_login_box .invite-consent{display:flex;gap:8px;align-items:flex-start;font-weight:400}
+.main_login_box .invite-consent input{margin-top:3px}
+.main_login_box .invite-consent a{color:#0d6b4f;text-decoration:underline}
+.main_login_box .btn{display:block;width:100%;height:44px;border:0;border-radius:8px;background:#c5a131;color:#0d2e27;font-weight:700;font-size:1rem;cursor:pointer}
+.main_login_box .btn:hover{background:#b08f27}
+.main_login_box .verify_result{margin:0 0 18px;padding:12px 14px;border-radius:10px;font-size:.95rem}
+.main_login_box .verify_result--ok{background:#e7f5ee;color:#0d5c3f}
+.main_login_box .verify_result--fail{background:#fdecec;color:#8a1c1c}
+.main_login_box label>div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.main_login_box .login-label{font-size:.9rem;font-weight:600;color:#1f2a27}
+.main_login_box .btn[class*="icon-"]{display:flex;align-items:center;justify-content:center;gap:8px;margin:0;padding:0 16px;border:0;box-shadow:none;background:#c5a131;color:#0d2e27;font-size:1rem}
+.main_login_box article>p{margin:0 0 18px}
