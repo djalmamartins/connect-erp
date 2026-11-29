@@ -9,7 +9,7 @@
   realmente caiu no dia. [...] para a gente cortar erros." Proposta com prévia aprovada ("ok", 08:12), com um
   responsável financeiro por condomínio e todos do papel Financeiro quando o prédio não tiver um.
 - Usa: ADR 0027 (lançamentos fixos), 0024 (contas a pagar), 0191 (baixa em lote), 0306 (feriados locais), 0630/0658
-  (Meu Dia e o que ficou para trás), 0682 (papéis). Número: 0702 e 0703 estão em branches abertos.
+  (Meu Dia e o que ficou para trás), 0682 (papéis). Número: 0702 é dos arquivos dos apps regravados (PR #806) e 0703 está em branch aberto.
 
 ## Contexto
 

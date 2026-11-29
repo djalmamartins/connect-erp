@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Usado pelos tools/app-*/celular.sh (ADR 0702). O Expo reescreve o tsconfig.json ao abrir o app e o
+# npm reescreve o package-lock.json ao instalar; isso deixava a pasta "alterada" e parava o
+# tools/testar-main.sh. Aqui guardamos os dois arquivos do repositório antes de abrir o app e
+# devolvemos ao sair (Ctrl+C também), mantendo a data original do arquivo.
+# Uso:  source tools/apps-guardar-arquivos.sh; guardar_arquivos_app "$root/apps/ponto"
+#       trap '...; devolver_arquivos_app' EXIT
+
+_app_guardado_dir=""
+_app_guardado_copia=""
+
+guardar_arquivos_app() {
+  _app_guardado_dir="$1"
+  _app_guardado_copia="$(mktemp -d)"
+  local f
+  for f in tsconfig.json package-lock.json; do
+    [ -f "$_app_guardado_dir/$f" ] && cp -p "$_app_guardado_dir/$f" "$_app_guardado_copia/$f"
+  done
+  return 0
+}
+
+devolver_arquivos_app() {
+  [ -n "$_app_guardado_copia" ] && [ -d "$_app_guardado_copia" ] || return 0
+  local f
+  for f in tsconfig.json package-lock.json; do
+    if [ -f "$_app_guardado_copia/$f" ] && ! cmp -s "$_app_guardado_copia/$f" "$_app_guardado_dir/$f"; then
+      cp -p "$_app_guardado_copia/$f" "$_app_guardado_dir/$f"
+      printf 'Devolvido %s à versão do repositório (o Expo/npm tinha regravado).\n' "${_app_guardado_dir##*/}/$f"
+    fi
+  done
+  rm -rf "$_app_guardado_copia"
+  _app_guardado_copia=""
+  return 0
+}
+
+# Instala só quando falta ou o package-lock mudou. Usa npm ci, que não reescreve o package-lock; se o
+# lock não bater com o package.json, cai no npm install (e o devolver_arquivos_app desfaz a regravação).
+instalar_app() {
+  if [ -d node_modules ] && [ node_modules -nt package-lock.json ]; then
+    return 0
+  fi
+  npm ci || npm install
+  touch node_modules
+}
