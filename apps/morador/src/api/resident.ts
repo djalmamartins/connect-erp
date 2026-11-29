@@ -67,7 +67,11 @@ export type Summary = {
   visits_today?: number;
   announcements?: Announcement[];
   assemblies?: AssemblyItem[];
+  /** Banners do condomínio (AP-156): só texto, cadastrados no ERP. */
+  banners?: Banner[];
 };
+
+export type Banner = { id: number; title: string; message: string; ends_on: string };
 
 export type Charge = {
   id: number;

@@ -31,7 +31,7 @@ legenda: Tela Financeiro
 
 ## Os parâmetros
 
-- **Dia de vencimento padrão das faturas**: número inteiro, de 1 a 28. Padrão do sistema: 10. Cada condomínio pode ter o seu.
+- **Dia de vencimento padrão das faturas**: número inteiro, de 1 a 28. Padrão do sistema: 10. Cada condomínio pode ter o seu. Em Faturas, ao preparar uma fatura, o vencimento já vem neste dia da competência escolhida; dá para trocar antes de preparar.
 
 ## Como alterar
 

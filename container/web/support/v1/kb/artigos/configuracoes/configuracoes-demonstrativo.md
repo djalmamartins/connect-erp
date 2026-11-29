@@ -34,6 +34,8 @@ legenda: Tela Demonstrativo
 - **Mostrar contas em aberto no demonstrativo**: Sim ou Não. Padrão do sistema: Sim. Cada condomínio pode ter o seu.
 - **Agrupar o demonstrativo por**: escolha numa lista. Padrão do sistema: Conta do plano. Cada condomínio pode ter o seu.
 
+Os dois aparecem na tela com a marca **Ainda sem efeito**: a prestação de contas ainda não lê estas opções. Dá para gravar o valor, que passa a valer quando a prestação passar a usá-lo.
+
 ## Como alterar
 
 1. Para mudar o padrão da Connect, deixe "Todos os condomínios" na barra superior. Para mudar só um condomínio, escolha-o na barra.

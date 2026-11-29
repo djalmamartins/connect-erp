@@ -1154,6 +1154,15 @@
       var types = $('[data-invoice-types]', prepareForm);
       var method = $('[name="method"]', prepareForm);
       var amountLabel = $('[data-invoice-amount-label]', prepareForm);
+      /* Vencimento segue a competência no dia padrão (Configurações › Financeiro, AP-157). */
+      var competenceInput = $('[name="competence"]', prepareForm);
+      var dueInput = $('[data-default-due-day]', prepareForm);
+      if (competenceInput && dueInput) {
+        competenceInput.addEventListener('change', function () {
+          var day = ('0' + Math.min(28, Math.max(1, parseInt(dueInput.getAttribute('data-default-due-day') || '10', 10)))).slice(-2);
+          if (/^\d{4}-\d{2}$/.test(competenceInput.value)) dueInput.value = competenceInput.value + '-' + day;
+        });
+      }
       var loadTypes = function () {
         var id = parseInt(condo.value || '0', 10);
         types.innerHTML = '<option value="">' + (id ? 'Carregando…' : 'Escolha o condomínio') + '</option>';
