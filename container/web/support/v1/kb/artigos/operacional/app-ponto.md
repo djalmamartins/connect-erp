@@ -15,6 +15,10 @@ rascunho: nao
 
 O **Connect Ponto** é o aplicativo para bater o ponto pelo celular. Servem os funcionários dos condomínios (porteiro, zelador, faxineiro) e a equipe da Connect. A marcação aparece na hora na tela [[Agenda > Equipe > Ponto dos funcionários]] do ERP.
 
+## Ao abrir o app
+
+O app abre com uma animação curta, igual à dos outros apps da Connect: no dourado, com o floral da Connect, a marca da Connect gira e some, entra o **digital branca** do ícone e aparece **Ponto**. Leva cerca de 2 segundos e some sozinha. Com **Reduzir movimento** ligado no celular, aparece só o símbolo, sem movimento.
+
 ## Ativar o celular
 
 1. O gestor gera um **código de ativação** de 6 números na tela do ponto no ERP. O código vale por 24 horas e uma vez só.
