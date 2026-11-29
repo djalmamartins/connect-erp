@@ -230,6 +230,9 @@ $route->post("/erp-users", "ErpAdmin:create", null, \Source\Support\Middleware\A
 $route->get("/erp-users/{id}", "ErpAdmin:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/erp-users/{id}/profile", "ErpAdmin:updateProfile", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/erp-users/{id}/condominiums", "ErpAdmin:setCondominiums", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/erp-users/{id}/address", "ErpAdmin:setAddress", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/erp-users/{id}/photo", "ErpAdmin:setPhoto", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/erp-users/{id}/photo/remove", "ErpAdmin:removePhoto", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/erp-users/{id}/access", "ErpAdmin:setAccess", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/erp-users/{id}/block", "ErpAdmin:block", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/erp-users/{id}/unblock", "ErpAdmin:unblock", null, \Source\Support\Middleware\ApiAuthenticated::class);
