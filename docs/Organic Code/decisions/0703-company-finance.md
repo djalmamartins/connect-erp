@@ -6,7 +6,7 @@
   todos os impostos que a gente tem que pagar ... saber quanto a gente está ganhando, quanto a gente está gastando ...
   cadastrar água, luz, telefone ... um balanço de empresa mesmo". Proposta com prévias aprovada às 08:11 ("ok
   aprovado", "vamos construir"). Exemplos e regras sempre de Minas Gerais (08:10).
-- Número: 0702 está em uso em dois branches abertos (abertura padrão dos apps e arquivos regravados pelo Expo).
+- Número: 0702 é dos arquivos dos apps regravados pelo Expo (na main) e também está em uso no branch da abertura padrão dos apps.
 
 ## Contexto
 
