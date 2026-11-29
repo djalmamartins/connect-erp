@@ -1,6 +1,6 @@
 <?php
 /**
- * Minha conta no ERP: a foto do perfil (ADR 0698) e a verificação em duas etapas (TOTP) do próprio usuário.
+ * Minha conta no ERP: a foto do perfil (ADR 0699) e a verificação em duas etapas (TOTP) do próprio usuário.
  * @var ?string $photo endereço da foto atual (Avatar::url) ou null
  * @var bool $twoFactorEnabled @var bool $twoFactorConfigured @var bool $twoFactorEnforced
  * @var ?array{secret: string, uri: string} $twoFactorSetup

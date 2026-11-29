@@ -32,7 +32,7 @@ $navBadges ??= [];
 // Selo do item e do grupo (ADR 0644): o número aparece no item e, com o grupo fechado, no nome do grupo.
 $badge = static fn (int $count, string $what): string => $count > 0
     ? '<span class="erp-nav__badge"><span aria-hidden="true">' . ($count > 99 ? '99+' : $count) . '</span><span class="erp-sr-only">, ' . $count . ' ' . $what . '</span></span>' : '';
-// Foto do perfil ou as iniciais (avatar único, ADR 0698).
+// Foto do perfil ou as iniciais (avatar único, ADR 0699).
 $avatar = \Source\Support\Avatar::forUser((int)($user->id ?? 0), trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')), 'erp-avatar');
 ?>
 <aside class="erp-sidebar" id="erp-sidebar" aria-label="Navegação do ERP">

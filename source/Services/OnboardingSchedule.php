@@ -23,6 +23,8 @@ use Source\Support\Audit;
  * - Com responsável e dia: cria ou atualiza a tarefa (título, dia e pessoa); tarefa cancelada volta a agendada.
  * - Item Em dia ou Não se aplica: a tarefa agendada é concluída. Reaberto depois disso, ganha uma tarefa nova.
  * - Sem responsável ou sem dia: a tarefa agendada é cancelada e o vínculo sai.
+ * - Equipe do item (ADR 0698): cada pessoa da equipe recebe a própria tarefa no mesmo dia, com as mesmas regras;
+ *   com só a equipe (sem responsável), o dia automático também vale.
  */
 final class OnboardingSchedule
 {
@@ -70,21 +72,55 @@ final class OnboardingSchedule
         }
         $responsible = $item['responsible_user_id'] !== null ? (int)$item['responsible_user_id'] : null;
         $workDate = $item['work_date'] !== null ? (string)$item['work_date'] : null;
-        $eventId = $item['calendar_event_id'] !== null ? (int)$item['calendar_event_id'] : null;
+        $members = $this->members($itemId);
+        $done = in_array($item['status'], self::DONE, true);
+
+        // ADR 0698: com alguém trabalhando no item (responsável ou equipe), o dia é escolhido sozinho.
+        $someone = $responsible !== null || $members !== [];
+        if (!$done && $someone && $workDate === null && in_array($item['status'], OnboardingChecklist::OPEN_STATUSES, true)) {
+            $workDate = self::suggest($item['due_date'] !== null ? (string)$item['due_date'] : null, $this->today);
+        }
+
+        $eventId = $this->person($item, $condominiumId, $itemId, $responsible,
+            $item['calendar_event_id'] !== null ? (int)$item['calendar_event_id'] : null, $workDate, $done, $actorId);
+        foreach ($members as $member) {
+            $memberEvent = $this->person($item, $condominiumId, $itemId, $member['user_id'], $member['calendar_event_id'], $workDate, $done, $actorId);
+            if ($memberEvent !== $member['calendar_event_id']) {
+                $this->pdo->prepare('UPDATE condominium_onboarding_item_members SET calendar_event_id = ? WHERE id = ?')
+                    ->execute([$memberEvent, $member['id']]);
+            }
+        }
+        return $this->save($itemId, $condominiumId, $workDate, $eventId);
+    }
+
+    /**
+     * Pessoa que sai da equipe do item: a tarefa agendada dela é cancelada (ADR 0698).
+     */
+    public function release(?int $eventId): void
+    {
+        $event = $eventId !== null ? $this->event($eventId) : null;
+        if ($event !== null && $event['status'] === 'scheduled') {
+            $this->setStatus((int)$eventId, 'cancelled', $event['status']);
+        }
+    }
+
+    /**
+     * Tarefa de uma pessoa (responsável ou alguém da equipe) para o item. Devolve o id que fica ligado.
+     *
+     * @param array<string, mixed> $item
+     */
+    private function person(array $item, int $condominiumId, int $itemId, ?int $userId, ?int $eventId, ?string $workDate, bool $done, ?int $actorId): ?int
+    {
         $event = $eventId !== null ? $this->event($eventId) : null;
         if ($eventId !== null && $event === null) {
             $eventId = null;   // a tarefa foi apagada por fora: cria de novo se ainda precisar
         }
 
-        if (in_array($item['status'], self::DONE, true)) {
+        if ($done) {
             if ($event !== null && $event['status'] === 'scheduled') {
-                $this->setStatus($eventId, 'completed', $event['status']);
+                $this->setStatus((int)$eventId, 'completed', $event['status']);
             }
-            return $this->save($itemId, $condominiumId, $workDate, $eventId);
-        }
-
-        if ($responsible !== null && $workDate === null && in_array($item['status'], OnboardingChecklist::OPEN_STATUSES, true)) {
-            $workDate = self::suggest($item['due_date'] !== null ? (string)$item['due_date'] : null, $this->today);
+            return $eventId;
         }
 
         if ($event !== null && $event['status'] === 'completed') {
@@ -92,11 +128,11 @@ final class OnboardingSchedule
             $eventId = null;
         }
 
-        if ($responsible === null || $workDate === null) {
+        if ($userId === null || $workDate === null) {
             if ($event !== null && $event['status'] === 'scheduled') {
-                $this->setStatus($eventId, 'cancelled', $event['status']);
+                $this->setStatus((int)$eventId, 'cancelled', $event['status']);
             }
-            return $this->save($itemId, $condominiumId, $workDate, null);
+            return null;
         }
 
         $title = self::title((string)$item['title']);
@@ -106,22 +142,31 @@ final class OnboardingSchedule
         if ($event === null) {
             $this->pdo->prepare("INSERT INTO studio_calendar_events (title, description, starts_at, ends_at, type, status, assigned_to, condominium_id, created_by)
                 VALUES (?, ?, ?, NULL, 'task', 'scheduled', ?, ?, ?)")
-                ->execute([$title, $description, $startsAt, $responsible, $condominiumId, $actorId ?? $responsible]);
+                ->execute([$title, $description, $startsAt, $userId, $condominiumId, $actorId ?? $userId]);
             $eventId = (int)$this->pdo->lastInsertId();
             Audit::record('create', 'studio_calendar_events', $eventId, null, ['title' => $title, 'starts_at' => $startsAt,
-                'assigned_to' => $responsible, 'condominium_id' => $condominiumId, 'onboarding_item_id' => $itemId]);
-        } else {
-            $status = $event['status'] === 'cancelled' ? 'scheduled' : $event['status'];
-            $changed = $event['title'] !== $title || $event['starts_at'] !== $startsAt || (int)$event['assigned_to'] !== $responsible || $status !== $event['status'];
-            if ($changed) {
-                $this->pdo->prepare('UPDATE studio_calendar_events SET title = ?, description = ?, starts_at = ?, assigned_to = ?, condominium_id = ?, status = ? WHERE id = ?')
-                    ->execute([$title, $description, $startsAt, $responsible, $condominiumId, $status, $eventId]);
-                Audit::record('update', 'studio_calendar_events', $eventId,
-                    ['starts_at' => $event['starts_at'], 'assigned_to' => (int)$event['assigned_to'], 'status' => $event['status']],
-                    ['starts_at' => $startsAt, 'assigned_to' => $responsible, 'status' => $status, 'onboarding_item_id' => $itemId]);
-            }
+                'assigned_to' => $userId, 'condominium_id' => $condominiumId, 'onboarding_item_id' => $itemId]);
+            return $eventId;
         }
-        return $this->save($itemId, $condominiumId, $workDate, $eventId);
+        $status = $event['status'] === 'cancelled' ? 'scheduled' : $event['status'];
+        $changed = $event['title'] !== $title || $event['starts_at'] !== $startsAt || (int)$event['assigned_to'] !== $userId || $status !== $event['status'];
+        if ($changed) {
+            $this->pdo->prepare('UPDATE studio_calendar_events SET title = ?, description = ?, starts_at = ?, assigned_to = ?, condominium_id = ?, status = ? WHERE id = ?')
+                ->execute([$title, $description, $startsAt, $userId, $condominiumId, $status, $eventId]);
+            Audit::record('update', 'studio_calendar_events', (int)$eventId,
+                ['starts_at' => $event['starts_at'], 'assigned_to' => (int)$event['assigned_to'], 'status' => $event['status']],
+                ['starts_at' => $startsAt, 'assigned_to' => $userId, 'status' => $status, 'onboarding_item_id' => $itemId]);
+        }
+        return $eventId;
+    }
+
+    /** @return list<array{id:int, user_id:int, calendar_event_id:?int}> */
+    private function members(int $itemId): array
+    {
+        $stmt = $this->pdo->prepare('SELECT id, user_id, calendar_event_id FROM condominium_onboarding_item_members WHERE item_id = ? ORDER BY id');
+        $stmt->execute([$itemId]);
+        return array_map(static fn(array $r): array => ['id' => (int)$r['id'], 'user_id' => (int)$r['user_id'],
+            'calendar_event_id' => $r['calendar_event_id'] !== null ? (int)$r['calendar_event_id'] : null], $stmt->fetchAll(PDO::FETCH_ASSOC) ?: []);
     }
 
     /** @return array{id:int, title:string, starts_at:string, assigned_to:?int, status:string}|null */

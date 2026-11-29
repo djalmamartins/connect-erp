@@ -8,7 +8,7 @@ use PDO;
 use Source\Core\Connect;
 
 /**
- * Avatar único da pessoa em todo o sistema (ADR 0698): a foto do perfil quando existe e as iniciais
+ * Avatar único da pessoa em todo o sistema (ADR 0699): a foto do perfil quando existe e as iniciais
  * como reserva. É o mesmo círculo no ERP, no Studio, no Help Desk e no app web do morador; os apps
  * de celular recebem o endereço da foto pela API (campo photo) e fazem o mesmo.
  *

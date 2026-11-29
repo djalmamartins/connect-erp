@@ -82,6 +82,9 @@ Proposta B escolhida pelo Djalma (prévias em `/mnt/project-files/checklist-cheg
   `condominium_onboarding_attachments`; `shared_with_residents` põe o arquivo em Documentos do prédio no app.
 - Meu Dia: `work_date` + `calendar_event_id` (tarefa em `studio_calendar_events`, 08:00). Em aberto com
   responsável e sem dia: 3 dias antes do prazo, nunca antes de hoje.
+- Equipe do item (ADR 0698): além do responsável, até 10 pessoas em `condominium_onboarding_item_members`,
+  cada uma com a própria tarefa no Meu Dia; `team_user_ids` no PATCH e `team` no item. Menu da situação em
+  `position: fixed` (`details[data-erp-float]`), sem criar rolagem na tabela.
 - Quadro (kanban) e Calendário como abas: PENDENTE (etapa 2).
 
 ## Regras

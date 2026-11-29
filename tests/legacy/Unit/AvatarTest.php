@@ -7,7 +7,7 @@ namespace MovesOSTests\Unit;
 use MovesOSTests\TestCase;
 use Source\Support\Avatar;
 
-/** Avatar único (ADR 0698): foto do perfil quando existe, iniciais como reserva, em todo o sistema. */
+/** Avatar único (ADR 0699): foto do perfil quando existe, iniciais como reserva, em todo o sistema. */
 final class AvatarTest extends TestCase
 {
     protected function tearDown(): void

@@ -16,7 +16,7 @@ use Source\Support\SecretBox;
 use Source\Support\Upload;
 
 /**
- * Minha conta e segurança dentro do ERP: o usuário troca a própria foto do perfil (ADR 0698) e ativa,
+ * Minha conta e segurança dentro do ERP: o usuário troca a própria foto do perfil (ADR 0699) e ativa,
  * desativa e renova os códigos de recuperação do próprio 2FA sem depender do Studio (que exige studio.access).
  *
  * Mesmas regras de Studio\TwoFactor::manage: ações sobre um 2FA ativo pedem o código
@@ -144,7 +144,7 @@ final class Security extends Controller
         redirect($back);
     }
     /**
-     * Foto do perfil (ADR 0698): a mesma users.photo do Studio, só da própria conta. JPG, PNG ou WebP até 3 MB,
+     * Foto do perfil (ADR 0699): a mesma users.photo do Studio, só da própria conta. JPG, PNG ou WebP até 3 MB,
      * regravada pelo envio de imagens de sempre (600 px, sem EXIF). A foto anterior é apagada do disco.
      */
     private function photo(\Source\Models\User $user, bool $remove): void

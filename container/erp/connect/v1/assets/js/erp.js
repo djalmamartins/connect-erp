@@ -4323,4 +4323,39 @@
     }
     load(false);
   })();
+  // Menu que flutua por cima de tudo (ADR 0698): um <details data-erp-float> com a lista [data-erp-float-menu] abre em
+  // position: fixed junto do botão, fora do corte de tabelas com rolagem (sem criar barra de rolagem). Um aberto por vez;
+  // fecha com clique fora, Esc ou ao mudar o tamanho da janela. Sem JavaScript, a lista continua abrindo no lugar.
+  (function () {
+    var opened = function () { return Array.prototype.slice.call(document.querySelectorAll('details[data-erp-float][open]')); };
+    function place(d) {
+      var list = d.querySelector('[data-erp-float-menu]');
+      var summary = d.querySelector('summary');
+      if (!list || !summary) return;
+      var r = summary.getBoundingClientRect();
+      list.style.position = 'fixed';
+      list.style.transform = 'none';
+      var w = list.offsetWidth, h = list.offsetHeight;
+      var left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8);
+      var top = r.bottom + 4;
+      if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 4);
+      list.style.left = left + 'px';
+      list.style.top = top + 'px';
+    }
+    document.addEventListener('toggle', function (e) {
+      var d = e.target;
+      if (!d || !d.matches || !d.matches('details[data-erp-float]') || !d.open) return;
+      opened().forEach(function (o) { if (o !== d) o.open = false; });
+      place(d);
+    }, true);
+    window.addEventListener('scroll', function () { opened().forEach(place); }, true);
+    window.addEventListener('resize', function () { opened().forEach(function (o) { o.open = false; }); });
+    document.addEventListener('click', function (e) {
+      opened().forEach(function (o) { if (!o.contains(e.target)) o.open = false; });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      opened().forEach(function (o) { o.open = false; var s = o.querySelector('summary'); if (s) s.focus(); });
+    });
+  })();
 })();

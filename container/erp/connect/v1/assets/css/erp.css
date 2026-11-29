@@ -208,7 +208,7 @@ p { margin: 0; }
 .erp-user-chip { display: flex; align-items: center; gap: 8px; padding: 3px 10px 3px 3px; border: 1px solid var(--erp-border); border-radius: var(--erp-radius-pill); background: var(--erp-surface); cursor: pointer; }
 .erp-user-chip .erp-avatar { width: 32px; height: 32px; font-size: 13px; }
 .erp-avatar--xl { width: 96px; height: 96px; font-size: 32px; border: 3px solid var(--erp-surface); box-shadow: 0 0 0 2px var(--erp-sidebar-accent); }
-/* Foto do perfil em Minha conta (ADR 0698). */
+/* Foto do perfil em Minha conta (ADR 0699). */
 .erp-profile-photo { margin-bottom: 20px; }
 .erp-profile-photo__body { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px; }
 .erp-profile-photo__body .erp-form { flex: 1 1 320px; }

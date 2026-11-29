@@ -29,7 +29,7 @@ $statusHint = [
     'resolved' => 'A equipe marcou como resolvido. Se algo ficou pendente, responda e o chamado é reaberto.',
     'closed' => 'Chamado encerrado. Uma nova mensagem reabre o atendimento.',
 ][$ticket['status']] ?? '';
-// Foto do perfil de quem tem conta da equipe, ou as iniciais (avatar único, ADR 0698). A foto do morador é só dele (ADR 0302).
+// Foto do perfil de quem tem conta da equipe, ou as iniciais (avatar único, ADR 0699). A foto do morador é só dele (ADR 0302).
 \Source\Support\Avatar::preload(array_merge([$ticket['requester']['user_id'] ?? null], array_column($messages, 'author_id')));
 $avatar = static fn (?int $userId, ?string $name, string $kind): string => \Source\Support\Avatar::forUser($userId, trim((string)$name) !== '' ? (string)$name : '?', 'erp-ticket-avatar erp-ticket-avatar--' . $kind);
 $workTime = static fn (int $seconds): string => sprintf('%02d:%02d:%02d', intdiv($seconds, 3600), intdiv($seconds % 3600, 60), $seconds % 60);

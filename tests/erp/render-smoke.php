@@ -1858,7 +1858,7 @@ $html = $security(['twoFactorSetup' => ['secret' => 'JBSWY3DPEHPK3PXP', 'uri' =>
 $assert(str_contains($html, '<figure class="erp-qr"><svg role="img" aria-label="QR code para o aplicativo autenticador"') && !str_contains($html, '<?xml'), 'segurança: QR code do 2FA gerado no servidor, em SVG embutido');
 $assert(!str_contains($security(['twoFactorSetup' => ['secret' => 'JBSWY3DPEHPK3PXP', 'uri' => $uri, 'qr' => null]]), 'erp-qr'), 'segurança: sem a biblioteca de QR a tela segue só com a chave');
 $assert(str_contains($security(['twoFactorConfigured' => false]), 'CONNECT_2FA_KEY'), 'segurança: servidor sem chave avisa o administrador');
-// Foto do perfil em Minha conta (ADR 0698): envio com CSRF, iniciais sem foto e Remover só quando há foto.
+// Foto do perfil em Minha conta (ADR 0699): envio com CSRF, iniciais sem foto e Remover só quando há foto.
 $html = $security([]);
 $assert(str_contains($html, 'id="foto"') && str_contains($html, 'value="photo"') && str_contains($html, 'enctype="multipart/form-data"') && !str_contains($html, 'value="photo_remove"') && str_contains($html, 'cx-avatar erp-avatar erp-avatar--xl'), 'minha conta: foto do perfil sem foto mostra as iniciais e o envio');
 $html = $security(['photo' => 'https://erp.connect.lab/storage/cache/p.jpg']);

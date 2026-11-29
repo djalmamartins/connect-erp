@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="<?= themeStudio('/assets/css/moves-os.css', 'default') . '?v=' . filemtime($movesOsCss) ?>">
     <?php /* Alternador de ambientes único (ADR 0627), o mesmo do ERP. */ $envswitchDir=dirname(__DIR__, 4).'/shared/assets/envswitch'; ?>
     <link rel="stylesheet" href="<?= url('/container/shared/assets/envswitch/envswitch.css') . '?v=' . filemtime($envswitchDir.'/envswitch.css') ?>">
-    <?php /* Avatar único: foto do perfil ou iniciais (ADR 0698). */ ?>
+    <?php /* Avatar único: foto do perfil ou iniciais (ADR 0699). */ ?>
     <link rel="stylesheet" href="<?= url('/container/shared/assets/avatar/avatar.css') . '?v=' . filemtime(dirname(__DIR__, 4).'/shared/assets/avatar/avatar.css') ?>">
     <link rel="stylesheet" href="<?= url('/container/shared/assets/moves-editor/moves-editor.css') . '?v=' . filemtime(dirname(__DIR__, 4).'/shared/assets/moves-editor/moves-editor.css') ?>">
     <?php /* Favicon por ambiente: Studio roxo, Help Desk azul (favicons por sistema, 15/11/2026). */
@@ -27,7 +27,7 @@ $requestPath=(string)(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?? 
 $isHelpDeskEnvironment=(bool)preg_match('~/helpdesk(?:/|$)~',$requestPath);
 $environmentName=$isHelpDeskEnvironment?'SAC':'Studio';
 $environmentHome=$isHelpDeskEnvironment?'/helpdesk/tickets':'/studio/dash';
-/* Foto do perfil ou as iniciais (avatar único, ADR 0698). */ $userAvatarUrl=\Source\Support\Avatar::url((int)($user->id ?? 0)); $userAvatar=static fn(string $class): string => \Source\Support\Avatar::html((string)$user->fullName(), $userAvatarUrl, $class);
+/* Foto do perfil ou as iniciais (avatar único, ADR 0699). */ $userAvatarUrl=\Source\Support\Avatar::url((int)($user->id ?? 0)); $userAvatar=static fn(string $class): string => \Source\Support\Avatar::html((string)$user->fullName(), $userAvatarUrl, $class);
 $siteHome=function_exists('site_home_url')?site_home_url():url('/');
 ?>
 <body class="studio-body studio-v2 studio-erp studio-app-<?= htmlspecialchars($app) ?>" data-environment="<?= $isHelpDeskEnvironment?'helpdesk':'studio' ?>" data-editor-upload="<?= url('/studio/media/editor') ?>">

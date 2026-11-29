@@ -97,7 +97,7 @@ components:
         condominium: { type: object, nullable: true, properties: { id: { type: integer }, name: { type: string } } }
         unit: { type: object, nullable: true, properties: { id: { type: integer }, label: { type: string } } }
         requester: { type: object, properties: { user_id: { type: integer, nullable: true }, name: { type: string, nullable: true }, email: { type: string, nullable: true }, phone: { type: string, nullable: true } } }
-        assigned_to: { type: object, nullable: true, properties: { id: { type: integer }, name: { type: string }, photo: { type: string, nullable: true, description: 'Miniatura da foto do perfil, ou null para as iniciais (ADR 0698)' } } }
+        assigned_to: { type: object, nullable: true, properties: { id: { type: integer }, name: { type: string }, photo: { type: string, nullable: true, description: 'Miniatura da foto do perfil, ou null para as iniciais (ADR 0699)' } } }
         due_at: { type: string }
         resolved_at: { type: string, nullable: true }
         created_at: { type: string }
@@ -312,6 +312,10 @@ components:
           properties: { id: { type: integer }, name: { type: string } }
         work_date: { type: [string, 'null'], format: date, description: Dia de trabalho no Meu Dia do responsável (ADR 0694) }
         in_my_day: { type: boolean, description: Há tarefa no Meu Dia ligada ao item (ADR 0694) }
+        team:
+          type: array
+          description: Pessoas da equipe do item além do responsável; cada uma tem a própria tarefa no Meu Dia (ADR 0698)
+          items: { type: object, properties: { id: { type: integer }, name: { type: string }, in_my_day: { type: boolean } } }
         attachments: { type: array, items: { $ref: '#/components/schemas/OnboardingAttachment' } }
         comments_count: { type: integer, minimum: 0 }
         resolved_at: { type: [string, 'null'] }
@@ -1150,7 +1154,7 @@ paths:
                       name: { type: string }
                       first_name: { type: string }
                       email: { type: string }
-                      photo: { type: [string, 'null'], description: 'Miniatura da foto do perfil, ou null para as iniciais (ADR 0698)' }
+                      photo: { type: [string, 'null'], description: 'Miniatura da foto do perfil, ou null para as iniciais (ADR 0699)' }
                       role: { type: [object, 'null'], properties: { slug: { type: string }, name: { type: string } } }
                       two_factor_enabled: { type: boolean }
                       can_see_team: { type: boolean, description: 'erp.myday.team: vê e marca o Meu Dia de outra pessoa' }
@@ -1369,6 +1373,7 @@ paths:
                 work_date: { type: [string, 'null'], format: date, description: 'Dia no Meu Dia do responsável; em aberto e sem dia, o sistema escolhe 3 dias antes do prazo (ADR 0694)' }
                 notes: { type: [string, 'null'], maxLength: 2000 }
                 responsible_user_id: { type: [integer, 'null'] }
+                team_user_ids: { type: array, maxItems: 10, items: { type: integer }, description: 'Equipe do item além do responsável; lista vazia tira todos (ADR 0699)' }
       responses:
         '200':
           description: Item atualizado

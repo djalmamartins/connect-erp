@@ -66,7 +66,7 @@ $unit = function (string $id) use ($link, $links): string {
     <link rel="icon" type="image/png" sizes="192x192" href="<?= themeApp('/assets/images/icon-192.png') ?>">
     <link rel="apple-touch-icon" href="<?= themeApp('/assets/images/icon-192.png') ?>">
     <link rel="stylesheet" href="<?= $asset('/assets/css/app.css') ?>">
-    <?php /* Avatar único: foto do perfil ou iniciais (ADR 0698). */ ?>
+    <?php /* Avatar único: foto do perfil ou iniciais (ADR 0699). */ ?>
     <link rel="stylesheet" href="<?= url('/container/shared/assets/avatar/avatar.css') . '?v=' . filemtime(dirname(__DIR__, 3) . '/shared/assets/avatar/avatar.css') ?>">
     <?= connect_fields_assets('css') /* upload e datas padrão (ADR 0628) */ ?>
 </head>
@@ -113,7 +113,7 @@ $unit = function (string $id) use ($link, $links): string {
             <?php endforeach; ?>
         </nav>
         <div class="app-profile">
-            <?= \Source\Support\Avatar::html($personName, $photo, 'app-profile__avatar') /* foto da própria conta (ADR 0302/0698) */ ?>
+            <?= \Source\Support\Avatar::html($personName, $photo, 'app-profile__avatar') /* foto da própria conta (ADR 0302/0699) */ ?>
             <span class="app-profile__name"><strong><?= $this->e($personName !== '' ? $personName : 'Morador') ?></strong><small><?= $this->e((string)($link['relationship_label'] ?? '')) ?></small></span>
             <form method="post" action="<?= app_url('/sair') ?>">
                 <?= csrf_input() ?>

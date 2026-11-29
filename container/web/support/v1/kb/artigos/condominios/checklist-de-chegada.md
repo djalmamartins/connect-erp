@@ -8,12 +8,12 @@ menu: Condomínios > visão geral > Checklist de chegada
 icone: clipboard-outline
 situacao: funciona
 relacionados: condominios, meu-dia, disco-virtual
-palavras: checklist, checklist de chegada, cnpj, convenção, regimento interno, ata de eleição, avcb, extintores, anexo, documento, documentos do prédio, app do morador, meu dia, responsável, protocolo, CHK, quadro, equipe, conversa
+palavras: equipe do item, mais de uma pessoa, checklist, checklist de chegada, cnpj, convenção, regimento interno, ata de eleição, avcb, extintores, anexo, documento, documentos do prédio, app do morador, meu dia, responsável, protocolo, CHK, quadro, equipe, conversa
 manual: sim
 rascunho: nao
 ---
 
-O checklist de chegada reúne tudo o que um condomínio precisa ter em ordem: CNPJ, convenção, regimento interno, ata de eleição do síndico, AVCB, extintores, seguro e o que mais estiver no catálogo da Connect. A equipe trabalha junta no mesmo quadro: cada item tem a sua situação, quem cuida dele, o dia em que a pessoa vai trabalhar nele, o documento e a conversa.
+O checklist de chegada reúne tudo o que um condomínio precisa ter em ordem: CNPJ, convenção, regimento interno, ata de eleição do síndico, AVCB, extintores, seguro e o que mais estiver no catálogo da Connect. A equipe trabalha junta no mesmo quadro: cada item tem a sua situação, quem responde por ele e quem trabalha junto, o dia em que a pessoa vai trabalhar nele, o documento e a conversa.
 
 ## Onde fica
 
@@ -34,7 +34,7 @@ legenda: Quadro do checklist de chegada
 
 Os itens ficam agrupados por categoria (Documentação, Segurança e Bombeiros, Manutenção, Seguros, Financeiro e fiscal, Funcionários). Em cada linha:
 
-- **Responsável**: as iniciais de quem cuida do item. Passe o mouse para ver o nome.
+- **Responsável**: as iniciais de quem trabalha no item. O primeiro rosto, com anel dourado, é o responsável; os outros são a equipe do item. Passe o mouse para ver o nome.
 - **Situação**: a célula inteira fica colorida. Verde é **Em dia**, laranja **Em andamento**, dourado **Vence em breve**, vermelho **Falta providenciar**, **Prazo vencido** ou **Vencido**, e cinza **A verificar** ou **Não se aplica**.
 - **Prazo / Meu Dia**: o prazo para regularizar ou a validade do documento e, embaixo, o dia em que o item está no Meu Dia do responsável.
 - **Linha do tempo**: quanto falta para o prazo ou para a validade.
@@ -42,7 +42,7 @@ Os itens ficam agrupados por categoria (Documentação, Segurança e Bombeiros, 
 
 No pé de cada grupo, a barra colorida resume as situações e mostra quantos itens já têm arquivo.
 
-> Use os filtros pequenos no alto: {{Pendentes}}, {{Vencendo ou vencidos}}, {{Em dia}}, {{Sem anexo}} e {{Comigo}} (os itens em que você é o responsável).
+> Use os filtros pequenos no alto: {{Pendentes}}, {{Vencendo ou vencidos}}, {{Em dia}}, {{Sem anexo}} e {{Comigo}} (os itens em que você é o responsável ou está na equipe).
 
 ## Trocar a situação com um clique
 
@@ -69,16 +69,17 @@ recorte: .chk-panel
 
 1. Escolha a **situação**.
 2. Preencha o **prazo para regularizar**, a **validade do documento** e o **responsável**.
-3. Em **Fazer em (Meu Dia)**, escolha o dia em que a pessoa vai trabalhar no item.
-4. Escreva a **observação**, se precisar, e clique em {{Salvar}}.
+3. Em **Equipe do item**, marque quem mais trabalha junto no item (até 10 pessoas).
+4. Em **Fazer em (Meu Dia)**, escolha o dia em que a pessoa vai trabalhar no item.
+5. Escreva a **observação**, se precisar, e clique em {{Salvar}}.
 
 ## Meu Dia: ninguém esquece o que tem para fazer
 
-Todo item com responsável vira uma tarefa no Meu Dia da pessoa (no ERP e no app), às 8h do dia escolhido.
+Todo item com responsável ou equipe vira uma tarefa no Meu Dia de cada pessoa (no ERP e no app), às 8h do dia escolhido. Cada um tem a sua tarefa: ninguém precisa avisar o outro.
 
 - Se o item está em **Falta providenciar** ou **Em andamento** e ninguém escolheu o dia, o sistema escolhe sozinho: **3 dias antes do prazo**, nunca antes de hoje.
-- Trocar o dia ou o responsável move a tarefa. Tirar o responsável ou o dia cancela a tarefa.
-- Quando o item fica **Em dia** ou **Não se aplica**, a tarefa é concluída. Se o item for reaberto, ganha uma tarefa nova.
+- Trocar o dia ou o responsável move a tarefa. Tirar o responsável ou o dia cancela a tarefa. Desmarcar alguém da equipe cancela a tarefa daquela pessoa.
+- Quando o item fica **Em dia** ou **Não se aplica**, a tarefa de todos é concluída. Se o item for reaberto, ganha uma tarefa nova.
 - Se o dia passar sem a tarefa ser concluída, ela aparece em vermelho e é levada para hoje, como as outras tarefas atrasadas do Meu Dia.
 
 >> Tudo sobre [Meu Dia](artigo:meu-dia)
@@ -122,7 +123,7 @@ Para algo que não está no catálogo (por exemplo, "Portão da garagem sem cont
 ## Quem pode fazer o quê
 
 - **Ver o quadro e conversar**: quem tem acesso para ver condomínios.
-- **Trocar situação, datas e responsável**: quem gerencia condomínios.
+- **Trocar situação, datas, responsável e equipe**: quem gerencia condomínios.
 - **Anexar e mostrar no app**: quem gerencia condomínios e também o Disco Virtual.
 
-Tudo fica registrado no histórico de auditoria: mudança de situação, anexo, visibilidade no app e mensagem.
+Tudo fica registrado no histórico de auditoria: mudança de situação, de responsável e de equipe, anexo, visibilidade no app e mensagem.

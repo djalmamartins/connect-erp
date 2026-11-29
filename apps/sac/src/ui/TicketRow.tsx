@@ -19,7 +19,7 @@ const CHANNEL_TONE: Record<Channel, { bg: string; fg: string }> = {
 
 /**
  * Linha da fila do SAC: protocolo dourado e há quanto tempo; assunto; canal, onde e quem pediu;
- * foto ou iniciais de quem atende (avatar único, ADR 0698). Atrasado ganha borda vermelha e o prazo em vermelho.
+ * foto ou iniciais de quem atende (avatar único, ADR 0699). Atrasado ganha borda vermelha e o prazo em vermelho.
  */
 export function TicketRow({ ticket: t }: { ticket: Ticket }) {
   const channel = channelOf(t);

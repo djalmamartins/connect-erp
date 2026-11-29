@@ -11,7 +11,7 @@
  * @var list<array{id:int,name:string}> $condoOptions  condomínios do escopo do usuário (CondominiumScope)
  * @var ?array{id:int,name:string,slug:string} $condoCurrent  condomínio em contexto (slug na URL, ADR 0030; null = todos)
  */
-// Foto do perfil ou as iniciais (avatar único, ADR 0698).
+// Foto do perfil ou as iniciais (avatar único, ADR 0699).
 $avatar = \Source\Support\Avatar::forUser((int)($user->id ?? 0), trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')), 'erp-avatar');
 ?>
 <header class="erp-navbar">

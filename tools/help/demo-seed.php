@@ -260,6 +260,10 @@ $pdo->prepare("UPDATE erp_assemblies SET status = 'convened', convened_at = NOW(
 $pdo->prepare("INSERT INTO users (first_name, last_name, email, document, password, level, status) VALUES ('Rafael', 'Equipe', 'equipe@connect.demo', ?, ?, 5, 'confirmed')")
     ->execute([cpf(3), password_hash($password, PASSWORD_DEFAULT)]);
 $teamUser = (int)$pdo->lastInsertId();
+// Terceira pessoa da equipe para mostrar mais de um rosto no mesmo item (ADR 0698).
+$pdo->prepare("INSERT INTO users (first_name, last_name, email, document, password, level, status) VALUES ('Paula', 'Campos', 'paula@connect.demo', ?, ?, 5, 'confirmed')")
+    ->execute([cpf(4), password_hash($password, PASSWORD_DEFAULT)]);
+$teamUser2 = (int)$pdo->lastInsertId();
 $checklist = new \Source\Services\OnboardingChecklist($pdo);
 // A base de demonstração começa vazia: o catálogo inicial vem do INSERT da migration do checklist (ADR 0013).
 if ((int)$pdo->query('SELECT COUNT(*) FROM onboarding_item_templates')->fetchColumn() === 0
@@ -271,10 +275,10 @@ $byCode = [];
 foreach ($checklist->items($alpha) as $item) {
     $byCode[(string)$item['code']] = $item['id'];
 }
-$checklist->update($alpha, $byCode['cnpj'], ['status' => 'action_required', 'responsible_user_id' => (string)$userId, 'notes' => 'Pedir o cartão CNPJ atualizado ao síndico.'], $userId);
+$checklist->update($alpha, $byCode['cnpj'], ['status' => 'action_required', 'responsible_user_id' => (string)$userId, 'team_user_ids' => [(string)$teamUser, (string)$teamUser2], 'notes' => 'Pedir o cartão CNPJ atualizado ao síndico.'], $userId);
 $checklist->update($alpha, $byCode['convencao'], ['status' => 'regular', 'responsible_user_id' => (string)$userId], $userId);
 $checklist->update($alpha, $byCode['ata_sindico'], ['status' => 'regular', 'expires_at' => $date(420), 'responsible_user_id' => (string)$teamUser], $userId);
-$checklist->update($alpha, $byCode['avcb'], ['status' => 'action_required', 'due_date' => $date(-12), 'responsible_user_id' => (string)$teamUser], $userId);
+$checklist->update($alpha, $byCode['avcb'], ['status' => 'action_required', 'due_date' => $date(-12), 'responsible_user_id' => (string)$teamUser, 'team_user_ids' => [(string)$teamUser2]], $userId);
 $checklist->update($alpha, $byCode['extintores'], ['status' => 'regular', 'expires_at' => $date(9), 'responsible_user_id' => (string)$teamUser], $userId);
 $checklist->update($alpha, $byCode['regimento'], ['status' => 'in_progress', 'due_date' => $date(20), 'responsible_user_id' => (string)$userId], $userId);
 $demoDisk = new \Source\Services\Erp\VirtualDisk($pdo, null, sys_get_temp_dir() . '/connect-ajuda-documentos', true);

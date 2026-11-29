@@ -7,7 +7,7 @@ namespace MovesOSTests\Integration;
 use MovesOSTests\TestCase;
 use Source\Support\Avatar;
 
-/** Avatar único (ADR 0698) no banco de verdade: foto de users.photo vira miniatura; sem foto ou arquivo sumido, iniciais. */
+/** Avatar único (ADR 0699) no banco de verdade: foto de users.photo vira miniatura; sem foto ou arquivo sumido, iniciais. */
 final class AvatarIntegrationTest extends TestCase
 {
     private ?string $file = null;

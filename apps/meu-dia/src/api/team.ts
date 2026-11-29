@@ -21,7 +21,7 @@ export type Me = {
   id: number;
   name: string;
   email: string;
-  /** Foto do perfil (miniatura) ou null: o app mostra as iniciais (ADR 0698). */
+  /** Foto do perfil (miniatura) ou null: o app mostra as iniciais (ADR 0699). */
   photo?: string | null;
   role?: { slug: string; name: string } | null;
   can_see_team: boolean;

@@ -1,9 +1,11 @@
-# 0698 — Foto do perfil no lugar das iniciais em todo o sistema (avatar único)
+# 0699 — Foto do perfil no lugar das iniciais em todo o sistema (avatar único)
 
 - Status: Aceito
 - Data: 29/11/2026
 - Pedido: Djalma, 28/11/2026 21:24 (Brasília): "Quando o usuário colocar a foto dele, aonde fica o símbolozinho com o
   nome tipo DM, D, JL [...] deveria aparecer em todo o sistema, em todos os sistemas a foto da pessoa, se ela colocar."
+- Número: 0698 ficou com a equipe no item do checklist de chegada (PR #782), por isso esta é a 0699. A equipe do item
+  (`team`) também mostra a foto.
 
 ## Contexto
 
@@ -19,7 +21,7 @@ nos chamados) e só o menu do Studio e o balão do SAC (ADR 0631) usavam a foto.
    banco voltam às iniciais; a página nunca cai por causa da foto. A classe de cada tela (`erp-avatar`, `chk-avatar`,
    `erp-ticket-avatar`, `studio-erp-avatar`, `studio-person-avatar`, `app-profile__avatar`) continua dando tamanho e
    cor; `cx-avatar` e `container/shared/assets/avatar/avatar.css` fazem a foto ocupar o círculo.
-2. **Onde aparece**: barra e menu lateral do ERP; checklist de chegada (equipe, responsável e conversa); chamado no
+2. **Onde aparece**: barra e menu lateral do ERP; checklist de chegada (equipe da página, responsável e equipe do item, escolha da equipe e conversa); chamado no
    ERP (quem pediu e cada resposta); Studio e Help Desk (barra, menu lateral, menu do usuário e conversa do chamado);
    menu lateral do app web do morador (a própria foto, que já aparecia no topo).
 3. **Apps da equipe**: a API devolve `photo` em `GET /api/v1/team/me` e em `assigned_to` dos chamados (OpenAPI). O

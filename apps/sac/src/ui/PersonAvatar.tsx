@@ -4,7 +4,7 @@ import { initials } from '../lib/format';
 import { colors, fonts } from '../theme';
 
 /**
- * Avatar único da pessoa (ADR 0698): a foto do perfil (campo photo da API) ou as iniciais
+ * Avatar único da pessoa (ADR 0699): a foto do perfil (campo photo da API) ou as iniciais
  * quando não há foto ou ela não abre. O mesmo círculo do ERP, do Studio e do Help Desk.
  */
 export function PersonAvatar({ name, photo, size = 44 }: { name: string | null | undefined; photo?: string | null; size?: number }) {

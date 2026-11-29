@@ -1,5 +1,5 @@
 /*
- * Avatar único (ADR 0698): a foto do perfil ocupa o círculo da tela; sem foto ficam as iniciais.
+ * Avatar único (ADR 0699): a foto do perfil ocupa o círculo da tela; sem foto ficam as iniciais.
  * Tamanho, forma e cor vêm da classe de cada tela (erp-avatar, chk-avatar, studio-erp-avatar...).
  */
 .cx-avatar { overflow: hidden; }
