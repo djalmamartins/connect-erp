@@ -145,17 +145,8 @@ export function createClient(options: ClientOptions) {
     delete<T>(path: string, query: Query = {}): Promise<T> {
       return send<T>('DELETE', path, query, { headers: headers() });
     },
-    /** multipart/form-data (fotos da ocorrência). O fetch do React Native aceita {uri, name, type}. */
-    upload<T>(path: string, fields: Record<string, string>, files: { field: string; file: UploadFile }[]): Promise<T> {
-      const form = new FormData();
-      for (const [key, value] of Object.entries(fields)) {
-        form.append(key, value);
-      }
-      for (const { field, file } of files) {
-        form.append(field, file as unknown as Blob);
-      }
-      return send<T>('POST', path, {}, { headers: headers(), body: form }, false, UPLOAD_TIMEOUT_MS);
-    },
+    // Sem envio de arquivos: a Portaria não manda fotos. Se um dia mandar, copie o src/api/formFile.ts
+    // dos outros apps (o fetch do Expo SDK 58 não aceita {uri, name, type}, ADR 0704).
     /** Endereço com resident_id, para baixar arquivo com o cabeçalho de autenticação. */
     url(path: string, query: Query = {}): string {
       return buildUrl(options.baseUrl, path, query, options.getResidentId?.() ?? null);
