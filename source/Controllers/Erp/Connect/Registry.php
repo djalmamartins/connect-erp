@@ -15,6 +15,7 @@ use Source\Services\Erp\Registry\RegistryNotFound;
 use Source\Services\Erp\Registry\RegistryPaymentLocked;
 use Source\Services\Erp\Registry\RegistryService;
 use Source\Services\Erp\Registry\RegistryValidationException;
+use Source\Services\Erp\FixedBills;
 use Source\Services\Erp\ListDocument;
 use Source\Services\Erp\ResidentWelcome;
 use Source\Services\Erp\ReportExportLimit;
@@ -101,7 +102,24 @@ final class Registry extends Controller
         if ($user === null) {
             return;
         }
-        $this->renderForm($user, $definition, null, ['status' => 'active', 'condominium_id' => CondominiumContext::id()], []);
+        $values = ['status' => 'active', 'condominium_id' => CondominiumContext::id()];
+        if ($slug === 'recurring_entries' && CondominiumContext::id() !== null && (isset($_GET['conta']) || isset($_GET['checklist']))) {
+            // Contas fixas no checklist de chegada (ADR 0724): cadastro já preenchido e volta para a ficha do item.
+            $values = (new FixedBills())->prefill((int)CondominiumContext::id(), is_string($_GET['conta'] ?? null) ? $_GET['conta'] : null, date('Y-m'));
+            $values['_return'] = self::checklistReturn((int)CondominiumContext::id(), $_GET['checklist'] ?? null);
+        }
+        $this->renderForm($user, $definition, null, $values, []);
+    }
+
+    /**
+     * Volta do cadastro de conta fixa para a ficha do item do checklist (ADR 0724). Só aceita o formato
+     * /condominios/{id}/checklist?item={id}, nunca um endereço qualquer.
+     */
+    public static function checklistReturn(int $condominiumId, mixed $item): ?string
+    {
+        $item = is_scalar($item) ? (string)$item : '';
+        return $condominiumId > 0 && ctype_digit($item) && (int)$item > 0
+            ? "/condominios/{$condominiumId}/checklist?item=" . (int)$item . '#ficha' : null;
     }
 
     /** GET {rota}/{id}: detalhe com edição (somente leitura sem a permissão manage). */
@@ -183,6 +201,12 @@ final class Registry extends Controller
         }
         (new Message())->success(is_int($many) ? "{$many} lançamentos cadastrados, um para cada unidade escolhida."
             : ($id === null ? "{$label} cadastrad{$definition['gender']} com sucesso." : "{$label} atualizad{$definition['gender']} com sucesso."))->flash();
+        $return = is_string($data['_return'] ?? null) ? $data['_return'] : '';
+        if ($slug === 'recurring_entries' && preg_match('#^/condominios/(\d+)/checklist\?item=(\d+)\#ficha$#', $return, $m) === 1
+            && (int)$m[1] === (int)(($saved ?? [])['condominium_id'] ?? 0)) {
+            redirect(erp_url($return));
+            return;
+        }
         redirect(erp_url($definition['route']));
     }
 
