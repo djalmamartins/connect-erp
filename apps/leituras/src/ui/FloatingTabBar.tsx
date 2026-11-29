@@ -1,6 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BlurView } from 'expo-blur';
-import { LinearGradient } from 'expo-linear-gradient';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
@@ -58,13 +57,10 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, ins
         <View style={styles.bar} onLayout={onLayout} accessibilityRole="tablist">
           <BlurView intensity={80} tint="light" style={StyleSheet.absoluteFill} />
           <View style={[StyleSheet.absoluteFill, { backgroundColor: Platform.OS === 'android' ? TAB_BAR.glassAndroid : TAB_BAR.glass }]} />
-          {/* Brilho no alto e sombra leve embaixo: dá o volume do vidro. */}
-          <LinearGradient
-            pointerEvents="none"
-            colors={['rgba(255,255,255,0.8)', 'rgba(255,255,255,0)', 'rgba(0,0,0,0.035)']}
-            locations={[0, 0.55, 1]}
-            style={StyleSheet.absoluteFill}
-          />
+          {/* Brilho no alto e sombra leve embaixo: dá o volume do vidro (sem biblioteca de degradê). */}
+          <View pointerEvents="none" style={styles.shine} />
+          <View pointerEvents="none" style={styles.shineTop} />
+          <View pointerEvents="none" style={styles.shade} />
           <View pointerEvents="none" style={styles.innerRim} />
           {itemWidth > 0 ? (
             <Animated.View
@@ -142,6 +138,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.95)',
   },
+  shine: { position: 'absolute', top: 0, left: 0, right: 0, height: '55%', backgroundColor: 'rgba(255,255,255,0.16)' },
+  shineTop: { position: 'absolute', top: 0, left: 0, right: 0, height: '28%', backgroundColor: 'rgba(255,255,255,0.2)' },
+  shade: { position: 'absolute', bottom: 0, left: 0, right: 0, height: '30%', backgroundColor: 'rgba(0,0,0,0.025)' },
   // Segunda borda por dentro, mais fraca: o acabamento arredondado da pílula.
   innerRim: {
     position: 'absolute',
