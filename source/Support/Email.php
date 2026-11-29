@@ -105,9 +105,15 @@ class Email
             return false;
         }
 
-        // Lab com ERP_MAIL_DELIVERY=sandbox (ADR 0656): todo envio, da fila ou direto (recuperação de senha, teste
-        // do Studio), vai só para a caixa de teste, com [TESTE] no assunto. Produção não muda.
-        $sandboxTo = MailSandbox::current();
+        // Modo de teste (ADR 0656 e 0727): todo envio, da fila ou direto (boas-vindas, criação e recuperação de senha,
+        // 2FA, teste do Studio), vai só para a caixa de teste, com [TESTE] no assunto.
+        $state = TestMode::mail();
+        $sandboxTo = $state['target'];
+        if ($state['blocked']) {
+            $this->message->warning("Modo de teste ligado sem caixa de teste válida: o e-mail não foi enviado. Preencha a caixa em Studio › Configurações › Modo de teste.");
+            $this->recordDirect(false, null, 'Modo de teste sem caixa de teste.');
+            return false;
+        }
         try {
             $this->mail->Subject = $sandboxTo !== null ? MailSandbox::subject((string)$this->data->subject) : $this->data->subject;
             $this->mail->msgHTML($this->data->body);
@@ -121,10 +127,12 @@ class Email
             }
 
             $this->mail->send();
+            $this->recordDirect(true, $sandboxTo, null);
             return true;
         } catch (Exception $exception) {
             AppLogger::exception($exception, 'mail', ['event_type' => 'mail_send_failed', 'recipient_hash' => hash('sha256', (string)$this->data->recipient_email)]);
             $this->message->error($exception->getMessage());
+            $this->recordDirect(false, $sandboxTo, $exception->getMessage());
             return false;
         } finally {
             // Também na falha (ADR 0656): a fila reaproveita este PHPMailer, e um destinatário que ficasse aqui
@@ -133,6 +141,37 @@ class Email
             $this->mail->clearAttachments();
         }
     }
+
+    /** Corpo gravado no histórico de um envio direto: o original pode ter link de senha, que não fica no banco. */
+    public const DIRECT_BODY = '<!--envio-direto--><p>E-mail enviado direto, sem a fila. O conteúdo não fica guardado porque pode levar link de acesso.</p>';
+
+    /**
+     * Envio direto (boas-vindas, senha, 2FA, teste) também aparece no histórico da fila, em Studio › Notificações
+     * (ADR 0727), já enviado ou com o erro, para nenhum e-mail sumir sem rastro. Não guarda o corpo nem os anexos.
+     * Quem vem da fila já tem a linha dela e não grava de novo.
+     */
+    private function recordDirect(bool $sent, ?string $sandboxTo, ?string $error): void
+    {
+        if ($this->fromQueue) {
+            return;
+        }
+        try {
+            $subject = mb_substr(($sandboxTo !== null ? MailSandbox::subject((string)$this->data->subject) : (string)$this->data->subject)
+                . ($sandboxTo !== null ? ' (para a caixa de teste)' : ''), 0, 255);
+            Connect::getInstance()->prepare("INSERT INTO mail_queue (subject, body, from_email, from_name, recipient_email, recipient_name, status, scheduled_at,
+                    attempts, max_attempts, last_attempt_at, error_message, failed_at, cancelled_at, sent_at)
+                VALUES (:s, :b, :fe, :fn, :re, :rn, :st, NOW(), 1, 1, NOW(), :e, :f, :c, :sent)")
+                ->execute(['s' => $subject, 'b' => self::DIRECT_BODY, 'fe' => (string)$this->mail->From, 'fn' => (string)$this->mail->FromName,
+                    're' => (string)$this->data->recipient_email, 'rn' => (string)$this->data->recipient_name, 'st' => $sent ? 'sent' : 'failed',
+                    'e' => $error !== null ? mb_substr(strip_tags($error), 0, 500) : null, 'f' => $sent ? null : date('Y-m-d H:i:s'),
+                    'c' => $sent ? null : date('Y-m-d H:i:s'), 'sent' => $sent ? date('Y-m-d H:i:s') : null]);
+        } catch (\Throwable) {
+            // Sem banco (ferramenta de linha de comando, teste): o envio vale mesmo sem o histórico.
+        }
+    }
+
+    /** O send() atual veio da fila? Então a linha da fila já existe e o histórico não grava de novo. */
+    private bool $fromQueue = false;
 
     /**
      * @param string $from
@@ -181,6 +220,10 @@ class Email
      */
     public function sendQueue(int $perSecond = 5, int $limit = 50): array
     {
+        // Fila pausada em Studio › Configurações › Modo de teste (ADR 0727): nada sai, nada se perde.
+        if (!TestMode::queueSends()) {
+            return ["processed" => 0, "sent" => 0, "failed" => 0, "retry" => 0, "paused" => true];
+        }
         $pdo = Connect::getInstance();
         $limit = max(1, min(200, $limit));
         $perSecond = max(1, min(20, $perSecond));
@@ -199,7 +242,10 @@ class Email
             foreach (is_array($attachments) ? $attachments : [] as $path => $name) {
                 if (is_string($path) && is_file($path)) $email->attach($path, is_string($name) ? $name : basename($path));
             }
-            if ($email->send($send->from_email, $send->from_name)) {
+            $this->fromQueue = true;
+            $ok = $email->send($send->from_email, $send->from_name);
+            $this->fromQueue = false;
+            if ($ok) {
                 $done = $pdo->prepare("UPDATE mail_queue SET status = 'sent', sent_at = NOW(), error_message = NULL, next_attempt_at = NULL WHERE id = :id");
                 $done->execute(["id" => $send->id]);
                 if (!empty($send->proposal_response_id)) {

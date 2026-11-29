@@ -22,7 +22,6 @@ if (PHP_SAPI !== 'cli') {
 require dirname(__DIR__) . '/vendor/autoload.php';
 
 use Source\Core\Connect;
-use Source\Services\Erp\NotificationDispatcher;
 use Source\Support\MailConfig;
 use Source\Support\MailSandbox;
 
@@ -43,8 +42,16 @@ echo "Ambiente e modo:\n";
 $say('OK   ', "APP_ENV = {$appEnv}");
 $say($delivery === '' ? 'ERRO ' : 'OK   ', 'ERP_MAIL_DELIVERY = ' . ($delivery === '' ? '(vazio: fica em "log", nada sai)' : $delivery));
 $say($sandboxTo && filter_var($sandboxTo, FILTER_VALIDATE_EMAIL) ? 'OK   ' : 'AVISO', 'ERP_MAIL_SANDBOX_TO = ' . ($sandboxTo ? MailSandbox::mask($sandboxTo) : '(vazio)'));
-$mode = NotificationDispatcher::deliveryMode($appEnv, $delivery ?: 'log', $sandboxTo);
+// Studio › Configurações › Modo de teste (ADR 0727) vale junto com o .env.
+$studio = \Source\Support\TestMode::stored();
+if ($studio !== []) {
+    $say('OK   ', 'chaves do Studio: ' . implode(', ', array_map(static fn ($k, $v): string => $k . ' = ' . (is_bool($v) ? ($v ? 'ligado' : 'desligado') : MailSandbox::mask((string)$v)), array_keys($studio), $studio)));
+}
+$mode = \Source\Support\TestMode::mail()['mode'];
 $say('OK   ', "modo dos avisos do ERP = {$mode}");
+if (!\Source\Support\TestMode::queueSends()) {
+    $say('AVISO', 'fila de e-mails pausada no Studio (Configurações › Modo de teste): nada sai até ligar');
+}
 $target = MailSandbox::current();
 $say('OK   ', 'fila de e-mail vai para ' . ($target ? 'a caixa de teste ' . MailSandbox::mask($target) . ' (com [TESTE])' : 'o destinatário gravado em cada e-mail'));
 // O compose só passa LAB_MAIL_QUEUE_SEND ao scheduler; no container app ela pode aparecer vazia.
