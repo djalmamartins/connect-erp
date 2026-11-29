@@ -72,7 +72,8 @@ final class ResidentPush
      */
     public function dispatch(int $limit = 100, ?string $mode = null): array
     {
-        $mode ??= strtolower(trim((string)(getenv('CONNECT_RESIDENT_PUSH') ?: 'log')));
+        // .env + a chave de Studio › Configurações › Modo de teste, que só desliga (ADR 0728).
+        $mode ??= \Source\Support\TestMode::push('resident');
         $summary = ['mode' => $mode, 'sent' => 0, 'skipped' => 0, 'failed' => 0, 'tokens_removed' => 0];
         $stmt = $this->pdo->prepare("SELECT id, user_id, ticket_id, title, detail FROM resident_ticket_notices WHERE push_status = 'pending' ORDER BY id LIMIT " . max(1, min(500, $limit)));
         $stmt->execute();
