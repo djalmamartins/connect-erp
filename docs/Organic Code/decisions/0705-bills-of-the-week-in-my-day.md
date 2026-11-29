@@ -20,7 +20,7 @@ caía só aparecia quando a concessionária cortava ou cobrava multa.
 ## Decisão
 
 1. **Sem cadastro paralelo.** A conta fixa continua sendo o Lançamento fixo e a conta do mês continua sendo a conta a pagar
-   (`erp_entries`). Campos novos (migration `20261129_1300_bills_my_day`):
+   (`erp_entries`). Campos novos (migration `20261129_1400_bills_my_day`):
    - lançamento fixo: **Como paga** (`payment_method`: boleto, débito automático, Pix, guia de imposto, transferência),
      **Valor muda todo mês** (`amount_varies`) e **Conta o dia** (`due_rule`: dia do mês ou N-ésimo dia útil);
    - lançamento: `payment_method` (copiado do modelo, editável em qualquer conta a pagar) e o "Não caiu" do débito

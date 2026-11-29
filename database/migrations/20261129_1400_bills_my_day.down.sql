@@ -1,4 +1,4 @@
--- Reverte 20261129_1300 (ADR 0705): contas e condomínios continuam; saem só a forma de pagamento, o valor variável,
+-- Reverte 20261129_1400 (ADR 0705): contas e condomínios continuam; saem só a forma de pagamento, o valor variável,
 -- o dia útil, o "Não caiu" e o responsável financeiro.
 ALTER TABLE `condominiums`
   DROP FOREIGN KEY IF EXISTS `fk_condominiums_finance_user`,

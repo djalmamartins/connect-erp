@@ -193,6 +193,18 @@ foreach ($erpBases as $erpIndex => $erpBase) {
     $route->post("/condominios/honorarios/{id}", "ManagementFeeScreens:save");
     $route->post("/condominios/honorarios/{id}/nota", "ManagementFeeScreens:request");
 
+    // Minha empresa (CN-016 a CN-018, ADR 0703): o financeiro da própria Connect, só Administrador global; CSRF e PRG.
+    $route->get(\Source\Controllers\Erp\Connect\CompanyFinanceScreens::ROUTE, "CompanyFinanceScreens:dashboard");
+    $route->get(\Source\Controllers\Erp\Connect\CompanyFinanceScreens::ENTRIES_ROUTE, "CompanyFinanceScreens:entries");
+    $route->post(\Source\Controllers\Erp\Connect\CompanyFinanceScreens::ENTRIES_ROUTE, "CompanyFinanceScreens:create");
+    $route->post(\Source\Controllers\Erp\Connect\CompanyFinanceScreens::ENTRIES_ROUTE . "/{id}/pagar", "CompanyFinanceScreens:pay");
+    $route->post(\Source\Controllers\Erp\Connect\CompanyFinanceScreens::ENTRIES_ROUTE . "/{id}/desfazer", "CompanyFinanceScreens:reopen");
+    $route->post(\Source\Controllers\Erp\Connect\CompanyFinanceScreens::ENTRIES_ROUTE . "/{id}/cancelar", "CompanyFinanceScreens:cancel");
+    $route->post(\Source\Controllers\Erp\Connect\CompanyFinanceScreens::ENTRIES_ROUTE . "/{id}", "CompanyFinanceScreens:update");
+    $route->get(\Source\Controllers\Erp\Connect\CompanyFinanceScreens::BILLS_ROUTE, "CompanyFinanceScreens:bills");
+    $route->post(\Source\Controllers\Erp\Connect\CompanyFinanceScreens::BILLS_ROUTE, "CompanyFinanceScreens:saveBill");
+    $route->post(\Source\Controllers\Erp\Connect\CompanyFinanceScreens::BILLS_ROUTE . "/{id}", "CompanyFinanceScreens:saveBill");
+
     // App da portaria (CN-014, ADR 0696): aparelhos e porteiros do condomínio da barra superior, com CSRF e padrão PRG.
     $route->get(\Source\Controllers\Erp\Connect\GatehouseAppScreens::ROUTE, "GatehouseAppScreens:index");
     $route->post(\Source\Controllers\Erp\Connect\GatehouseAppScreens::ROUTE . "/aparelhos", "GatehouseAppScreens:createDevice");
@@ -242,6 +254,7 @@ foreach ($erpBases as $erpIndex => $erpBase) {
     // Uma rota por página do catálogo (exceto as que têm controller próprio, registradas acima).
     foreach ($erpCatalog['pages'] as $pageId => $page) {
         if (in_array($page['route'], ['/dashboard', '/meu-dia', '/condominios', '/operacional/vistorias', '/operacional/chamados', '/operacional/ponto', '/configuracoes/fila-de-avisos', '/condominios/honorarios', '/condominios/imobiliaria', '/operacional/app-da-portaria', '/comunicacao/propostas', '/configuracoes/dados-pessoais'], true) || in_array($pageId, $erpRegistryPages, true)
+            || $page['group'] === 'minha-empresa'   // Minha empresa (ADR 0703): as três telas têm controller próprio, registrado acima
             || isset(\Source\Controllers\Erp\Connect\EntryShortcutScreens::NEW_ENTRY_ROUTES[$page['route']])) {
             continue;
         }
