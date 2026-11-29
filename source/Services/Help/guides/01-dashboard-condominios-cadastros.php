@@ -205,10 +205,11 @@ return [
     ],
 
     'CN-015' => [
-        'faz' => 'Mostra o ponto dos funcionários do condomínio da barra de cima (ou da equipe da Connect): o celular de cada um, o espelho do mês com as horas, os pedidos de ajuste para aprovar e o QR code da portaria para imprimir.',
+        'faz' => 'Mostra o ponto dos funcionários do condomínio da barra de cima (ou da equipe da Connect): o celular de cada um, o espelho do mês com as horas, o ajuste de batidas pelo gestor, os pedidos de ajuste para aprovar e o QR code da portaria para imprimir.',
         'por_tras' => [
             'O ponto só vale no local de trabalho: o app Connect Ponto confere o GPS do celular contra o ponto do prédio (o mesmo da vistoria) e recusa local falso, GPS fraco e marcação longe do prédio. As tentativas recusadas ficam guardadas por 90 dias.',
-            'Gerar código de ativação cria um código de 6 números que vale por 24 horas e uma vez só. Ativar um celular novo desliga o anterior: cada pessoa bate ponto em um celular só.',
+            'Gerar código de ativação cria um código de 6 números que vale por 24 horas e uma vez só. Ele fica guardado cifrado e aparece na linha da pessoa até ser usado, só para quem pode gerar código. Ativar um celular novo desliga o anterior: cada pessoa bate ponto em um celular só.',
+            'O ajuste feito pelo gestor fica registrado com quem fez, o motivo e a hora, e entra na mesma sequência numerada das marcações.',
             'Toda marcação recebe um número em sequência e uma assinatura que depende da anterior. Nenhuma marcação é apagada nem alterada: aprovar um ajuste cria uma marcação nova e a original continua guardada.',
             'Trocar o QR code faz o impresso antes deixar de valer. O QR só é aceito perto do prédio, então foto do QR usada de longe é recusada.',
         ],

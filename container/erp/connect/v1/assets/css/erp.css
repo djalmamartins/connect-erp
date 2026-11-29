@@ -1245,3 +1245,6 @@ td.is-num .erp-inline-form + .erp-btn { margin-top: var(--erp-space-2, 8px); }
 .erp-welcome__actions { display: grid; gap: 8px; margin-top: 12px; }
 .erp-welcome__who { margin: 0 0 8px; }
 .erp-table .erp-welcome-open { margin-right: 4px; }
+
+/* Código de ativação do app Connect Ponto na linha da pessoa (ADR 0721) */
+.erp-clock-code { display: inline-block; margin-top: 4px; font-size: 1.15rem; letter-spacing: .12em; font-variant-numeric: tabular-nums; color: var(--erp-text, inherit); user-select: all; }

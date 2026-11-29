@@ -84,13 +84,37 @@ final class TimeClockScreens extends Controller
         echo $this->view->render('pages/time-clock/index', (new Panel())->layoutData($user, self::PAGE_ID, $data));
     }
 
-    /** POST /operacional/ponto/celular  (tipo, id) — gera o código de ativação, mostrado uma vez. */
+    /** POST /operacional/ponto/celular  (tipo, id) — gera o código de ativação (fica na linha da pessoa até ser usado, ADR 0721). */
     public function issue(array $data): void
     {
         $this->post($data, function (TimeClock $service, User $user) use ($data): string {
             $result = $service->issueActivation($user, (string)($data['tipo'] ?? ''), (int)($data['id'] ?? 0));
-            return 'Código de ativação: ' . substr($result['code'], 0, 3) . ' ' . substr($result['code'], 3) . '. Vale por 24 horas e só uma vez. No app Connect Ponto, a pessoa digita o CPF e este código.';
+            return 'Código de ativação: ' . substr($result['code'], 0, 3) . ' ' . substr($result['code'], 3) . '. Vale por 24 horas e só uma vez. No app Connect Ponto, a pessoa digita o CPF e este código.'
+                . (\Source\Support\SecretBox::isConfigured() ? ' Ele fica também na linha da pessoa, aqui embaixo, até ser usado.' : '');
         });
+    }
+
+    /** POST /operacional/ponto/ajustar  (pessoa, mes, acao = incluir|corrigir|desconsiderar, marcacao, data, hora, motivo) — ADR 0721. */
+    public function adjust(array $data): void
+    {
+        $person = self::person($data['pessoa'] ?? null);
+        $month = TimeClockRules::month($data['mes'] ?? null);
+        $query = array_filter(['quem' => ($data['quem'] ?? '') === 'equipe' ? 'equipe' : null,
+            'pessoa' => $person !== null ? $person[0] . ':' . $person[1] : null, 'mes' => $month]);
+        $suffix = ($query !== [] ? '?' . http_build_query($query) : '') . '#espelho';
+        $this->post($data, function (TimeClock $service, User $user) use ($data, $person): string {
+            if ($person === null) {
+                throw new TimeClockError('validation_failed', 'Escolha a pessoa no quadro e abra o espelho dela.');
+            }
+            $kind = ['incluir' => 'include', 'corrigir' => 'correct', 'desconsiderar' => 'disregard'][(string)($data['acao'] ?? '')] ?? '';
+            $date = trim((string)($data['data'] ?? ''));
+            $hour = trim((string)($data['hora'] ?? ''));
+            $at = preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1 && preg_match('/^\d{2}:\d{2}$/', $hour) === 1 ? $date . ' ' . $hour . ':00' : '';
+            $service->adjustByManager($user, $person[0], $person[1], ['kind' => $kind, 'punch_id' => (int)($data['marcacao'] ?? 0),
+                'punched_at' => $at, 'reason' => (string)($data['motivo'] ?? '')]);
+            return ['include' => 'Batida incluída.', 'correct' => 'Horário corrigido.', 'disregard' => 'Batida desconsiderada.'][$kind]
+                . ' A batida original continua guardada e o ajuste fica registrado com o seu nome e o motivo.';
+        }, $suffix);
     }
 
     /** POST /operacional/ponto/celular/{id}/desligar */
