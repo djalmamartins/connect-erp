@@ -23,7 +23,7 @@ rota: /relatorios/relatorio-de-unidades
 condominio: residencial-jardim-das-acacias
 legenda: Tela Relatório de unidades
 1: menu | Relatório de unidades no menu lateral
-2: main .erp-page-head__actions :is(a,button):has-text("Download") | Botão {{Download}}
+2: main .erp-page-head__actions :is(a,button,summary):has-text("Download") | Botão {{Download}}
 3: main .erp-page-head__actions :is(a,button):has-text("Imprimir") | Botão {{Imprimir}}
 4: main table thead | Colunas da lista
 ```

@@ -23,7 +23,7 @@ rota: /relatorios/relatorio-de-centros-de-custo
 condominio: residencial-jardim-das-acacias
 legenda: Tela Relatório de centros de custo
 1: menu | Relatório de centros de custo no menu lateral
-2: main .erp-page-head__actions :is(a,button):has-text("Download") | Botão {{Download}}
+2: main .erp-page-head__actions :is(a,button,summary):has-text("Download") | Botão {{Download}}
 3: main .erp-page-head__actions :is(a,button):has-text("Imprimir") | Botão {{Imprimir}}
 4: main :is(form[method=get], .erp-filters) | Filtros: Competência inicial e Competência final
 5: main table thead | Colunas da lista

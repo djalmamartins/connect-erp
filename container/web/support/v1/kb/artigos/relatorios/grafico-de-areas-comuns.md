@@ -25,7 +25,6 @@ legenda: Tela Gráfico de áreas comuns
 1: menu | Gráfico de áreas comuns no menu lateral
 2: main .erp-page-head__actions :is(a,button):has-text("Imprimir") | Botão {{Imprimir}}
 3: main :is(form[method=get], .erp-filters) | Filtros: De e Até
-4: main table thead | Colunas da lista
 ```
 
 ## Escolher o período e os filtros
