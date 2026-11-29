@@ -1,13 +1,18 @@
 import type { VisitCycle } from '../src/api/team';
-import { cycleHeadline, repeatOptions, visitSubtitle } from '../src/lib/repeat';
+import { REPEAT_OPTIONS, cycleHeadline, nextDates, visitSubtitle } from '../src/lib/repeat';
 
-describe('tarefas que se repetem (ADR 0689)', () => {
-  it('mostra as opções com o dia escolhido', () => {
-    const labels = repeatOptions('2026-11-28').map((o) => o.label);
-    expect(labels).toEqual(['Não repete', 'Todo dia', 'De segunda a sexta', 'Todo sábado', 'sábado sim, sábado não', 'Todo dia 28 do mês']);
-    expect(repeatOptions('2026-11-27')[3]!.label).toBe('Toda sexta-feira');
-    expect(repeatOptions('2026-11-27')[4]!.label).toBe('sexta sim, sexta não');
-    expect(repeatOptions(null)[5]!.label).toBe('Todo mês');
+describe('tarefas que se repetem (ADR 0701)', () => {
+  it('só as quatro opções, começando em Não repetir', () => {
+    expect(REPEAT_OPTIONS.map((o) => o.label)).toEqual(['Não repetir', 'Todo dia', 'De 15 em 15 dias', 'De 30 em 30 dias']);
+    expect(REPEAT_OPTIONS[0]!.value).toBe('none');
+  });
+
+  it('conta a partir do dia de início', () => {
+    expect(nextDates('2026-11-20', 'every_15_days')).toEqual(['20/11', '05/12', '20/12']);
+    expect(nextDates('2026-11-20', 'every_30_days')).toEqual(['20/11', '20/12', '19/01']);
+    expect(nextDates('2026-12-30', 'daily')).toEqual(['30/12', '31/12', '01/01']);
+    expect(nextDates(null, 'daily')).toEqual([]);
+    expect(nextDates('2026-11-20', 'none')).toEqual([]);
   });
 });
 
