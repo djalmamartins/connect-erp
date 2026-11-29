@@ -27,8 +27,8 @@ export const INTRO: {
   markSize: 64,
   glyphSize: 54,
   label: 'SAC',
-  labelColor: '#ffffff',
+  labelColor: '#9a7614',
   accessibilityLabel: 'Connect SAC',
-  labelShadow: true,
+  labelShadow: false,
   statusBar: 'dark',
 };

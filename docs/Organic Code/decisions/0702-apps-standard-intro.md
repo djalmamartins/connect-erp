@@ -22,7 +22,7 @@ com a marca dourada que gira e dá lugar ao fone. Os apps Ponto (ADR 0697), Port
 
    | App | Fundo | Marca Connect | Símbolo | Nome |
    |---|---|---|---|---|
-   | SAC | cinza #eceeed (inalterado) | dourada | fone | branco com sombra leve (pedido do Djalma, 29/11) |
+   | SAC | cinza #eceeed (inalterado) | dourada | fone | dourado #9a7614, a cor do fone (pedido do Djalma, 29/11) |
    | Ponto | dourado #ecd27a → #b8901f | branca | digital branca (ícone D) | branco com sombra leve (pedido do Djalma, 29/11) |
    | Portaria | vinho #9a2645 → #5c1326 | dourada #e2c25e | escudo dourado (ícone A) | dourado #f1d77d |
    | Leituras | verde-claro #dcf3e5 → #b9e4ca | verde #078b4c | medidor (ícone A) | verde #0b5e36 |
