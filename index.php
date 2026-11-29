@@ -117,6 +117,7 @@ $route->get("/condominiums", "Condominiums:index", null, \Source\Support\Middlew
 $route->get("/condominiums/{id}", "Condominiums:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/condominiums/{id}/onboarding", "CondominiumOnboarding:index", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/condominiums/{id}/onboarding", "CondominiumOnboarding:start", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/condominiums/{id}/onboarding/fixed-bills", "CondominiumOnboarding:fixedBills", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/condominiums/{id}/onboarding/items", "CondominiumOnboarding:add", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->patch("/condominiums/{id}/onboarding/items/{item}", "CondominiumOnboarding:update", null, \Source\Support\Middleware\ApiAuthenticated::class);
 // Quadro da equipe do checklist (ADR 0694): anexos (Disco Virtual + app do morador) e conversa do item.

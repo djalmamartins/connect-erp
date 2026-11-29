@@ -31,6 +31,9 @@ $this->insert('components/layout/page-head', [
 <div class="erp-grid erp-grid--main">
     <form class="erp-card erp-form" method="post" action="<?= $action ?>" data-erp-validate novalidate aria-labelledby="reg-form-title">
         <?= csrf_input() ?>
+        <?php if (is_string($values['_return'] ?? null) && $values['_return'] !== ''): // volta para o checklist de chegada (ADR 0724) ?>
+            <input type="hidden" name="_return" value="<?= $this->e($values['_return']) ?>">
+        <?php endif; ?>
         <div class="erp-card__head"><div><h2 id="reg-form-title">Dados <?= $definition['gender'] === 'a' ? 'da' : 'do' ?> <?= $this->e($definition['entity']) ?></h2></div></div>
         <div class="erp-form__grid">
             <?php foreach ($definition['fields'] as $name => $field) {

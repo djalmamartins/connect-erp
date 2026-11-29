@@ -192,3 +192,14 @@ a.chk-button { display: inline-block; text-decoration: none; }
 
 /* Menu da situação por cima de tudo: o erp.js põe a lista em position: fixed ao abrir, fora do corte da tabela. */
 .chk-status__list { z-index: 9999; }
+
+/* Contas fixas do condomínio (ADR 0724): lançamentos fixos na ficha do item e atalhos para os que faltam. */
+.chk-bills__lead, .chk-bills__hint, .chk-bills__empty, .chk-bills__total { margin: 0; font-size: 12.5px; color: var(--erp-muted); }
+.chk-bills__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.chk-bills__list li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 8px 10px; border: 1px solid var(--erp-border); border-radius: 8px; font-size: 13px; }
+.chk-bills__list li a { font-weight: 600; color: var(--erp-text); }
+.chk-bills__list li span { grid-column: 1; color: var(--erp-muted); font-size: 12px; }
+.chk-bills__list li b { grid-column: 2; grid-row: 1 / span 2; align-self: center; text-align: right; font-variant-numeric: tabular-nums; }
+.chk-bills__list li b small { display: block; font-weight: 400; color: var(--erp-faint); font-size: 11px; }
+.chk-bills__total { font-weight: 600; color: var(--erp-text); }
+.chk-bills__chips { display: flex; flex-wrap: wrap; gap: 6px; }
