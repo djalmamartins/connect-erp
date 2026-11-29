@@ -2,28 +2,30 @@ import type { RepeatFrequency, VisitCycle, VisitStatus } from '../api/team';
 
 /**
  * Tarefas que se repetem e visitas da quinzena (ADR 0689): textos e cores do app, iguais aos do ERP
- * (MyDayRecurrence::label e VisitCycle no servidor).
+ * (MyDayRecurrence::label e VisitCycle no servidor). Repetir simplificado na ADR 0701.
  */
-const WEEKDAYS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+export const REPEAT_OPTIONS: { value: RepeatFrequency | 'none'; label: string }[] = [
+  { value: 'none', label: 'Não repetir' },
+  { value: 'daily', label: 'Todo dia' },
+  { value: 'every_15_days', label: 'De 15 em 15 dias' },
+  { value: 'every_30_days', label: 'De 30 em 30 dias' },
+];
 
-function weekdayOf(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number);
-  return WEEKDAYS[new Date(y!, (m ?? 1) - 1, d ?? 1).getDay()]!;
-}
+const EVERY: Record<RepeatFrequency, number> = { daily: 1, every_15_days: 15, every_30_days: 30 };
 
-/** "Não repete", "Todo dia", "De segunda a sexta", "Toda sexta-feira", "Sexta sim, sexta não", "Todo dia 28 do mês". */
-export function repeatOptions(dateIso: string | null): { value: RepeatFrequency | 'none'; label: string }[] {
-  const weekday = dateIso ? weekdayOf(dateIso) : null;
-  const day = dateIso ? Number(dateIso.slice(8, 10)) : null;
-  const every = weekday ? (weekday === 'sábado' || weekday === 'domingo' ? `Todo ${weekday}` : `Toda ${weekday}`) : 'Toda semana';
-  return [
-    { value: 'none', label: 'Não repete' },
-    { value: 'daily', label: 'Todo dia' },
-    { value: 'weekdays', label: 'De segunda a sexta' },
-    { value: 'weekly', label: every },
-    { value: 'biweekly', label: weekday ? `${weekday.replace('-feira', '')} sim, ${weekday.replace('-feira', '')} não` : 'A cada 2 semanas' },
-    { value: 'monthly', label: day ? `Todo dia ${day} do mês` : 'Todo mês' },
-  ];
+/**
+ * As próximas datas contadas a partir do dia de início (ADR 0701), igual a MyDayRecurrence::dates no servidor:
+ * início 20/11 de 15 em 15 dias = 20/11, 05/12, 20/12.
+ */
+export function nextDates(startIso: string | null, frequency: RepeatFrequency | 'none', count = 3): string[] {
+  if (!startIso || frequency === 'none') return [];
+  const [y, m, d] = startIso.split('-').map(Number);
+  const out: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const day = new Date(y!, (m ?? 1) - 1, (d ?? 1) + i * EVERY[frequency]);
+    out.push(`${String(day.getDate()).padStart(2, '0')}/${String(day.getMonth() + 1).padStart(2, '0')}`);
+  }
+  return out;
 }
 
 export const VISIT_STATUS: Record<VisitStatus, { tone: 'success' | 'info' | 'muted' | 'danger' | 'warning'; icon: 'checkmark-circle' | 'time-outline' | 'calendar-outline' | 'alert-circle' | 'ellipse-outline' }> = {

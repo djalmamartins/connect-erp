@@ -58,7 +58,10 @@ export type DayEvent = {
   repeat_label?: string | null;
 };
 
-export type RepeatFrequency = 'daily' | 'weekdays' | 'weekly' | 'biweekly' | 'monthly';
+/** O que se escolhe numa tarefa nova (ADR 0701). */
+export type RepeatFrequency = 'daily' | 'every_15_days' | 'every_30_days';
+/** Inclui as regras antigas (ADR 0689), que seguem valendo até alguém parar. */
+export type RecurrenceFrequency = RepeatFrequency | 'weekdays' | 'weekly' | 'biweekly' | 'monthly';
 
 /** Regra de uma tarefa que se repete (GET /my-day/recurrences, ADR 0689). */
 export type Recurrence = {
@@ -67,7 +70,7 @@ export type Recurrence = {
   type: EventType;
   start: string;
   end: string | null;
-  frequency: RepeatFrequency;
+  frequency: RecurrenceFrequency;
   label: string;
   starts_on: string;
   ends_on: string | null;

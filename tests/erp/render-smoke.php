@@ -252,7 +252,7 @@ foreach ($catalog['pages'] as $id => $page) {
             'day' => $myDay, 'panel' => null, 'view' => 'dia', 'team' => [], 'condominiums' => [], 'longDate' => 'x', 'flash' => null,
             'errors' => [], 'old' => [], 'base' => '/meu-dia', 'self' => true, 'schedule' => null,
         ], 'Meu Dia'));
-        $assert(str_contains($dia, 'id="md-repeat"') && str_contains($dia, 'value="monthly"') && str_contains($dia, 'name="repeat_until"'), 'CN-010: Repetir no Novo compromisso (ADR 0689)');
+        $assert(str_contains($dia, 'id="md-repeat"') && str_contains($dia, 'value="every_15_days"') && !str_contains($dia, 'value="monthly"') && str_contains($dia, 'name="repeat_until"'), 'CN-010: Repetir no Novo compromisso (ADR 0689)');
         $assert(str_contains($dia, 'Tarefas que se repetem') && str_contains($dia, '/meu-dia/repeticoes/21/parar') && str_contains($dia, 'Toda &lt;b&gt;semana') && !str_contains($dia, 'Boletos <script>'), 'CN-010: lista das tarefas que se repetem com Parar e escape');
         $assert(str_contains($dia, '/meu-dia/visitas'), 'CN-010: link para Visitas da quinzena');
         // Visitas da quinzena (ADR 0689).

@@ -8763,7 +8763,7 @@ paths:
                 ticket_id: { type: integer, description: Chamado agendado; sai de "Para agendar" (não combina com repeat) }
                 assigned_to: { type: integer }
                 description: { type: string, maxLength: 2000 }
-                repeat: { type: string, enum: [none, daily, weekdays, weekly, biweekly, monthly], description: 'Tarefa que se repete (ADR 0689). monthly repete no mesmo dia do mês de date (29 a 31 caem no último dia em mês mais curto); weekly e biweekly contam a partir de date.' }
+                repeat: { type: string, enum: [none, daily, every_15_days, every_30_days], description: 'Tarefa que se repete (ADR 0689, simplificado na ADR 0701). date é o dia de início e a contagem parte dele: início 20/11 com every_15_days = 20/11, 05/12, 20/12...' }
                 repeat_until: { type: string, format: date, description: Último dia possível da repetição (vazio = sem fim) }
       responses:
         '201':
@@ -8919,8 +8919,8 @@ paths:
                         type: { type: string }
                         start: { type: string }
                         end: { type: string, nullable: true }
-                        frequency: { type: string, enum: [daily, weekdays, weekly, biweekly, monthly] }
-                        label: { type: string, description: 'Ex.: "Todo dia 28 do mês"' }
+                        frequency: { type: string, enum: [daily, every_15_days, every_30_days, weekdays, weekly, biweekly, monthly], description: 'weekdays, weekly, biweekly e monthly são regras antigas (antes da ADR 0701), que seguem valendo até alguém parar' }
+                        label: { type: string, description: 'Ex.: "De 15 em 15 dias", "Todo dia 28 do mês"' }
                         starts_on: { type: string, format: date }
                         ends_on: { type: string, format: date, nullable: true }
                         next_on: { type: string, format: date, nullable: true }
