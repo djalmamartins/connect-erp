@@ -1,7 +1,7 @@
 import { AccessibilityInfo, Animated } from 'react-native';
 
 /**
- * Movimento da barra de abas flutuante (ADR 0721). Arquivo igual em todos os apps de celular.
+ * Movimento da barra de abas flutuante (ADR 0722). Arquivo igual em todos os apps de celular.
  *
  * 0 = barra no tamanho normal, 1 = barra pequena. As telas de aba (Screen com `tab`) contam a rolagem
  * com reportTabScroll: empurrar o conteúdo para cima (ver o que está embaixo) encolhe a barra; voltar

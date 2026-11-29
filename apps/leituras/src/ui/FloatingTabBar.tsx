@@ -25,7 +25,7 @@ function badgeOf(value: unknown): { kind: 'none' } | { kind: 'dot' } | { kind: '
 }
 
 /**
- * Barra de abas de baixo (ADR 0721): pílula flutuante de vidro, solta das bordas, com borda clara, sombra
+ * Barra de abas de baixo (ADR 0722): pílula flutuante de vidro, solta das bordas, com borda clara, sombra
  * macia e o fundo arredondado da aba aberta deslizando de uma aba para a outra. Ao rolar o conteúdo para
  * cima ela encolhe e esconde os nomes; ao voltar para cima, chegar ao topo ou tocar num ícone ela volta ao
  * normal. Arquivo igual em todos os apps de celular; o que é de cada app (ícones e cores) fica em

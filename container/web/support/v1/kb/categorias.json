@@ -21,5 +21,6 @@
   {"chave": "configuracoes", "titulo": "Configurações", "descricao": "Plano de contas, tipos de fatura, regras de cobrança, avisos e integrações.", "icone": "settings-outline"},
   {"chave": "sac-por-dentro", "titulo": "SAC por dentro", "descricao": "A fila do atendimento, respostas, notas internas, prazos, equipes e o balão do site.", "icone": "chatbubbles-outline"},
   {"chave": "studio", "titulo": "Studio", "descricao": "Site, artigos, páginas, propostas, usuários e as configurações gerais.", "icone": "grid-outline"},
+  {"chave": "email", "titulo": "E-mail Connect", "descricao": "O webmail da equipe: entrar só com o usuário, duas etapas, caixa de entrada, pastas, contatos e agenda.", "icone": "mail-outline"},
   {"chave": "talk", "titulo": "Connect Talk", "descricao": "Atendimento pelo WhatsApp: conversas, chamados e consultas dos moradores.", "icone": "logo-whatsapp"}
 ]

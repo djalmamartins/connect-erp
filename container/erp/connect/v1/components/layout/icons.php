@@ -41,6 +41,7 @@ return [
     'check' => '<path d="m5 12 4.5 4.5L19 7"/>',
     // Medidor (menu Leituras, ADR 0398).
     'gauge' => '<path d="M4 18a8 8 0 1 1 16 0"/><path d="m12 18 4-6"/><path d="M12 18h.01"/>',
+    'mail' => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 7 8.5-7"/>',
     'clock' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     'arrow-up' => '<path d="M12 19V5M6 11l6-6 6 6"/>',
     'arrow-down' => '<path d="M12 5v14M6 13l6 6 6-6"/>',

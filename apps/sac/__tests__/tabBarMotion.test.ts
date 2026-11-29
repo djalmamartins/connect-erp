@@ -5,7 +5,7 @@ function scrollTo(...ys: number[]) {
   for (const y of ys) reportTabScroll({ y, contentHeight: 3000, viewportHeight: 800 });
 }
 
-describe('barra de abas que encolhe ao rolar (ADR 0721)', () => {
+describe('barra de abas que encolhe ao rolar (ADR 0722)', () => {
   beforeEach(() => resetTabBarMotion());
 
   it('encolhe ao empurrar o conteúdo para cima e volta ao rolar de volta', () => {

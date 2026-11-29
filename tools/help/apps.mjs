@@ -39,7 +39,7 @@ try {
 
 const all = JSON.parse(process.env.HELP_SCREENS_FILE ? readFileSync(process.env.HELP_SCREENS_FILE, 'utf8') : execFileSync('php', ['tools/help.php', 'screens'], { cwd: root, encoding: 'utf8' }));
 const screens = all
-  .filter((s) => s.options?.app)
+  .filter((s) => s.options?.app && s.options?.sistema !== 'webmail')
   .filter((s) => !only || only.split(',').some((key) => key === s.id || key === s.article || key === s.options.app));
 if (!screens.length) {
   console.log('Nenhum print de app para gerar.');

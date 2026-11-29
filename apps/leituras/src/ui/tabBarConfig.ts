@@ -5,7 +5,7 @@ import { colors } from '../theme';
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
 /**
- * O que é deste app na barra de abas flutuante (ADR 0721), no verde do Leituras. O componente FloatingTabBar.tsx e o
+ * O que é deste app na barra de abas flutuante (ADR 0722), no verde do Leituras. O componente FloatingTabBar.tsx e o
  * movimento tabBarMotion.ts são iguais em todos os apps; só este arquivo muda.
  */
 export const TAB_BAR: {

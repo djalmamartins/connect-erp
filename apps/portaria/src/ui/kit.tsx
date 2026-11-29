@@ -81,7 +81,7 @@ export function Screen({
             onEndReached || tab
               ? (e: NativeSyntheticEvent<NativeScrollEvent>) => {
                   const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
-                  // Barra de abas: encolhe ao rolar para baixo e volta ao subir (ADR 0721).
+                  // Barra de abas: encolhe ao rolar para baixo e volta ao subir (ADR 0722).
                   if (tab) reportTabScroll({ y: contentOffset.y, contentHeight: contentSize.height, viewportHeight: layoutMeasurement.height });
                   if (onEndReached && contentOffset.y + layoutMeasurement.height >= contentSize.height - 400) onEndReached();
                 }

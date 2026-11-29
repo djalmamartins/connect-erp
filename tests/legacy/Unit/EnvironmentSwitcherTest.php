@@ -86,7 +86,7 @@ final class EnvironmentSwitcherTest extends TestCase
         self::assertFileEquals(self::ROOT . '/container/erp/connect/v1/assets/images/favicon.svg', $dir . 'erp.svg');
         self::assertFileEquals(self::ROOT . '/container/cms/studio/v1/assets/images/favicon-studio.svg', $dir . 'studio.svg');
         self::assertFileEquals(self::ROOT . '/container/web/default/v1/assets/images/favicon.svg', $dir . 'site.svg');
-        foreach (['helpdesk.png', 'residents.png', 'talk.png'] as $png) {
+        foreach (['helpdesk.png', 'residents.png', 'talk.png', 'email.png'] as $png) {
             $size = getimagesize($dir . $png);
             self::assertNotFalse($size);
             self::assertSame([96, 96], [$size[0], $size[1]]);

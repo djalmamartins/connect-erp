@@ -1,6 +1,6 @@
 <?php
 /**
- * Confere a barra de abas flutuante dos apps de celular (ADR 0721):
+ * Confere a barra de abas flutuante dos apps de celular (ADR 0722):
  *  - apps/<app>/src/ui/FloatingTabBar.tsx e tabBarMotion.ts são iguais aos do SAC (a referência) em todo app;
  *  - cada app tem src/ui/tabBarConfig.ts com um ícone para cada aba do app/(tabs)/_layout.tsx;
  *  - o _layout.tsx usa a FloatingTabBar e o Screen do kit.tsx conta a rolagem (reportTabScroll).
