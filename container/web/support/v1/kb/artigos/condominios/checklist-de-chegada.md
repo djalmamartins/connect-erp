@@ -8,7 +8,7 @@ menu: Condomínios > visão geral > Checklist de chegada
 icone: clipboard-outline
 situacao: funciona
 relacionados: condominios, meu-dia, disco-virtual
-palavras: equipe do item, mais de uma pessoa, checklist, checklist de chegada, cnpj, convenção, regimento interno, ata de eleição, avcb, extintores, anexo, documento, documentos do prédio, app do morador, meu dia, responsável, protocolo, CHK, quadro, equipe, conversa
+palavras: contas fixas, copasa, cemig, gasmig, salários, fgts, inss, lançamento fixo, equipe do item, mais de uma pessoa, checklist, checklist de chegada, cnpj, convenção, regimento interno, ata de eleição, avcb, extintores, anexo, documento, documentos do prédio, app do morador, meu dia, responsável, protocolo, CHK, quadro, equipe, conversa
 manual: sim
 rascunho: nao
 ---
@@ -72,6 +72,20 @@ recorte: .chk-panel
 3. Em **Equipe do item**, marque quem mais trabalha junto no item (até 10 pessoas).
 4. Em **Fazer em (Meu Dia)**, escolha o dia em que a pessoa vai trabalhar no item.
 5. Escreva a **observação**, se precisar, e clique em {{Salvar}}.
+
+## Contas fixas do condomínio
+
+Na categoria **Financeiro e fiscal**, o item **Contas fixas do condomínio** serve para cadastrar logo na chegada as contas que se repetem todo mês. São a água (Copasa), a energia (Cemig), o gás (Gasmig), o telefone e a internet, os salários e as guias de FGTS e INSS.
+
+Abra a ficha do item. Ela mostra:
+
+- **Contas fixas cadastradas**: cada lançamento fixo de despesa do prédio, com o dia do vencimento (dia do mês ou dia útil), como paga e o valor. "Previsto" indica valor que muda todo mês. No fim aparece o total por mês.
+- **Falta cadastrar?**: as contas comuns que ainda não aparecem na lista. Clique em uma delas para abrir o cadastro de [[Lançamentos fixos]] já preenchido com a descrição, o dia, como paga e a conta do plano. Os salários já vêm no 5º dia útil e o FGTS e o INSS no dia 20. Confira, informe o valor e salve: você volta para a ficha do item.
+- {{Outra conta fixa}}: abre o cadastro em branco para este condomínio.
+
+Depois de cadastradas, as contas aparecem no **Meu Dia** do responsável financeiro do condomínio (ou de todos do papel Financeiro) na semana do vencimento. O débito automático aparece no dia para conferir se caiu. Quando todas estiverem cadastradas, marque o item como **Em dia**.
+
+> A lista e os atalhos aparecem para quem pode ver os lançamentos fixos. Cadastrar exige a permissão de alterar lançamentos fixos.
 
 ## Meu Dia: ninguém esquece o que tem para fazer
 
