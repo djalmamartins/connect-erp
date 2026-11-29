@@ -54,8 +54,8 @@ Quando você usa esta tela, o sistema faz o seguinte:
 - Vencimento no dia 29, 30 ou 31 cai no último dia dos meses mais curtos.
 - Mudar a conta atualiza as contas em aberto deste mês em diante, menos as que foram mudadas à mão só naquele mês. Pausar ou encerrar cancela as em aberto desses meses; as já pagas ficam como estão.
 - Os nomes sugeridos são de Minas Gerais e servem só de ajuda: cada imposto é cadastrado conforme a guia que a Connect recebe.
-- Só o Administrador global e o Gerente abrem estas telas.
+- Só o Administrador global, com acesso a todos os condomínios, abre estas telas.
 
 ## Quem pode usar
 
-Consultar exige **Visualizar Minha empresa**. Cadastrar e alterar exige **Gerenciar Minha empresa**. As duas são do Administrador global e do Gerente.
+Consultar exige **Visualizar Minha empresa**. Cadastrar e alterar exige **Gerenciar Minha empresa**. As duas são só do Administrador global.

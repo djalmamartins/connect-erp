@@ -47,7 +47,7 @@ final class ResidentLinkExpiryTest extends TestCase
             'CREATE TABLE user_condominium_access (user_id INTEGER, condominium_id INTEGER)',
             'CREATE TABLE erp_units (id INTEGER PRIMARY KEY, condominium_id INTEGER, label TEXT, status TEXT, deleted_at TEXT)',
             'CREATE TABLE erp_residents (id INTEGER PRIMARY KEY, condominium_id INTEGER, unit_id INTEGER, unit_label TEXT, relationship TEXT, name TEXT, document TEXT,
-                email TEXT, phone TEXT, starts_on TEXT, ends_on TEXT, billing_by_email INTEGER, notices_opt_out INTEGER, notes TEXT, status TEXT, deleted_at TEXT)'] as $sql) {
+                email TEXT, phone TEXT, phone_whatsapp INTEGER DEFAULT 0, starts_on TEXT, ends_on TEXT, billing_by_email INTEGER, notices_opt_out INTEGER, notes TEXT, status TEXT, deleted_at TEXT)'] as $sql) {
             $this->pdo->exec($sql);
         }
         $this->pdo->exec("INSERT INTO condominiums (id, name) VALUES (1, 'Aurora'), (3, 'Fora')");

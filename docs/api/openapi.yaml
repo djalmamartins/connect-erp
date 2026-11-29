@@ -3030,6 +3030,22 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '419': { $ref: '#/components/responses/CsrfInvalid' }
         '429': { description: Muitos envios em pouco tempo }
+  /erp-users/{id}/password-link/whatsapp:
+    post:
+      operationId: erpUserPasswordLinkWhatsapp
+      summary: Link de criar a senha (72 horas) pelo WhatsApp; devolve o endereço wa.me com o texto pronto, nada é enviado pelo servidor (erp.users.manage, ADR 0710)
+      security: [{ session: [], csrf: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: '{ data: { user_id, whatsapp_url, phone (mascarado) } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Banco sem a coluna phone_cell_whatsapp }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { description: Celular não cadastrado ou não marcado como WhatsApp }
+        '429': { description: Muitos envios em pouco tempo }
   /erp-users/{id}/two-factor/reset:
     post:
       operationId: erpUserTwoFactorReset
@@ -8690,6 +8706,34 @@ paths:
         '409': { description: Evento de convite não registrado na outbox }
         '419': { $ref: '#/components/responses/CsrfInvalid' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+  /resident-welcome/{id}:
+    get:
+      operationId: residentWelcomeState
+      summary: Situação do acesso ao app do proprietário ou inquilino e o que dá para mandar (erp.residents.view e erp.residents.manage, ADR 0710)
+      security: [{ session: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: '{ data: { resident_id, state (active, pending, expired, none), label, tone, expires_at, email, whatsapp, missing, whatsapp_missing } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: sendResidentWelcome
+      summary: Boas-vindas por e-mail (o convite de sempre, pela outbox) ou pelo WhatsApp (convite de uso único e o endereço wa.me com o texto pronto) (erp.residents.view e erp.residents.manage, ADR 0710)
+      security: [{ session: [], csrf: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [channel], properties: { channel: { type: string, enum: [email, whatsapp] } } } } }
+      responses:
+        '200': { description: '{ data: { resident_id, channel, state, label, whatsapp_url? , phone? } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: A pessoa já tem conta no app ou o condomínio passou do limite do dia }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { description: Falta e-mail, CPF/CNPJ ou o telefone marcado como WhatsApp }
+        '429': { description: Muitos envios em pouco tempo }
   /resident-invitations/{id}/revoke:
     post:
       operationId: revokeResidentInvitation

@@ -16,7 +16,7 @@ Veja quanto a própria Connect recebeu, quanto pagou e quanto sobrou no mês, o 
 
 ## Onde fica
 
-No menu lateral, abra [[Minha empresa > Painel do mês]]. O menu Minha empresa só aparece para o Administrador global e o Gerente. Escolha o **Mês** no alto e clique em {{Ver}}.
+No menu lateral, abra [[Minha empresa > Painel do mês]]. O menu Minha empresa só aparece para o Administrador global. Escolha o **Mês** no alto e clique em {{Ver}}.
 
 ```tela minha-empresa-painel
 rota: /minha-empresa
@@ -49,8 +49,8 @@ Quando você usa esta tela, o sistema faz o seguinte:
 - Entrou e saiu contam só o que foi marcado como recebido ou pago. Lançamentos cancelados não entram em nenhum total.
 - Conta sem valor (luz e água, quando o valor varia) aparece em "Precisa de atenção" até alguém confirmar o valor.
 - É o dinheiro da própria Connect, separado do dinheiro dos condomínios: nada daqui aparece no financeiro, na prestação de contas nem no app do morador.
-- Só o Administrador global e o Gerente abrem estas telas.
+- Só o Administrador global, com acesso a todos os condomínios, abre estas telas.
 
 ## Quem pode usar
 
-O **Administrador global** e o **Gerente**, com a permissão **Visualizar Minha empresa**.
+Só o **Administrador global**, com a permissão **Visualizar Minha empresa** e acesso a todos os condomínios.

@@ -28,8 +28,8 @@ use Source\Support\Audit;
  * - Débito automático: "Caiu, conferido" baixa na data do vencimento na conta bancária da conta; "Não caiu" registra
  *   quem, quando e por quê, avisa os gerentes do condomínio no sininho e a conta continua em aberto e em vermelho.
  * Pagar e conferir exigem erp.entries.manage e o condomínio no escopo; nada aqui muda valor, conta ou vencimento.
- * - Contas da Connect (ADR 0707): quem cuida de Minha empresa (erp.company_finance.manage: Administrador global e
- *   Gerente, ADR 0709) também vê as saídas da própria Connect (company_entries, ADR 0703) no dia do vencimento, com
+ * - Contas da Connect (ADR 0707): quem cuida de Minha empresa (erp.company_finance.manage e acesso a todos os
+ *   condomínios) também vê as saídas da própria Connect (company_entries, ADR 0703) no dia do vencimento, com
  *   source "company" e id negativo, para não se confundir com as contas dos prédios. A baixa delas é em Minha empresa.
  */
 final class MyDayBills

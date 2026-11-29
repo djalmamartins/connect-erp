@@ -72,8 +72,8 @@ Quando você usa esta tela, o sistema faz o seguinte:
 - O honorário acompanha o valor do contrato enquanto estiver em aberto. Se o contrato deixa de estar ativo, o honorário em aberto do mês é cancelado.
 - Um lançamento pago não muda: desfaça o pagamento antes. Cancelar pede o motivo, e a conta fixa ou o honorário cancelado não volta a aparecer naquele mês.
 - Toda gravação entra no histórico (auditoria).
-- Só o Administrador global e o Gerente abrem estas telas.
+- Só o Administrador global, com acesso a todos os condomínios, abre estas telas.
 
 ## Quem pode usar
 
-Consultar exige **Visualizar Minha empresa**. Lançar, pagar, desfazer e cancelar exige **Gerenciar Minha empresa**. As duas são do Administrador global e do Gerente.
+Consultar exige **Visualizar Minha empresa**. Lançar, pagar, desfazer e cancelar exige **Gerenciar Minha empresa**. As duas são só do Administrador global.

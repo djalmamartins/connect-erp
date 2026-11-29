@@ -25,7 +25,7 @@ use Source\Services\Erp\Registry\RegistryValidationException;
  *  GET  /api/v1/company-finance/bills                                contas fixas e impostos (view)
  *  POST /api/v1/company-finance/bills                                cria conta fixa (manage), 201
  *  POST /api/v1/company-finance/bills/{id}                           altera conta fixa (manage)
- * Exige erp.access e erp.company_finance.view (+ .manage para gravar): Administrador global e Gerente (ADR 0709); fail-closed.
+ * Exige erp.access, erp.company_finance.view (+ .manage para gravar) e acesso a todos os condomínios; fail-closed.
  * Não existe = 404; entrada inválida = 422; situação que não permite a ação = 409.
  */
 final class CompanyFinance

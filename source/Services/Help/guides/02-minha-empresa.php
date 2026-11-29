@@ -8,7 +8,7 @@ declare(strict_types=1);
  */
 
 $separate = 'É o dinheiro da própria Connect, separado do dinheiro dos condomínios: nada daqui aparece no financeiro, na prestação de contas nem no app do morador.';
-$access = 'Só o Administrador global e o Gerente abrem estas telas.';
+$access = 'Só o Administrador global, com acesso a todos os condomínios, abre estas telas.';
 
 return [
     'CN-016' => [

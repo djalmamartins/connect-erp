@@ -65,7 +65,7 @@ final class StaffAccountsTest extends TestCase
         self::assertTrue(StaffAccounts::validCpf('52998224725'));
         self::assertFalse(StaffAccounts::validCpf('52998224724'));
         self::assertFalse(StaffAccounts::validCpf('11111111111'));
-        self::assertSame(['first_name' => 'Ana', 'last_name' => 'Souza', 'email' => 'ana@x.test', 'document' => '52998224725', 'phone_cell' => '11987654321'],
+        self::assertSame(['first_name' => 'Ana', 'last_name' => 'Souza', 'email' => 'ana@x.test', 'document' => '52998224725', 'phone_cell' => '11987654321', 'phone_cell_whatsapp' => 0],
             StaffAccounts::profile(['first_name' => ' Ana ', 'last_name' => 'Souza', 'email' => 'ANA@x.test', 'document' => '529.982.247-25', 'phone_cell' => '(11) 98765-4321']));
         foreach ([['first_name' => '', 'last_name' => 'X', 'email' => 'a@x.test'], ['first_name' => 'A', 'last_name' => 'X', 'email' => 'nao-e-email'],
             ['first_name' => 'A', 'last_name' => 'X', 'email' => 'a@x.test', 'document' => '123'], ['first_name' => 'A', 'last_name' => 'X', 'email' => 'a@x.test'],

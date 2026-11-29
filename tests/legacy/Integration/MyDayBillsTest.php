@@ -201,8 +201,9 @@ final class MyDayBillsTest extends TestCase
         $today = new DateTimeImmutable('2026-12-07');
         self::assertTrue($bills->seesCompanyBills($boss));
         self::assertFalse($bills->seesCompanyBills($viewer), 'só ver Minha empresa não basta');
-        self::assertTrue($bills->seesCompanyBills($partial), 'ADR 0709: o Gerente com um condomínio só também cuida de Minha empresa');
+        self::assertFalse($bills->seesCompanyBills($partial), 'precisa alcançar todos os condomínios');
         self::assertSame([], $bills->between($viewer, $from, $to, $today));
+        self::assertSame([], $bills->between($partial, $from, $to, $today));
 
         $week = $bills->between($boss, $from, $to, $today);
         self::assertSame([

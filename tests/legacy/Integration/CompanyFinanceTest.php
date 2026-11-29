@@ -166,17 +166,18 @@ final class CompanyFinanceTest extends TestCase
         self::assertSame('manual', $income['origin']);
     }
 
-    public function testAdministratorAndManagerOpenMinhaEmpresa(): void
+    public function testOnlyWhoReachesEveryCondominiumOpensMinhaEmpresa(): void
     {
-        // ADR 0709: a permissão é a trava (a migration 20261129_1500 dá as duas ao Gerente). O Gerente com um condomínio
-        // só, sem acesso a todos, também entra; quem não tem a permissão não entra.
-        $manager = $this->userWithRole('manager', ['erp.access', CompanyFinanceScreens::PERMISSION, CompanyFinanceScreens::MANAGE]);
-        self::assertTrue(CompanyFinanceScreens::allowed($manager, 'manage'), 'Gerente com um condomínio só também entra');
-        $viewer = $this->userWithRole('viewer', ['erp.access', CompanyFinanceScreens::PERMISSION]);
+        // ADR 0709: o Gerente ficou de fora (Djalma, 29/11: "tira o gerente"). Mesmo com as permissões, quem só tem
+        // os condomínios ligados não entra; o Administrador global (acesso a todos) entra.
+        $permissions = ['erp.access', CompanyFinanceScreens::PERMISSION, CompanyFinanceScreens::MANAGE];
+        $manager = $this->userWithRole('manager', $permissions);
+        self::assertFalse(CompanyFinanceScreens::allowed($manager, 'view'), 'Gerente com os condomínios dele não entra');
+        $admin = $this->userWithRole('super_admin', [...$permissions, CondominiumScope::ALL_PERMISSION]);
+        self::assertTrue(CompanyFinanceScreens::allowed($admin, 'manage'));
+        $viewer = $this->userWithRole('viewer', ['erp.access', CompanyFinanceScreens::PERMISSION, CondominiumScope::ALL_PERMISSION]);
         self::assertTrue(CompanyFinanceScreens::allowed($viewer, 'view'));
         self::assertFalse(CompanyFinanceScreens::allowed($viewer, 'manage'), 'ver não é gravar');
-        $financial = $this->userWithRole('financial', ['erp.access']);
-        self::assertFalse(CompanyFinanceScreens::allowed($financial, 'view'));
     }
 
     private function roleExists(string $slug): bool

@@ -82,6 +82,10 @@ return [
                 'id' => 'acoes-de-cada-linha',
                 'title' => 'Ações de cada linha',
             ],
+            [
+                'id' => 'enviar-boas-vindas',
+                'title' => 'Enviar boas-vindas',
+            ],
         ],
     ],
     'AP-006' => [

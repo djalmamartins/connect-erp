@@ -1232,3 +1232,8 @@ td.is-num .erp-inline-form + .erp-btn { margin-top: var(--erp-space-2, 8px); }
   .erp-report-sheet thead { display: table-header-group; }
   .erp-report-sheet tfoot { display: table-row-group; }
 }
+
+/* Boas-vindas do proprietário e do inquilino (ADR 0710): botões empilhados na ficha e na janela da lista. */
+.erp-welcome__actions { display: grid; gap: 8px; margin-top: 12px; }
+.erp-welcome__who { margin: 0 0 8px; }
+.erp-table .erp-welcome-open { margin-right: 4px; }

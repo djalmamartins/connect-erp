@@ -56,7 +56,11 @@
 .cx-envswitch__item:focus-visible { box-shadow: inset 0 0 0 2px var(--cx-env-accent); }
 .cx-envswitch__item.is-current,
 .cx-envswitch__item.is-current:hover { background: var(--cx-env-accent-soft); color: var(--cx-env-accent); }
-.cx-envswitch__icon { flex: 0 0 22px; width: 22px; height: 22px; }
+/* Ícone real de cada sistema (favicon ou ícone do app, ADR 0711). */
+.cx-envswitch__icon {
+    flex: 0 0 30px; width: 30px; height: 30px; border-radius: 8px; object-fit: cover;
+    box-shadow: 0 0 0 1px rgba(15, 23, 42, .08);
+}
 .cx-envswitch__item > span { display: grid; flex: 1; min-width: 0; }
 .cx-envswitch__item strong { display: block; color: inherit; font-size: 14px; font-weight: 600; line-height: 1.3; }
 .cx-envswitch__item small { display: block; margin-top: 2px; color: #6b7280; font-size: 12px; line-height: 1.3; text-transform: none; letter-spacing: 0; }

@@ -6729,6 +6729,30 @@ body.studio-v2 {
     display: none
 }
 
+/* ADR 0708: o campo da foto fica escondido só da vista, para o Tab chegar nele; Enter/Espaço
+   ou clique abrem o Finder/Explorer. */
+.studio-user-photo-drop {
+    position: relative
+}
+
+.studio-user-photo-drop input[type="file"] {
+    display: block;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    border: 0;
+    opacity: 0
+}
+
+.studio-user-photo-drop:focus-within {
+    outline: 3px solid var(--studio-purple);
+    outline-offset: 2px
+}
+
 .studio-form-actions {
     display: flex;
     justify-content: flex-end;

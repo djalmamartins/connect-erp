@@ -10,6 +10,7 @@ use Source\Core\Controller;
 use Source\Core\Session;
 use Source\Models\Auth;
 use Source\Models\User;
+use Source\Services\CondominiumScope;
 use Source\Services\Erp\CompanyFinance;
 use Source\Services\Erp\Registry\RegistryNotFound;
 use Source\Services\Erp\Registry\RegistryValidationException;
@@ -29,8 +30,8 @@ use Source\Support\Message;
  * POST /minha-empresa/contas-fixas[/{id}]                         cria ou altera uma conta fixa
  *
  * Tudo pelo CompanyFinance (o mesmo serviço da API /api/v1/company-finance), com CSRF e padrão PRG.
- * Entra só quem tem erp.access + erp.company_finance.view (+ .manage para gravar): Administrador global e Gerente
- * (pedido do Djalma, 29/11, ADR 0709). A permissão é a trava; não depende dos condomínios ligados à pessoa.
+ * Entra só quem tem erp.access + erp.company_finance.view (+ .manage para gravar) E acesso a todos os
+ * condomínios (Administrador global): o painel soma os honorários de todos os condomínios.
  */
 final class CompanyFinanceScreens extends Controller
 {
@@ -262,10 +263,13 @@ final class CompanyFinanceScreens extends Controller
         return (int)(filter_var($data['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0);
     }
 
-    /** Permissão da tela (Administrador global e Gerente, ADR 0709); fail-closed: sem a permissão, não entra. */
+    /** Permissão da tela e acesso a todos os condomínios (o painel soma os honorários de todos). */
     public static function allowed(User $user, string $action): bool
     {
-        return Access::can('erp.access', $user) && Access::can(self::PERMISSION, $user) && ($action !== 'manage' || Access::can(self::MANAGE, $user));
+        if (!Access::can('erp.access', $user) || !Access::can(self::PERMISSION, $user) || ($action === 'manage' && !Access::can(self::MANAGE, $user))) {
+            return false;
+        }
+        return Connect::databaseDisabled() || (new CondominiumScope())->hasGlobalAccess($user);
     }
 
     private function guard(string $action, string $pageId): ?User
