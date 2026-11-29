@@ -36,6 +36,8 @@ foreach ($catalog['pages'] as $id => $page) {
     <?= connect_fields_assets('css') /* upload e datas padrão (ADR 0628) */ ?>
     <?php /* Alternador de ambientes único (ADR 0627), o mesmo do Studio e do Help Desk. */ $envswitchDir = dirname(__DIR__, 3) . '/shared/assets/envswitch'; ?>
     <link rel="stylesheet" href="<?= url('/container/shared/assets/envswitch/envswitch.css') . '?v=' . filemtime($envswitchDir . '/envswitch.css') ?>">
+    <?php /* Avatar único: foto do perfil ou iniciais (ADR 0698). */ ?>
+    <link rel="stylesheet" href="<?= url('/container/shared/assets/avatar/avatar.css') . '?v=' . filemtime(dirname(__DIR__, 3) . '/shared/assets/avatar/avatar.css') ?>">
     <?php
     // Moves Editor (ADR 0610) só nas telas que têm campo de texto formatado.
     $movesEditorDir = dirname(__DIR__, 3) . '/shared/assets/moves-editor';

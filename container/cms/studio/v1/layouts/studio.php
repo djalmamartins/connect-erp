@@ -12,6 +12,8 @@
     <link rel="stylesheet" href="<?= themeStudio('/assets/css/moves-os.css', 'default') . '?v=' . filemtime($movesOsCss) ?>">
     <?php /* Alternador de ambientes único (ADR 0627), o mesmo do ERP. */ $envswitchDir=dirname(__DIR__, 4).'/shared/assets/envswitch'; ?>
     <link rel="stylesheet" href="<?= url('/container/shared/assets/envswitch/envswitch.css') . '?v=' . filemtime($envswitchDir.'/envswitch.css') ?>">
+    <?php /* Avatar único: foto do perfil ou iniciais (ADR 0698). */ ?>
+    <link rel="stylesheet" href="<?= url('/container/shared/assets/avatar/avatar.css') . '?v=' . filemtime(dirname(__DIR__, 4).'/shared/assets/avatar/avatar.css') ?>">
     <link rel="stylesheet" href="<?= url('/container/shared/assets/moves-editor/moves-editor.css') . '?v=' . filemtime(dirname(__DIR__, 4).'/shared/assets/moves-editor/moves-editor.css') ?>">
     <?php /* Favicon por ambiente: Studio roxo, Help Desk azul (favicons por sistema, 15/11/2026). */
     $faviconName=preg_match('~/helpdesk(?:/|$)~',(string)(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?? ''))?'favicon-helpdesk':'favicon-studio'; ?>
@@ -25,7 +27,7 @@ $requestPath=(string)(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?? 
 $isHelpDeskEnvironment=(bool)preg_match('~/helpdesk(?:/|$)~',$requestPath);
 $environmentName=$isHelpDeskEnvironment?'SAC':'Studio';
 $environmentHome=$isHelpDeskEnvironment?'/helpdesk/tickets':'/studio/dash';
-$userInitial=mb_strtoupper(mb_substr(trim((string)($user->first_name ?? $user->fullName() ?? 'C')),0,1));
+/* Foto do perfil ou as iniciais (avatar único, ADR 0698). */ $userAvatarUrl=\Source\Support\Avatar::url((int)($user->id ?? 0)); $userAvatar=static fn(string $class): string => \Source\Support\Avatar::html((string)$user->fullName(), $userAvatarUrl, $class);
 $siteHome=function_exists('site_home_url')?site_home_url():url('/');
 ?>
 <body class="studio-body studio-v2 studio-erp studio-app-<?= htmlspecialchars($app) ?>" data-environment="<?= $isHelpDeskEnvironment?'helpdesk':'studio' ?>" data-editor-upload="<?= url('/studio/media/editor') ?>">
@@ -106,7 +108,7 @@ $siteHome=function_exists('site_home_url')?site_home_url():url('/');
             <?php endforeach; ?>
         </nav>
         <div class="studio-sidebar-footer studio-erp-sidebar-foot">
-            <a class="studio-erp-profile" href="<?= url(($isHelpDeskEnvironment?'/helpdesk':'/studio').'/user/'.$user->id) ?>" title="Minha conta"><span class="studio-erp-avatar" aria-hidden="true"><?= htmlspecialchars($userInitial) ?></span><span><strong><?= htmlspecialchars($user->fullName()) ?></strong><small>Connect · administradora</small></span></a>
+            <a class="studio-erp-profile" href="<?= url(($isHelpDeskEnvironment?'/helpdesk':'/studio').'/user/'.$user->id) ?>" title="Minha conta"><?= $userAvatar('studio-erp-avatar') ?><span><strong><?= htmlspecialchars($user->fullName()) ?></strong><small>Connect · administradora</small></span></a>
         </div>
     </aside>
     <button class="studio-sidebar-backdrop" type="button" aria-label="Fechar menu"></button>
@@ -122,12 +124,11 @@ $siteHome=function_exists('site_home_url')?site_home_url():url('/');
                     <div class="studio-notification-panel"><header><span><strong>Notificações</strong><small>Atualizações do sistema</small></span><a href="<?= url('/studio/notifications') ?>">Gerenciar</a></header><div role="status" aria-live="polite"><p>Não há notificações.</p></div></div>
                 </div>
                 <?php if($user->can('settings.manage')): ?><a href="<?= url(($isHelpDeskEnvironment?'/helpdesk':'/studio').'/settings') ?>" title="Configurações" aria-label="Configurações"><ion-icon name="settings-outline"></ion-icon></a><?php endif; ?>
-                <?php $headerPhoto=$user->photo()?image($user->photo(),160,160):themeStudio('/assets/images/avatar.jpg','default'); ?>
-                <div class="studio-header-profile" role="button" tabindex="0" aria-haspopup="menu" aria-expanded="false" aria-label="Menu do usuário">
-                    <span class="studio-erp-avatar" aria-hidden="true"><?= htmlspecialchars($userInitial) ?></span>
+                                <div class="studio-header-profile" role="button" tabindex="0" aria-haspopup="menu" aria-expanded="false" aria-label="Menu do usuário">
+                    <?= $userAvatar('studio-erp-avatar') ?>
                     <span><strong><?= htmlspecialchars((string)($user->first_name ?? $user->fullName())) ?></strong></span>
                     <ion-icon name="chevron-down-outline"></ion-icon>
-                    <div class="studio-profile-menu" role="menu"><header><img src="<?= $headerPhoto ?>" alt=""><span><strong><?= htmlspecialchars($user->fullName()) ?></strong><small><?= htmlspecialchars((string)$user->email) ?></small></span></header><nav><a role="menuitem" href="<?= url('/studio/user/'.$user->id) ?>"><ion-icon name="person-outline"></ion-icon><span>Minha conta</span></a><a role="menuitem" href="<?= url('/studio/seguranca/2fa') ?>"><ion-icon name="shield-checkmark-outline"></ion-icon><span>Segurança e 2FA</span></a><a role="menuitem" href="<?= $user->can('settings.manage')?url('/studio/settings'):url('/studio/user/'.$user->id.'#preferencias') ?>"><ion-icon name="options-outline"></ion-icon><span>Preferências</span></a><a role="menuitem" href="<?= $siteHome ?>" target="_blank"><ion-icon name="globe-outline"></ion-icon><span>Visualizar site</span></a><a role="menuitem" class="danger" href="<?= url(($isHelpDeskEnvironment?'/helpdesk':'/studio').'/sair') ?>"><ion-icon name="log-out-outline"></ion-icon><span>Sair</span></a></nav></div>
+                    <div class="studio-profile-menu" role="menu"><header><?= $userAvatar('studio-erp-avatar studio-profile-menu__avatar') ?><span><strong><?= htmlspecialchars($user->fullName()) ?></strong><small><?= htmlspecialchars((string)$user->email) ?></small></span></header><nav><a role="menuitem" href="<?= url('/studio/user/'.$user->id) ?>"><ion-icon name="person-outline"></ion-icon><span>Minha conta</span></a><a role="menuitem" href="<?= url('/studio/seguranca/2fa') ?>"><ion-icon name="shield-checkmark-outline"></ion-icon><span>Segurança e 2FA</span></a><a role="menuitem" href="<?= $user->can('settings.manage')?url('/studio/settings'):url('/studio/user/'.$user->id.'#preferencias') ?>"><ion-icon name="options-outline"></ion-icon><span>Preferências</span></a><a role="menuitem" href="<?= $siteHome ?>" target="_blank"><ion-icon name="globe-outline"></ion-icon><span>Visualizar site</span></a><a role="menuitem" class="danger" href="<?= url(($isHelpDeskEnvironment?'/helpdesk':'/studio').'/sair') ?>"><ion-icon name="log-out-outline"></ion-icon><span>Sair</span></a></nav></div>
                 </div>
             </nav>
         </header>

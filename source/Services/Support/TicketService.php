@@ -402,6 +402,7 @@ final class TicketService
             $messages[] = [
                 'id' => (int)$row['id'],
                 'author' => (string)($row['author'] ?? 'Equipe Connect'),
+                'author_id' => $authorId > 0 ? $authorId : null, // foto no avatar (ADR 0698)
                 'from_team' => $authorId === 0 || ($authorId !== $requesterId && $authorId !== $creatorId),
                 'message' => RichText::plain((string)$row['message']), // texto para API, app, e-mail e Talk
                 'message_html' => RichText::html((string)$row['message']), // para as telas (ADR 0610)
@@ -733,7 +734,8 @@ final class TicketService
                 'email' => $row['requester_email'] !== null ? (string)$row['requester_email'] : null,
                 'phone' => $row['requester_phone'] !== null ? (string)$row['requester_phone'] : null,
             ],
-            'assigned_to' => $row['assigned_to'] !== null ? ['id' => (int)$row['assigned_to'], 'name' => (string)($row['assigned_name'] ?? '')] : null,
+            // photo: foto do perfil de quem atende (ADR 0698), para o avatar do app do SAC; null mostra as iniciais.
+            'assigned_to' => $row['assigned_to'] !== null ? ['id' => (int)$row['assigned_to'], 'name' => (string)($row['assigned_name'] ?? ''), 'photo' => \Source\Support\Avatar::url((int)$row['assigned_to'])] : null,
             'due_at' => (string)$row['due_at'],
             'resolved_at' => $row['resolved_at'] !== null ? (string)$row['resolved_at'] : null,
             'created_at' => (string)$row['created_at'],

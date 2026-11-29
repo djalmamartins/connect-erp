@@ -76,6 +76,7 @@ final class TeamApp
             'name' => trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')),
             'first_name' => (string)($user->first_name ?? ''),
             'email' => (string)$user->email,
+            'photo' => \Source\Support\Avatar::url((int)$user->id), // foto do perfil ou null: o app mostra as iniciais (ADR 0698)
             'role' => $role ? ['slug' => (string)$role->slug, 'name' => (string)$role->name] : null,
             'two_factor_enabled' => (new TwoFactorService())->isEnabled((int)$user->id),
             'can_see_team' => Access::can('erp.myday.team', $user),

@@ -97,7 +97,7 @@ components:
         condominium: { type: object, nullable: true, properties: { id: { type: integer }, name: { type: string } } }
         unit: { type: object, nullable: true, properties: { id: { type: integer }, label: { type: string } } }
         requester: { type: object, properties: { user_id: { type: integer, nullable: true }, name: { type: string, nullable: true }, email: { type: string, nullable: true }, phone: { type: string, nullable: true } } }
-        assigned_to: { type: object, nullable: true, properties: { id: { type: integer }, name: { type: string } } }
+        assigned_to: { type: object, nullable: true, properties: { id: { type: integer }, name: { type: string }, photo: { type: string, nullable: true, description: 'Miniatura da foto do perfil, ou null para as iniciais (ADR 0698)' } } }
         due_at: { type: string }
         resolved_at: { type: string, nullable: true }
         created_at: { type: string }
@@ -1150,6 +1150,7 @@ paths:
                       name: { type: string }
                       first_name: { type: string }
                       email: { type: string }
+                      photo: { type: [string, 'null'], description: 'Miniatura da foto do perfil, ou null para as iniciais (ADR 0698)' }
                       role: { type: [object, 'null'], properties: { slug: { type: string }, name: { type: string } } }
                       two_factor_enabled: { type: boolean }
                       can_see_team: { type: boolean, description: 'erp.myday.team: vê e marca o Meu Dia de outra pessoa' }

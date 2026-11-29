@@ -9,6 +9,7 @@ import { clearReminders } from '../../src/lib/notify';
 import { colors, fonts, space } from '../../src/theme';
 import { dialog } from '../../src/ui/Dialog';
 import { Body, Button, Card, CardTitle, Choice, Screen } from '../../src/ui/kit';
+import { PersonAvatar } from '../../src/ui/PersonAvatar';
 
 /** Conta: quem está conectado, de quem é o dia mostrado (equipe), lembretes, Face ID / digital e sair. */
 export default function Account() {
@@ -42,8 +43,13 @@ export default function Account() {
   return (
     <Screen tab title="Conta">
       <Card>
-        <CardTitle>{me?.name ?? '—'}</CardTitle>
-        <Body muted>{me?.email}</Body>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
+          <PersonAvatar name={me?.name} photo={me?.photo} size={56} />
+          <View style={{ flex: 1 }}>
+            <CardTitle>{me?.name ?? '—'}</CardTitle>
+            <Body muted>{me?.email}</Body>
+          </View>
+        </View>
       </Card>
 
       {me?.can_see_team && team.length > 0 ? (

@@ -36,12 +36,9 @@ $filter ??= 'todos';
 $base = erp_url('/condominios/' . (int)$condominium['id'] . '/checklist');
 $date = static fn(?string $value): string => $value ? date('d/m/Y', strtotime($value)) : '—';
 $short = static fn(?string $value): string => $value ? date('d/m', strtotime($value)) : '';
-$initials = static function (string $name): string {
-    $parts = preg_split('/\s+/u', trim($name)) ?: [];
-    $first = mb_substr($parts[0] ?? '', 0, 1);
-    $last = count($parts) > 1 ? mb_substr((string)end($parts), 0, 1) : '';
-    return mb_strtoupper($first . $last) ?: '?';
-};
+// Foto do perfil ou as iniciais (avatar único, ADR 0698); as fotos da página saem numa consulta só.
+\Source\Support\Avatar::preload(array_merge(array_map(static fn(array $i): ?int => $i['responsible']['id'] ?? null, $items), array_column($comments, 'author_id')));
+$avatar = static fn(?int $userId, string $name, string $class = 'chk-avatar', bool $title = true): string => \Source\Support\Avatar::forUser($userId, $name, $class, $title ? $name : '');
 $today = date('Y-m-d');
 $days = static fn(string $from, string $to): int => (int)(new DateTimeImmutable($from))->diff(new DateTimeImmutable($to))->format('%r%a');
 
@@ -149,7 +146,7 @@ $this->insert('components/layout/page-head', [
         </div>
         <?php if ($people !== []): ?>
             <div class="chk-team" aria-label="Equipe com itens neste checklist">
-                <?php foreach (array_slice($people, 0, 6, true) as $name): ?><span class="chk-avatar" title="<?= $this->e($name) ?>"><?= $this->e($initials($name)) ?></span><?php endforeach; ?>
+                <?php foreach (array_slice($people, 0, 6, true) as $personId => $name): ?><?= $avatar((int)$personId, $name) ?><?php endforeach; ?>
                 <span class="chk-team__label"><?= count($people) ?> na equipe</span>
             </div>
         <?php endif; ?>
@@ -193,7 +190,7 @@ $this->insert('components/layout/page-head', [
                                             <?php if ($item['protocol']): ?><code><?= $this->e($item['protocol']) ?></code><?php endif; ?>
                                         </span>
                                     </th>
-                                    <td class="chk-who"><?php if ($item['responsible']): ?><span class="chk-avatar" title="<?= $this->e($item['responsible']['name']) ?>"><?= $this->e($initials($item['responsible']['name'])) ?></span><span class="erp-sr-only"><?= $this->e($item['responsible']['name']) ?></span><?php else: ?><span class="chk-nobody" title="Sem responsável"><?= $icon('user', 'erp-icon--sm') ?><span class="erp-sr-only">Sem responsável</span></span><?php endif; ?></td>
+                                    <td class="chk-who"><?php if ($item['responsible']): ?><?= $avatar((int)$item['responsible']['id'], (string)$item['responsible']['name']) ?><span class="erp-sr-only"><?= $this->e($item['responsible']['name']) ?></span><?php else: ?><span class="chk-nobody" title="Sem responsável"><?= $icon('user', 'erp-icon--sm') ?><span class="erp-sr-only">Sem responsável</span></span><?php endif; ?></td>
                                     <td class="chk-status chk-s-<?= $this->e($item['situation']) ?>">
                                         <?php if ($canManage): ?>
                                             <details class="chk-status__menu">
@@ -396,7 +393,7 @@ $this->insert('components/layout/page-head', [
                     <ol class="chk-talk-list">
                         <?php foreach ($comments as $c): ?>
                             <li>
-                                <span class="chk-avatar chk-avatar--sm"><?= $this->e($initials((string)($c['author'] ?? '?'))) ?></span>
+                                <?= $avatar($c['author_id'] ?? null, (string)($c['author'] ?? '?'), 'chk-avatar chk-avatar--sm', false) ?>
                                 <div><b><?= $this->e($c['author'] ?? 'Usuário removido') ?></b> <time datetime="<?= $this->e($c['created_at']) ?>"><?= date('d/m H:i', strtotime($c['created_at'])) ?></time>
                                     <p><?= nl2br($this->e($c['body'])) ?></p></div>
                             </li>
