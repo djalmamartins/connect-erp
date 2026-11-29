@@ -19,7 +19,7 @@ final class EnvironmentSwitcher
 {
     /**
      * Ícone real de cada sistema (ADR 0711): o favicon do ERP, do Studio e do site, e o ícone dos apps
-     * do SAC, do morador e do Talk. Ficam em container/shared/assets/envswitch/icons/.
+     * do SAC, do morador, do Talk e do E-mail (ADR 0719). Ficam em container/shared/assets/envswitch/icons/.
      */
     public const ICON_FILES = [
         'studio' => 'studio.svg',
@@ -27,6 +27,7 @@ final class EnvironmentSwitcher
         'helpdesk' => 'helpdesk.png',
         'residents' => 'residents.png',
         'talk' => 'talk.png',
+        'email' => 'email.png',
         'site' => 'site.svg',
     ];
 

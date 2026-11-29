@@ -1,0 +1,86 @@
+<?php
+
+/*
+ * Webmail da Connect (Roundcube) — ADR 0719.
+ * Modelo: o tools/webmail/instalar.sh troca os campos {{...}} e grava config/config.inc.php
+ * só na hospedagem (fora do Git). Nenhuma senha de caixa de e-mail fica guardada: o Roundcube
+ * usa a senha digitada no login só durante a sessão, cifrada com a des_key.
+ */
+
+$config = [];
+
+// Banco MariaDB próprio do webmail (contatos, agenda, preferências). Criado no hPanel.
+$config['db_dsnw'] = '{{DB_DSN}}';
+
+// Caixas de e-mail da Hostinger (docs.hostinger.com/emails/setup-devices): só conexão cifrada.
+$config['imap_host'] = '{{IMAP_HOST}}';
+$config['smtp_host'] = '{{SMTP_HOST}}';
+$config['smtp_user'] = '%u';
+$config['smtp_pass'] = '%p';
+
+// Login só com o usuário: "djalma.martins" vira djalma.martins@connectcondominios.com.br.
+// Forçado: qualquer outro domínio digitado é trocado pelo da Connect (não vira webmail de terceiros).
+$config['username_domain'] = '{{DOMAIN}}';
+$config['username_domain_forced'] = true;
+$config['login_lc'] = 2;
+
+// Identidade Connect.
+$config['product_name'] = 'E-mail Connect';
+$config['skin'] = 'connect';
+$config['skins_allowed'] = ['connect'];
+$config['display_product_info'] = 0;
+$config['language'] = 'pt_BR';
+$config['timezone'] = 'America/Sao_Paulo';
+$config['support_url'] = '';
+// Link "Voltar ao ERP" no menu (lido pelo tema connect).
+$config['connect_erp_url'] = '{{ERP_URL}}';
+
+// Segurança (checklist de segurança e LGPD do projeto).
+$config['des_key'] = '{{DES_KEY}}';
+$config['cipher_method'] = 'AES-256-CBC';
+$config['force_https'] = true;
+$config['use_https'] = false;
+$config['ip_check'] = true;
+$config['referer_check'] = true;
+$config['session_lifetime'] = 30;
+$config['session_samesite'] = 'Strict';
+$config['session_name'] = 'connect_webmail';
+$config['login_rate_limit'] = 3;
+$config['login_autocomplete'] = 0;
+$config['x_frame_options'] = 'sameorigin';
+$config['enable_installer'] = false;
+$config['useragent'] = 'Connect Webmail';
+$config['log_logins'] = true;
+$config['log_driver'] = 'file';
+$config['log_date_format'] = 'Y-m-d H:i:s O';
+// Imagens de fora nunca abrem sozinhas (evita rastreio de leitura); a pessoa clica em "Mostrar imagens".
+$config['show_images'] = 0;
+$config['dont_override'] = ['show_images', 'skin'];
+$config['mime_param_folding'] = 0;
+
+// Lixeira, rascunhos, enviados e spam com os nomes da Hostinger.
+$config['drafts_mbox'] = 'Drafts';
+$config['junk_mbox'] = 'Junk';
+$config['sent_mbox'] = 'Sent';
+$config['trash_mbox'] = 'Trash';
+$config['create_default_folders'] = true;
+$config['skip_deleted'] = true;
+$config['flag_for_deletion'] = false;
+$config['delete_junk'] = true;
+
+// Envio: até 25 MB de anexo (limite comum dos destinatários).
+$config['max_message_size'] = '25M';
+
+// Complementos: agenda (Kolab, guardada no banco), arquivar, marcar spam, baixar anexos em zip,
+// e aviso de e-mail novo. A sessão termina sozinha após 30 minutos parada (session_lifetime).
+$config['plugins'] = ['archive', 'zipdownload', 'markasjunk', 'newmail_notifier', 'calendar', 'twofactor_gauthenticator'];
+$config['archive_mbox'] = 'Archive';
+
+// Agenda guardada no banco do webmail (a Hostinger não oferece CalDAV).
+$config['calendar_driver'] = 'database';
+$config['calendar_default_view'] = 'agendaWeek';
+$config['calendar_first_day'] = 0;
+$config['calendar_first_hour'] = 7;
+$config['calendar_work_start'] = 8;
+$config['calendar_work_end'] = 18;
+$config['calendar_timeslots'] = 2;

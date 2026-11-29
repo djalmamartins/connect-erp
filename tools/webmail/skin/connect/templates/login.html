@@ -1,0 +1,68 @@
+<roundcube:include file="includes/layout.html" />
+<!-- Tela de entrada do E-mail Connect no desenho do login do ERP (ADR 0719). -->
+
+<h1 class="voice"><roundcube:object name="productname" /> <roundcube:label name="login" /></h1>
+
+<div id="layout-content" class="selected no-navbar connect-login" role="main">
+	<div class="connect-login__shade"></div>
+	<section class="connect-login__visual">
+		<span class="connect-login__brand"><img src="/images/logo.svg" alt="Connect Condomínios"></span>
+		<div class="connect-login__pitch">
+			<span class="connect-login__line"></span>
+			<h1>Os e-mails da Connect<br><strong>num só lugar</strong></h1>
+			<p>Caixa de entrada, enviados, pastas, contatos e agenda da equipe.</p>
+		</div>
+		<p class="connect-login__quote">Desconfie de links e anexos inesperados. A Connect nunca pede a sua senha por e-mail.</p>
+	</section>
+	<section class="connect-login__access">
+		<div class="connect-login__card">
+			<header>
+				<img src="/images/logo.svg" alt="">
+				<span>CONNECT E-MAIL</span>
+				<h2>Webmail da Connect</h2>
+				<p>Digite só o seu usuário, sem o @.</p>
+			</header>
+			<roundcube:form id="login-form" name="login-form" method="post" class="propform">
+			<roundcube:object name="loginform" form="login-form" size="40" submit=true class="form-control" />
+				<div id="login-footer" role="contentinfo">
+					<roundcube:container name="loginfooter" id="login-footer" />
+				</div>
+			</form>
+			<p class="connect-login__foot">Ambiente seguro e monitorado</p>
+		</div>
+	</section>
+</div>
+
+<noscript>
+	<p class="noscriptwarning"><roundcube:label name="noscriptwarning" /></p>
+</noscript>
+
+<script>
+// "Entra como usuario@dominio": mostra o endereço completo enquanto a pessoa digita só o usuário.
+// Quem completa o domínio de verdade é o servidor (username_domain forçado no config).
+(function () {
+	var user = document.getElementById('rcmloginuser');
+	var domain = '<roundcube:var name="config:username_domain" />';
+	if (!user || !domain) return;
+	user.setAttribute('placeholder', 'seu.nome');
+	user.setAttribute('autocapitalize', 'none');
+	user.setAttribute('spellcheck', 'false');
+	var hint = document.createElement('p');
+	hint.className = 'connect-login__as';
+	hint.setAttribute('aria-live', 'polite');
+	user.parentNode.appendChild(hint);
+	function update() {
+		var name = user.value.split('@')[0].trim();
+		hint.textContent = '';
+		hint.appendChild(document.createTextNode('Entra como '));
+		var b = document.createElement('b');
+		b.textContent = name || 'seu.nome';
+		hint.appendChild(b);
+		hint.appendChild(document.createTextNode('@' + domain));
+	}
+	user.addEventListener('input', update);
+	update();
+})();
+</script>
+
+<roundcube:include file="includes/footer.html" />

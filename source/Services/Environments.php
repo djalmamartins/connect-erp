@@ -9,8 +9,10 @@ use Source\Core\Connect;
 use Source\Models\User;
 
 /**
- * Alternador de ambientes Connect (ADR 0034): Studio, ERP, Help Desk, portal dos moradores, Connect Talk e site.
+ * Alternador de ambientes Connect (ADR 0034): Studio, ERP, Help Desk, portal dos moradores, Connect Talk, E-mail e site.
  * O Talk (atendimento por WhatsApp, ADR 0324) mora no host talk.<domínio> e aparece só para quem tem talk.access.
+ * O E-mail (webmail Roundcube, ADR 0719) é um sistema à parte, com login próprio: o link vai direto para o
+ * WEBMAIL_URL do .env, sem a troca com código, e só aparece para a equipe (erp.access) quando o endereço existe.
  *
  * Um só catálogo para o cabeçalho da sidebar do ERP e do Studio/Help Desk. Cada ambiente diz em
  * que host mora: com hosts próprios (erp.<domínio> e studio.<domínio>, ADR 0026) o ERP fica no
@@ -40,6 +42,7 @@ final class Environments
         'helpdesk' => ['label' => 'SAC', 'description' => 'Atendimento e chamados', 'icon' => 'headset-outline', 'host' => 'studio', 'path' => '/helpdesk/tickets', 'permission' => 'support.manage', 'auth' => true],
         'residents' => ['label' => 'Moradores', 'description' => 'Aplicativo do morador', 'icon' => 'home-outline', 'host' => 'app', 'path' => '/', 'permission' => 'app.access', 'auth' => true],
         'talk' => ['label' => 'Talk', 'description' => 'Atendimento por WhatsApp', 'icon' => 'chatbubbles-outline', 'host' => 'talk', 'path' => '/', 'permission' => 'talk.access', 'auth' => true],
+        'email' => ['label' => 'E-mail', 'description' => 'Webmail da Connect', 'icon' => 'mail-outline', 'host' => 'email', 'path' => '/', 'permission' => 'erp.access', 'auth' => false],
         'site' => ['label' => 'Site', 'description' => 'Site institucional', 'icon' => 'globe-outline', 'host' => 'site', 'path' => '/', 'permission' => 'site.access', 'auth' => false],
     ];
 
@@ -71,7 +74,29 @@ final class Environments
             // Só quem atende pelo WhatsApp (ADR 0324).
             return $user !== null && \Source\Support\Access::can('talk.access', $user);
         }
+        if ($key === 'email') {
+            // Só a equipe, e só com o webmail publicado (ADR 0719): sem WEBMAIL_URL, nenhum link morto.
+            return $user !== null && self::webmailUrl() !== null && \Source\Support\Access::can('erp.access', $user);
+        }
         return $user !== null && self::exists($key);
+    }
+
+    /**
+     * Endereço do webmail (WEBMAIL_URL no .env, ADR 0719), ou null quando não está configurado ou não é
+     * um endereço http(s) completo, sem usuário, senha ou caminho estranho.
+     */
+    public static function webmailUrl(): ?string
+    {
+        $value = trim((string)(getenv('WEBMAIL_URL') ?: ''));
+        if ($value === '' || preg_match('/[\x00-\x20\x7f"\'<>\\\\]/', $value)) {
+            return null;
+        }
+        $parts = parse_url($value);
+        $scheme = strtolower((string)($parts['scheme'] ?? ''));
+        if (!in_array($scheme, ['http', 'https'], true) || empty($parts['host']) || isset($parts['user']) || isset($parts['pass'])) {
+            return null;
+        }
+        return rtrim($value, '/') . '/';
     }
 
     public static function permission(string $key): ?string
@@ -149,6 +174,16 @@ final class Environments
         $environment = self::ENVIRONMENTS[$key];
         $path ??= $environment['path'];
 
+        if ($key === 'email') {
+            // O webmail mora onde o WEBMAIL_URL diz (ADR 0719); sem ele, email.<domínio>.
+            $webmail = self::webmailUrl();
+            if ($webmail !== null) {
+                $parts = parse_url($webmail);
+                return ['host' => strtolower((string)$parts['host']) . (isset($parts['port']) ? ':' . $parts['port'] : ''), 'path' => $path];
+            }
+            return ['host' => 'email.' . (string)preg_replace('/^(?:www|erp|studio|app|talk)\./', '', $host), 'path' => $path];
+        }
+
         if ($key === 'talk' && $role === 'main') {
             // O Talk só existe no host próprio (ADR 0324): de um host único, vai para talk.<domínio>.
             return ['host' => 'talk.' . (string)preg_replace('/^www\./', '', $host), 'path' => $path];
@@ -176,6 +211,9 @@ final class Environments
     /** Link do alternador: direto no mesmo host; entre hosts, pela troca com código. */
     public static function href(string $key, ?string $host = null): string
     {
+        if ($key === 'email' && self::webmailUrl() !== null) {
+            return (string)self::webmailUrl();
+        }
         $host = strtolower($host ?? (string)($_SERVER['HTTP_HOST'] ?? ''));
         $target = self::target($key, $host);
         if ($target['host'] === $host) {

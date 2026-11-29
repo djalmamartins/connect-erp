@@ -136,6 +136,36 @@ final class EnvironmentsTest extends TestCase
         self::assertSame(['boleto'], \Source\Services\Support\HelpSuggestions::terms('<b>Boleto</b> boleto'));
     }
 
+    public function testWebmailOnlyWithAValidAddress(): void
+    {
+        $previous = getenv('WEBMAIL_URL');
+        try {
+            putenv('WEBMAIL_URL');
+            self::assertNull(Environments::webmailUrl(), 'Sem WEBMAIL_URL o item E-mail não aparece (ADR 0719).');
+            $user = new User();
+            $user->id = 99;
+            self::assertFalse(Environments::canAccess($user, 'email'));
+            self::assertNotContains('email', array_column(Environments::menu($user, 'erp', 'erp.connect.lab'), 'key'));
+            self::assertSame(['host' => 'email.connect.lab', 'path' => '/'], Environments::target('email', 'erp.connect.lab'));
+
+            foreach (['ftp://email.connect.lab', 'https://user:senha@email.connect.lab', 'javascript:alert(1)', 'https://email.connect.lab/"><script>', 'email.connect.lab', 'https://'] as $bad) {
+                putenv('WEBMAIL_URL=' . $bad);
+                self::assertNull(Environments::webmailUrl(), $bad);
+            }
+
+            putenv('WEBMAIL_URL=https://email.connectcondominios.com.br');
+            self::assertSame('https://email.connectcondominios.com.br/', Environments::webmailUrl());
+            self::assertSame('https://email.connectcondominios.com.br/', Environments::href('email', 'erp.connectcondominios.com.br'), 'Link direto, sem a troca com código: o webmail tem login próprio.');
+            self::assertSame(['host' => 'email.connectcondominios.com.br', 'path' => '/'], Environments::target('email', 'erp.connectcondominios.com.br'));
+            putenv('WEBMAIL_URL=https://email.connect.lab:8444/');
+            self::assertSame(['host' => 'email.connect.lab:8444', 'path' => '/'], Environments::target('email', 'erp.connect.lab'));
+            self::assertFalse(Environments::canAccess(null, 'email'), 'Sem sessão, nada.');
+            self::assertSame('erp.access', Environments::permission('email'));
+        } finally {
+            putenv($previous === false ? 'WEBMAIL_URL' : 'WEBMAIL_URL=' . $previous);
+        }
+    }
+
     public function testEveryLoggedUserSeesErpStudioAndHelpDesk(): void
     {
         $_SERVER['HTTP_HOST'] = 'erp.connect.lab';
