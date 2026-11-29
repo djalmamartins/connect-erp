@@ -22,7 +22,7 @@ jobs:
         run: php tools/apps-arquivos.php
       - name: Base de conhecimento cobre todas as páginas do menu (ADR 0141)
         run: php tools/help.php check --sem-prints
-      - name: Abertura padrão igual nos apps de celular (ADR 0702)
+      - name: Abertura padrão igual nos apps de celular (ADR 0703)
         run: php tools/apps-abertura.php
       - name: ERP render smoke without MariaDB
         run: php tests/erp/render-smoke.php
