@@ -65,7 +65,7 @@ components:
   schemas:
     MyDayBill:
       type: object
-      description: Conta a pagar no Meu Dia de quem cuida do financeiro do condomínio (ADR 0705).
+      description: Conta a pagar no Meu Dia de quem cuida do financeiro do condomínio (ADR 0706).
       properties:
         id: { type: integer }
         condominium_id: { type: integer }
@@ -8889,7 +8889,7 @@ paths:
         - { name: date, in: query, schema: { type: string, format: date } }
         - { name: person_id, in: query, schema: { type: integer } }
       responses:
-        '200': { description: 'O dia (summary, week, strip, events, to_schedule, waiting, visits, deadlines, overdue, unassigned). ADR 0658: overdue é a lista do que ficou para trás (mesmo formato de MyDayOverdueItem), levada para hoje até fechar; cada evento tem overdue (bool); cada dia de week/strip tem overdue (int) e carried (int, só hoje); summary ganha overdue_oldest e unassigned; unassigned são os chamados do SAC sem responsável, só para quem tem support.manage. ADR 0705: bills (contas da semana, MyDayBill), day_bills (as do dia), summary.week_bills (count, open, total_cents, open_cents, automatic, failed); conta vencida e não paga entra em overdue com kind bill, amount_cents, payment_method, payment_label, automatic e bank_account_id.' }
+        '200': { description: 'O dia (summary, week, strip, events, to_schedule, waiting, visits, deadlines, overdue, unassigned). ADR 0658: overdue é a lista do que ficou para trás (mesmo formato de MyDayOverdueItem), levada para hoje até fechar; cada evento tem overdue (bool); cada dia de week/strip tem overdue (int) e carried (int, só hoje); summary ganha overdue_oldest e unassigned; unassigned são os chamados do SAC sem responsável, só para quem tem support.manage. ADR 0706: bills (contas da semana, MyDayBill), day_bills (as do dia), summary.week_bills (count, open, total_cents, open_cents, automatic, failed); conta vencida e não paga entra em overdue com kind bill, amount_cents, payment_method, payment_label, automatic e bank_account_id.' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -9210,7 +9210,7 @@ paths:
     post:
       operationId: payMyDayBill
       tags: [MyDay]
-      summary: Paguei, baixa a conta a pagar pelo Meu Dia (ADR 0705)
+      summary: Paguei, baixa a conta a pagar pelo Meu Dia (ADR 0706)
       description: Mesmas regras da Baixa em lote (conta em aberto, mês do pagamento aberto, conta bancária ativa do condomínio, data não futura). Exige erp.entries.manage e o condomínio no escopo. Sem paid_on, hoje; sem bank_account_id, a conta bancária sugerida na conta.
       security: [{ session: [], csrf: [] }, { teamApp: [] }]
       parameters:
@@ -9244,7 +9244,7 @@ paths:
     post:
       operationId: checkMyDayBillDebit
       tags: [MyDay]
-      summary: Débito automático caiu ou não caiu (ADR 0705)
+      summary: Débito automático caiu ou não caiu (ADR 0706)
       description: ok=true baixa na data do vencimento, na conta bancária da conta (ou bank_account_id). ok=false registra quem, quando e o motivo, avisa os gerentes do condomínio no sininho, e a conta segue em aberto e em vermelho no Meu Dia. Só a partir do dia do vencimento.
       security: [{ session: [], csrf: [] }, { teamApp: [] }]
       parameters:

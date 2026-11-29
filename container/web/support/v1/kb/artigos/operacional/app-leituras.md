@@ -15,6 +15,10 @@ rascunho: nao
 
 O **Connect Leituras** é o aplicativo de celular da equipe para fazer as leituras mensais dos relógios de **água**, **gás** e **energia**. A leitura cai direto na tela [[Leituras > Leituras]] do ERP, com a foto do relógio, sem precisar passar a limpo depois.
 
+## Ao abrir o app
+
+O app abre com uma animação curta, igual à dos outros apps da Connect: no verde-claro, com o floral da Connect, a marca da Connect gira e some, entra o **medidor** do ícone e aparece **Leituras**. Leva cerca de 2 segundos e some sozinha. Com **Reduzir movimento** ligado no celular, aparece só o símbolo, sem movimento.
+
 ## Como entrar
 
 Use a **mesma conta do ERP** (e-mail ou CPF e senha). Se você usa a verificação em duas etapas no ERP, o app pede o código do autenticador logo depois da senha. Cada pessoa vê só os condomínios vinculados à própria conta. Para gravar leituras, a conta precisa da permissão de lançar leituras; sem ela, o app só mostra.

@@ -149,7 +149,7 @@ final class CondominiumRegistry
         return $stmt->fetchColumn() === false ? [] : ['document' => 'Já existe um condomínio com este CNPJ.'];
     }
 
-    /** Responsável financeiro precisa ser alguém da equipe, ativo (ADR 0705). @return array<string, string> */
+    /** Responsável financeiro precisa ser alguém da equipe, ativo (ADR 0706). @return array<string, string> */
     private function financeUser(mixed $userId): array
     {
         if ($userId === null) {

@@ -1,6 +1,6 @@
 <?php
 /**
- * Meu Dia, visão Semana: o que cada dia da semana tem (compromissos, vistorias, prazos de chamado e, ADR 0705, as contas
+ * Meu Dia, visão Semana: o que cada dia da semana tem (compromissos, vistorias, prazos de chamado e, ADR 0706, as contas
  * a pagar com as ações Paguei / Caiu / Não caiu).
  * @var array<string, mixed> $day MyDay::day() @var callable $link @var callable $fmt
  * @var string $base @var callable $back @var callable $icon

@@ -4,7 +4,7 @@ function bill(over: Partial<BillLike> = {}): BillLike {
   return { id: 1, description: 'Água e esgoto · Copasa', condominium: 'Edifício Serra do Curral', amount_cents: 482000, due_on: '2026-12-01', automatic: false, bank_account_id: 7, ...over };
 }
 
-describe('contas da semana (ADR 0705)', () => {
+describe('contas da semana (ADR 0706)', () => {
   it('débito automático só pode ser conferido a partir do vencimento', () => {
     expect(billOptions(bill({ automatic: true }), '2026-11-30')).toEqual([]);
     expect(billOptions(bill({ automatic: true }), '2026-12-01')).toEqual(['debit_ok', 'debit_fail']);

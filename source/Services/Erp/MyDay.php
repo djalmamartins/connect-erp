@@ -33,7 +33,7 @@ use Source\Support\Audit;
  *   criado com antecedência por MyDayRecurrence. Uma ocorrência que passou sem ser feita fica em vermelho só até a
  *   próxima chegar (a tarefa de todo dia não acumula 30 vermelhas).
  * - Visitas da quinzena (ADR 0689): o tipo Visita, marcado à mão ou em lote pelo VisitCycle.
- * - Contas da semana (ADR 0705): contas a pagar dos condomínios de que a pessoa cuida do financeiro, no dia do
+ * - Contas da semana (ADR 0706): contas a pagar dos condomínios de que a pessoa cuida do financeiro, no dia do
  *   vencimento (MyDayBills); a vencida e não paga entra no que ficou para trás.
  *
  * Cada pessoa vê o próprio dia; ver o de outra pessoa ou marcar compromisso para ela exige erp.myday.team.
@@ -538,7 +538,7 @@ final class MyDay
     }
 
     /**
-     * Junta as contas vencidas e não pagas (ADR 0705) ao que ficou para trás, na mesma ordem.
+     * Junta as contas vencidas e não pagas (ADR 0706) ao que ficou para trás, na mesma ordem.
      *
      * @param list<array<string, mixed>> $items @param list<array<string, mixed>> $bills
      * @return list<array<string, mixed>>

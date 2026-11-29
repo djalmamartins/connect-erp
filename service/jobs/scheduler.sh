@@ -13,7 +13,7 @@
 # - No mesmo horário: chamado no SAC das vistorias que vencem em breve (tools/inspection-tickets.php, ADR 0630).
 # - Logo depois: as tarefas que se repetem do Meu Dia entram na agenda dos próximos 62 dias (tools/my-day-recurrences.php,
 #   ADR 0689) e o aviso no sininho de quem tem tarefa atrasada no Meu Dia (tools/my-day-alerts.php, ADR 0658).
-# - As contas do mês dos lançamentos fixos (tools/recurring-entries.php, ADR 0705), antes do aviso: na segunda, o aviso
+# - As contas do mês dos lançamentos fixos (tools/recurring-entries.php, ADR 0706), antes do aviso: na segunda, o aviso
 #   "Contas da semana" já conta com elas.
 # - De hora em hora: consulta dos boletos em aberto nos bancos reais (tools/bank-charges-sync.php, ADR 0156).
 #   Dá baixa do que foi pago sem depender do webhook (que precisa de endereço público).

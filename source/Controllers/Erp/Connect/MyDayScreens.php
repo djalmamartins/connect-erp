@@ -213,7 +213,7 @@ final class MyDayScreens extends Controller
         redirect($this->backUrl($_POST));
     }
 
-    /** POST /meu-dia/contas/{id}/paguei — Paguei: baixa a conta pelo Meu Dia (ADR 0705). */
+    /** POST /meu-dia/contas/{id}/paguei — Paguei: baixa a conta pelo Meu Dia (ADR 0706). */
     public function payBill(array $data): void
     {
         $user = $this->guardPost();
@@ -233,7 +233,7 @@ final class MyDayScreens extends Controller
         redirect($this->backUrl($_POST));
     }
 
-    /** POST /meu-dia/contas/{id}/debito — débito automático caiu (ok=1) ou não caiu (ok=0) (ADR 0705). */
+    /** POST /meu-dia/contas/{id}/debito — débito automático caiu (ok=1) ou não caiu (ok=0) (ADR 0706). */
     public function debitBill(array $data): void
     {
         $user = $this->guardPost();

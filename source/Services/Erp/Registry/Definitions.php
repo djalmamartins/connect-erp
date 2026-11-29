@@ -45,7 +45,7 @@ namespace Source\Services\Erp\Registry;
 final class Definitions
 {
     private const STATUS = ['active' => 'Ativo', 'inactive' => 'Inativo'];
-    /** Como a conta é paga (ADR 0705). */
+    /** Como a conta é paga (ADR 0706). */
     public const PAYMENT_METHODS = ['boleto' => 'Boleto', 'debito_automatico' => 'Débito automático', 'pix' => 'Pix', 'guia' => 'Guia de imposto', 'transferencia' => 'Transferência'];
 
     /**
@@ -639,7 +639,7 @@ final class Definitions
                         'ref_message' => 'Escolha uma conta bancária ativa deste condomínio.', 'hint' => 'Obrigatória quando o lançamento está pago'],
                     'supplier_id' => ['label' => 'Fornecedor', 'type' => 'ref', 'span' => 6, 'ref' => 'suppliers', 'ref_label' => ['legal_name'],
                         'ref_message' => 'Escolha um fornecedor ativo.'],
-                    // Contas da semana no Meu Dia (ADR 0705): débito automático aparece no dia para conferir se caiu.
+                    // Contas da semana no Meu Dia (ADR 0706): débito automático aparece no dia para conferir se caiu.
                     'payment_method' => ['label' => 'Como paga', 'type' => 'select', 'span' => 6, 'list' => false, 'filter' => true, 'options' => self::PAYMENT_METHODS,
                         'hint' => 'Débito automático aparece no Meu Dia para conferir se caiu'],
                     'unit_id' => ['hint' => 'Unidade que deve a receita (faturas preenchem sozinhas)'] + $unit(6),
@@ -662,7 +662,7 @@ final class Definitions
         unset($recurring['competence'], $recurring['due_on'], $recurring['paid_on'], $recurring['document_number'], $recurring['unit_id'], $recurring['related_account_id']);
         $recurring['bank_account_id']['hint'] = 'Conta sugerida; o lançamento gerado nasce em aberto';
         $recurring['day_of_month'] = ['label' => 'Dia do vencimento', 'type' => 'int', 'required' => true, 'min' => 1, 'max_value' => 28, 'span' => 3, 'list' => true, 'hint' => '1 a 28 (ou o nº do dia útil)'];
-        // ADR 0705: salário no 5º dia útil; valor de água e telefone muda todo mês (o informado é o previsto).
+        // ADR 0706: salário no 5º dia útil; valor de água e telefone muda todo mês (o informado é o previsto).
         $recurring['due_rule'] = ['label' => 'Conta o dia', 'type' => 'select', 'span' => 3, 'options' => ['day' => 'Dia do mês', 'business_day' => 'Dia útil do mês'],
             'default' => 'day', 'hint' => 'Dia útil: 5 = 5º dia útil'];
         $recurring['amount_varies'] = ['label' => 'Valor muda todo mês (o valor acima é o previsto)', 'type' => 'bool', 'span' => 6];

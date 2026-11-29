@@ -1,6 +1,6 @@
 <?php
 /**
- * Uma conta a pagar no Meu Dia (ADR 0705): descrição, condomínio, valor e as ações Paguei / Caiu / Não caiu.
+ * Uma conta a pagar no Meu Dia (ADR 0706): descrição, condomínio, valor e as ações Paguei / Caiu / Não caiu.
  * @var array<string, mixed> $bill MyDayBills::present() (ou item kind=bill do que ficou para trás)
  * @var string $base @var callable $back campos ocultos (CSRF e volta) @var string $today AAAA-MM-DD
  * @var bool $late item do que ficou para trás

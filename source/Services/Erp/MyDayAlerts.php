@@ -19,7 +19,7 @@ use Source\Support\Access;
  * - O aviso do dia anterior que ainda não foi lido é marcado como lido, para o sininho não acumular um por dia.
  * - Só sininho da equipe; nada vai para morador (regra dos 5 e-mails do morador, ADR 0601).
  *
- * Contas da semana (ADR 0705): na segunda-feira, quem cuida do financeiro de algum condomínio recebe também
+ * Contas da semana (ADR 0706): na segunda-feira, quem cuida do financeiro de algum condomínio recebe também
  * "Contas da semana" com quantas contas em aberto vencem de segunda a domingo, o total e quantas são débito automático.
  */
 final class MyDayAlerts

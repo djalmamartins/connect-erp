@@ -9,7 +9,7 @@ use Source\Services\Erp\MyDayAlerts;
 use Source\Services\Erp\MyDayBills;
 use Source\Services\Erp\RecurringEntries;
 
-/** Contas da semana no Meu Dia (ADR 0705): vencimento do lançamento fixo, aviso de valor e o texto de segunda. */
+/** Contas da semana no Meu Dia (ADR 0706): vencimento do lançamento fixo, aviso de valor e o texto de segunda. */
 final class MyDayBillsRulesTest extends TestCase
 {
     public function testDueDayWithoutPaymentMethodKeepsTheOldBehaviour(): void

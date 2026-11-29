@@ -1,4 +1,4 @@
-# 0705 — Contas da semana no Meu Dia do Financeiro, com débito automático conferido no dia
+# 0706 — Contas da semana no Meu Dia do Financeiro, com débito automático conferido no dia
 
 - Status: Aceito
 - Data: 29/11/2026

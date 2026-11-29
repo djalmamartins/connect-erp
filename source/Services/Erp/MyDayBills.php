@@ -15,7 +15,7 @@ use Source\Support\Access;
 use Source\Support\Audit;
 
 /**
- * Contas da semana no Meu Dia (ADR 0705): as contas a pagar dos condomínios aparecem no Meu Dia de quem cuida do
+ * Contas da semana no Meu Dia (ADR 0706): as contas a pagar dos condomínios aparecem no Meu Dia de quem cuida do
  * financeiro do prédio, no dia do vencimento, para pagar ou conferir.
  *
  * - De quem é a conta: do responsável financeiro do condomínio (condominiums.finance_user_id). Prédio sem responsável:
