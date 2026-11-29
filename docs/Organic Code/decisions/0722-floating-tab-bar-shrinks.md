@@ -1,4 +1,4 @@
-# 0721 — Barra de abas flutuante que encolhe ao rolar nos apps de celular
+# 0722 — Barra de abas flutuante que encolhe ao rolar nos apps de celular
 
 - Status: Aceito
 - Data: 29/11/2026
