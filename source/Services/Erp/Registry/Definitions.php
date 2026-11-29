@@ -195,7 +195,9 @@ final class Definitions
                         'suggest' => ['kind' => 'person', 'sources' => 'residents', 'fill_email' => 'email']],
                     'document' => ['label' => 'CPF/CNPJ', 'type' => 'document', 'span' => 4, 'list' => true, 'search' => true, 'cnpj_lookup' => ['name' => 'razao_social', 'email' => 'email', 'phone' => 'phone']],
                     'email' => ['label' => 'E-mail', 'type' => 'email', 'span' => 6, 'suggest' => ['kind' => 'email', 'sources' => 'residents', 'fill_name' => 'name']],
-                    'phone' => ['label' => 'Telefone', 'type' => 'phone', 'span' => 6, 'list' => true],
+                    'phone' => ['label' => 'Telefone', 'type' => 'phone', 'span' => 4, 'list' => true],
+                    // ADR 0710 (Djalma, 29/11/2026): marcado, o botão "Enviar boas-vindas" pode mandar pelo WhatsApp deste número.
+                    'phone_whatsapp' => ['label' => 'É WhatsApp', 'type' => 'bool', 'span' => 2],
                     'starts_on' => ['label' => 'Início do vínculo', 'type' => 'date', 'span' => 4],
                     'ends_on' => ['label' => 'Fim do vínculo', 'type' => 'date', 'span' => 4, 'after' => 'starts_on'],
                     'billing_by_email' => ['label' => 'Recebe boleto por e-mail', 'type' => 'bool', 'span' => 4],
@@ -208,7 +210,8 @@ final class Definitions
                 // vínculo com fim já passado fica inativo sozinho.
                 'same_person' => ['document' => 'document', 'name' => 'name', 'message' => 'Este CPF/CNPJ já está cadastrado para outra pessoa. Confira o documento ou use o mesmo nome do cadastro existente.'],
                 'inactive_after' => 'ends_on',
-                'requires' => [['field' => 'email', 'when' => 'billing_by_email', 'message' => 'Informe o e-mail para enviar o boleto.'], $unitRequired()],
+                'requires' => [['field' => 'email', 'when' => 'billing_by_email', 'message' => 'Informe o e-mail para enviar o boleto.'],
+                    ['field' => 'phone', 'when' => 'phone_whatsapp', 'message' => 'Informe o telefone que é WhatsApp.'], $unitRequired()],
                 'order' => 'name',
             ],
             'board' => [

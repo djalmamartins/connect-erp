@@ -40,6 +40,8 @@ $bulkCondominium = ($definition['page'] ?? '') === 'AP-006' && $canManage ? (int
 // Atalhos e seleção na lista de lançamentos (ADR 0313, modelo 7): copiar e excluir só com um condomínio escolhido.
 $entryShortcuts = ($definition['page'] ?? '') === 'AP-020' && $canManage;
 $entryCondominium = $entryShortcuts ? (int)($filters['condominium_id'] ?? 0) : 0;
+// Boas-vindas (ADR 0710): na lista de Proprietários e inquilinos, a situação do acesso ao app e o botão, para quem cadastra.
+$welcomeStates = $welcomeStates ?? null;
 $filtered = array_filter([$filters['status'] ?? null, $filters['filter'] ?? null, $filters['q'] ?? null, isset($flagFilter['options'][(string)($filters['flag'] ?? '')]) ? $filters['flag'] : null], static fn ($v): bool => $v !== null && $v !== '') !== [];
 ob_start(); ?>
     <?php // AP-006: cadastro rápido e fração ideal/área em grade (ADR 0140).
@@ -117,6 +119,7 @@ $this->insert('components/layout/page-head', [
                     <button type="button" class="erp-btn erp-btn--sm" data-erp-modal-open="unit-bulk-settings" data-unit-bulk-open disabled><?= $icon('settings', 'erp-icon--sm') ?>Configurar unidades em massa</button>
                 </div>
             <?php endif; ?>
+            <?php if ($welcomeStates !== null): ?><div data-erp-welcome-list data-api="<?= $this->e(url('/api/v1/resident-welcome')) ?>"><?= csrf_input() ?><?php endif; ?>
             <div class="erp-table-wrap" role="region" aria-label="<?= $this->e($definition['label']) ?>" tabindex="0">
                 <table class="erp-table">
                     <caption class="erp-sr-only"><?= $this->e($definition['label']) ?> (<?= (int)$result['total'] ?>)</caption>
@@ -125,6 +128,7 @@ $this->insert('components/layout/page-head', [
                         <?php if ($entryCondominium > 0): ?><th scope="col" class="is-check"><input type="checkbox" data-entry-pick-all aria-label="Marcar todos os lançamentos desta página"></th><?php endif; ?>
                         <?php foreach ($listFields as $field): ?><th scope="col"><?= $this->e($field['list_label'] ?? $field['label']) ?></th><?php endforeach; ?>
                         <?php foreach ($peopleColumns as $label): ?><th scope="col"><?= $this->e($label) ?></th><?php endforeach; ?>
+                        <?php if ($welcomeStates !== null): ?><th scope="col">Acesso ao app</th><?php endif; ?>
                         <th scope="col">Situação</th>
                         <th scope="col" class="is-num"><span class="erp-sr-only">Ações</span></th>
                     </tr></thead>
@@ -139,13 +143,19 @@ $this->insert('components/layout/page-head', [
                             <?php foreach ($peopleColumns as $column => $label): $names = $row[$column] ?? []; ?>
                                 <td><?= $names === [] ? '<span class="erp-muted">—</span>' : $this->e(implode(', ', $names)) ?></td>
                             <?php endforeach; ?>
+                            <?php if ($welcomeStates !== null): $w = $welcomeStates[(int)$row['id']] ?? null; ?>
+                                <td><?php if ($w !== null): ?><span class="erp-badge erp-badge--<?= $this->e($w['tone']) ?>" data-welcome-badge><?= $this->e($w['label']) ?></span><?php else: ?><span class="erp-muted">—</span><?php endif; ?></td>
+                            <?php endif; ?>
                             <td><span class="erp-badge erp-badge--<?= $row['status'] === 'active' ? 'success' : 'danger' ?>"><?= $this->e($definition['status'][$row['status']] ?? $row['status']) ?></span></td>
-                            <td class="is-num"><a class="erp-btn erp-btn--ghost erp-btn--sm" href="<?= $href ?>" aria-label="<?= $canManage ? 'Editar' : 'Ver' ?> registro <?= (int)$row['id'] ?>"><?= $icon($canManage ? 'edit' : 'eye', 'erp-icon--sm') ?></a></td>
+                            <td class="is-num"><?php if (($w ?? null) !== null && $row['status'] === 'active' && $w['state'] !== 'active'): ?><button type="button" class="erp-btn erp-btn--ghost erp-btn--sm erp-welcome-open" data-welcome-open data-id="<?= (int)$row['id'] ?>"
+                                data-name="<?= $this->e((string)$row['name']) ?>" data-label="<?= $this->e($w['label']) ?>" data-missing="<?= $this->e((string)$w['missing']) ?>" data-wa-missing="<?= $this->e((string)$w['whatsapp_missing']) ?>"
+                                aria-label="Enviar boas-vindas para <?= $this->e((string)$row['name']) ?>" title="Enviar boas-vindas"><?= $icon('chat', 'erp-icon--sm') ?>Boas-vindas</button><?php endif; ?><a class="erp-btn erp-btn--ghost erp-btn--sm" href="<?= $href ?>" aria-label="<?= $canManage ? 'Editar' : 'Ver' ?> registro <?= (int)$row['id'] ?>"><?= $icon($canManage ? 'edit' : 'eye', 'erp-icon--sm') ?></a></td>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>
                 </table>
             </div>
+            <?php if ($welcomeStates !== null): $this->insert('components/modals/resident-welcome'); ?></div><?php endif; ?>
             <?php // Paginação padrão (ADR 0310): moves/pager e itens por página 50/100/200/500.
             parse_str(ltrim($query([]), '?'), $currentQuery);
             $this->insert('components/tables/pagination', ['pagination' => $result, 'paginationBase' => erp_url($route), 'paginationQuery' => $currentQuery]); ?>
