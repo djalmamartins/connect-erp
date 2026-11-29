@@ -48,6 +48,15 @@ $this->insert('components/layout/page-head', [
                 'value' => $values['status'] ?? 'active', 'error' => $errors['status'] ?? null, 'condominiums' => [], 'readonly' => $readonly, 'attachment' => null,
             ]); ?>
         </div>
+        <?php if (($welcomeOnSave ?? false) === true): $welcomeChoice = (string)($values['send_welcome'] ?? ''); ?>
+            <?php // ADR 0710: boas-vindas ao salvar, desmarcado de começo (ninguém recebe nada sem a equipe decidir). ?>
+            <fieldset class="erp-field" aria-describedby="f-send-welcome-hint"><legend>Boas-vindas</legend>
+                <label class="erp-check"><input type="radio" name="send_welcome" value=""<?= $welcomeChoice === '' ? ' checked' : '' ?>> Não enviar agora</label>
+                <label class="erp-check"><input type="radio" name="send_welcome" value="email"<?= $welcomeChoice === 'email' ? ' checked' : '' ?>> Enviar por e-mail ao salvar</label>
+                <label class="erp-check"><input type="radio" name="send_welcome" value="whatsapp"<?= $welcomeChoice === 'whatsapp' ? ' checked' : '' ?>> Enviar pelo WhatsApp ao salvar</label>
+                <p class="erp-field__hint" id="f-send-welcome-hint">O convite do app vale 7 dias. Precisa de e-mail e CPF/CNPJ; pelo WhatsApp, também do telefone marcado como WhatsApp. Dá para mandar depois pela ficha ou pela lista.</p>
+            </fieldset>
+        <?php endif; ?>
         <div class="erp-form__actions">
             <a class="erp-btn" href="<?= erp_url($route) ?>"><?= $readonly ? 'Voltar' : 'Cancelar' ?></a>
             <?php if (!$readonly): ?><button type="submit" class="erp-btn erp-btn--primary">Salvar</button><?php endif; ?>
@@ -61,6 +70,10 @@ $this->insert('components/layout/page-head', [
             'person' => $isNew ? null : ['id' => (int)$recordId, 'name' => (string)($values['name'] ?? '')],
             'units' => $units ?? [], 'condominiums' => $condominiums,
         ]);
+    } ?>
+    <?php if (($residentWelcome ?? null) !== null) {
+        // ADR 0710: boas-vindas por e-mail ou pelo WhatsApp, com a situação do acesso ao app.
+        $this->insert('components/cards/resident-welcome', ['welcome' => $residentWelcome]);
     } ?>
     <?php if (($boardPicker ?? null) !== null) {
         // ADR 0686: moradores do prédio e síndicos profissionais para o síndico e o conselho.

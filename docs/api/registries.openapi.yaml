@@ -81,6 +81,7 @@ components:
         document: { type: [string, "null"], description: 'CPF ou CNPJ com DV válido; resposta só com dígitos.' }
         email: { type: [string, "null"], format: email, maxLength: 254 }
         phone: { type: [string, "null"], description: 'DDD e número; resposta só com dígitos.' }
+        phone_whatsapp: { type: boolean }
         starts_on: { type: [string, "null"], format: date }
         ends_on: { type: [string, "null"], format: date }
         billing_by_email: { type: boolean }
@@ -435,15 +436,16 @@ components:
             updated_at: { type: string }
     BankAccountsInput:
       type: object
-      required: [condominium_id, name, bank_code, branch, account_number, kind]
+      required: [condominium_id, name, kind, bank_code, branch, account_number]
       properties:
         condominium_id: { type: [integer, "null"], minimum: 1 }
         name: { type: [string, "null"], maxLength: 80 }
+        kind: { type: [string, "null"], enum: ['corrente', 'poupanca', 'aplicacao'] }
+        is_pocket: { type: boolean }
+        parent_bank_account_id: { type: [integer, "null"], minimum: 1, description: 'ID de /bank-accounts ativo, do plano padrão ou do mesmo condomínio.' }
         bank_code: { type: [string, "null"], maxLength: 3 }
         branch: { type: [string, "null"], maxLength: 10 }
         account_number: { type: [string, "null"], maxLength: 20 }
-        kind: { type: [string, "null"], enum: ['corrente', 'poupanca', 'aplicacao'] }
-        parent_bank_account_id: { type: [integer, "null"], minimum: 1, description: 'ID de /bank-accounts ativo, do plano padrão ou do mesmo condomínio.' }
         wallet: { type: [string, "null"], maxLength: 20 }
         opening_balance_cents: { type: [integer, "null"], minimum: 0, description: 'Centavos. Na entrada também aceita "1.250,00".' }
         opened_on: { type: [string, "null"], format: date }
@@ -476,6 +478,7 @@ components:
         paid_on: { type: [string, "null"], format: date }
         bank_account_id: { type: [integer, "null"], minimum: 1, description: 'ID de /bank-accounts ativo, do plano padrão ou do mesmo condomínio.' }
         supplier_id: { type: [integer, "null"], minimum: 1, description: 'ID de /suppliers ativo.' }
+        payment_method: { type: [string, "null"], enum: ['boleto', 'debito_automatico', 'pix', 'guia', 'transferencia'] }
         unit_id: { type: [integer, "null"], minimum: 1, description: 'ID de /units do mesmo condomínio; preenche unit_label com o texto da unidade.' }
         document_number: { type: [string, "null"], maxLength: 40 }
         notes: { type: [string, "null"], maxLength: 2000 }
@@ -501,7 +504,10 @@ components:
         cost_center_id: { type: [integer, "null"], minimum: 1, description: 'ID de /cost-centers ativo, do plano padrão ou do mesmo condomínio.' }
         bank_account_id: { type: [integer, "null"], minimum: 1, description: 'ID de /bank-accounts ativo, do plano padrão ou do mesmo condomínio.' }
         supplier_id: { type: [integer, "null"], minimum: 1, description: 'ID de /suppliers ativo.' }
+        payment_method: { type: [string, "null"], enum: ['boleto', 'debito_automatico', 'pix', 'guia', 'transferencia'] }
         day_of_month: { type: [integer, "null"], minimum: 1, maximum: 28 }
+        due_rule: { type: [string, "null"], enum: ['day', 'business_day'] }
+        amount_varies: { type: boolean }
         starts_competence: { type: [string, "null"], maxLength: 7 }
         ends_competence: { type: [string, "null"], maxLength: 7 }
         notes: { type: [string, "null"], maxLength: 2000 }
@@ -530,6 +536,7 @@ components:
         paid_on: { type: [string, "null"], format: date }
         bank_account_id: { type: [integer, "null"], minimum: 1, description: 'ID de /bank-accounts ativo, do plano padrão ou do mesmo condomínio.' }
         supplier_id: { type: [integer, "null"], minimum: 1, description: 'ID de /suppliers ativo.' }
+        payment_method: { type: [string, "null"], enum: ['boleto', 'debito_automatico', 'pix', 'guia', 'transferencia'] }
         unit_id: { type: [integer, "null"], minimum: 1, description: 'ID de /units do mesmo condomínio; preenche unit_label com o texto da unidade.' }
         document_number: { type: [string, "null"], maxLength: 40 }
         notes: { type: [string, "null"], maxLength: 2000 }
@@ -558,6 +565,7 @@ components:
         paid_on: { type: [string, "null"], format: date }
         bank_account_id: { type: [integer, "null"], minimum: 1, description: 'ID de /bank-accounts ativo, do plano padrão ou do mesmo condomínio.' }
         supplier_id: { type: [integer, "null"], minimum: 1, description: 'ID de /suppliers ativo.' }
+        payment_method: { type: [string, "null"], enum: ['boleto', 'debito_automatico', 'pix', 'guia', 'transferencia'] }
         unit_id: { type: [integer, "null"], minimum: 1, description: 'ID de /units do mesmo condomínio; preenche unit_label com o texto da unidade.' }
         document_number: { type: [string, "null"], maxLength: 40 }
         notes: { type: [string, "null"], maxLength: 2000 }
@@ -2228,6 +2236,7 @@ paths:
         - { name: condominium_id, in: query, schema: { type: integer } }
         - { name: q, in: query, schema: { type: string, maxLength: 100 } }
         - { name: status, in: query, schema: { type: string, enum: [active, inactive] } }
+        - { name: type, in: query, description: 'Filtra por payment_method', schema: { type: string, enum: ['boleto', 'debito_automatico', 'pix', 'guia', 'transferencia'] } }
         - { name: page, in: query, schema: { type: integer, minimum: 1 } }
         - { name: per_page, in: query, description: 'Itens por página (ADR 0310); sem ele, 25', schema: { type: integer, enum: [50, 100, 200, 500] } }
       responses:
@@ -2286,6 +2295,7 @@ paths:
         - { name: condominium_id, in: query, schema: { type: integer } }
         - { name: q, in: query, schema: { type: string, maxLength: 100 } }
         - { name: status, in: query, schema: { type: string, enum: [active, inactive] } }
+        - { name: type, in: query, description: 'Filtra por payment_method', schema: { type: string, enum: ['boleto', 'debito_automatico', 'pix', 'guia', 'transferencia'] } }
         - { name: page, in: query, schema: { type: integer, minimum: 1 } }
         - { name: per_page, in: query, description: 'Itens por página (ADR 0310); sem ele, 25', schema: { type: integer, enum: [50, 100, 200, 500] } }
       responses:

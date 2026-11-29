@@ -7,7 +7,7 @@
   dentro, Studio e Talk, com passo a passo e prints. Primeiro pediu partes só para quem está logado; às 13h27 mudou:
   "é melhor deixar toda a base de conhecimento aberta [...] coloca todos os sistemas funcionando".
 - Usa: ADR 0141 (Central de Ajuda e prints marcados), 0309 (Sobre esta tela), 0604 (cookies e aceite), 0637
-  (protocolo SAC/OCO), 0659 a 0697 (apps). Número: 0708 a 0712 estão em uso em outros branches.
+  (protocolo SAC/OCO), 0659 a 0697 (apps). Número: 0708 a 0712 já estão em uso.
 
 ## Decisão
 

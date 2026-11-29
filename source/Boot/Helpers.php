@@ -962,6 +962,15 @@ function site_home_url(): string
 }
 
 /**
+ * Link de uma página do site (www.<domínio>/caminho) a partir de qualquer host, inclusive o do Studio (ADR 0712).
+ */
+function site_url(string $path = '/'): string
+{
+    $path = ltrim($path, '/');
+    return rtrim(site_home_url(), '/') . ($path === '' ? '/' : '/' . $path);
+}
+
+/**
  * Aplicativo do morador em host próprio (app.connect.lab, app.<domínio>, ADR 0302): no host do app
  * as rotas ficam na raiz; nos demais hosts, em /app. Use app_url() em todo link do app.
  */

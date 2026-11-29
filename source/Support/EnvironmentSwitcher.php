@@ -17,15 +17,20 @@ use Source\Services\Environments;
  */
 final class EnvironmentSwitcher
 {
-    /** Ícones próprios (traço 1.6, 24×24), os mesmos em todos os sistemas. */
-    private const ICONS = [
-        'studio' => '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
-        'erp' => '<path d="M4.5 20.5v-15a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v15"/><path d="M14.5 9.5h4a1 1 0 0 1 1 1v10"/><path d="M3 20.5h18"/><path d="M7.5 8h1M10.5 8h1M7.5 11.5h1M10.5 11.5h1M7.5 15h1M10.5 15h1M17 13h.01M17 16.5h.01"/>',
-        'helpdesk' => '<path d="M4.5 14v-2a7.5 7.5 0 0 1 15 0v2"/><rect x="3.5" y="13.5" width="4" height="6" rx="1.5"/><rect x="16.5" y="13.5" width="4" height="6" rx="1.5"/><path d="M18.5 19.5c0 1.2-1.6 2-4 2h-2"/>',
-        'residents' => '<path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5v10h13v-10"/><path d="M10 19.5v-5h4v5"/>',
-        'talk' => '<path d="M20.5 11.5a8.5 7.5 0 0 1-12.2 6.8L4 19.5l1.3-3.6A7 7 0 0 1 3.5 11.5a8.5 7.5 0 0 1 17 0Z"/>',
-        'site' => '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.5c2.3 2.3 3.5 5.2 3.5 8.5s-1.2 6.2-3.5 8.5c-2.3-2.3-3.5-5.2-3.5-8.5S9.7 5.8 12 3.5Z"/>',
+    /**
+     * Ícone real de cada sistema (ADR 0711): o favicon do ERP, do Studio e do site, e o ícone dos apps
+     * do SAC, do morador e do Talk. Ficam em container/shared/assets/envswitch/icons/.
+     */
+    public const ICON_FILES = [
+        'studio' => 'studio.svg',
+        'erp' => 'erp.svg',
+        'helpdesk' => 'helpdesk.png',
+        'residents' => 'residents.png',
+        'talk' => 'talk.png',
+        'site' => 'site.svg',
     ];
+
+    public const ICON_DIR = '/container/shared/assets/envswitch/icons/';
 
     private const CHEVRON = '<path d="m6.5 9.5 5.5 5.5 5.5-5.5"/>';
 
@@ -38,16 +43,18 @@ final class EnvironmentSwitcher
      */
     public static function render(?User $user, string $current, string $kicker, string $name, ?string $host = null): string
     {
-        return self::markup(Environments::menu($user, $current, $host), $current, $kicker, $name);
+        return self::markup(Environments::menu($user, $current, $host), $current, $kicker, $name, url(self::ICON_DIR));
     }
 
     /**
      * HTML a partir de itens prontos (o mesmo formato de Environments::menu()).
      *
      * @param list<array{key:string,label:string,description:string,href:string,current:bool}> $items
+     * @param string $iconBase endereço da pasta dos ícones (render() usa url(ICON_DIR))
      */
-    public static function markup(array $items, string $current, string $kicker, string $name): string
+    public static function markup(array $items, string $current, string $kicker, string $name, string $iconBase = self::ICON_DIR): string
     {
+        $iconBase = rtrim($iconBase, '/') . '/';
         $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $panelId = 'cx-envswitch-panel';
         $html = '<div class="cx-envswitch" data-cx-envswitch data-environment="' . $e($current) . '">'
@@ -61,12 +68,20 @@ final class EnvironmentSwitcher
             $isCurrent = (bool)($item['current'] ?? false);
             $html .= '<a class="cx-envswitch__item' . ($isCurrent ? ' is-current' : '') . '" href="' . $e((string)$item['href']) . '"'
                 . ($isCurrent ? ' aria-current="page"' : '') . ' data-environment="' . $e((string)$item['key']) . '">'
-                . self::svg(self::ICONS[$item['key']] ?? self::ICONS['site'], 'cx-envswitch__icon')
+                . self::icon($iconBase, (string)$item['key'])
                 . '<span><strong>' . $e((string)$item['label']) . '</strong><small>' . $e((string)$item['description']) . '</small></span>'
                 . ($isCurrent ? '<em>Atual</em>' : '')
                 . '</a>';
         }
         return $html . '</nav></div>';
+    }
+
+    private static function icon(string $base, string $key): string
+    {
+        $file = self::ICON_FILES[$key] ?? self::ICON_FILES['site'];
+        $version = @filemtime(dirname(__DIR__, 2) . self::ICON_DIR . $file);
+        $src = $base . $file . ($version ? '?v=' . $version : '');
+        return '<img class="cx-envswitch__icon" src="' . htmlspecialchars($src, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '" width="30" height="30" alt="" decoding="async">';
     }
 
     private static function svg(string $paths, string $class): string

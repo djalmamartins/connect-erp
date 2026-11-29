@@ -233,6 +233,7 @@ $route->post("/erp-users/{id}/access", "ErpAdmin:setAccess", null, \Source\Suppo
 $route->post("/erp-users/{id}/block", "ErpAdmin:block", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/erp-users/{id}/unblock", "ErpAdmin:unblock", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/erp-users/{id}/password-link", "ErpAdmin:passwordLink", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/erp-users/{id}/password-link/whatsapp", "ErpAdmin:passwordLinkWhatsapp", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/erp-users/{id}/two-factor/reset", "UserTwoFactor:reset", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/erp-users/{id}/permissions", "ErpAdmin:userPermissions", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/erp-users/{id}/permissions", "ErpAdmin:setUserPermission", null, \Source\Support\Middleware\ApiAuthenticated::class);
@@ -678,6 +679,9 @@ $route->get("/partner/view", "AccessAdmin:partnerView", null, \Source\Support\Mi
 $route->get("/resident-invitations", "AccessAdmin:invitations", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/resident-invitations", "AccessAdmin:invite", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/resident-invitations/{id}/revoke", "AccessAdmin:revokeInvitation", null, \Source\Support\Middleware\ApiAuthenticated::class);
+// Boas-vindas do proprietário e do inquilino (ADR 0710): o convite por e-mail ou pelo WhatsApp, uma pessoa por vez.
+$route->get("/resident-welcome/{id}", "ResidentWelcome:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/resident-welcome/{id}", "ResidentWelcome:send", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/resident-portal-permissions", "AccessAdmin:portal", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/resident-portal-permissions", "AccessAdmin:setPortal", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/communication-addresses", "Announcements:addresses", null, \Source\Support\Middleware\ApiAuthenticated::class);
@@ -1001,6 +1005,12 @@ if ($route->error() && erp_host()) {
 } elseif ($route->error() && app_host()) {
     AppLogger::log((int)$route->error() >= 500 ? 'error' : 'notice', 'Rota do app do morador finalizada com erro HTTP', ['event_type' => 'http_error', 'code' => 'HTTP_' . $route->error(), 'http_status' => (int)$route->error(), 'status' => 'resolved'], 'http');
     (new \Source\Controllers\App\Resident\AppScreens())->error(['errcode' => (int)$route->error()]);
+} elseif ((int)$route->error() === 404 && !studio_host() && !talk_host() && (CONF_ACCESS_SITE || $developerBypass)
+    && ($_SERVER["REQUEST_METHOD"] ?? "GET") === "GET"
+    && preg_match("~^/([a-z0-9]+(?:-[a-z0-9]+)*)/?$~", (string)parse_url($_SERVER["REQUEST_URI"] ?? "", PHP_URL_PATH), $sitePageMatch)
+    && (new \Source\Controllers\Web\Connect\Web())->page($sitePageMatch[1])) {
+    // Página criada no Studio (ADR 0712): /{endereço} no site, quando nenhuma rota fixa respondeu.
+    http_response_code(200);
 } elseif ($route->error()) {
     AppLogger::log((int)$route->error() >= 500 ? 'error' : 'notice', 'Rota finalizada com erro HTTP', ['event_type' => 'http_error', 'code' => 'HTTP_' . $route->error(), 'http_status' => (int)$route->error(), 'status' => (int)$route->error() >= 500 ? 'open' : 'resolved'], 'http');
     $requestPath = parse_url($_SERVER["REQUEST_URI"] ?? "", PHP_URL_PATH);
