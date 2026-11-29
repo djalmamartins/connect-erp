@@ -3,6 +3,7 @@
 namespace Source\Support;
 
 use Source\Models\Post\Category;
+use Source\Models\Post\Page;
 use Source\Models\Post\Post;
 use Source\Models\Support\SupportArticle;
 use Source\Models\Support\SupportCategory;
@@ -66,6 +67,18 @@ class Sitemap
             }
         } catch (\Throwable $exception) {
             AppLogger::exception($exception, "web", ["event_type" => "sitemap_posts_failed"]);
+        }
+
+        // Páginas do Studio publicadas (ADR 0712); política e termos já estão nas fixas.
+        try {
+            foreach ((new Page())->findPage(null, null, "uri, post_at, updated_at")->order("id ASC")->fetch(true) ?: [] as $page) {
+                $uri = (string)$page->uri;
+                if (preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $uri) && !\Source\Services\Content\SitePages::reserved($uri)) {
+                    $map->add(url("/{$uri}"), $page->updated_at ?: $page->post_at);
+                }
+            }
+        } catch (\Throwable $exception) {
+            AppLogger::exception($exception, "web", ["event_type" => "sitemap_pages_failed"]);
         }
 
         try {

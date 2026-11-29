@@ -690,13 +690,27 @@ class Studio extends Controller
                     $this->jsonMessage("Página não encontrada.", "warning");
                     return;
                 }
+                // Política e termos não saem do site: o aceite dos moradores aponta para eles (ADR 0712).
+                if (\Source\Services\Privacy\LegalPages::isLegal($target->uri)) {
+                    $this->jsonMessage("A Política de Privacidade e os Termos de Uso não podem ser excluídos. Edite o texto e salve.", "warning");
+                    return;
+                }
                 $target->destroy();
                 echo json_encode(["redirect" => url("/studio/pages")]);
                 return;
             }
             $page = $page ?: new Page();
+            $wasLegal = !empty($page->id) && \Source\Services\Privacy\LegalPages::isLegal($page->uri);
             $page->title = trim(strip_tags($data["title"] ?? ""));
-            $page->uri = str_slug(trim(strip_tags($data["uri"] ?? $page->title)));
+            $uri = str_slug(trim(strip_tags((string)(($data["uri"] ?? "") !== "" ? $data["uri"] : $page->title))));
+            // O endereço da política e dos termos é fixo; os outros não podem usar um endereço de rota do site (ADR 0712).
+            if ($wasLegal) {
+                $uri = $page->uri;
+            } elseif (\Source\Services\Content\SitePages::reserved($uri)) {
+                $this->jsonMessage("O endereço /{$uri} já é usado pelo sistema. Escolha outro endereço para a página.", "warning");
+                return;
+            }
+            $page->uri = $uri;
             $page->content = \Source\Support\RichHtml::clean((string)($data["content"] ?? ""));
             $page->author = $user->id;
             $page->status = in_array(($data["status"] ?? "draft"), ["post", "draft", "trash"], true) ? $data["status"] : "draft";
@@ -707,9 +721,30 @@ class Studio extends Controller
                 $cover = (new Upload())->image($_FILES["cover"], $page->uri, 1920);
                 if ($cover) $page->cover = $cover;
             }
+            $legal = \Source\Services\Privacy\LegalPages::isLegal($page->uri);
+            $previousVersion = $legal ? (string)($page->legal_version ?? "") : "";
+            if ($legal) {
+                // Versão aceita: muda só quando marcam "mudança importante"; correção pequena mantém a versão.
+                $default = \Source\Services\Privacy\LegalPages::DOCUMENTS[$page->uri][2];
+                $page->legal_version = !empty($data["legal_new_version"]) ? date("Y-m-d")
+                    : (\Source\Services\Privacy\LegalPages::validVersion($previousVersion) ? $previousVersion : $default);
+            }
             if (!$page->save()) {
                 echo json_encode(["message" => $page->message()->render()]);
                 return;
+            }
+            if ($legal) {
+                try {
+                    if ($page->status === "post") {
+                        (new \Source\Services\Privacy\LegalPages())->snapshot($page->uri, (int)$page->id, (string)$page->legal_version, (string)$page->title, (string)$page->content, (int)$user->id);
+                    }
+                    if ($previousVersion !== (string)$page->legal_version) {
+                        \Source\Support\Audit::record("update", "legal_document", (int)$page->id, ["version" => $previousVersion], ["version" => $page->legal_version, "uri" => $page->uri]);
+                    }
+                } catch (\Throwable $exception) {
+                    \Source\Support\AppLogger::exception($exception, "studio", ["event_type" => "legal_snapshot_failed"]);
+                }
+                \Source\Services\Privacy\LegalPages::forget();
             }
             echo json_encode(["redirect" => url("/studio/page/{$page->id}")]);
             return;

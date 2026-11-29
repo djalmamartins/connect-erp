@@ -13,6 +13,9 @@ use Source\Support\Pager;
 use Source\Support\Proposal\ProposalService;
 use Source\Services\Privacy\ConsentLog;
 use Source\Services\Privacy\LegalDocuments;
+use Source\Services\Privacy\LegalPages;
+use Source\Services\Content\SitePages;
+use Source\Models\Post\Page;
 
 /**
  * Web Controller
@@ -310,26 +313,53 @@ class Web extends Controller
      */
     public function legal(array $data): void
     {
-        $requestPath = trim((string)parse_url($_SERVER["REQUEST_URI"] ?? "", PHP_URL_PATH), "/");
-        $documents = [
-            "politica-de-privacidade" => ["Política de Privacidade", "privacidade", LegalDocuments::PRIVACY,
-                "Como a " . CONF_SITE_NAME . " trata dados pessoais: quais dados, para quê, por quanto tempo e como exercer seus direitos."],
-            "termos-de-uso" => ["Termos de Uso", "termos", LegalDocuments::TERMS,
-                "Regras de uso do site, do ERP, do portal e do aplicativo do morador da " . CONF_SITE_NAME . "."],
-        ];
-        $uri = basename($requestPath);
-        if (!isset($documents[$uri])) {
+        $uri = basename(trim((string)parse_url($_SERVER["REQUEST_URI"] ?? "", PHP_URL_PATH), "/"));
+        if (!LegalPages::isLegal($uri)) {
             redirect("/ops/404");
             return;
         }
-        [$title, $template, $version, $description] = $documents[$uri];
-        $head = $this->seo->render("{$title} - " . CONF_SITE_NAME, $description, url("/{$uri}"), theme("/assets/images/share.jpg"));
+        // Texto da página do Studio quando publicada; senão, o texto padrão (ADR 0712).
+        $document = (new LegalPages())->document($uri);
+        $description = CONF_SITE_NAME . ": " . LegalPages::DOCUMENTS[$uri][3];
+        $head = $this->seo->render("{$document["title"]} - " . CONF_SITE_NAME, $description, url("/{$uri}"), theme("/assets/images/share.jpg"));
         echo $this->view->render("pages/legal", [
             "head" => $head,
-            "title" => $title,
-            "template" => $template,
-            "versionLabel" => LegalDocuments::label($version),
+            "title" => $document["title"],
+            "content" => LegalPages::render($document["content"]),
+            "versionLabel" => LegalDocuments::label($document["version"]),
         ]);
+    }
+
+    /**
+     * Página criada no Studio (Conteúdo > Páginas do site), no endereço /{uri} do site (ADR 0712).
+     * Só abre publicada e com data de publicação já passada. Devolve false quando não existe, para o 404 seguir.
+     */
+    public function page(string $uri): bool
+    {
+        if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $uri) || LegalPages::isLegal($uri) || SitePages::reserved($uri)) {
+            return false;
+        }
+        $page = (new Page())->findPage("uri = :uri", "uri={$uri}")->fetch();
+        if (!$page) {
+            return false;
+        }
+        try {
+            \Source\Core\Connect::getInstance()->prepare("UPDATE pages SET views = views + 1, updated_at = updated_at WHERE id = :id")
+                ->execute(["id" => (int)$page->id]);
+        } catch (\Throwable) {
+            // A contagem de visitas não pode derrubar a página.
+        }
+        $content = LegalPages::render((string)$page->content);
+        $text = trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($content), ENT_QUOTES, "UTF-8")));
+        $description = mb_strimwidth($text, 0, 160, "...");
+        $cover = !empty($page->cover) ? image($page->cover, 1200, 628) : theme("/assets/images/share.jpg");
+        $head = $this->seo->render("{$page->title} - " . CONF_SITE_NAME, $description, url("/{$page->uri}"), $cover ?: theme("/assets/images/share.jpg"));
+        echo $this->view->render("pages/page", [
+            "head" => $head,
+            "page" => $page,
+            "content" => $content,
+        ]);
+        return true;
     }
 
     /**
