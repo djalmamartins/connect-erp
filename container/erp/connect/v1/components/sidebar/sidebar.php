@@ -38,8 +38,8 @@ $avatar = \Source\Support\Avatar::forUser((int)($user->id ?? 0), trim(($user->fi
 <aside class="erp-sidebar" id="erp-sidebar" aria-label="Navegação do ERP">
     <div class="erp-sidebar__head">
         <a class="erp-brand" href="<?= erp_url('/dashboard') ?>" aria-label="ERP Connect Condomínios — início">
-            <img class="erp-brand__logo" src="<?= $this->e(function_exists('site_logo_url') ? site_logo_url() : theme('/assets/images/logo-connect-condominios.svg')) ?>" alt="Connect Condomínios" width="152" height="40">
-            <img class="erp-brand__mark" src="<?= theme('/assets/images/marca_connect.svg') ?>" alt="" width="34" height="34">
+            <img class="erp-brand__logo" src="<?= $this->e(function_exists('site_logo_url') ? site_logo_url() : theme('/assets/images/logo-connect-condominios.svg')) ?>" alt="Connect Condomínios" width="168" height="56">
+            <img class="erp-brand__mark" src="<?= theme('/assets/images/marca_connect.svg') ?>" alt="" width="40" height="40">
         </a>
         <button type="button" class="erp-sidebar__collapse" data-erp-collapse aria-label="Recolher menu" aria-controls="erp-sidebar" aria-expanded="true"><?= $icon('chevron-left') ?></button>
         <button type="button" class="erp-sidebar__close" data-erp-nav-close aria-label="Fechar menu"><?= $icon('close') ?></button>
