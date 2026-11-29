@@ -538,6 +538,17 @@ $route->post("/condominiums/{id}/management-fee", "ManagementFees:save", null, \
 $route->get("/condominiums/{id}/nfse-requests", "ManagementFees:requests", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/condominiums/{id}/nfse-requests", "ManagementFees:request", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/nfse-requests/{id}/cancel", "ManagementFees:cancel", null, \Source\Support\Middleware\ApiAuthenticated::class);
+// Minha empresa: o financeiro da própria Connect (ADR 0703), só para o Administrador global.
+$route->get("/company-finance/summary", "CompanyFinance:summary", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/company-finance/entries", "CompanyFinance:entries", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/company-finance/entries", "CompanyFinance:create", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/company-finance/entries/{id}/pay", "CompanyFinance:pay", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/company-finance/entries/{id}/reopen", "CompanyFinance:reopen", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/company-finance/entries/{id}/cancel", "CompanyFinance:cancel", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/company-finance/entries/{id}", "CompanyFinance:update", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/company-finance/bills", "CompanyFinance:bills", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/company-finance/bills", "CompanyFinance:createBill", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/company-finance/bills/{id}", "CompanyFinance:updateBill", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/meter-readings", "MeterReadings:index", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/meter-readings", "MeterReadings:store", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/meter-readings/bill", "MeterReadings:bill", null, \Source\Support\Middleware\ApiAuthenticated::class);

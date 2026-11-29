@@ -4,7 +4,7 @@ import { fonts } from '../theme';
 import { INTRO } from './introConfig';
 
 /**
- * Abertura padrão dos apps da Connect (ADR 0703). Este arquivo é IGUAL em todos os apps que usam a abertura
+ * Abertura padrão dos apps da Connect (ADR 0705). Este arquivo é IGUAL em todos os apps que usam a abertura
  * padrão (SAC, Ponto, Portaria e Leituras; `php tools/apps-abertura.php` confere); o que muda de um app para
  * outro fica em `introConfig.ts` (fundo, marca, símbolo, nome e cores).
  *

@@ -32,7 +32,7 @@ function RootStack() {
   return signedIn ? <PunchProvider>{stack}</PunchProvider> : stack;
 }
 
-// A tela nativa (a marca da Connect no fundo do app) fica até a abertura animada estar pronta (ADR 0703).
+// A tela nativa (a marca da Connect no fundo do app) fica até a abertura animada estar pronta (ADR 0705).
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 export default function RootLayout() {

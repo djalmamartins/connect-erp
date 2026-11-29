@@ -1,4 +1,4 @@
-# 0703 — Abertura animada padrão nos apps de celular
+# 0705 — Abertura animada padrão nos apps de celular
 
 - Status: Aceito
 - Data: 29/11/2026

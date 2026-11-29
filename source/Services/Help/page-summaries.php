@@ -3316,4 +3316,54 @@ return [
             ],
         ],
     ],
+    'CN-016' => [
+        'faz' => 'Veja quanto a própria Connect recebeu, quanto pagou e quanto sobrou no mês, o que ainda falta receber e pagar e como foram os últimos 6 meses.',
+        'artigo' => 'painel-do-mes',
+        'topicos' => [
+            [
+                'id' => 'o-que-o-painel-mostra',
+                'title' => 'O que o painel mostra',
+            ],
+        ],
+    ],
+    'CN-017' => [
+        'faz' => 'Confira os honorários e as contas do mês da Connect, confirme os valores que variam, marque o que foi pago ou recebido e lance receitas e despesas avulsas.',
+        'artigo' => 'entradas-e-saidas',
+        'topicos' => [
+            [
+                'id' => 'de-onde-vem-os-lancamentos',
+                'title' => 'De onde vêm os lançamentos',
+            ],
+            [
+                'id' => 'confirmar-o-valor-de-uma-conta-que-varia',
+                'title' => 'Confirmar o valor de uma conta que varia',
+            ],
+            [
+                'id' => 'marcar-como-pago-ou-recebido',
+                'title' => 'Marcar como pago ou recebido',
+            ],
+            [
+                'id' => 'lancar-uma-receita-ou-despesa-avulsa',
+                'title' => 'Lançar uma receita ou despesa avulsa',
+            ],
+            [
+                'id' => 'cancelar-um-lancamento',
+                'title' => 'Cancelar um lançamento',
+            ],
+        ],
+    ],
+    'CN-018' => [
+        'faz' => 'Cadastre uma vez o aluguel, a Cemig, a Copasa, o telefone, o contador, a folha e os impostos da Connect. Cada conta aparece sozinha todo mês em Entradas e saídas.',
+        'artigo' => 'contas-fixas-e-impostos',
+        'topicos' => [
+            [
+                'id' => 'como-cadastrar-uma-conta',
+                'title' => 'Como cadastrar uma conta',
+            ],
+            [
+                'id' => 'alterar-pausar-ou-encerrar',
+                'title' => 'Alterar, pausar ou encerrar',
+            ],
+        ],
+    ],
 ];
