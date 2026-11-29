@@ -32,10 +32,15 @@ $statuses = OnboardingChecklist::STATUS_LABELS;
 $canAttach ??= false;
 $comments ??= [];
 $userId ??= 0;
+$items = array_map(static fn(array $i): array => $i + ['team' => []], $items);
 $filter ??= 'todos';
 $base = erp_url('/condominios/' . (int)$condominium['id'] . '/checklist');
 $date = static fn(?string $value): string => $value ? date('d/m/Y', strtotime($value)) : '—';
 $short = static fn(?string $value): string => $value ? date('d/m', strtotime($value)) : '';
+$list = static function (array $names): string {
+    $names = array_values($names);
+    return count($names) > 1 ? implode(', ', array_slice($names, 0, -1)) . ' e ' . end($names) : (string)($names[0] ?? '');
+};
 $initials = static function (string $name): string {
     $parts = preg_split('/\s+/u', trim($name)) ?: [];
     $first = mb_substr($parts[0] ?? '', 0, 1);
@@ -52,7 +57,8 @@ $filters = [
     'vencendo' => ['Vencendo ou vencidos', static fn(array $i): bool => in_array($i['situation'], ['expiring', 'expired', 'overdue'], true)],
     'em-dia' => ['Em dia', static fn(array $i): bool => in_array($i['status'], ['regular', 'not_applicable'], true)],
     'sem-anexo' => ['Sem anexo', static fn(array $i): bool => $i['attachments'] === [] && $i['status'] !== 'not_applicable'],
-    'comigo' => ['Comigo', static fn(array $i): bool => ($i['responsible']['id'] ?? 0) === $userId],
+    'comigo' => ['Comigo', static fn(array $i): bool => ($i['responsible']['id'] ?? 0) === $userId
+        || in_array($userId, array_column($i['team'], 'id'), true)],
 ];
 $filter = isset($filters[$filter]) ? $filter : 'todos';
 $visible = array_values(array_filter($items, $filters[$filter][1]));
@@ -137,6 +143,9 @@ $this->insert('components/layout/page-head', [
         if ($item['responsible']) {
             $people[$item['responsible']['id']] = $item['responsible']['name'];
         }
+        foreach ($item['team'] as $member) {
+            $people[$member['id']] = $member['name'];
+        }
     }
     ?>
     <section class="chk-top" aria-label="Resumo do checklist">
@@ -193,12 +202,13 @@ $this->insert('components/layout/page-head', [
                                             <?php if ($item['protocol']): ?><code><?= $this->e($item['protocol']) ?></code><?php endif; ?>
                                         </span>
                                     </th>
-                                    <td class="chk-who"><?php if ($item['responsible']): ?><span class="chk-avatar" title="<?= $this->e($item['responsible']['name']) ?>"><?= $this->e($initials($item['responsible']['name'])) ?></span><span class="erp-sr-only"><?= $this->e($item['responsible']['name']) ?></span><?php else: ?><span class="chk-nobody" title="Sem responsável"><?= $icon('user', 'erp-icon--sm') ?><span class="erp-sr-only">Sem responsável</span></span><?php endif; ?></td>
+                                    <?php $crew = array_merge($item['responsible'] ? [$item['responsible'] + ['lead' => true]] : [], $item['team']); ?>
+                                    <td class="chk-who"><?php if ($crew !== []): ?><span class="chk-crew"><?php foreach (array_slice($crew, 0, 3) as $p): ?><span class="chk-avatar<?= !empty($p['lead']) ? ' chk-avatar--lead' : '' ?>" title="<?= $this->e($p['name']) ?><?= !empty($p['lead']) ? ' (responsável)' : ' (equipe)' ?>"><?= $this->e($initials($p['name'])) ?></span><?php endforeach; ?><?php if (count($crew) > 3): ?><span class="chk-avatar chk-avatar--more" title="<?= $this->e(implode(', ', array_column(array_slice($crew, 3), 'name'))) ?>">+<?= count($crew) - 3 ?></span><?php endif; ?></span><span class="erp-sr-only"><?= $this->e(implode(', ', array_column($crew, 'name'))) ?></span><?php else: ?><span class="chk-nobody" title="Sem responsável"><?= $icon('user', 'erp-icon--sm') ?><span class="erp-sr-only">Sem responsável</span></span><?php endif; ?></td>
                                     <td class="chk-status chk-s-<?= $this->e($item['situation']) ?>">
                                         <?php if ($canManage): ?>
-                                            <details class="chk-status__menu">
+                                            <details class="chk-status__menu" data-erp-float>
                                                 <summary><?= $this->e($situations[$item['situation']] ?? $item['situation']) ?><span class="erp-sr-only">: trocar a situação</span></summary>
-                                                <form method="post" action="<?= $base ?>/itens/<?= (int)$item['id'] ?>" class="chk-status__list">
+                                                <form method="post" action="<?= $base ?>/itens/<?= (int)$item['id'] ?>" class="chk-status__list" data-erp-float-menu>
                                                     <?= csrf_input() ?>
                                                     <?php foreach ($statuses as $value => $text): ?>
                                                         <button type="submit" name="status" value="<?= $value ?>" class="chk-s-<?= $value ?><?= $item['status'] === $value ? ' is-current' : '' ?>"><?= $this->e($text) ?></button>
@@ -211,8 +221,8 @@ $this->insert('components/layout/page-head', [
                                     </td>
                                     <td class="chk-date<?= in_array($item['situation'], ['overdue', 'expired'], true) ? ' chk-red' : '' ?>">
                                         <?= $date($itemDate) ?>
-                                        <?php if ($item['in_my_day'] && $item['work_date'] && !in_array($item['status'], ['regular', 'not_applicable'], true)): ?>
-                                            <span class="chk-myday" title="Dia no Meu Dia de <?= $this->e($item['responsible']['name'] ?? '') ?>"><?= $icon('calendar', 'erp-icon--sm') ?>Meu Dia <?= $item['work_date'] === $today ? 'hoje' : $short($item['work_date']) ?></span>
+                                        <?php if (($item['in_my_day'] || in_array(true, array_column($item['team'], 'in_my_day'), true)) && $item['work_date'] && !in_array($item['status'], ['regular', 'not_applicable'], true)): ?>
+                                            <span class="chk-myday" title="Dia no Meu Dia de <?= $this->e($list(array_column($crew, 'name'))) ?>"><?= $icon('calendar', 'erp-icon--sm') ?>Meu Dia <?= $item['work_date'] === $today ? 'hoje' : $short($item['work_date']) ?></span>
                                         <?php endif; ?>
                                     </td>
                                     <td class="chk-time"><span class="chk-bar chk-bar--<?= $tlClass ?>"><i style="width:<?= (int)$tlWidth ?>%"></i><span><?= $this->e($tlText) ?></span></span></td>
@@ -310,15 +320,27 @@ $this->insert('components/layout/page-head', [
                                     <?php endforeach; ?>
                                 </select>
                             </label>
+                            <fieldset class="chk-crew-pick chk-wide">
+                                <legend>Equipe do item <span>quem trabalha junto, além do responsável</span></legend>
+                                <input type="hidden" name="team_present" value="1">
+                                <?php $teamIds = array_column($s['team'], 'id'); ?>
+                                <?php foreach ($responsibles as $person): ?>
+                                    <label class="chk-person"><input type="checkbox" name="team_user_ids[]" value="<?= $person['id'] ?>"<?= in_array($person['id'], $teamIds, true) ? ' checked' : '' ?>><span class="chk-avatar chk-avatar--sm" aria-hidden="true"><?= $this->e($initials($person['name'])) ?></span><?= $this->e($person['name']) ?></label>
+                                <?php endforeach; ?>
+                            </fieldset>
                             <label>Fazer em (Meu Dia)
                                 <input class="erp-input" type="date" name="work_date" value="<?= $this->e((string)$s['work_date']) ?>">
                             </label>
                         </div>
                         <p class="chk-myday-note"><?= $icon('calendar', 'erp-icon--sm') ?>
-                            <?php if ($s['in_my_day'] && $s['responsible'] && !in_array($s['status'], ['regular', 'not_applicable'], true)): ?>
-                                Está no Meu Dia de <?= $this->e($s['responsible']['name']) ?> em <?= $date($s['work_date']) ?>. Se o dia passar sem conclusão, volta em vermelho para hoje.
+                            <?php
+                            $scheduled = array_merge($s['in_my_day'] && $s['responsible'] ? [$s['responsible']['name']] : [],
+                                array_column(array_filter($s['team'], static fn(array $m): bool => $m['in_my_day']), 'name'));
+                            ?>
+                            <?php if ($scheduled !== [] && $s['work_date'] && !in_array($s['status'], ['regular', 'not_applicable'], true)): ?>
+                                Está no Meu Dia de <?= $this->e($list($scheduled)) ?> em <?= $date($s['work_date']) ?>. Se o dia passar sem conclusão, volta em vermelho para hoje.
                             <?php else: ?>
-                                Com responsável, o item entra sozinho no Meu Dia da pessoa: no dia escolhido ou 3 dias antes do prazo.
+                                Com responsável ou equipe, o item entra sozinho no Meu Dia de cada pessoa: no dia escolhido ou 3 dias antes do prazo.
                             <?php endif; ?>
                         </p>
                         <label class="chk-wide">Observação
@@ -335,6 +357,7 @@ $this->insert('components/layout/page-head', [
                         <div><dt>Prazo</dt><dd><?= $date($s['due_date']) ?></dd></div>
                         <div><dt>Validade</dt><dd><?= $date($s['expires_at']) ?></dd></div>
                         <div><dt>Responsável</dt><dd><?= $s['responsible'] ? $this->e($s['responsible']['name']) : '—' ?></dd></div>
+                        <div><dt>Equipe</dt><dd><?= $s['team'] !== [] ? $this->e($list(array_column($s['team'], 'name'))) : '—' ?></dd></div>
                         <?php if ($s['notes']): ?><div class="chk-wide"><dt>Observação</dt><dd><?= nl2br($this->e($s['notes'])) ?></dd></div><?php endif; ?>
                     </dl>
                 <?php endif; ?>

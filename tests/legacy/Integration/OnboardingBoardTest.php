@@ -173,6 +173,57 @@ final class OnboardingBoardTest extends TestCase
         self::assertSame('cancelled', $this->pdo->query("SELECT status FROM studio_calendar_events WHERE id = {$eventId}")->fetchColumn());
     }
 
+    public function testTeamMembersEachGetTheirOwnTaskInMyDay(): void
+    {
+        $bruno = $this->createUser(['level' => 5, 'first_name' => 'Bruno', 'last_name' => 'Lima']);
+        $cnpj = $this->item('cnpj');
+        $item = $this->checklist()->update($this->condo, $cnpj['id'], ['status' => 'action_required', 'responsible_user_id' => (string)$this->ana,
+            'team_user_ids' => [(string)$bruno, (string)$this->ana]], (int)$this->admin->id);
+
+        self::assertSame([$bruno], array_column($item['team'], 'id'), 'O responsável não entra de novo na equipe.');
+        self::assertTrue($item['team'][0]['in_my_day']);
+        $tasks = $this->pdo->query("SELECT assigned_to, starts_at, status FROM studio_calendar_events ORDER BY id")->fetchAll(\PDO::FETCH_ASSOC);
+        self::assertSame([[$this->ana, '2026-12-25 08:00:00', 'scheduled'], [$bruno, '2026-12-25 08:00:00', 'scheduled']],
+            array_map(static fn(array $t): array => [(int)$t['assigned_to'], $t['starts_at'], $t['status']], $tasks), 'Cada pessoa tem a própria tarefa no mesmo dia.');
+
+        $this->checklist()->update($this->condo, $cnpj['id'], ['work_date' => '2026-12-02'], (int)$this->admin->id);
+        self::assertSame(['2026-12-02 08:00:00'], array_values(array_unique($this->pdo->query('SELECT starts_at FROM studio_calendar_events')->fetchAll(\PDO::FETCH_COLUMN))),
+            'Trocar o dia move a tarefa de todos.');
+
+        $this->checklist()->update($this->condo, $cnpj['id'], ['team_user_ids' => []], (int)$this->admin->id);
+        self::assertSame('cancelled', $this->pdo->query("SELECT status FROM studio_calendar_events WHERE assigned_to = {$bruno}")->fetchColumn(), 'Quem sai da equipe sai do Meu Dia.');
+        self::assertSame([], $this->checklist()->item($this->condo, $cnpj['id'])['team']);
+
+        $this->checklist()->update($this->condo, $cnpj['id'], ['team_user_ids' => [(string)$bruno]], (int)$this->admin->id);
+        $this->checklist()->update($this->condo, $cnpj['id'], ['status' => 'regular'], (int)$this->admin->id);
+        self::assertSame(['completed'], array_values(array_unique($this->pdo->query("SELECT status FROM studio_calendar_events WHERE status <> 'cancelled'")->fetchAll(\PDO::FETCH_COLUMN))),
+            'Item em dia conclui a tarefa de todos.');
+    }
+
+    public function testTeamWithoutResponsibleIsScheduledAndValidated(): void
+    {
+        $bruno = $this->createUser(['level' => 5, 'first_name' => 'Bruno', 'last_name' => 'Lima']);
+        $convencao = $this->item('convencao');
+        $item = $this->checklist()->update($this->condo, $convencao['id'], ['status' => 'in_progress', 'team_user_ids' => [(string)$bruno]]);
+        self::assertNull($item['responsible']);
+        self::assertNotNull($item['work_date'], 'Só com equipe, o dia também é escolhido sozinho.');
+        self::assertSame($bruno, (int)$this->pdo->query('SELECT assigned_to FROM studio_calendar_events')->fetchColumn());
+
+        foreach ([['abc'], [999999], 'x', array_fill(0, 11, (string)$bruno)] as $bad) {
+            try {
+                $this->checklist()->update($this->condo, $convencao['id'], ['team_user_ids' => $bad]);
+                if (is_array($bad) && count($bad) === 11) {
+                    // Repetidos contam uma vez só: 11 vezes a mesma pessoa é uma pessoa.
+                    self::assertSame([$bruno], array_column($this->checklist()->item($this->condo, $convencao['id'])['team'], 'id'));
+                    continue;
+                }
+                self::fail('Equipe inválida aceita: ' . json_encode($bad));
+            } catch (OnboardingValidationError $error) {
+                self::assertArrayHasKey('team_user_ids', $error->errors);
+            }
+        }
+    }
+
     private function checklist(): OnboardingChecklist
     {
         return new OnboardingChecklist($this->pdo, new DateTimeImmutable(self::TODAY));
