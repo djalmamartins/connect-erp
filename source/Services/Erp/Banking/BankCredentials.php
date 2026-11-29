@@ -28,6 +28,11 @@ final class BankCredentials
 {
     public const ADAPTERS = [InterBankAdapter::NAME => InterBankAdapter::BANK_CODE, CoraBankAdapter::NAME => CoraBankAdapter::BANK_CODE,
         SicoobBankAdapter::NAME => SicoobBankAdapter::BANK_CODE];
+    /**
+     * Bancos que a tela de Integrações oferece (ADR 0726). A Cora foi cancelada pelo Djalma em 21/11/2026: o código fica
+     * inativo (ADR 0322), mas a tela, o painel e os avisos não a mostram mais. O terminal e os testes continuam aceitando.
+     */
+    public const OFFERED_IN_SCREEN = [InterBankAdapter::NAME, SicoobBankAdapter::NAME];
     /** Nome do banco por adaptador, para as mensagens. */
     public const BANK_NAMES = [InterBankAdapter::NAME => 'Inter', CoraBankAdapter::NAME => 'Cora', SicoobBankAdapter::NAME => 'Sicoob'];
     /** A Cora (Integração Direta) autentica só com client ID e certificado, sem client secret (ADR 0322). */
