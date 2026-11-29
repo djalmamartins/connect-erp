@@ -6,30 +6,14 @@
 - **Rota de referência (APControle; NÃO rota obrigatória do Connect ERP):** `/central-cliente/assi`
 - **Situação da rota na auditoria:** CONFIRMADA
 - **Fonte:** `docs/reference/AUDITORIA_COMPLETA_APCONTROLE.pdf`, página 15
-- **Natureza desta ficha:** scaffold gerado automaticamente; detalhes ainda NÃO confirmados
+- **Natureza desta ficha:** fechada em 29/11/2026 como fora do escopo (ADR-002).
 
 ## Objetivo funcional
-PENDENTE: detalhar com base na auditoria e decisões próprias do Connect ERP.
+FORA DO ESCOPO: a assinatura do plano no portal do fornecedor não se aplica. O Connect ERP não é SaaS (ADR-002): há uma administradora só, sem planos, assinaturas nem
+portal de cliente do fornecedor. Esta ficha fica só como registro da auditoria.
 
-## Campos, controles, filtros, colunas e links
-PENDENTE: levantar evidências específicas; não inferir a partir da quantidade de controles.
-
-## Modelo de dados e dependências
-PROPOSTO: mapear entidades canônicas e relacionamentos após inspeção do Organic Code.
-
-## Permissões e segurança
-PROPOSTO: autorização server-side por ação e condomínio (administradora única — ADR-002); testes negativos obrigatórios.
-
-## UI e estados
-PROPOSTO: aplicar componentes do design system, incluindo vazio, erro, carregamento e acesso negado.
+## O que existe no Connect ERP no lugar
+- Nada: não há cobrança pelo uso do sistema. Os honorários que a Connect cobra dos condomínios ficam em Honorários e o financeiro da própria Connect em Minha empresa (ADR 0703).
 
 ## Critérios de aceite
-- [ ] Campos e regras confirmados ou decisões documentadas
-- [ ] Fluxo implementado ponta a ponta, com dados sintéticos
-- [ ] Isolamento, validações, auditoria e testes revisados
-- [ ] Navegação e acessibilidade verificadas
-
-## Pendências / perguntas
-- Quais regras não foram exercitadas pela auditoria somente leitura?
-- Quais links e estados condicionais exigem especificação adicional?
-- Qual dependência deve ser entregue antes desta página?
+- [x] Nenhuma tela, rota ou tabela criada para esta página (conferido em 29/11/2026)
