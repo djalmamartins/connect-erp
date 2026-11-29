@@ -143,6 +143,11 @@ function watch(page, ctx) {
   page.on('dialog', (d) => { ctx.dialogs++; d.dismiss().catch(() => {}); });
 }
 
+/** Erro do PHP na tela. A tela de logs do Studio mostra, de propósito, os erros registrados: o texto dela não conta. */
+function phpError(text, url) {
+  return PHP_ERROR.test(text || '') && !/\/system-logs/.test(url);
+}
+
 async function visit(page, ctx, url) {
   ctx.jsErrors = []; ctx.badCalls = [];
   let response;
@@ -207,7 +212,7 @@ async function probeFilters(page, ctx, role, sysKey, url) {
     await page.waitForLoadState('networkidle', { timeout: 1500 }).catch(() => {});
     const st = res ? res.status() : 200;
     const body = await page.locator('body').innerText().catch(() => '');
-    if (st >= 500 || PHP_ERROR.test(body)) add('filtro quebrado', 'alta', role.key, sysKey, url, `formulário de filtro ${i + 1} devolveu ${st}${PHP_ERROR.test(body) ? ' com erro do PHP' : ''} (${page.url().replace(base, '')})`);
+    if (st >= 500 || phpError(body, page.url())) add('filtro quebrado', 'alta', role.key, sysKey, url, `formulário de filtro ${i + 1} devolveu ${st}${PHP_ERROR.test(body) ? ' com erro do PHP' : ''} (${page.url().replace(base, '')})`);
     else ctx.stats.filters++;
     if (page.url() === before && !res) ctx.stats.filtersClientSide++;
   }
@@ -219,7 +224,7 @@ async function probePrint(page, ctx, role, sysKey, url) {
   if (!has) return;
   const target = url + (url.includes('?') ? '&' : '?') + 'imprimir=1';
   const r = await visit(page, ctx, target);
-  if (r.status >= 400 || PHP_ERROR.test(r.text || '')) add('imprimir quebrado', 'alta', role.key, sysKey, url, `?imprimir=1 devolveu ${r.status}`);
+  if (r.status >= 400 || phpError(r.text, url)) add('imprimir quebrado', 'alta', role.key, sysKey, url, `?imprimir=1 devolveu ${r.status}`);
   else if ((r.text || '').trim().length < 40) add('imprimir vazio', 'media', role.key, sysKey, url, 'folha de impressão sem conteúdo');
   else ctx.stats.prints++;
 }
@@ -390,7 +395,7 @@ async function probeSaves(page, ctx, role, sysKey, url) {
     const body = await page.locator('body').innerText().catch(() => '');
     const where = `"${f.label || 'formulário ' + (f.i + 1)}"`;
     const worst = posts.length ? Math.max(...posts) : 0;
-    if (worst >= 500 || PHP_ERROR.test(body)) {
+    if (worst >= 500 || phpError(body, url)) {
       add('salvar quebrado', 'alta', role.key, sysKey, url, `${where} devolveu ${worst || 'erro'}${PHP_ERROR.test(body) ? ' com erro do PHP na tela' : ''} (${await shot(page, `salvar-${role.key}-${url.replace(base, '')}`)})`);
       continue;
     }
@@ -469,8 +474,7 @@ async function runSystem(browser, role, sysKey, adminUrls) {
     if (ctx.stats.pages % 10 === 0) console.log(`  … ${role.label} no ${system.label}: ${ctx.stats.pages} páginas (${url.replace(base, '')})`);
     if (r.download) continue;
     if (r.status === 0) { add('não abre', 'alta', role.key, sysKey, url, r.error); continue; }
-    // A tela de logs do Studio mostra, de propósito, os erros registrados: o texto dela não é erro da página.
-    if (r.status >= 500 || (PHP_ERROR.test(r.text) && !/\/system-logs/.test(url))) { add('erro na página', 'alta', role.key, sysKey, url, `HTTP ${r.status}${PHP_ERROR.test(r.text) ? ' — ' + (r.text.match(PHP_ERROR) || [''])[0] : ''} (${await shot(page, `erro-${role.key}-${url.replace(base, '')}`)})`); continue; }
+    if (r.status >= 500 || phpError(r.text, url)) { add('erro na página', 'alta', role.key, sysKey, url, `HTTP ${r.status}${PHP_ERROR.test(r.text) ? ' — ' + (r.text.match(PHP_ERROR) || [''])[0] : ''} (${await shot(page, `erro-${role.key}-${url.replace(base, '')}`)})`); continue; }
     if (r.status === 404) { add('link quebrado', 'media', role.key, sysKey, url, 'página não encontrada (404)'); continue; }
     if (r.denied) {
       ctx.stats.denied++;
