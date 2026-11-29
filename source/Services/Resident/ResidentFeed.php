@@ -12,7 +12,8 @@ use Source\Core\Connect;
  * mostra para o vínculo, respeitando as funções ligadas no condomínio; não cria dado novo nem tabela.
  *
  * - Avisos: conta vencida, encomenda esperando, visita de hoje, comunicado dos últimos 30 dias, assembleia
- *   convocada ou em andamento, reserva dos próximos 7 dias e o andamento dos chamados (ADR 0642). "Novo" = mais recente que a última vez que o morador
+ *   convocada ou em andamento, reserva dos próximos 7 dias, o andamento dos chamados (ADR 0642) e, para o conselho, o
+ *   mês fechado (AP-151, ADR 0717). "Novo" = mais recente que a última vez que o morador
  *   abriu os avisos (guardado no navegador; ver AppScreens::notifications).
  * - Busca: funções do menu, comunicados, assembleias, documentos e encomendas, sem diferenciar acentos e maiúsculas.
  */
@@ -109,8 +110,44 @@ final class ResidentFeed
                     'at' => (string)$r['updated_at'], 'path' => '/reservas', 'tone' => 'success'];
             }
         }
+        array_push($items, ...$this->boardClosings($link, $today));
         usort($items, static fn (array $a, array $b): int => strcmp($b['at'], $a['at']));
         return array_slice($items, 0, self::MAX_ITEMS);
+    }
+
+    /**
+     * Aviso ao conselho do mês fechado (AP-151, closing.notify_board): com o parâmetro ligado no condomínio, quem é
+     * síndico ou conselheiro em mandato vê no sininho do app cada fechamento dos últimos 30 dias. Só no app, sem
+     * e-mail, porque o morador recebe só os cinco e-mails da regra (ADR 0601).
+     *
+     * @return list<array{kind:string, title:string, detail:string, at:string, path:string, tone:string}>
+     */
+    private function boardClosings(array $link, string $today): array
+    {
+        $condominium = (int)$link['condominium_id'];
+        try {
+            if (\Source\Services\Erp\ErpSettings::value($this->pdo, $condominium, 'closing.notify_board') !== true) {
+                return [];
+            }
+        } catch (\Throwable) {
+            return [];
+        }
+        $member = $this->pdo->prepare("SELECT 1 FROM erp_board_members WHERE condominium_id = :c AND resident_id = :r AND status = 'active'
+            AND deleted_at IS NULL AND (term_ends_on IS NULL OR term_ends_on >= :t) LIMIT 1");
+        $member->execute(['c' => $condominium, 'r' => (int)($link['resident_id'] ?? 0), 't' => $today]);
+        if ($member->fetchColumn() === false) {
+            return [];
+        }
+        $stmt = $this->pdo->prepare("SELECT competence, closed_at FROM erp_month_closings WHERE condominium_id = :c AND status = 'closed'
+            AND closed_at >= :since ORDER BY closed_at DESC LIMIT 3");
+        $stmt->execute(['c' => $condominium, 'since' => (new \DateTimeImmutable($today))->modify('-30 days')->format('Y-m-d')]);
+        $items = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $competence = (string)$r['competence'];
+            $items[] = ['kind' => 'closing', 'title' => 'Mês fechado para o conselho', 'detail' => 'Prestação de contas de ' . substr($competence, 5, 2) . '/' . substr($competence, 0, 4) . ' pronta para conferir',
+                'at' => (string)$r['closed_at'], 'path' => '/prestacao-de-contas', 'tone' => 'info'];
+        }
+        return $items;
     }
 
     /**

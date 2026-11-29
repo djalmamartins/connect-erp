@@ -2723,6 +2723,10 @@ return [
         'artigo' => 'banners',
         'topicos' => [
             [
+                'id' => 'onde-o-morador-ve',
+                'title' => 'Onde o morador vê',
+            ],
+            [
                 'id' => 'como-cadastrar',
                 'title' => 'Como cadastrar',
             ],
@@ -2787,6 +2791,10 @@ return [
             [
                 'id' => 'os-parametros',
                 'title' => 'Os parâmetros',
+            ],
+            [
+                'id' => 'onde-o-alerta-aparece',
+                'title' => 'Onde o alerta aparece',
             ],
             [
                 'id' => 'como-alterar',

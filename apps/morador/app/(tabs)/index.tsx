@@ -115,6 +115,12 @@ export default function Home() {
 
   return (
     <Screen tab eyebrow={longToday()} title={`${greeting()}, ${first}`} right={avatar} refreshing={summary.refreshing} onRefresh={refresh}>
+      {(s?.banners ?? []).map((banner) => (
+        <View key={banner.id} style={styles.banner} accessibilityRole="text" accessibilityLabel={`Aviso do condomínio: ${banner.title}. ${banner.message}`}>
+          <Text style={styles.bannerTitle}>{banner.title}</Text>
+          <Text style={styles.bannerText}>{banner.message}</Text>
+        </View>
+      ))}
       <Pressable
         onPress={() => (s?.charges ? router.push('/financeiro') : undefined)}
         accessibilityRole={s?.charges ? 'button' : undefined}
@@ -270,6 +276,10 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   avatar: { marginBottom: 2, borderRadius: 22 },
+  // Banner do condomínio (AP-156): o mesmo verde-claro do app web.
+  banner: { backgroundColor: colors.brandSoft, borderRadius: radius.lg, borderLeftWidth: 4, borderLeftColor: colors.brand, padding: space[4], gap: 4 },
+  bannerTitle: { fontFamily: fonts.semibold, fontSize: 15, color: colors.text },
+  bannerText: { fontFamily: fonts.regular, fontSize: 14, color: colors.muted, lineHeight: 20 },
   heroWrap: { borderRadius: 24, overflow: 'hidden' },
   services: { flexDirection: 'row', flexWrap: 'wrap', gap: space[3] },
   service: {
