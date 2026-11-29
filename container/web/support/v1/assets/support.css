@@ -224,6 +224,8 @@ img { max-width: 100%; height: auto; }
 .kb-shot { margin: 26px 0 30px; }
 .kb-shot__zoom { display: block; padding: 8px; border-radius: 16px; background: #eef2f0; border: 1px solid var(--hc-line); cursor: zoom-in; }
 .kb-shot img { display: block; width: 100%; border-radius: 10px; }
+.kb-shot--phone .kb-shot__zoom { width: fit-content; max-width: 100%; margin: 0 auto; padding: 10px; border-radius: 34px; background: #0d2e27; border: 0; }
+.kb-shot--phone img { width: 320px; max-width: 100%; height: auto; border-radius: 26px; }
 .kb-shot figcaption { margin-top: 10px; text-align: center; font-size: 13px; color: var(--hc-muted); }
 .kb-shot__pending { display: grid; place-items: center; aspect-ratio: 16 / 10; border-radius: 12px; background: var(--hc-canvas); color: var(--hc-faint); }
 .kb-shot__legend { list-style: none; margin: 16px 0 0; padding: 16px 18px; display: grid; gap: 10px; border-radius: 12px; background: var(--hc-canvas); font-size: 14px; line-height: 1.55; }

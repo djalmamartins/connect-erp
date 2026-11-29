@@ -51,7 +51,9 @@ if (only) phpArgs.push('--only', only);
 // HELP_SCREENS_FILE: JSON já exportado por `php tools/help.php screens` (o prints.sh roda o Node num
 // container do Playwright, sem PHP).
 const screens = JSON.parse(process.env.HELP_SCREENS_FILE ? readFileSync(process.env.HELP_SCREENS_FILE, 'utf8') : execFileSync('php', phpArgs, { cwd: root, encoding: 'utf8' }))
-  .filter((screen) => !only || !process.env.HELP_SCREENS_FILE || only.split(',').some((key) => key === screen.id || key === screen.article));
+  .filter((screen) => !only || !process.env.HELP_SCREENS_FILE || only.split(',').some((key) => key === screen.id || key === screen.article))
+  // Prints dos apps de celular (opção "app:") saem do tools/help/apps.mjs (ADR 0713).
+  .filter((screen) => !screen.options?.app);
 if (!screens.length && !args.includes('--inventario')) {
   console.log('Nenhum print para gerar.');
   process.exit(0);
@@ -98,8 +100,23 @@ async function run(page, step) {
 }
 
 // --lang: campos de data e mês nativos em português (dd/mm/aaaa).
-const browser = await chromium.launch({ args: ['--lang=pt-BR'] });
+// "host: app" abre a tela no host próprio de um ambiente (app.connect.lab, studio.connect.lab), que o
+// navegador resolve para o mesmo servidor dos prints.
+const baseUrl = new URL(base);
+const browser = await chromium.launch({ args: ['--lang=pt-BR', `--host-resolver-rules=MAP *.connect.lab ${baseUrl.hostname}`] });
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
+// HELP_IONICONS_DIR: pasta dist/ do pacote ionicons@7.1.0 (npm pack), para quando o unpkg.com não responde
+// (rede fechada). Sem a variável, os ícones vêm do unpkg como no sistema.
+async function localIcons(ctx) {
+  if (!process.env.HELP_IONICONS_DIR) return;
+  await ctx.route(/unpkg\.com\/ionicons@[^/]+\/dist\//, async (route) => {
+    const rel = new URL(route.request().url()).pathname.replace(/^.*\/dist\//, '');
+    const file = join(process.env.HELP_IONICONS_DIR, rel);
+    if (!existsSync(file)) return route.fulfill({ status: 404, body: '' });
+    await route.fulfill({ status: 200, contentType: rel.endsWith('.svg') ? 'image/svg+xml' : 'text/javascript', body: readFileSync(file) });
+  });
+}
+await localIcons(context);
 const page = await context.newPage();
 const session = page;
 
@@ -162,16 +179,23 @@ for (const screen of screens) {
   const file = join(out, `${screen.id}.jpg`);
   // "sessao: nenhuma" tira o print sem login (tela de entrada, recuperar senha, verificação pública).
   const anonymous = (screen.options?.sessao || '') === 'nenhuma';
-  const anonContext = anonymous ? await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' }) : null;
+  // "tamanho: celular": a tela do site como no celular (390 × 844), sem login; sai na moldura de celular do artigo.
+  const phone = anonymous && screen.options?.tamanho === 'celular';
+  const view = phone ? { width: 390, height: 844 } : { width: 1440, height: 900 };
+  const anonContext = anonymous ? await browser.newContext({ viewport: view, deviceScaleFactor: phone ? 2 : 1, isMobile: phone, hasTouch: phone, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' }) : null;
+  if (anonContext) await localIcons(anonContext);
   const page = anonContext ? await anonContext.newPage() : session;
   try {
     // Condomínio da barra superior (ADR 0030): "condominio: <slug>" abre a tela nele; sem a opção,
     // /todos zera o contexto guardado na sessão, para um print não herdar o condomínio do anterior.
     const context = screen.options?.condominio ? `/${screen.options.condominio}` : (anonymous ? '' : '/todos');
-    const url = screen.route.startsWith('/!') ? base.replace(/\/erp$/, '') + screen.route.slice(2) : base + context + screen.route;
+    const site = screen.options?.host ? `${baseUrl.protocol}//${screen.options.host}.connect.lab${baseUrl.port ? ':' + baseUrl.port : ''}` : base.replace(/\/erp$/, '');
+    const url = screen.route.startsWith('/!') ? site + screen.route.slice(2) : base + context + screen.route;
     await page.goto(url, { waitUntil: 'networkidle' });
     // Rodapés internos (ficha da spec) não interessam ao usuário final.
-    await page.addStyleTag({ content: '.erp-trace{display:none!important} *{caret-color:transparent!important} .erp-toast,.erp-flash{animation:none!important}' });
+    // Banner de cookies do site some dos prints, salvo no artigo que fala dele ("cookies: sim").
+    const cookieBanner = screen.options?.cookies === 'sim' ? '' : ' [data-cookie-consent]{display:none!important}';
+    await page.addStyleTag({ content: '.erp-trace{display:none!important} *{caret-color:transparent!important} .erp-toast,.erp-flash{animation:none!important}' + cookieBanner });
     for (const step of screen.before) await run(page, step);
     await page.waitForTimeout(300);
 
@@ -190,7 +214,7 @@ for (const screen of screens) {
         const r = el.getBoundingClientRect();
         return { x: r.left + window.scrollX, y: r.top + window.scrollY, width: r.width, height: r.height };
       });
-      if (box && box.width > 0) boxes.push({ n: mark.n, ...box });
+      if (box && box.width > 0) boxes.push({ n: mark.n, phone, ...box });
     }
     await page.evaluate((boxes) => {
       const layer = document.createElement('div');
@@ -202,7 +226,7 @@ for (const screen of screens) {
         ring.style.cssText = `position:absolute;left:${b.x - pad}px;top:${b.y - pad}px;width:${b.width + pad * 2}px;height:${b.height + pad * 2}px;border:3px solid #c5a131;border-radius:12px;box-shadow:0 0 0 4px rgba(197,161,49,.28),0 10px 28px rgba(13,46,39,.25)`;
         const badge = document.createElement('div');
         badge.textContent = String(b.n);
-        badge.style.cssText = `position:absolute;left:${Math.max(4, b.x - pad - 15)}px;top:${Math.max(4, b.y - pad - 15)}px;width:30px;height:30px;border-radius:50%;background:#0d2e27;color:#f4d77a;border:2px solid #c5a131;font:800 15px/26px Inter,system-ui,sans-serif;text-align:center;box-shadow:0 4px 10px rgba(0,0,0,.25)`;
+        badge.style.cssText = `position:absolute;left:${b.phone ? Math.min(window.innerWidth - 34, b.x + b.width - 8) : Math.max(4, b.x - pad - 15)}px;top:${Math.max(4, b.y - pad - 15)}px;width:30px;height:30px;border-radius:50%;background:#0d2e27;color:#f4d77a;border:2px solid #c5a131;font:800 15px/26px Inter,system-ui,sans-serif;text-align:center;box-shadow:0 4px 10px rgba(0,0,0,.25)`;
         layer.append(ring, badge);
       }
       // Modal aberto fica na camada superior e cobriria as marcas: nesse caso elas vão dentro dele,
@@ -229,11 +253,14 @@ for (const screen of screens) {
         return { x: r.left + window.scrollX, y: r.top + window.scrollY, width: r.width, height: r.height };
       });
       const pad = 24;
-      buffer = await page.screenshot({ ...shotOptions, fullPage: true, clip: { x: Math.max(0, box.x - pad), y: Math.max(0, box.y - pad), width: Math.min(1440, box.width + pad * 2), height: box.height + pad * 2 } });
+      buffer = await page.screenshot({ ...shotOptions, fullPage: true, clip: { x: Math.max(0, box.x - pad), y: Math.max(0, box.y - pad), width: Math.min(view.width, box.width + pad * 2), height: box.height + pad * 2 } });
     } else {
       // Janela; se alguma marcação ficou abaixo da dobra, o print desce até ela (máximo 1600 px).
-      const bottom = Math.max(900, ...boxes.map((b) => Math.min(b.y + b.height, b.y + 260) + 40));
-      buffer = await page.screenshot({ ...shotOptions, fullPage: bottom > 900, clip: { x: 0, y: 0, width: 1440, height: Math.min(1600, bottom) } });
+      // Telas que rolam por dentro (Studio e SAC: a página não rola, só o miolo) ficam na janela: aumentar o print
+      // mudaria o layout e tiraria as marcas do lugar.
+      const pageScrolls = await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight + 4);
+      const bottom = phone || !pageScrolls || screen.options?.altura === 'janela' ? view.height : Math.max(view.height, ...boxes.map((b) => Math.min(b.y + b.height, b.y + 260) + 40));
+      buffer = await page.screenshot({ ...shotOptions, fullPage: bottom > view.height, clip: { x: 0, y: 0, width: view.width, height: Math.min(1600, bottom) } });
     }
 
     if (!existsSync(file) || !readFileSync(file).equals(buffer)) {
