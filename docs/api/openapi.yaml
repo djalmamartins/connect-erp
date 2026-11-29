@@ -4483,6 +4483,151 @@ paths:
         '409': { description: 'Nota já emitida ou pedido mudou de situação' }
         '419': { $ref: '#/components/responses/CsrfInvalid' }
         '422': { description: 'Motivo inválido' }
+  /company-finance/summary:
+    get:
+      operationId: companyFinanceSummary
+      summary: Minha empresa, painel do mês da própria Connect (entrou, saiu, sobrou, por categoria, atenção e últimos 6 meses); gera antes as contas fixas e os honorários do mês (erp.access, erp.company_finance.view e acesso a todos os condomínios, ADR 0703)
+      security: [{ session: [] }]
+      parameters:
+        - { name: competence, in: query, required: false, schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' } }
+      responses:
+        '200': { description: '{ data: { competence, in_paid_cents, out_paid_cents, result_cents, in_expected_cents, out_expected_cents, in_open_cents, out_open_cents, margin_percent, by_category, attention{overdue,due_soon,no_amount}, fees{total,paid,open_cents}, history[] } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { description: 'Competência inválida' }
+  /company-finance/entries:
+    get:
+      operationId: listCompanyFinanceEntries
+      summary: Minha empresa, entradas e saídas do mês (honorários, contas fixas e lançamentos à mão) (erp.access, erp.company_finance.view e acesso a todos os condomínios, ADR 0703)
+      security: [{ session: [] }]
+      parameters:
+        - { name: competence, in: query, required: false, schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' } }
+        - { name: direction, in: query, required: false, schema: { type: string, enum: [in, out] } }
+      responses:
+        '200': { description: '{ data: [{ id, competence, direction, category, description, amount_cents, due_date, status, paid_on, payment_method, bill_id, contract_id, origin, condominium_name, notes, cancel_reason }] }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { description: 'Competência inválida' }
+    post:
+      operationId: createCompanyFinanceEntry
+      summary: Minha empresa, lança à mão outra receita ou uma despesa avulsa; a competência é o mês do vencimento (erp.access, erp.company_finance.view, erp.company_finance.manage e acesso a todos os condomínios, ADR 0703)
+      security: [{ session: [], csrf: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [direction, category, description, amount, due_date], properties: { direction: { type: string, enum: [in, out] }, category: { type: string, enum: [receita, casa, imposto, equipe, servicos, outros] }, description: { type: string, maxLength: 160 }, amount: { type: string, example: '389,90' }, due_date: { type: string, format: date }, payment_method: { type: string, enum: [boleto, debito_automatico, pix, transferencia, cartao, dinheiro] }, notes: { type: string, maxLength: 500 }, paid: { type: boolean }, paid_on: { type: string, format: date } } } } }
+      responses:
+        '201': { description: '{ data: lançamento }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { description: 'Entrada inválida (errors por campo)' }
+  /company-finance/entries/{id}:
+    post:
+      operationId: updateCompanyFinanceEntry
+      summary: Minha empresa, altera um lançamento em aberto (valor, vencimento, descrição, forma e observações) (erp.access, erp.company_finance.view, erp.company_finance.manage e acesso a todos os condomínios, ADR 0703)
+      security: [{ session: [], csrf: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { amount: { type: string, nullable: true }, due_date: { type: string, format: date }, description: { type: string }, payment_method: { type: string }, notes: { type: string } } } } }
+      responses:
+        '200': { description: '{ data: lançamento }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'Lançamento pago ou cancelado' }
+        '422': { description: 'Entrada inválida (errors por campo)' }
+  /company-finance/entries/{id}/pay:
+    post:
+      operationId: payCompanyFinanceEntry
+      summary: Minha empresa, marca pago (saída) ou recebido (entrada), com a data e o valor efetivo (erp.access, erp.company_finance.view, erp.company_finance.manage e acesso a todos os condomínios, ADR 0703)
+      security: [{ session: [], csrf: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { paid_on: { type: string, format: date }, amount: { type: string }, payment_method: { type: string } } } } }
+      responses:
+        '200': { description: '{ data: lançamento }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'Já pago ou cancelado' }
+        '422': { description: 'Data no futuro ou valor a confirmar' }
+  /company-finance/entries/{id}/reopen:
+    post:
+      operationId: reopenCompanyFinanceEntry
+      summary: Minha empresa, desfaz o pagamento (volta para em aberto com o mesmo valor) (erp.access, erp.company_finance.view, erp.company_finance.manage e acesso a todos os condomínios, ADR 0703)
+      security: [{ session: [], csrf: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: '{ data: lançamento }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'O lançamento não está pago' }
+  /company-finance/entries/{id}/cancel:
+    post:
+      operationId: cancelCompanyFinanceEntry
+      summary: Minha empresa, cancela um lançamento em aberto com motivo; o gerado por conta fixa ou honorário não volta no mês (erp.access, erp.company_finance.view, erp.company_finance.manage e acesso a todos os condomínios, ADR 0703)
+      security: [{ session: [], csrf: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string, minLength: 3, maxLength: 255 } } } } }
+      responses:
+        '200': { description: '{ data: lançamento }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'Pago ou já cancelado' }
+        '422': { description: 'Motivo inválido' }
+  /company-finance/bills:
+    get:
+      operationId: listCompanyBills
+      summary: Minha empresa, contas fixas e impostos da Connect (erp.access, erp.company_finance.view e acesso a todos os condomínios, ADR 0703)
+      security: [{ session: [] }]
+      responses:
+        '200': { description: '{ data: [{ id, name, category, amount_cents, variable_amount, due_day, payment_method, starts_on, ends_on, status, notes }] }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      operationId: createCompanyBill
+      summary: Minha empresa, cadastra uma conta fixa ou imposto (erp.access, erp.company_finance.view, erp.company_finance.manage e acesso a todos os condomínios, ADR 0703)
+      security: [{ session: [], csrf: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [name, category, due_day, starts_on], properties: { name: { type: string, maxLength: 120 }, category: { type: string, enum: [casa, imposto, equipe, servicos, outros] }, amount: { type: string, example: '3.200,00', description: 'Obrigatório quando variable_amount é false' }, variable_amount: { type: boolean }, due_day: { type: integer, minimum: 1, maximum: 31 }, payment_method: { type: string, enum: [boleto, debito_automatico, pix, transferencia, cartao, dinheiro] }, starts_on: { type: string, example: '2026-12' }, ends_on: { type: string, nullable: true }, status: { type: string, enum: [active, paused] }, notes: { type: string, maxLength: 500 } } } } }
+      responses:
+        '201': { description: '{ data: conta fixa }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { description: 'Entrada inválida (errors por campo)' }
+  /company-finance/bills/{id}:
+    post:
+      operationId: updateCompanyBill
+      summary: Minha empresa, altera a conta fixa; as contas em aberto do mês atual em diante acompanham, e pausar cancela as em aberto (erp.access, erp.company_finance.view, erp.company_finance.manage e acesso a todos os condomínios, ADR 0703)
+      security: [{ session: [], csrf: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [name, category, due_day, starts_on], properties: { name: { type: string, maxLength: 120 }, category: { type: string, enum: [casa, imposto, equipe, servicos, outros] }, amount: { type: string, example: '3.200,00', description: 'Obrigatório quando variable_amount é false' }, variable_amount: { type: boolean }, due_day: { type: integer, minimum: 1, maximum: 31 }, payment_method: { type: string, enum: [boleto, debito_automatico, pix, transferencia, cartao, dinheiro] }, starts_on: { type: string, example: '2026-12' }, ends_on: { type: string, nullable: true }, status: { type: string, enum: [active, paused] }, notes: { type: string, maxLength: 500 } } } } }
+      responses:
+        '200': { description: '{ data: conta fixa }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { description: 'Entrada inválida (errors por campo)' }
   /reports/assembly-history:
     get:
       operationId: assemblyHistory

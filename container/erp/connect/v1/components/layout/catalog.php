@@ -21,6 +21,7 @@ return [
         'documentos' => ['label' => 'Documentos', 'icon' => 'file', 'prefix' => '/documentos'],
         'relatorios' => ['label' => 'Relatórios', 'icon' => 'chart', 'prefix' => '/relatorios'],
         'importacoes' => ['label' => 'Importações', 'icon' => 'upload', 'prefix' => '/importacoes'],
+        'minha-empresa' => ['label' => 'Minha empresa', 'icon' => 'trend-up', 'prefix' => '/minha-empresa'],
         'configuracoes' => ['label' => 'Configurações', 'icon' => 'settings', 'prefix' => '/configuracoes'],
     ],
     'pages' => [
@@ -204,5 +205,8 @@ return [
         'AP-171' => ['name' => 'Integrações', 'group' => 'configuracoes', 'section' => 'Aplicativo e notificações', 'route' => '/configuracoes/integracoes', 'kind' => 'list', 'status' => 'CONFIRMADA', 'spec' => 'docs/specs/pages/ap-171-integracoes.md', 'reference' => '/central-cliente/inte', 'note' => 'Integrações da própria Connect (bancos, e-mail), não da plataforma do fornecedor'],
         'CN-005' => ['name' => 'Fila de avisos', 'group' => 'configuracoes', 'section' => 'Aplicativo e notificações', 'route' => '/configuracoes/fila-de-avisos', 'kind' => 'list', 'status' => 'CONNECT', 'spec' => 'docs/specs/pages/cn-005-fila-de-avisos.md', 'reference' => '', 'note' => 'Avisos do ERP enviados pela fila (e-mail), com situação, trilha de entrega mascarada e reenvio manual'],
         'CN-009' => ['name' => 'Dados pessoais (LGPD)', 'group' => 'configuracoes', 'section' => 'Acesso', 'route' => '/configuracoes/dados-pessoais', 'kind' => 'list', 'status' => 'CONNECT', 'spec' => 'docs/specs/pages/cn-009-dados-pessoais.md', 'reference' => '', 'note' => 'Pedidos do titular pela LGPD: o que o sistema guarda da pessoa, relatório em JSON e anonimização de quem saiu (roteiro da v1.0, 16/11/2026)'],
+        'CN-016' => ['name' => 'Painel do mês', 'group' => 'minha-empresa', 'section' => '', 'route' => '/minha-empresa', 'kind' => 'list', 'status' => 'CONNECT', 'spec' => 'docs/specs/pages/cn-016-minha-empresa-painel.md', 'reference' => '', 'note' => 'Financeiro da própria Connect: entrou, saiu, sobrou, o que falta receber e pagar e os últimos meses, só para o Administrador global (pedido do proprietário, 29/11/2026; ADR 0703)'],
+        'CN-017' => ['name' => 'Entradas e saídas', 'group' => 'minha-empresa', 'section' => '', 'route' => '/minha-empresa/lancamentos', 'kind' => 'list', 'status' => 'CONNECT', 'spec' => 'docs/specs/pages/cn-017-minha-empresa-lancamentos.md', 'reference' => '', 'note' => 'Honorários que entram sozinhos, outras receitas e as contas do mês da Connect para confirmar o valor e marcar pago (ADR 0703)'],
+        'CN-018' => ['name' => 'Contas fixas e impostos', 'group' => 'minha-empresa', 'section' => '', 'route' => '/minha-empresa/contas-fixas', 'kind' => 'list', 'status' => 'CONNECT', 'spec' => 'docs/specs/pages/cn-018-minha-empresa-contas-fixas.md', 'reference' => '', 'note' => 'Água, luz, telefone, aluguel, folha e impostos da Connect cadastrados uma vez, que viram a conta de cada mês (ADR 0703)'],
     ],
 ];

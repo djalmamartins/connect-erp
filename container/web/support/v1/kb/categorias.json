@@ -10,5 +10,6 @@
   {"chave": "documentos", "titulo": "Documentos", "descricao": "Certidão de débitos, declarações, Disco Virtual e documentos da unidade.", "icone": "document-text-outline"},
   {"chave": "relatorios", "titulo": "Relatórios e gráficos", "descricao": "Relatórios financeiros, de cobrança, cadastrais e gráficos do condomínio.", "icone": "bar-chart-outline"},
   {"chave": "importacoes", "titulo": "Importações", "descricao": "Importar planilhas, extratos, leituras, índices e notas fiscais.", "icone": "cloud-upload-outline"},
+  {"chave": "minha-empresa", "titulo": "Minha empresa", "descricao": "O financeiro da própria Connect: honorários recebidos, contas fixas, impostos e o painel do mês.", "icone": "bar-chart-outline"},
   {"chave": "configuracoes", "titulo": "Configurações", "descricao": "Plano de contas, tipos de fatura, regras de cobrança, avisos e integrações.", "icone": "settings-outline"}
 ]
