@@ -46,6 +46,6 @@ Connect, que vale para todos os condomínios, completado por contas próprias de
 - [ ] Navegação e acessibilidade verificadas por pessoa no Mac
 
 ## Pendências
-- A conta `2.92 Cotas renegociadas em acordo` ainda não está no plano padrão e precisa existir na produção antes do primeiro acordo de mês fechado (ADR 0642).
+- ~~A conta `2.92 Cotas renegociadas em acordo` ainda não está no plano padrão~~ FEITO em 29/11 (ADR 0727): a migration `20261129_2300` cria a conta no plano padrão.
 - A ordem é por texto do código (`1.10` antes de `1.2`); use segmentos com o mesmo número de dígitos até haver ordem natural (ADR 0019).
 - Conferir com o contador da Connect se o plano padrão atende os condomínios antes de abrir a produção.
