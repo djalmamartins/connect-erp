@@ -37,6 +37,7 @@ final class ErpNav
         ['documentos', 'Documentos', 'file'],
         ['relatorios', 'Relatórios', 'chart'],
         ['importacoes', 'Importações', 'upload'],
+        ['minha-empresa', 'Minha empresa', 'trend-up'],
         ['configuracoes', 'Configurações', 'settings'],
     ];
 

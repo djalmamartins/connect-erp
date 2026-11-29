@@ -292,6 +292,36 @@ $talk = new \Source\Services\OnboardingComments($pdo);
 $talk->add($admin, $alpha, $byCode['cnpj'], 'Falei com o síndico: ele manda o cartão CNPJ até sexta.');
 $talk->add($admin, $alpha, $byCode['cnpj'], 'Quando chegar, anexo aqui e já vai para o app dos moradores.');
 
+// Minha empresa (ADR 0703): honorários fictícios dos condomínios e contas fixas de exemplo da Connect, em Minas Gerais.
+$fees = new \Source\Services\Erp\ManagementFees($pdo);
+foreach ($ids as $i => $condo) {
+    $fees->save($admin, $condo, ['monthly_fee' => [ '2.400,00', '1.850,00', '3.100,00', '1.600,00', '2.200,00'][$i % 5], 'start_date' => date('Y-m-01', strtotime('-8 months')), 'due_day' => 10]);
+}
+$company = new \Source\Services\Erp\CompanyFinance($pdo);
+$companyBills = [
+    ['Aluguel do escritório', 'casa', '1.800,00', false, 5, 'boleto'], ['Energia (Cemig)', 'casa', '', true, 18, 'debito_automatico'],
+    ['Água (Copasa)', 'casa', '', true, 22, 'debito_automatico'], ['Telefone e internet', 'casa', '389,90', false, 15, 'debito_automatico'],
+    ['Escritório de contabilidade', 'servicos', '650,00', false, 10, 'pix'], ['Salários da equipe', 'equipe', '2.400,00', false, 5, 'transferencia'],
+    ['DAS (Simples Nacional)', 'imposto', '520,00', false, 20, 'boleto'], ['ISS do município', 'imposto', '147,00', false, 10, 'boleto'],
+];
+foreach ($companyBills as [$billName, $category, $amount, $variable, $dueDay, $method]) {
+    $company->saveBill($admin, null, ['name' => $billName, 'category' => $category, 'amount' => $amount, 'variable_amount' => $variable, 'due_day' => $dueDay,
+        'payment_method' => $method, 'starts_on' => date('Y-m', strtotime('-2 months'))]);
+}
+$today = date('Y-m-d');
+foreach ([date('Y-m', strtotime('first day of -2 months')), date('Y-m', strtotime('first day of -1 month')), date('Y-m')] as $monthIndex => $competence) {
+    foreach ($company->entries($competence, null, $today) as $entry) {
+        $current = $monthIndex === 2;
+        if ($entry['amount_cents'] === null && (!$current || $entry['due_date'] < $today)) {
+            $company->update($admin, $entry['id'], ['amount' => $entry['description'] === 'Energia (Cemig)' ? '412,37' : '138,20']);
+            $entry['amount_cents'] = 1;
+        }
+        if ($entry['amount_cents'] !== null && (!$current || ($entry['due_date'] < $today && $entry['id'] % 4 !== 0))) {
+            $company->pay($admin, $entry['id'], ['paid_on' => min($today, $entry['due_date'])]);
+        }
+    }
+}
+
 echo "Base de demonstração pronta em {$database}: " . count($ids) . " condomínios fictícios.\n";
 // Feriados locais de exemplo no prazo da prestação de contas (ADR 0306): o estadual de SP e um municipal fictício.
 $holiday = $pdo->prepare('INSERT IGNORE INTO erp_local_holidays (state, city, city_key, month, day, year, name, created_by) VALUES (?, ?, ?, ?, ?, 0, ?, ?)');
