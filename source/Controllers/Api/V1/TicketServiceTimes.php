@@ -15,7 +15,7 @@ use Source\Support\Access;
  * Tempo de atendimento dos chamados do condomínio (ADR 0226), somente leitura:
  *  GET /api/v1/reports/ticket-service-times?condominium_id=&from=AAAA-MM-DD&to=AAAA-MM-DD
  * Exige erp.access, a mesma da lista de chamados do ERP (Api\V1\Tickets), e o condomínio no escopo (fail-closed: fora =
- * 404). Entrada inválida = 422. Não grava nem envia nada.
+ * 404). A imobiliária parceira, que vê só os chamados que abriu (ADR 0343), também recebe 404 (ADR 0731). Entrada inválida = 422. Não grava nem envia nada.
  */
 final class TicketServiceTimes
 {
