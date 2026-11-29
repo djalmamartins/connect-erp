@@ -14,6 +14,8 @@ export const INTRO: {
   glyphSize: number;
   label: string;
   labelColor: string;
+  /** Sombra leve no nome, para o branco aparecer em fundo claro. */
+  labelShadow: boolean;
   accessibilityLabel: string;
   /** Cor dos ícones da barra de status enquanto a abertura aparece. */
   statusBar: 'light' | 'dark';
@@ -25,7 +27,8 @@ export const INTRO: {
   markSize: 64,
   glyphSize: 54,
   label: 'SAC',
-  labelColor: '#1c2421',
+  labelColor: '#ffffff',
   accessibilityLabel: 'Connect SAC',
+  labelShadow: true,
   statusBar: 'dark',
 };

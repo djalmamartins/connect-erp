@@ -14,6 +14,8 @@ export const INTRO: {
   glyphSize: number;
   label: string;
   labelColor: string;
+  /** Sombra leve no nome, para o branco aparecer em fundo claro. */
+  labelShadow: boolean;
   accessibilityLabel: string;
   /** Cor dos ícones da barra de status enquanto a abertura aparece. */
   statusBar: 'light' | 'dark';
@@ -27,5 +29,6 @@ export const INTRO: {
   label: 'Portaria',
   labelColor: '#f1d77d',
   accessibilityLabel: 'Connect Portaria',
+  labelShadow: false,
   statusBar: 'light',
 };

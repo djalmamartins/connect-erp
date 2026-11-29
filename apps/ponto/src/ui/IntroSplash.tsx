@@ -83,7 +83,7 @@ export function IntroSplash({ onReady, onDone }: { onReady?: () => void; onDone:
         <Animated.Image source={INTRO.mark} style={[styles.layer, { width: INTRO.markSize, height: INTRO.markSize }, markStyle]} resizeMode="contain" />
         <Animated.Image source={INTRO.glyph} style={[{ width: INTRO.glyphSize, height: INTRO.glyphSize }, glyphStyle]} resizeMode="contain" />
       </View>
-      <Animated.Text style={[styles.label, { marginTop: box / 2 + 6, color: INTRO.labelColor }, labelStyle]} accessible={false}>
+      <Animated.Text style={[styles.label, { marginTop: box / 2 + 6, color: INTRO.labelColor }, INTRO.labelShadow ? styles.shadow : null, labelStyle]} accessible={false}>
         {INTRO.label}
       </Animated.Text>
     </Animated.View>
@@ -94,4 +94,5 @@ const styles = StyleSheet.create({
   overlay: { alignItems: 'center', justifyContent: 'center', zIndex: 100 },
   layer: { position: 'absolute' },
   label: { position: 'absolute', top: '50%', fontFamily: fonts.bold, fontSize: 20, letterSpacing: 1.5 },
+  shadow: { textShadowColor: 'rgba(0,0,0,0.35)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
 });

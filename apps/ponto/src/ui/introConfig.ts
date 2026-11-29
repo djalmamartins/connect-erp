@@ -14,6 +14,8 @@ export const INTRO: {
   glyphSize: number;
   label: string;
   labelColor: string;
+  /** Sombra leve no nome, para o branco aparecer em fundo claro. */
+  labelShadow: boolean;
   accessibilityLabel: string;
   /** Cor dos ícones da barra de status enquanto a abertura aparece. */
   statusBar: 'light' | 'dark';
@@ -25,7 +27,8 @@ export const INTRO: {
   markSize: 64,
   glyphSize: 88,
   label: 'Ponto',
-  labelColor: '#4d3a06',
+  labelColor: '#ffffff',
   accessibilityLabel: 'Connect Ponto',
+  labelShadow: true,
   statusBar: 'dark',
 };
