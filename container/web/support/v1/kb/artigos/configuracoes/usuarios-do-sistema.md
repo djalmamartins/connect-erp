@@ -42,11 +42,13 @@ Todos os papéis da equipe entram no ERP, no SAC e no Talk. O Studio não vem pe
 ## Como criar a conta de uma pessoa
 
 1. Abra **Nova conta da equipe**.
-2. Preencha nome, sobrenome, e-mail (o e-mail é o login) e CPF. O celular é opcional.
+2. Preencha nome, sobrenome, e-mail (o e-mail é o login) e CPF. O celular é opcional; se ele for WhatsApp, marque **É WhatsApp** logo abaixo.
 3. Escolha o **Papel** e marque os condomínios que a pessoa vai ver.
 4. Clique em {{Criar conta}}.
 
 A pessoa recebe um e-mail com o botão **Criar minha senha**. O link vale 72 horas; se vencer, abra a ficha dela e clique em {{Enviar link de senha}}. Ninguém digita a senha de outra pessoa.
+
+Com o celular marcado como WhatsApp, a ficha também tem {{Enviar pelo WhatsApp}}: abre o WhatsApp de quem clicou, já na conversa com a pessoa e com o texto de boas-vindas e o link de senha (72 horas). Confira e aperte enviar. O sistema não manda nada pelo WhatsApp sozinho.
 
 ## Como mudar papel, condomínios e acessos
 
@@ -62,6 +64,7 @@ As telas do ERP, uma a uma, ficam em [[Configurações > Acesso > Permissões de
 ## Senha, 2FA e bloqueio
 
 - {{Enviar link de senha}} manda de novo o e-mail para a pessoa criar ou trocar a senha.
+- {{Enviar pelo WhatsApp}} faz o mesmo pelo WhatsApp (precisa do celular com **É WhatsApp** marcado). Gera um link novo e o anterior deixa de valer.
 - {{Zerar 2FA}} aparece quando a pessoa tem o 2FA ligado; no próximo login ela configura de novo.
 - {{Bloquear conta}} fecha ERP, SAC, Talk e Studio de uma vez e encerra as sessões abertas. {{Desbloquear conta}} volta tudo como estava pelo papel, com as partes do Studio que estavam liberadas.
 

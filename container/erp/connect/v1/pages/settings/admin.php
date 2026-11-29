@@ -94,14 +94,15 @@ $this->insert('components/layout/page-head', [
     <?php if ($kind === 'users'): $rows = $erpUsers['rows']; $staff = $staff ?? null; $staffRoles = $staffRoles ?? []; ?>
         <?php if ($canManageAdmin && $staffRoles !== []): ?>
             <details class="erp-card"<?= $rows === [] ? ' open' : '' ?>>
-                <summary class="erp-card__head"><div><h2 id="ad-new-title">Nova conta da equipe</h2><p>Cria a conta, o papel e os condomínios. A pessoa recebe um e-mail para criar a própria senha (o link vale 72 horas).</p></div></summary>
+                <summary class="erp-card__head"><div><h2 id="ad-new-title">Nova conta da equipe</h2><p>Cria a conta, o papel e os condomínios. A pessoa recebe um e-mail para criar a própria senha (o link vale 72 horas). Com o celular marcado como WhatsApp, dá para mandar o link também pelo WhatsApp na ficha.</p></div></summary>
                 <form class="erp-form" data-access-form data-api="<?= $this->e($api('/erp-users')) ?>" data-done="Conta criada e e-mail de senha enviado. Se não chegar, abra a ficha e use Enviar link de senha." aria-labelledby="ad-new-title" novalidate>
                     <div class="erp-form__grid">
                         <div class="erp-field erp-col-6"><label for="ad-new-first">Nome</label><input class="erp-input" id="ad-new-first" name="first_name" maxlength="100" required autocomplete="off"></div>
                         <div class="erp-field erp-col-6"><label for="ad-new-last">Sobrenome</label><input class="erp-input" id="ad-new-last" name="last_name" maxlength="100" required autocomplete="off"></div>
                         <div class="erp-field erp-col-6"><label for="ad-new-email">E-mail (é o login)</label><input class="erp-input" type="email" id="ad-new-email" name="email" maxlength="254" required autocomplete="off"></div>
                         <div class="erp-field erp-col-3"><label for="ad-new-cpf">CPF</label><input class="erp-input" id="ad-new-cpf" name="document" inputmode="numeric" maxlength="14" required autocomplete="off"></div>
-                        <div class="erp-field erp-col-3"><label for="ad-new-phone">Celular <span class="erp-muted">(opcional)</span></label><input class="erp-input" type="tel" id="ad-new-phone" name="phone_cell" maxlength="16" autocomplete="off"></div>
+                        <div class="erp-field erp-col-3"><label for="ad-new-phone">Celular <span class="erp-muted">(opcional)</span></label><input class="erp-input" type="tel" id="ad-new-phone" name="phone_cell" maxlength="16" autocomplete="off">
+                            <label class="erp-check"><input type="checkbox" name="phone_cell_whatsapp" value="1"> É WhatsApp</label></div>
                         <div class="erp-field erp-col-6"><label for="ad-new-role">Papel</label><select class="erp-select" id="ad-new-role" name="role" required><option value="">Escolha</option>
                             <?php foreach ($staffRoles as $r): ?><option value="<?= $this->e($r['slug']) ?>"><?= $this->e($r['name'] . ($r['description'] !== '' ? ' — ' . $r['description'] : '')) ?></option><?php endforeach; ?>
                         </select><p class="erp-field__hint">Todos os papéis da equipe entram no ERP, no SAC e no Talk. O Studio é liberado por pessoa, depois de criar a conta.</p></div>
@@ -131,7 +132,8 @@ $this->insert('components/layout/page-head', [
                         <div class="erp-field erp-col-6"><label for="ad-st-last">Sobrenome</label><input class="erp-input" id="ad-st-last" name="last_name" maxlength="100" required value="<?= $this->e($staff['last_name']) ?>"<?= $editStaff ? '' : ' disabled' ?>></div>
                         <div class="erp-field erp-col-6"><label for="ad-st-email">E-mail (é o login)</label><input class="erp-input" type="email" id="ad-st-email" name="email" maxlength="254" required value="<?= $this->e($editStaff ? $staff['email'] : \Source\Services\Erp\RegistryReports::maskEmail($staff['email'])) ?>"<?= $editStaff ? '' : ' disabled' ?>></div>
                         <div class="erp-field erp-col-3"><label for="ad-st-cpf">CPF</label><input class="erp-input" id="ad-st-cpf" name="document" inputmode="numeric" maxlength="14" required value="<?= $this->e($editStaff ? $staff['document'] : '') ?>"<?= $editStaff ? '' : ' disabled' ?>></div>
-                        <div class="erp-field erp-col-3"><label for="ad-st-phone">Celular</label><input class="erp-input" type="tel" id="ad-st-phone" name="phone_cell" maxlength="16" value="<?= $this->e($editStaff ? $staff['phone_cell'] : '') ?>"<?= $editStaff ? '' : ' disabled' ?>></div>
+                        <div class="erp-field erp-col-3"><label for="ad-st-phone">Celular</label><input class="erp-input" type="tel" id="ad-st-phone" name="phone_cell" maxlength="16" value="<?= $this->e($editStaff ? $staff['phone_cell'] : '') ?>"<?= $editStaff ? '' : ' disabled' ?>>
+                            <label class="erp-check"><input type="checkbox" name="phone_cell_whatsapp" value="1"<?= !empty($staff['phone_cell_whatsapp']) ? ' checked' : '' ?><?= $editStaff ? '' : ' disabled' ?>> É WhatsApp</label></div>
                         <div class="erp-field erp-col-6"><label for="ad-st-role">Papel</label><select class="erp-select" id="ad-st-role" name="role" required<?= $editStaff ? '' : ' disabled' ?>>
                             <?php $known = false; foreach ($staffRoles as $r): $known = $known || $r['slug'] === $staff['role']; ?><option value="<?= $this->e($r['slug']) ?>"<?= $r['slug'] === $staff['role'] ? ' selected' : '' ?>><?= $this->e($r['name']) ?></option><?php endforeach; ?>
                             <?php if (!$known): ?><option value="" selected><?= $this->e($staff['role'] !== null ? 'Papel atual fora da equipe' : 'Sem papel') ?></option><?php endif; ?>
@@ -173,6 +175,8 @@ $this->insert('components/layout/page-head', [
                 <div class="erp-form__actions">
                     <button type="button" class="erp-btn" data-access-post data-api="<?= $this->e($api('/erp-users/' . $sid . '/password-link')) ?>" data-body="{}"
                         data-confirm="Mandar para <?= $this->e($staffName) ?> o e-mail com o link para criar ou trocar a senha?" data-done="Link de senha enviado."><?= $icon('lock', 'erp-icon--sm') ?>Enviar link de senha</button>
+                    <?php // ADR 0710: o mesmo link de senha (72 horas) pelo WhatsApp, com o celular marcado como WhatsApp. ?>
+                    <button type="button" class="erp-btn" data-whatsapp-post data-api="<?= $this->e($api('/erp-users/' . $sid . '/password-link/whatsapp')) ?>"<?= !empty($staff['phone_cell_whatsapp']) ? '' : ' disabled title="Cadastre o celular e marque É WhatsApp nos dados acima."' ?>><?= $icon('chat', 'erp-icon--sm') ?>Enviar pelo WhatsApp</button>
                     <?php if (!empty($staff['two_factor'])): ?><button type="button" class="erp-btn" data-access-post data-api="<?= $this->e($api('/erp-users/' . $sid . '/two-factor/reset')) ?>" data-body="{}"
                         data-confirm="Zerar o 2FA de <?= $this->e($staffName) ?>? No próximo login a pessoa configura de novo." data-confirm-tone="danger" data-done="2FA zerado.">Zerar 2FA</button><?php endif; ?>
                     <?php if ($canManageAccess ?? false): ?>

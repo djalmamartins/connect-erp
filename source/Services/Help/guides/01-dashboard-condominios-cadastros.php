@@ -177,6 +177,7 @@ return [
             'O vínculo vale do **Início** ao **Fim do vínculo**. Quando o inquilino sai, preencha o fim ou inative o vínculo, em vez de excluir: o histórico de quem morou ali continua.',
             'Vínculo com **Fim do vínculo** já passado é gravado como inativo: a pessoa sem unidade sai das listas de ativos.',
             'O CPF/CNPJ é opcional, mas cada documento é de uma pessoa só: o mesmo CPF pode estar em vários vínculos, sempre com o mesmo nome. Com outro nome, o sistema avisa e não grava.',
+            'As boas-vindas por e-mail são o mesmo convite de Configurações › Criação de usuários para moradores: não é um e-mail a mais para o morador. Pelo WhatsApp, o sistema não manda nada sozinho: só monta a conversa com o texto e o link, e quem clicou envia. Os dois envios ficam registrados no histórico do sistema (quem mandou e quando), sem o link.',
             ...$registry,
         ],
     ],
