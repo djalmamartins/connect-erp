@@ -42,6 +42,5 @@ a demonstração.
 - [ ] Navegação e acessibilidade verificadas por pessoa no Mac
 
 ## Pendências / perguntas
-- PENDENTE: As duas chaves são gravado e mostrado aqui, mas nenhum módulo lê o valor ainda (conferido no código em
-  29/11; ADR 0085: "passar a ler é uma mudança por vez, com teste").
+- PENDENTE: as duas chaves continuam sem efeito; a tela mostra o selo "Ainda sem efeito" (ADR 0715) até a prestação de contas ler as opções.
 - Verificação manual no Mac.

@@ -43,7 +43,5 @@ a demonstração.
 - [ ] Navegação e acessibilidade verificadas por pessoa no Mac
 
 ## Pendências / perguntas
-- PENDENTE: O máximo de linhas por relatório é gravado e mostrado aqui, mas nenhum módulo lê o valor ainda (conferido
-  no código em 29/11; ADR 0085: "passar a ler é uma mudança por vez, com teste"). Os relatórios usam limites próprios
-  do código.
+- CONFIRMADO (ADR 0715): os relatórios mostram até `params.report_max_rows` linhas na tela, com aviso; os totais e o CSV continuam com todas as linhas (`ReportScreens::capRows`).
 - Verificação manual no Mac.

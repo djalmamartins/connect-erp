@@ -41,6 +41,5 @@ a demonstração.
 - [ ] Navegação e acessibilidade verificadas por pessoa no Mac
 
 ## Pendências / perguntas
-- PENDENTE: o app do morador (web e celular) ainda não usa este nome; hoje só o relatório Administração o mostra
-  (conferido no código em 29/11; ADR 0085: "passar a ler é uma mudança por vez, com teste").
+- CONFIRMADO (ADR 0715): o app do morador (web) usa `app.display_name` no manifesto, nos títulos das páginas, na tela de entrada e nas telas de erro e sem internet (`AppScreens::appName()`, padrão "Connect"). O app de celular tem o nome fixo da loja.
 - Verificação manual no Mac.

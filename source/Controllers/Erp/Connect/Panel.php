@@ -86,7 +86,16 @@ final class Panel extends Controller
             return false;
         }
         $extra = CommunicationScreens::EXTRA_PERMISSION + AccessScreens::EXTRA_PERMISSION;
-        return !isset($extra[$pageId]) || $can($extra[$pageId]);
+        if (isset($extra[$pageId]) && !$can($extra[$pageId])) {
+            return false;
+        }
+        // Relatório que pede mais de uma permissão (boletos enviados: avisos e cobrança bancária): todas.
+        foreach (ReportScreens::PAGES[$pageId]['perms'] ?? [] as $permission) {
+            if (!$can($permission)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** @var array{groups: array<string, array<string, string>>, pages: array<string, array<string, string>>} */
@@ -680,7 +689,10 @@ final class Panel extends Controller
             'navMode' => $navMode,
             'navGroup' => $navGroup,
             'navSection' => ErpNav::sectionOf($nav, $pageId),
-            'breadcrumbs' => $this->breadcrumbs($page, $group, $title, $nav, $pageId),
+            // Conta só de imobiliária (ADR 0684/0715): a migalha não leva às visões gerais da equipe, que dariam 403.
+            'breadcrumbs' => PartnerUnitScreens::partnerOnly($user)
+                ? array_map(static fn (array $crumb): array => ['label' => $crumb['label'], 'href' => in_array($crumb['href'], ['/dashboard', PartnerUnitScreens::ROUTE], true) ? $crumb['href'] : null], $this->breadcrumbs($page, $group, $title, $nav, $pageId))
+                : $this->breadcrumbs($page, $group, $title, $nav, $pageId),
             'demo' => DemoData::enabled(),
             // Sino (ADR 0142): as notificações reais da pessoa, as mesmas do Studio e do Help Desk.
             // Sem banco (smoke de renderização) cai nas de demonstração, quando ligadas.

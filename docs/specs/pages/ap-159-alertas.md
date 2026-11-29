@@ -43,6 +43,5 @@ a demonstração.
 - [ ] Navegação e acessibilidade verificadas por pessoa no Mac
 
 ## Pendências / perguntas
-- PENDENTE: As três chaves são gravado e mostrado aqui, mas nenhum módulo lê o valor ainda (conferido no código em
-  29/11; ADR 0085: "passar a ler é uma mudança por vez, com teste").
+- CONFIRMADO (ADR 0715): o painel usa os três limites de cada condomínio: unidades em atraso há mais de N dias, seguros e contratos a renovar em até N dias e contas bancárias abaixo do saldo mínimo (`OperationalDashboard::alertLimits`).
 - Verificação manual no Mac.

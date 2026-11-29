@@ -34,6 +34,7 @@ final class DashboardPermissionCardsTest extends TestCase
         $operador = static fn (string $p): bool => $p === 'erp.announcements.view';
         self::assertTrue(Panel::menuAllows('AP-111', $operador));
         self::assertFalse(Panel::menuAllows('AP-137', $operador), 'Aviso de cobrança pede também erp.agreements.view.');
+        self::assertFalse(Panel::menuAllows('AP-099', static fn (string $p): bool => $p === 'erp.notifications.view'), 'Boletos enviados pede também a cobrança bancária.');
         self::assertTrue(Panel::menuAllows('AP-137', static fn (string $p): bool => in_array($p, ['erp.announcements.view', 'erp.agreements.view'], true)));
     }
 }

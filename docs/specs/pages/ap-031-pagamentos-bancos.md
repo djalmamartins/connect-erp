@@ -7,7 +7,7 @@
 - **Natureza desta ficha:** scaffold gerado automaticamente; detalhes ainda NÃO confirmados
 
 ## Objetivo funcional
-PENDENTE: detalhar com base na auditoria e decisões próprias do Connect ERP.
+PENDENTE: detalhar com base na auditoria e decisões próprias do Connect ERP. Até a homologação dos pagamentos no Inter, a tela diz que ainda não funciona e leva a Contas a pagar, sem dados inventados (ADR 0715).
 
 ## Campos, controles, filtros, colunas e links
 PENDENTE: levantar evidências específicas; não inferir a partir da quantidade de controles.
