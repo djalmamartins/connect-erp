@@ -15,6 +15,7 @@ use Source\Support\Access;
 use Source\Support\AppLogger;
 use Source\Support\Audit;
 use Source\Support\MailTemplate;
+use Source\Support\SecretBox;
 
 /**
  * Ponto dos funcionários pelo app Connect Ponto (ADR 0697), como controle interno (decisão do Djalma, 28/11/2026).
@@ -35,6 +36,8 @@ use Source\Support\MailTemplate;
 final class TimeClock
 {
     public const ADJUST_REASON_MAX = 255;
+    /** Até quantos dias atrás o gestor pode ajustar uma batida no ERP (ADR 0719). */
+    public const MANAGER_ADJUST_DAYS = 366;
 
     private PDO $pdo;
     private CondominiumScope $scope;
@@ -96,7 +99,7 @@ final class TimeClock
             $this->pdo->prepare("UPDATE erp_time_clock_devices SET revoked_at = :now, revoked_reason = 'replaced'
                 WHERE {$column} = :worker AND id <> :id AND revoked_at IS NULL")
                 ->execute(['now' => $now->format('Y-m-d H:i:s'), 'worker' => (int)$found[$column], 'id' => (int)$found['id']]);
-            $this->pdo->prepare('UPDATE erp_time_clock_devices SET token_hash = :hash, activation_hash = NULL, activation_expires_at = NULL,
+            $this->pdo->prepare('UPDATE erp_time_clock_devices SET token_hash = :hash, activation_hash = NULL, activation_code_enc = NULL, activation_expires_at = NULL,
                 device_name = :name, activated_at = :now, last_seen_at = :now2 WHERE id = :id')
                 ->execute(['hash' => hash('sha256', $token), 'name' => $name, 'now' => $now->format('Y-m-d H:i:s'), 'now2' => $now->format('Y-m-d H:i:s'), 'id' => (int)$found['id']]);
             $this->pdo->commit();
@@ -292,9 +295,12 @@ final class TimeClock
         }
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
         $out = [];
+        // O código de ativação fica à vista na linha (ADR 0719), só para quem pode gerar código.
+        $canManage = Access::can('erp.time_clock.manage', $user);
+        $nowText = TimeClockRules::now()->format('Y-m-d H:i:s');
         foreach ($rows as $row) {
             $column = $row['type'] === 'employee' ? 'employee_id' : 'user_id';
-            $device = $this->pdo->prepare("SELECT id, device_name, activated_at, last_seen_at, activation_expires_at, token_hash IS NOT NULL AS active
+            $device = $this->pdo->prepare("SELECT id, device_name, activated_at, last_seen_at, activation_expires_at, activation_code_enc, token_hash IS NOT NULL AS active
                 FROM erp_time_clock_devices WHERE {$column} = :id AND revoked_at IS NULL ORDER BY id DESC LIMIT 1");
             $device->execute(['id' => (int)$row['id']]);
             $d = $device->fetch(PDO::FETCH_ASSOC) ?: null;
@@ -307,7 +313,9 @@ final class TimeClock
                 'type' => $row['type'], 'id' => (int)$row['id'], 'name' => (string)$row['name'], 'job' => $row['job'], 'shift' => $row['shift'],
                 'document_masked' => TimeClockRules::maskCpf($row['document']),
                 'device' => $d === null ? null : ['id' => (int)$d['id'], 'name' => $d['device_name'], 'state' => (int)$d['active'] === 1 ? 'active' : 'waiting',
-                    'activated_at' => $d['activated_at'], 'last_seen_at' => $d['last_seen_at'], 'code_expires_at' => $d['activation_expires_at']],
+                    'activated_at' => $d['activated_at'], 'last_seen_at' => $d['last_seen_at'], 'code_expires_at' => $d['activation_expires_at'],
+                    'code' => $canManage ? $this->storedCode($d, $row['type'], (int)$row['id']) : null,
+                    'code_expired' => (int)$d['active'] !== 1 && $d['activation_expires_at'] !== null && (string)$d['activation_expires_at'] <= $nowText],
                 'last_punch_at' => $last->fetchColumn() ?: null,
                 'refused_7d' => (int)$refused->fetchColumn(),
             ];
@@ -331,15 +339,43 @@ final class TimeClock
             }
         }
         $code = TimeClockRules::newActivationCode();
-        $this->pdo->prepare("UPDATE erp_time_clock_devices SET revoked_at = :now, revoked_reason = 'new_code'
+        $this->pdo->prepare("UPDATE erp_time_clock_devices SET revoked_at = :now, revoked_reason = 'new_code', activation_code_enc = NULL
             WHERE {$column} = :id AND token_hash IS NULL AND revoked_at IS NULL")->execute(['now' => $now->format('Y-m-d H:i:s'), 'id' => $id]);
-        $this->pdo->prepare("INSERT INTO erp_time_clock_devices (worker_type, {$column}, condominium_id, activation_hash, activation_expires_at, created_by)
-            VALUES (:type, :id, :condo, :hash, :expires, :by)")
-            ->execute(['type' => $type, 'id' => $id, 'condo' => $condo, 'hash' => hash('sha256', $code),
+        $this->pdo->prepare("INSERT INTO erp_time_clock_devices (worker_type, {$column}, condominium_id, activation_hash, activation_code_enc, activation_expires_at, created_by)
+            VALUES (:type, :id, :condo, :hash, :enc, :expires, :by)")
+            ->execute(['type' => $type, 'id' => $id, 'condo' => $condo, 'hash' => hash('sha256', $code), 'enc' => self::sealCode($code, $type, $id),
                 'expires' => $now->modify('+' . TimeClockRules::ACTIVATION_TTL_H . ' hours')->format('Y-m-d H:i:s'), 'by' => (int)$user->id]);
         $deviceId = (int)$this->pdo->lastInsertId();
         Audit::record('create', 'erp_time_clock_devices', $deviceId, null, ['worker_type' => $type, $column => $id]);
         return ['device_id' => $deviceId, 'code' => $code, 'expires_at' => $now->modify('+' . TimeClockRules::ACTIVATION_TTL_H . ' hours')->format(DATE_ATOM)];
+    }
+
+    /**
+     * Código de ativação guardado cifrado (AES-256-GCM, CONNECT_2FA_KEY), para o gestor ver de novo na linha da
+     * pessoa enquanto não é usado (ADR 0719). Sem a chave configurada, não guarda: o código aparece só uma vez.
+     */
+    private static function sealCode(string $code, string $type, int $id): ?string
+    {
+        return SecretBox::isConfigured() ? (new SecretBox())->encrypt($code, self::codeContext($type, $id)) : null;
+    }
+
+    /** Código ainda valendo (não usado, não vencido), ou null. */
+    private function storedCode(array $device, string $type, int $id): ?string
+    {
+        if ((int)$device['active'] === 1 || empty($device['activation_code_enc']) || !SecretBox::isConfigured()
+            || (string)$device['activation_expires_at'] <= TimeClockRules::now()->format('Y-m-d H:i:s')) {
+            return null;
+        }
+        try {
+            return (new SecretBox())->decrypt((string)$device['activation_code_enc'], self::codeContext($type, $id));
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    private static function codeContext(string $type, int $id): string
+    {
+        return 'time_clock.activation.' . $type . ':' . $id;
     }
 
     /** Desliga o celular (perdeu, trocou, saiu da empresa). */
@@ -350,7 +386,7 @@ final class TimeClock
             throw TimeClockError::notFound('Celular');
         }
         $this->assertWorker($user, (string)$row['worker_type'], (int)($row['employee_id'] ?? $row['user_id']));
-        $this->pdo->prepare("UPDATE erp_time_clock_devices SET revoked_at = :now, revoked_reason = 'manager' WHERE id = :id AND revoked_at IS NULL")
+        $this->pdo->prepare("UPDATE erp_time_clock_devices SET revoked_at = :now, revoked_reason = 'manager', activation_code_enc = NULL WHERE id = :id AND revoked_at IS NULL")
             ->execute(['now' => TimeClockRules::now()->format('Y-m-d H:i:s'), 'id' => $deviceId]);
         Audit::record('update', 'erp_time_clock_devices', $deviceId, ['revoked_at' => null], ['revoked_reason' => 'manager']);
     }
@@ -382,8 +418,10 @@ final class TimeClock
             $where .= ' AND a.status = :status';
             $params['status'] = $status;
         }
-        $stmt = $this->pdo->prepare("SELECT a.*, COALESCE(e.name, TRIM(CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, '')))) AS worker_name, p.punched_at AS punch_at
+        $stmt = $this->pdo->prepare("SELECT a.*, COALESCE(e.name, TRIM(CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, '')))) AS worker_name, p.punched_at AS punch_at,
+                TRIM(CONCAT(COALESCE(rb.first_name, ''), ' ', COALESCE(rb.last_name, ''))) AS requested_by_name
             FROM erp_time_clock_adjustments a
+            LEFT JOIN users rb ON rb.id = a.requested_by
             LEFT JOIN erp_employees e ON e.id = a.employee_id
             LEFT JOIN users u ON u.id = a.user_id
             LEFT JOIN erp_time_clock_punches p ON p.id = a.punch_id
@@ -394,6 +432,7 @@ final class TimeClock
             'worker_id' => (int)($r['employee_id'] ?? $r['user_id']), 'worker_name' => $r['worker_name'],
             'requested_at' => $r['requested_at'], 'punch_id' => $r['punch_id'] !== null ? (int)$r['punch_id'] : null, 'punch_at' => $r['punch_at'],
             'reason' => $r['reason'], 'decided_at' => $r['decided_at'], 'decision_note' => $r['decision_note'], 'created_at' => $r['created_at'],
+            'by_manager' => $r['requested_by'] !== null, 'requested_by_name' => $r['requested_by'] !== null ? ($r['requested_by_name'] ?: 'Gestor') : null,
         ], $stmt->fetchAll(PDO::FETCH_ASSOC));
     }
 
@@ -430,6 +469,89 @@ final class TimeClock
         }
         Audit::record('update', 'erp_time_clock_adjustments', $adjustmentId, ['status' => 'pending'], ['status' => $approve ? 'approved' : 'rejected']);
         return ['id' => $adjustmentId, 'status' => $approve ? 'approved' : 'rejected', 'punch_id' => $punch['id'] ?? null];
+    }
+
+    /**
+     * Ajuste feito pelo gestor no ERP (ADR 0719): incluir a batida esquecida, corrigir o horário de uma batida ou
+     * desconsiderar uma batida errada. Motivo obrigatório; fica registrado quem fez e quando. Nada é apagado:
+     * "corrigir" desconsidera a original e inclui a nova, e a original continua guardada na cadeia de NSR.
+     *
+     * @param array{kind?:string, punch_id?:int|string, punched_at?:string, reason?:string} $input
+     * @return array{adjustment_ids: list<int>, punch_id: ?int}
+     */
+    public function adjustByManager(User $user, string $type, int $id, array $input, ?DateTimeImmutable $now = null): array
+    {
+        $now ??= TimeClockRules::now();
+        $this->assertWorker($user, $type, $id);
+        $worker = $this->workerFrom($type, $id);
+        if ($worker === null) {
+            throw TimeClockError::notFound('Funcionário');
+        }
+        $kind = in_array($input['kind'] ?? null, ['include', 'correct', 'disregard'], true) ? (string)$input['kind'] : null;
+        if ($kind === null) {
+            throw new TimeClockError('validation_failed', 'Escolha incluir uma batida, corrigir o horário ou desconsiderar uma batida.');
+        }
+        $reason = trim(preg_replace('/[\x00-\x1F\x7F]+/u', ' ', (string)($input['reason'] ?? '')) ?? '');
+        if (mb_strlen($reason) < 5) {
+            throw new TimeClockError('validation_failed', 'Conte o motivo do ajuste (pelo menos 5 letras).', 422, ['reason' => 'Conte o motivo do ajuste.']);
+        }
+        $reason = mb_substr($reason, 0, self::ADJUST_REASON_MAX);
+        $punchId = null;
+        if ($kind !== 'include') {
+            $punchId = (int)($input['punch_id'] ?? 0);
+            $own = $this->pdo->prepare('SELECT p.id FROM erp_time_clock_punches p WHERE p.id = :id AND ' . $this->workerWhere($worker, 'p.') . "
+                AND NOT EXISTS (SELECT 1 FROM erp_time_clock_adjustments a WHERE a.punch_id = p.id AND a.kind = 'disregard' AND a.status = 'approved')");
+            $own->execute(['id' => $punchId] + $this->workerParams($worker));
+            if (!$own->fetchColumn()) {
+                throw new TimeClockError('validation_failed', 'Escolha a batida que vai ser corrigida ou desconsiderada.', 422, ['punch_id' => 'Escolha a batida.']);
+            }
+        }
+        $at = null;
+        if ($kind !== 'disregard') {
+            $raw = trim((string)($input['punched_at'] ?? ''));
+            try {
+                $at = $raw === '' ? null : new DateTimeImmutable($raw, TimeClockRules::zone());
+            } catch (\Exception) {
+                $at = null;
+            }
+            if ($at === null || $at > $now || $at < $now->modify('-' . self::MANAGER_ADJUST_DAYS . ' days')) {
+                throw new TimeClockError('validation_failed', 'Informe o dia e a hora certos da batida (até hoje e no máximo 1 ano atrás).', 422, ['punched_at' => 'Informe o dia e a hora.']);
+            }
+        }
+        $insert = $this->pdo->prepare("INSERT INTO erp_time_clock_adjustments (kind, worker_type, employee_id, user_id, condominium_id, punch_id, requested_at, reason,
+                status, requested_by, decided_by, decided_at, decision_note)
+            VALUES (:kind, :type, :employee, :user, :condo, :punch, :requested, :reason, 'approved', :by, :by2, :now, :note)");
+        $base = ['type' => $worker['type'], 'employee' => $worker['employee_id'], 'user' => $worker['user_id'],
+            'condo' => $worker['type'] === 'employee' ? $worker['condominium_id'] : null, 'reason' => $reason,
+            'by' => (int)$user->id, 'by2' => (int)$user->id, 'now' => $now->format('Y-m-d H:i:s'), 'note' => 'Ajuste feito pelo gestor no ERP'];
+        $ids = [];
+        $punch = null;
+        $this->pdo->beginTransaction();
+        try {
+            if ($punchId !== null) {
+                $insert->execute($base + ['kind' => 'disregard', 'punch' => $punchId, 'requested' => null]);
+                $ids[] = (int)$this->pdo->lastInsertId();
+            }
+            if ($at !== null) {
+                $insert->execute($base + ['kind' => 'include', 'punch' => null, 'requested' => $at->format('Y-m-d H:i:s')]);
+                $includeId = (int)$this->pdo->lastInsertId();
+                $ids[] = $includeId;
+                $punch = $this->insertPunch($worker, [
+                    'condominium_id' => $worker['type'] === 'employee' ? $worker['condominium_id'] : null, 'office_id' => null,
+                    'punched_at' => $at, 'received_at' => $now, 'method' => 'adjustment', 'offline' => false,
+                    'latitude' => null, 'longitude' => null, 'accuracy_m' => null, 'distance_m' => null,
+                    'device_id' => null, 'client_id' => null, 'adjustment_id' => $includeId,
+                ]);
+            }
+            $this->pdo->commit();
+        } catch (\Throwable $error) {
+            $this->pdo->rollBack();
+            throw $error;
+        }
+        foreach ($ids as $adjustmentId) {
+            Audit::record('create', 'erp_time_clock_adjustments', $adjustmentId, null, ['kind' => $kind, 'by_manager' => (int)$user->id, 'reason' => $reason]);
+        }
+        return ['adjustment_ids' => $ids, 'punch_id' => $punch['id'] ?? null];
     }
 
     /** Escritórios da Connect (equipe). */

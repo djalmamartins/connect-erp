@@ -6,7 +6,7 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root"
-# Portas próprias (ADR 0696): SAC 8091/8082, Meu Dia 8092/8083, Leituras 8093/8084; a Portaria usa 8094/8085.
+# Portas próprias (ADR 0696): SAC 8091/8082, Meu Dia 8092/8083, Leituras 8093/8084; a Portaria usa 8094/8085 e o Ponto 8095/8086 (ADR 0719).
 bridge_port="${PONTE_PORTA:-8094}"
 expo_port="${EXPO_PORTA:-8085}"
 connect_port="${CONNECT_HTTP_PORT:-8088}"
@@ -53,6 +53,8 @@ bridge_pid=$!
 guardar_arquivos_app "$root/apps/portaria"
 trap 'kill "$bridge_pid" 2>/dev/null || true; devolver_arquivos_app' EXIT
 sleep 1
+# Porta ocupada por outro app: a ponte sai na hora e o script para aqui (ADR 0719).
+kill -0 "$bridge_pid" 2>/dev/null || stop "a ponte não abriu na porta ${bridge_port} (outro programa já usa essa porta). Feche o outro app ou escolha outra com PONTE_PORTA=."
 curl -fsS "http://${ip}:${bridge_port}/api/v1/health" >/dev/null || stop "a ponte não respondeu em ${ip}:${bridge_port}. Se o macOS perguntar sobre conexões de entrada para o node, clique em Permitir."
 echo "Ponte ok: http://${ip}:${bridge_port}"
 

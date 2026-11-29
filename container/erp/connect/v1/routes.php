@@ -235,6 +235,7 @@ foreach ($erpBases as $erpIndex => $erpBase) {
     $route->get(\Source\Controllers\Erp\Connect\TimeClockScreens::ROUTE, "TimeClockScreens:index");
     $route->post(\Source\Controllers\Erp\Connect\TimeClockScreens::ROUTE . "/celular", "TimeClockScreens:issue");
     $route->post(\Source\Controllers\Erp\Connect\TimeClockScreens::ROUTE . "/celular/{id}/desligar", "TimeClockScreens:revoke");
+    $route->post(\Source\Controllers\Erp\Connect\TimeClockScreens::ROUTE . "/ajustar", "TimeClockScreens:adjust");
     $route->post(\Source\Controllers\Erp\Connect\TimeClockScreens::ROUTE . "/ajustes/{id}", "TimeClockScreens:decide");
     $route->post(\Source\Controllers\Erp\Connect\TimeClockScreens::ROUTE . "/escritorio", "TimeClockScreens:office");
     $route->post(\Source\Controllers\Erp\Connect\TimeClockScreens::ROUTE . "/qr", "TimeClockScreens:renewQr");

@@ -3319,6 +3319,10 @@ return [
                 'title' => 'Pedidos de ajuste',
             ],
             [
+                'id' => 'ajustar-uma-batida-pelo-erp',
+                'title' => 'Ajustar uma batida pelo ERP',
+            ],
+            [
                 'id' => 'local-de-trabalho-e-qr-code-da-portaria',
                 'title' => 'Local de trabalho e QR code da portaria',
             ],

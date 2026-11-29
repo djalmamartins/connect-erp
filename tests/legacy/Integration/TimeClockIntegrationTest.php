@@ -84,6 +84,114 @@ final class TimeClockIntegrationTest extends TestCase
         self::assertNotNull($this->clock->authenticate($second['token']));
     }
 
+    /** ADR 0719: o código fica cifrado no banco e à vista na linha da pessoa até ser usado, só para quem gera código. */
+    public function testCodeStaysVisibleUntilUsedOnlyForManagers(): void
+    {
+        $previous = getenv('CONNECT_2FA_KEY');
+        putenv('CONNECT_2FA_KEY=' . \Source\Support\SecretBox::generateKey());
+        try {
+            $this->registerMigrationPermissions();
+            $admin = $this->user([$this->alpha], true);
+            $code = $this->clock->issueActivation($admin, 'employee', $this->porter)['code'];
+            $row = $this->clock->workers($admin, $this->alpha)[0];
+            self::assertSame('waiting', $row['device']['state']);
+            self::assertSame($code, $row['device']['code'], 'O gestor vê o código de novo.');
+            self::assertFalse($row['device']['code_expired']);
+            $enc = (string)$this->pdo->query('SELECT activation_code_enc FROM erp_time_clock_devices WHERE revoked_at IS NULL')->fetchColumn();
+            self::assertNotSame('', $enc);
+            self::assertStringNotContainsString($code, $enc, 'Nunca em texto no banco.');
+            self::assertNull($this->clock->workers($this->manager, $this->alpha)[0]['device']['code'], 'Sem erp.time_clock.manage, não vê o código.');
+
+            $code2 = $this->clock->issueActivation($admin, 'employee', $this->porter)['code'];
+            self::assertSame($code2, $this->clock->workers($admin, $this->alpha)[0]['device']['code'], 'Código novo substitui o anterior.');
+            self::assertSame(1, (int)$this->pdo->query('SELECT COUNT(*) FROM erp_time_clock_devices WHERE activation_code_enc IS NOT NULL')->fetchColumn());
+
+            $this->pdo->exec("UPDATE erp_time_clock_devices SET activation_expires_at = '2000-01-01 00:00:00' WHERE revoked_at IS NULL");
+            $expired = $this->clock->workers($admin, $this->alpha)[0]['device'];
+            self::assertNull($expired['code']);
+            self::assertTrue($expired['code_expired']);
+
+            $code3 = $this->clock->issueActivation($admin, 'employee', $this->porter)['code'];
+            $this->clock->activate($this->porterCpf, $code3, 'iPhone');
+            $active = $this->clock->workers($admin, $this->alpha)[0]['device'];
+            self::assertSame('active', $active['state']);
+            self::assertNull($active['code']);
+            self::assertSame(0, (int)$this->pdo->query('SELECT COUNT(*) FROM erp_time_clock_devices WHERE activation_code_enc IS NOT NULL')->fetchColumn(), 'Some ao ativar e ao trocar.');
+
+            $this->clock->issueActivation($admin, 'employee', $this->porter);
+            $waiting = (int)$this->pdo->query('SELECT id FROM erp_time_clock_devices WHERE token_hash IS NULL AND revoked_at IS NULL')->fetchColumn();
+            $this->clock->revokeDevice($admin, $waiting);
+            self::assertSame(0, (int)$this->pdo->query('SELECT COUNT(*) FROM erp_time_clock_devices WHERE activation_code_enc IS NOT NULL')->fetchColumn(), 'Some ao desligar.');
+        } finally {
+            putenv($previous === false ? 'CONNECT_2FA_KEY' : 'CONNECT_2FA_KEY=' . $previous);
+        }
+    }
+
+    /** ADR 0719: o gestor inclui, corrige e desconsidera batida no ERP; motivo obrigatório, original guardada. */
+    public function testManagerAdjustsPunchesKeepingTheOriginal(): void
+    {
+        $code = $this->clock->issueActivation($this->manager, 'employee', $this->porter)['code'];
+        $session = $this->clock->authenticate($this->clock->activate($this->porterCpf, $code, 'iPhone')['token']);
+        $first = $this->clock->punch($session, $this->at(self::LAT, self::LNG));
+        $month = TimeClockRules::now()->format('Y-m');
+        $firstId = (int)$this->pdo->query('SELECT id FROM erp_time_clock_punches ORDER BY id LIMIT 1')->fetchColumn();
+
+        try {
+            $this->clock->adjustByManager($this->manager, 'employee', $this->porter, ['kind' => 'include', 'punched_at' => TimeClockRules::now()->modify('-1 hour')->format('Y-m-d H:i:s'), 'reason' => 'ok']);
+            self::fail('Ajuste sem motivo.');
+        } catch (TimeClockError $error) {
+            self::assertSame('validation_failed', $error->errorCode);
+        }
+        try {
+            $this->clock->adjustByManager($this->manager, 'employee', $this->porter, ['kind' => 'include', 'punched_at' => TimeClockRules::now()->modify('+1 day')->format('Y-m-d H:i:s'), 'reason' => 'Esqueceu de bater']);
+            self::fail('Batida no futuro.');
+        } catch (TimeClockError $error) {
+            self::assertSame('validation_failed', $error->errorCode);
+        }
+
+        $included = $this->clock->adjustByManager($this->manager, 'employee', $this->porter,
+            ['kind' => 'include', 'punched_at' => TimeClockRules::now()->modify('-2 minutes')->format('Y-m-d H:i:s'), 'reason' => 'Esqueceu de bater a saída']);
+        self::assertCount(1, $included['adjustment_ids']);
+        self::assertNotNull($included['punch_id']);
+        self::assertSame(2, (int)$this->pdo->query('SELECT COUNT(*) FROM erp_time_clock_punches')->fetchColumn());
+
+        $fixed = $this->clock->adjustByManager($this->manager, 'employee', $this->porter,
+            ['kind' => 'correct', 'punch_id' => $firstId, 'punched_at' => TimeClockRules::now()->modify('-3 hours')->format('Y-m-d H:i:s'), 'reason' => 'Bateu atrasado, chegou às 7h']);
+        self::assertCount(2, $fixed['adjustment_ids'], 'Corrigir = desconsiderar a original + incluir a nova.');
+        self::assertSame(3, (int)$this->pdo->query('SELECT COUNT(*) FROM erp_time_clock_punches')->fetchColumn(), 'A original continua guardada.');
+        $mirrorIds = [];
+        foreach ($this->clock->mirrorFor($this->manager, 'employee', $this->porter, $month)['days'] as $day) {
+            $mirrorIds = array_merge($mirrorIds, array_column($day['punches'], 'id'));
+        }
+        self::assertNotContains($firstId, $mirrorIds, 'A original sai das horas.');
+        self::assertContains((int)$fixed['punch_id'], $mirrorIds);
+
+        try {
+            $this->clock->adjustByManager($this->manager, 'employee', $this->porter, ['kind' => 'disregard', 'punch_id' => $firstId, 'reason' => 'De novo a mesma']);
+            self::fail('Desconsiderou duas vezes.');
+        } catch (TimeClockError $error) {
+            self::assertSame('validation_failed', $error->errorCode);
+        }
+
+        $list = $this->clock->adjustments($this->manager, $this->alpha, null);
+        self::assertCount(3, $list);
+        foreach ($list as $a) {
+            self::assertSame('approved', $a['status']);
+            self::assertTrue($a['by_manager']);
+            self::assertNotNull($a['requested_by_name']);
+        }
+        self::assertNull($this->clock->verifyChain('condo:' . $this->alpha), 'Cadeia de NSR intacta.');
+
+        $betaWorker = $this->employee($this->beta, 'Beatriz', self::validCpf());
+        try {
+            $this->clock->adjustByManager($this->manager, 'employee', $betaWorker, ['kind' => 'include', 'punched_at' => TimeClockRules::now()->modify('-1 hour')->format('Y-m-d H:i:s'), 'reason' => 'Outro prédio']);
+            self::fail('Ajustou funcionário de outro condomínio.');
+        } catch (TimeClockError $error) {
+            self::assertContains($error->status, [403, 404]);
+        }
+        unset($first);
+    }
+
     public function testRefusalsBecomeAttemptsAndQrOnlyNearby(): void
     {
         $session = $this->session();

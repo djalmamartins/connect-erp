@@ -567,6 +567,7 @@ $route->post("/time-clock/devices", "TimeClock:issue", null, \Source\Support\Mid
 $route->post("/time-clock/devices/{id}/revoke", "TimeClock:revoke", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/time-clock/adjustments", "TimeClock:adjustments", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/time-clock/adjustments/{id}/decide", "TimeClock:decide", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/time-clock/manual-adjustments", "TimeClock:manualAdjust", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/time-clock/offices", "TimeClock:offices", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/time-clock/offices", "TimeClock:saveOffice", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/time-clock/qr", "TimeClock:qr", null, \Source\Support\Middleware\ApiAuthenticated::class);
