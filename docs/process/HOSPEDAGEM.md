@@ -206,3 +206,18 @@ moradores no OneDrive empresarial da Connect (precisa da conta Microsoft 365 Bus
    (envia; se algum falhar, rode de novo: só o que faltou sobe). Com tudo copiado, troque para `DOCUMENT_STORAGE=onedrive`. A pasta
    local não é apagada. A cópia de leitura fica em `storage/cache/onedrive/` e a faxina diária apaga o que ficou 7 dias
    sem uso (ADR 0375).
+
+## 11. Webmail da Connect (ADR 0720)
+
+O E-mail Connect (Roundcube com o tema Connect) fica em `email.connectcondominios.com.br`, numa pasta própria
+(`~/webmail`), com banco MariaDB próprio. Passo a passo e arquivos em `tools/webmail/README.md`. Resumo:
+
+1. hPanel: subdomínio `email` com SSL e PHP 8.2, e um banco MariaDB só do webmail.
+2. Terminal do servidor (com a trava do usuário, como nos outros blocos):
+   ```bash
+   if [ "$(whoami)" != "u807812373" ]; then echo "PARE: não é o servidor"; else cd ~/connect && git pull && bash ~/connect/tools/webmail/instalar.sh; fi
+   ```
+3. Cron diário: `php ~/webmail/atual/bin/cleandb.sh`. No `.env` do ERP: `WEBMAIL_URL=https://email.connectcondominios.com.br`.
+
+Atualizar o Roundcube ou o tema: o mesmo `instalar.sh` (a versão nova é montada ao lado e reaproveita a
+configuração); só o tema: `instalar.sh tema`.

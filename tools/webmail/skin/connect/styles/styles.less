@@ -1,0 +1,353 @@
+/**
+ * Tema Connect do webmail (ADR 0720): o Elastic do Roundcube com as cores do ERP.
+ *
+ * Compilar: bash tools/webmail/build-css.sh (gera styles.min.css ao lado).
+ * O Elastic é importado inteiro e as variáveis abaixo trocam as cores dele: no Less a última
+ * definição de uma variável vale para o arquivo todo.
+ *
+ * Baseado no tema Elastic, (c) The Roundcube Dev Team, licença Creative Commons BY-SA 3.0.
+ */
+
+@import "../../elastic/styles/styles.less";
+
+// Sem modo escuro: a tela é sempre a clara do ERP.
+@dark-mode-enabled: false;
+
+// Verde do ERP (#07884c) e o verde-escuro do menu.
+@connect-green: #07884c;
+@connect-green-dark: #0b3d2e;
+@connect-ink: #1c2a24;
+@connect-muted: #6b7a72;
+@connect-soft: #f1f4f2;
+
+@color-main: @connect-green;
+@color-main-dark: darken(@connect-green, 12%);
+@color-link: @connect-green;
+@color-link-hover: darken(@connect-green, 8%);
+@color-black: #14211b;
+@color-font: @connect-ink;
+@color-border: #e4e8e5;
+@color-success: @connect-green;
+
+@color-layout-header-background: #fff;
+@color-layout-border: #e4e8e5;
+@color-taskmenu-background: @connect-green-dark;
+@color-taskmenu-button: #cfe0d8;
+@color-taskmenu-button-selected: #fff;
+@color-taskmenu-button-action: #fff;
+@color-taskmenu-button-selected-background: fade(#fff, 12%);
+@color-taskmenu-button-background-hover: fade(#fff, 8%);
+@color-taskmenu-button-action-background: @connect-green;
+@color-taskmenu-button-action-hover: #fff;
+@color-taskmenu-button-action-background-hover: darken(@connect-green, 5%);
+@color-taskmenu-button-logout: #f3b2ad;
+@color-taskmenu-button-logout-hover: #fff;
+@color-toolbar-button-background-hover: @connect-soft;
+@color-searchbar-background: @connect-soft;
+@color-list-selected-background: #e8f3ee;
+@color-list-badge-background: @connect-green;
+@color-list-recent-badge-background: @connect-green;
+@color-list-recent: @connect-green;
+@color-list-unread-status: @connect-green;
+@color-list-focus-indicator: lighten(@connect-green, 25%);
+
+/*** Ajustes da Connect por cima do Elastic ***/
+
+// Botões sem borda (pedido do Djalma, 29/11): só o fundo marca o botão.
+.btn,
+.btn-secondary,
+.btn-primary,
+.toolbar a.button,
+.formbuttons .btn,
+.ui-dialog .ui-dialog-buttonpane .btn {
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+
+.btn-secondary {
+    background-color: @connect-soft;
+    color: @connect-ink;
+
+    &:hover, &:focus {
+        background-color: darken(@connect-soft, 4%);
+        color: @connect-ink;
+    }
+}
+
+.btn-primary {
+    background-color: @connect-green;
+
+    &:hover, &:focus {
+        background-color: darken(@connect-green, 5%);
+    }
+}
+
+// Escrever: o botão verde do topo do menu.
+#taskmenu a.compose {
+    border-radius: 10px;
+    margin: .25rem .5rem .75rem;
+}
+
+// Logo do menu: o ícone dourado do E-mail Connect.
+#layout-menu #logo {
+    max-height: 3rem;
+    border-radius: 12px;
+    margin: 1rem auto .5rem;
+}
+
+// Voltar ao ERP (menu da esquerda, acima de Sair).
+#taskmenu a.connect-erp:before {
+    content: "\f060"; // seta para a esquerda (Font Awesome do Elastic)
+}
+
+#layout-menu #taskmenu a.connect-erp {
+    color: #cfe0d8;
+}
+
+// Lista de pastas e de e-mails um pouco mais leve.
+#folderlist-content li.selected > a,
+.listing li.selected > a {
+    font-weight: 600;
+}
+
+.header .header-title {
+    font-weight: 600;
+}
+
+/*** Tela de entrada no desenho do login do ERP ***/
+
+.task-login {
+    background: @connect-green-dark;
+
+    #layout-content.connect-login {
+        display: flex;
+        flex-direction: row;
+        align-items: stretch;
+        min-height: 100vh;
+        padding: 0;
+        text-align: left;
+        background: @connect-green-dark url("../images/fundo-login.jpg") center / cover no-repeat;
+        position: relative;
+    }
+
+    .connect-login__shade {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, fade(#06251b, 92%) 0%, fade(#06251b, 70%) 45%, fade(#06251b, 25%) 100%);
+    }
+
+    .connect-login__visual {
+        position: relative;
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 3.2rem 4rem;
+        color: #fff;
+        min-width: 0;
+    }
+
+    .connect-login__brand img {
+        height: 3.4rem;
+    }
+
+    .connect-login__pitch {
+        max-width: 34rem;
+
+        .connect-login__line {
+            display: block;
+            width: 3.6rem;
+            height: 2px;
+            background: #c5a131;
+            margin-bottom: 1.6rem;
+        }
+
+        h1 {
+            font-size: 2.6rem;
+            line-height: 1.12;
+            font-weight: 700;
+            margin: 0 0 1rem;
+            color: #fff;
+
+            strong {
+                color: #e3c25c;
+            }
+        }
+
+        p {
+            font-size: 1.05rem;
+            line-height: 1.6;
+            color: fade(#fff, 85%);
+            margin: 0;
+        }
+    }
+
+    .connect-login__quote {
+        font-size: .95rem;
+        color: fade(#fff, 80%);
+        max-width: 30rem;
+        margin: 0;
+    }
+
+    .connect-login__access {
+        position: relative;
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem 3.5rem;
+    }
+
+    .connect-login__card {
+        width: 25rem;
+        max-width: 100%;
+        background: fade(#f4f4f2, 96%);
+        border-radius: 1.4rem;
+        padding: 2.2rem 2.2rem 1.6rem;
+        box-shadow: 0 1.5rem 3rem fade(#000, 35%);
+        color: @connect-ink;
+
+        header {
+            text-align: center;
+            margin-bottom: 1.3rem;
+
+            img {
+                height: 2.6rem;
+                margin-bottom: .9rem;
+            }
+
+            span {
+                display: block;
+                font-size: .72rem;
+                letter-spacing: .22em;
+                font-weight: 700;
+                color: #9a7a1c;
+            }
+
+            h2 {
+                font-size: 1.55rem;
+                font-weight: 700;
+                margin: .35rem 0 .3rem;
+                color: #0d2a20;
+            }
+
+            p {
+                color: @connect-muted;
+                margin: 0;
+            }
+        }
+    }
+
+    #login-form {
+        top: auto;
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        text-align: left;
+
+        // A tabela do Roundcube vira uma coluna de campos com rótulo em cima.
+        table, tbody, tr, td {
+            display: block;
+            width: 100%;
+        }
+
+        td.title {
+            display: block !important;
+            font-weight: 600;
+            padding: 0 0 .35rem;
+            text-align: left;
+        }
+
+        tr.row {
+            margin: 0;
+        }
+
+        td.input {
+            display: block !important;
+            padding: 0 0 .9rem;
+        }
+
+        .input-group-prepend, .input-group-text {
+            display: none;
+        }
+
+        input.form-control {
+            width: 100%;
+            flex: none;
+            height: 3rem;
+            border-radius: 9px !important;
+            border: 1px solid #d7d9d6;
+            background: #fff;
+            font-size: 1rem;
+            padding: 0 .9rem;
+
+            &:focus {
+                border-color: @connect-green;
+                box-shadow: 0 0 0 3px fade(@connect-green, 18%);
+            }
+        }
+
+        .connect-login__as {
+            font-size: .82rem;
+            color: @connect-muted;
+            margin: .4rem 0 0;
+            overflow-wrap: anywhere;
+
+            b {
+                color: #0b4a37;
+                font-weight: 600;
+            }
+        }
+
+        .formbuttons {
+            margin: .4rem 0 0;
+
+            button.btn {
+                width: 100%;
+                height: 3.1rem;
+                border-radius: 10px;
+                font-weight: 600;
+                font-size: 1.05rem;
+                text-transform: none !important;
+                background: linear-gradient(90deg, #08402f, #075a3d);
+                color: #fff;
+            }
+        }
+    }
+
+    .connect-login__foot {
+        text-align: center;
+        color: @connect-muted;
+        font-size: .82rem;
+        margin-top: 1.2rem;
+    }
+
+    #login-footer {
+        display: none;
+    }
+
+    @media (max-width: 900px) {
+        #layout-content.connect-login {
+            flex-direction: column;
+        }
+
+        .connect-login__visual {
+            flex: 0 0 auto;
+            padding: 1.5rem 1rem 0;
+
+            .connect-login__pitch, .connect-login__quote {
+                display: none;
+            }
+        }
+
+        .connect-login__access {
+            flex: 1 0 auto;
+            align-items: flex-start;
+            padding: 1.5rem 1rem 2rem;
+        }
+
+        .connect-login__card {
+            padding: 1.6rem 1.2rem 1.2rem;
+        }
+    }
+}
