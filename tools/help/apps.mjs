@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Prints dos apps de celular para a Central de Ajuda (ADR 0713).
+ * Prints dos apps de celular para a Central de Ajuda (ADR 0714).
  *
  * Os blocos ```tela com "app: <nome>" (morador, portaria, ponto, leituras, meu-dia, sac) são tirados aqui, não no
  * shots.mjs: o app é exportado para a web pelo Expo (tools/help/apps.sh faz isso), servido por um servidor local e

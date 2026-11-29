@@ -52,7 +52,7 @@ if (only) phpArgs.push('--only', only);
 // container do Playwright, sem PHP).
 const screens = JSON.parse(process.env.HELP_SCREENS_FILE ? readFileSync(process.env.HELP_SCREENS_FILE, 'utf8') : execFileSync('php', phpArgs, { cwd: root, encoding: 'utf8' }))
   .filter((screen) => !only || !process.env.HELP_SCREENS_FILE || only.split(',').some((key) => key === screen.id || key === screen.article))
-  // Prints dos apps de celular (opção "app:") saem do tools/help/apps.mjs (ADR 0713).
+  // Prints dos apps de celular (opção "app:") saem do tools/help/apps.mjs (ADR 0714).
   .filter((screen) => !screen.options?.app);
 if (!screens.length && !args.includes('--inventario')) {
   console.log('Nenhum print para gerar.');

@@ -389,7 +389,7 @@ foreach ($catalog['pages'] as $id => $page) {
             $common($html, $id, 'Entradas e saídas');
             $save('cn-017', $html);
             $assert(substr_count($html, '/minha-empresa/lancamentos/14/pagar') === 1 && !str_contains($html, '/lancamentos/11/pagar') && !str_contains($html, '/lancamentos/12/pagar')
-                && str_contains($html, 'a confirmar') && !str_contains($html, '<b>Cemig') && !str_contains($html, '<i>Alpha') && str_contains($html, 'Nova saída'), 'CN-017: pagar só com valor e em aberto, escape');
+                && str_contains($html, 'a confirmar') && !str_contains($html, '<b>Cemig') && !str_contains($html, '<i>Alpha') && str_contains($html, 'erp-btn--income') && str_contains($html, 'erp-btn--expense'), 'CN-017: pagar só com valor e em aberto, escape');
             $html = $render('pages/company/entries', $layoutData->invoke($panel, $user, 'CN-017', $entriesData(['companyEditing' => $entry()])));
             $assert(str_contains($html, '/minha-empresa/lancamentos/11/cancelar') && str_contains($html, 'name="back_competence" value="2026-11"') && str_contains($html, 'Registrar pagamento')
                 && substr_count($html, "name='csrf'") >= substr_count($html, '<form method="post"'), 'CN-017: editar, pagar e cancelar com CSRF');

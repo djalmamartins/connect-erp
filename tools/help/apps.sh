@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Central de Ajuda (ADR 0713): regera os prints dos apps de celular, no Mac, sem servidor e sem dado real.
+# Central de Ajuda (ADR 0714): regera os prints dos apps de celular, no Mac, sem servidor e sem dado real.
 #
 #   cd "/Volumes/MAC HD/Docker/xampp/www/connect"
 #   bash tools/help/apps.sh                 # todos os apps

@@ -90,7 +90,7 @@ As marcações usam seletores do Playwright (`:has-text()` vale). `menu` aponta 
 Rota que começa com `/!` sai do `/erp` (ex.: `/!/suporte`). Marcação não encontrada aparece no relatório do
 `shots.mjs`; `--strict` faz falhar.
 
-Outras opções do bloco (ADR 0713):
+Outras opções do bloco (ADR 0714):
 
 - `tamanho: celular` (com `sessao: nenhuma`): a tela do site em 390 × 844, como no celular, na moldura de celular do artigo.
 - `host: app` (ou `studio`): abre a rota no host próprio do ambiente (`app.connect.lab`), que o navegador resolve
@@ -101,7 +101,7 @@ Outras opções do bloco (ADR 0713):
 - `HELP_IONICONS_DIR`: pasta `dist/` do pacote `ionicons@7.1.0` (`npm pack`), para os ícones do Studio e do SAC
   quando o `unpkg.com` não responde.
 
-## Prints dos apps de celular (ADR 0713)
+## Prints dos apps de celular (ADR 0714)
 
 Os blocos com `app: <nome>` (morador, portaria, ponto, leituras, meu-dia, sac) são tirados pelo
 `tools/help/apps.mjs`, não pelo `shots.mjs`. No Mac: `bash tools/help/apps.sh` (ou `--only ponto`). Ele exporta

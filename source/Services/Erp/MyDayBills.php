@@ -99,8 +99,7 @@ final class MyDayBills
     /** Quem cuida de Minha empresa vê as contas da Connect no Meu Dia (ADR 0707). */
     public function seesCompanyBills(User $owner): bool
     {
-        return Access::can('erp.access', $owner) && Access::can(CompanyFinanceScreens::PERMISSION, $owner)
-            && Access::can(CompanyFinanceScreens::MANAGE, $owner) && $this->scope->hasGlobalAccess($owner);
+        return CompanyFinanceScreens::allowed($owner, 'manage');
     }
 
     /** @return list<array<string, mixed>> */

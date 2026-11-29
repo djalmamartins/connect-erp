@@ -36,7 +36,7 @@ use Source\Services\Erp\Registry\RegistryService;
 use Source\Services\Support\TicketService;
 
 /** @var PDO $pdo */
-// Tabelas antigas que o Studio ainda usa (acessos e sessões, ADR 0713) e que o bootstrap dos testes não cria:
+// Tabelas antigas que o Studio ainda usa (acessos e sessões, ADR 0714) e que o bootstrap dos testes não cria:
 // sem elas o Painel e Usuários do Studio dão erro 500 na base de demonstração. Vêm do esquema base.
 $baseSchema = (string)file_get_contents($root . '/database/base/schema.sql');
 foreach (['report_access', 'report_online', 'app_session'] as $legacyTable) {
@@ -337,7 +337,7 @@ $holiday = $pdo->prepare('INSERT IGNORE INTO erp_local_holidays (state, city, ci
 $holiday->execute(['SP', null, '', 7, 9, 'Revolução Constitucionalista', $userId]);
 $holiday->execute(['SP', 'Ribeirão Preto', 'ribeirao preto', 12, 4, 'Feriado municipal (exemplo)', $userId]);
 
-// Convite pendente de um morador (ADR 0713), para o print da tela "Ative sua conta" do artigo do convite.
+// Convite pendente de um morador (ADR 0714), para o print da tela "Ative sua conta" do artigo do convite.
 // Token fixo e fictício: só vale nesta base de demonstração.
 $inviteToken = hash('sha256', 'convite-ficticio-dos-prints');
 $invitee = $pdo->query('SELECT id FROM erp_residents WHERE condominium_id = ' . $alpha . ' AND user_id IS NULL ORDER BY id LIMIT 1')->fetchColumn();

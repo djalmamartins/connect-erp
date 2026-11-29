@@ -54,7 +54,8 @@ final class CompanyFinance
         'Aluguel do escritório', 'Condomínio do escritório', 'Energia (Cemig)', 'Água (Copasa)', 'Telefone e internet',
         'Escritório de contabilidade', 'Sistemas e assinaturas', 'Salários da equipe', 'FGTS (FGTS Digital)',
         'INSS (GPS / DCTFWeb)', 'DAS (Simples Nacional)', 'ISS do município', 'IRPJ', 'CSLL', 'PIS', 'COFINS',
-        'Anuidade do CRA-MG', 'Alvará e taxas do município',
+        'Anuidade do CRA-MG', 'Alvará e taxas do município', 'IPTU do escritório (PBH)', 'Gás (Gasmig)', 'Vale-transporte',
+        'Vale-alimentação', 'Tarifas bancárias', 'Seguro do escritório', 'Material de escritório e limpeza',
     ];
     /** Meses do quadro "últimos meses" do painel. */
     public const HISTORY_MONTHS = 6;
@@ -146,11 +147,15 @@ final class CompanyFinance
     /**
      * Lançamento feito à mão (outra receita ou uma despesa avulsa). A competência é o mês do vencimento.
      *
-     * @param array<string, mixed> $input direction, category, description, amount, due_date, payment_method?, notes?, paid?
+     * @param array<string, mixed> $input direction, category, description, amount, due_date, payment_method?, notes?, paid?,
+     *        repeat? (saída que se repete todo mês, ADR 0709), variable_amount? (o valor muda de um mês para o outro)
      */
     public function create(User $user, array $input): array
     {
         $data = self::validateEntry($input, true);
+        if (self::repeats($input) && $data['direction'] === 'out') {
+            return $this->createRepeating($user, $data, $input);
+        }
         $this->pdo->prepare('INSERT INTO company_entries (competence, direction, category, description, amount_cents, due_date, status, paid_on, payment_method, notes, created_by, updated_by)
             VALUES (:competence, :direction, :category, :description, :amount_cents, :due_date, :status, :paid_on, :payment_method, :notes, :u, :u)')->execute([
             'competence' => substr($data['due_date'], 0, 7), 'direction' => $data['direction'], 'category' => $data['category'],
@@ -160,6 +165,48 @@ final class CompanyFinance
         ]);
         $entry = $this->entry((int)$this->pdo->lastInsertId());
         Audit::record('create', 'company_entries', $entry['id'], null, self::auditEntry($entry));
+        return $entry;
+    }
+
+    /** O formulário pediu para repetir todo mês? (regra pura) */
+    public static function repeats(array $input): bool
+    {
+        return filter_var($input['repeat'] ?? false, FILTER_VALIDATE_BOOLEAN);
+    }
+
+    /**
+     * Saída que se repete todo mês (ADR 0709): vira uma conta fixa (o dia do vencimento é o dia de todo mês) e o
+     * lançamento deste mês já nasce dela, com o valor informado, pago se marcado. Os próximos meses aparecem sozinhos.
+     *
+     * @param array<string, mixed> $data validateEntry() @param array<string, mixed> $input
+     */
+    private function createRepeating(User $user, array $data, array $input): array
+    {
+        $competence = substr($data['due_date'], 0, 7);
+        $variable = filter_var($input['variable_amount'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $data['payment_method'] ??= 'boleto';
+        $bill = $this->saveBill($user, null, [
+            'name' => $data['description'], 'category' => $data['category'], 'amount_cents' => $data['amount_cents'],
+            'variable_amount' => $variable, 'due_day' => (int)substr($data['due_date'], 8, 2),
+            'payment_method' => $data['payment_method'], 'starts_on' => $competence, 'notes' => $data['notes'],
+        ]);
+        $key = self::billKey($bill['id'], $competence);
+        $this->pdo->prepare("INSERT IGNORE INTO company_entries (competence, direction, category, description, amount_cents, due_date, payment_method, bill_id, source_key, notes, created_by, updated_by)
+            VALUES (:competence, 'out', :category, :description, :amount, :due_date, :method, :bill, :source, :notes, :u, :u)")->execute([
+            'competence' => $competence, 'category' => $data['category'], 'description' => $data['description'], 'amount' => $data['amount_cents'],
+            'due_date' => $data['due_date'], 'method' => $data['payment_method'], 'bill' => $bill['id'], 'source' => $key, 'notes' => $data['notes'], 'u' => (int)$user->id,
+        ]);
+        $stmt = $this->pdo->prepare('SELECT id FROM company_entries WHERE source_key = ?');
+        $stmt->execute([$key]);
+        $id = (int)$stmt->fetchColumn();
+        // Conta que varia: o lançamento deste mês fica com o valor informado (os próximos ficam a confirmar).
+        $this->pdo->prepare("UPDATE company_entries SET amount_cents = :amount, due_date = :due_date WHERE id = :id AND status = 'open'")
+            ->execute(['amount' => $data['amount_cents'], 'due_date' => $data['due_date'], 'id' => $id]);
+        $entry = $this->entry($id);
+        Audit::record('create', 'company_entries', $id, null, self::auditEntry($entry) + ['bill_id' => $bill['id']]);
+        if ($data['paid_on'] !== null) {
+            $entry = $this->pay($user, $id, ['paid_on' => min($data['paid_on'], date('Y-m-d')), 'amount' => $data['amount_cents']]);
+        }
         return $entry;
     }
 
@@ -183,8 +230,9 @@ final class CompanyFinance
             'payment_method' => $input['payment_method'] ?? $before['payment_method'],
             'notes' => array_key_exists('notes', $input) ? $input['notes'] : $before['notes'],
         ], false);
+        // Lançamento de conta fixa mudado à mão vale só para este mês: a conta fixa não o sobrescreve mais (ADR 0709).
         $stmt = $this->pdo->prepare("UPDATE company_entries SET competence = :competence, description = :description, amount_cents = :amount_cents, due_date = :due_date,
-            payment_method = :payment_method, notes = :notes, updated_by = :u WHERE id = :id AND status = 'open'");
+            payment_method = :payment_method, notes = :notes, adjusted = IF(bill_id IS NULL, 0, 1), updated_by = :u WHERE id = :id AND status = 'open'");
         $stmt->execute(['competence' => substr($data['due_date'], 0, 7), 'description' => $data['description'], 'amount_cents' => $data['amount_cents'],
             'due_date' => $data['due_date'], 'payment_method' => $data['payment_method'], 'notes' => $data['notes'], 'u' => (int)$user->id, 'id' => $id]);
         $after = $this->entry($id);
@@ -337,7 +385,7 @@ final class CompanyFinance
     /** As contas em aberto geradas pela conta fixa, do mês $from em diante, acompanham a conta (pausada = canceladas). */
     private function syncBillEntries(array $bill, string $from): void
     {
-        $stmt = $this->pdo->prepare("SELECT id, competence FROM company_entries WHERE bill_id = :b AND status = 'open' AND competence >= :from");
+        $stmt = $this->pdo->prepare("SELECT id, competence, adjusted FROM company_entries WHERE bill_id = :b AND status = 'open' AND competence >= :from");
         $stmt->execute(['b' => $bill['id'], 'from' => $from]);
         $update = $this->pdo->prepare("UPDATE company_entries SET description = :description, category = :category, due_date = :due_date, payment_method = :method,
             amount_cents = COALESCE(:amount, amount_cents) WHERE id = :id AND status = 'open'");
@@ -347,6 +395,9 @@ final class CompanyFinance
             if ($bill['status'] !== 'active' || $bill['starts_on'] > $competence || ($bill['ends_on'] !== null && $bill['ends_on'] < $competence)) {
                 $cancel->execute(['id' => (int)$row['id']]);
                 continue;
+            }
+            if ((int)$row['adjusted'] === 1) {
+                continue; // mudado só naquele mês (ADR 0709)
             }
             $update->execute(['description' => $bill['name'], 'category' => $bill['category'], 'due_date' => self::dueDate($competence, $bill['due_day']),
                 'method' => $bill['payment_method'], 'amount' => $bill['variable_amount'] ? null : $bill['amount_cents'], 'id' => (int)$row['id']]);
@@ -616,6 +667,7 @@ final class CompanyFinance
             'payment_method' => $row['payment_method'] === null ? null : (string)$row['payment_method'],
             'bill_id' => $row['bill_id'] === null ? null : (int)$row['bill_id'], 'contract_id' => $row['contract_id'] === null ? null : (int)$row['contract_id'],
             'origin' => $row['contract_id'] !== null ? 'fee' : ($row['bill_id'] !== null ? 'bill' : 'manual'),
+            'adjusted' => !empty($row['adjusted']),
             'condominium_name' => isset($row['condominium_name']) ? (string)$row['condominium_name'] : null,
             'notes' => $row['notes'] === null ? null : (string)$row['notes'], 'cancel_reason' => $row['cancel_reason'] === null ? null : (string)$row['cancel_reason'],
             'updated_at' => (string)$row['updated_at']];

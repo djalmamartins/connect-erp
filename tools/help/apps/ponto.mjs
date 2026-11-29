@@ -1,4 +1,4 @@
-/* Dados fictícios do app Connect Ponto para os prints da Central de Ajuda (ADR 0713). */
+/* Dados fictícios do app Connect Ponto para os prints da Central de Ajuda (ADR 0714). */
 import { condominios, dia } from './comum.mjs';
 
 const [serra] = condominios;

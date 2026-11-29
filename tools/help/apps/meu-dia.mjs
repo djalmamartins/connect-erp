@@ -1,4 +1,4 @@
-/* Dados fictícios do app Meu Dia para os prints da Central de Ajuda (ADR 0713). A agenda é da segunda, 30/11/2026. */
+/* Dados fictícios do app Meu Dia para os prints da Central de Ajuda (ADR 0714). A agenda é da segunda, 30/11/2026. */
 import { condominios, entrar, equipe, sessao } from './comum.mjs';
 
 const [serra, pampulha, mangabeiras, sereno] = condominios;

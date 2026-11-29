@@ -1,4 +1,4 @@
-/* Dados fictícios do app Connect SAC para os prints da Central de Ajuda (ADR 0713). */
+/* Dados fictícios do app Connect SAC para os prints da Central de Ajuda (ADR 0714). */
 import { condominios, entrar, equipe, quando, sessao } from './comum.mjs';
 
 const [serra, pampulha, mangabeiras, sereno] = condominios;

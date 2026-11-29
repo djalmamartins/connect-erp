@@ -1,5 +1,5 @@
 /*
- * Dados fictícios comuns aos prints dos apps (ADR 0713). Tudo inventado, em Minas Gerais: prédios, pessoas,
+ * Dados fictícios comuns aos prints dos apps (ADR 0714). Tudo inventado, em Minas Gerais: prédios, pessoas,
  * e-mails (@exemplo.com.br) e telefones (31) 9 0000-xxxx. Nada vem de banco, lab ou produção.
  */
 export const condominios = [

@@ -203,7 +203,7 @@ final class ArticleRenderer
             }
             $legend = $items !== '' ? '<ol class="kb-shot__legend">' . $items . '</ol>' : '';
         }
-        // Print de app de celular (ADR 0713, opção "app:" do bloco): em pé, estreito e no centro.
+        // Print de app de celular (ADR 0714, opção "app:" do bloco): em pé, estreito e no centro.
         $phone = ($screen['options']['app'] ?? '') !== '' || ($screen['options']['tamanho'] ?? '') === 'celular';
         [$width, $height] = $phone ? [390, 844] : [1440, 900];
         $image = $url === null
