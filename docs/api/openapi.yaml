@@ -6018,6 +6018,20 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /reports/app-usage:
+    get:
+      operationId: reportAppUsage
+      summary: Uso dos aplicativos (CN-019, ADR 0730) - quem já entrou e quem nunca entrou nos apps e no sistema, com o último acesso e por onde (erp.residents.view; equipe só com erp.users.view)
+      security: [{ session: [] }]
+      parameters:
+        - { name: condominium_id, in: query, schema: { type: integer } }
+        - { name: situacao, in: query, schema: { type: string, enum: [ativo, parado, nunca, sem_conta] } }
+        - { name: plataforma, in: query, schema: { type: string, enum: [ios, android, web] } }
+      responses:
+        '200': { description: '{ data: { summary { people, with_account, entered, never, no_account, active, ios, android, web }, condominiums[], residents[{ condominium_name, unit_label, name, relationship_label, situation, first_at, last_at, via { chave: último acesso }, platforms[] }], team (null sem erp.users.view), devices { app: { ios, android, web, other, active } }, online[{ name, via, at }], web_since, filters } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /reports/condominiums:
     get:
       operationId: reportCondominiums

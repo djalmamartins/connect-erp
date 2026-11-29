@@ -879,6 +879,7 @@ final class AppScreens extends Controller
 
     private function render(string $template, string $title, string $active, User $user, array $all, ?array $link, array $data): void
     {
+        \Source\Services\Erp\AppUsage::touchWeb($user, 'resident'); // uso do app pelo navegador (CN-019, ADR 0730)
         echo $this->view->render($template, $data + [
             'head' => $this->seo->render($title . ' · ' . self::appName() . ' Morador', 'Aplicativo do morador da Connect.', app_url('/'), themeApp('/assets/images/icon-512.png'), false),
             'title' => $title,

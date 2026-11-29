@@ -286,6 +286,16 @@ return [
         'tabs' => ['Dados', 'Vínculos', 'Histórico'],
         'kpis' => [],
     ],
+    'CN-019' => [
+        'kind' => 'report',
+        'entity' => 'acesso',
+        'gender' => 'o',
+        'columns' => ['Condomínio:condo', 'Unidade:unit', 'Nome:person', 'Situação:status(Ativo|Nunca entrou|Sem conta)', 'Último acesso:date'],
+        'fields' => [],
+        'filters' => ['condo'],
+        'tabs' => [],
+        'kpis' => [],
+    ],
     'CN-002' => [
         'kind' => 'list',
         'entity' => 'centro de custo',

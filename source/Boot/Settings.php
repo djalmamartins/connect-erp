@@ -126,7 +126,7 @@ if (CONF_MODE === "2")
 const VERSION_SITE = "1.0.0";
 const VERSION_APP = "ALFA";
 const VERSION_STUDIO = "3.0.0";
-const VERSION_ERP = "1.4.0"; // versão mostrada no canto do ERP (ADR 0715): 1.0.0 → 1.1.0 (melhoria) → 1.1.1 (correção)
+const VERSION_ERP = "1.5.0"; // versão mostrada no canto do ERP (ADR 0715): 1.0.0 → 1.1.0 (melhoria) → 1.1.1 (correção)
 const VERSION_SUPPORT = "1.0.0";
 
 

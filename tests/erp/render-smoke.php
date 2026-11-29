@@ -454,6 +454,29 @@ foreach ($catalog['pages'] as $id => $page) {
         $assert(str_contains($html, 'Honorários indisponíveis'), 'CN-008: sem banco');
         continue;
     }
+    if ($id === 'CN-019') {
+        // Uso dos aplicativos (ADR 0730): cartões, aparelhos por app, moradores com por onde, equipe só com permissão, escape.
+        $resident = static fn (array $over = []): array => $over + ['resident_id' => 1, 'name' => 'Maria <b>Souza</b>', 'relationship' => 'owner', 'relationship_label' => 'Proprietário',
+            'user_id' => 9, 'condominium_id' => 7, 'condominium_name' => 'Residencial Jardim das Acácias', 'unit_label' => 'A-101', 'situation' => 'ativo',
+            'first_at' => '2026-11-10 08:00:00', 'last_at' => '2026-11-29 09:00:00', 'via' => ['app:morador:ios' => '2026-11-29 09:00:00', 'web:resident:desktop' => '2026-11-20 10:00:00'], 'platforms' => ['ios', 'web']];
+        $usageData = static fn (array $over = []): array => $over + ['usageContext' => 7, 'usageError' => null, 'usage' => [
+            'summary' => ['people' => 3, 'with_account' => 2, 'entered' => 1, 'never' => 1, 'no_account' => 1, 'active' => 1, 'ios' => 1, 'android' => 0, 'web' => 1],
+            'condominiums' => [], 'residents' => [$resident(), $resident(['resident_id' => 2, 'name' => 'João Lima', 'situation' => 'nunca', 'first_at' => null, 'last_at' => null, 'via' => [], 'platforms' => []])],
+            'team' => [['user_id' => 3, 'name' => 'Rafael Equipe', 'roles' => 'Operador', 'situation' => 'ativo', 'first_at' => '2026-11-01 08:00:00', 'last_at' => '2026-11-29 08:00:00', 'via' => ['app:sac:android' => '2026-11-29 08:00:00']]],
+            'devices' => ['morador' => ['ios' => 1, 'android' => 2, 'web' => 0, 'other' => 0, 'active' => 2], 'portaria' => ['ios' => 0, 'android' => 0, 'web' => 0, 'other' => 1, 'active' => 1]],
+            'online' => [['name' => 'Maria Souza', 'via' => 'App do morador · iPhone', 'at' => '2026-11-29 09:00:00']],
+            'web_since' => '2026-11-29', 'filters' => ['situacao' => '', 'plataforma' => '']]];
+        $html = $render('pages/reports/app-usage', $layoutData->invoke($panel, $user, 'CN-019', $usageData()));
+        $common($html, $id, 'Uso dos aplicativos');
+        $save('cn-019', $html);
+        $assert(str_contains($html, 'App do morador · iPhone') && str_contains($html, 'Morador no navegador · computador') && str_contains($html, 'Nunca entrou')
+            && str_contains($html, 'SAC · Android') && str_contains($html, 'id="au-team"') && !str_contains($html, 'Maria <b>') && str_contains($html, 'data-erp-print'), 'CN-019: por onde, situação, equipe, escape e imprimir');
+        $html = $render('pages/reports/app-usage', $layoutData->invoke($panel, $user, 'CN-019', $usageData(['usage' => ['team' => null] + $usageData()['usage']])));
+        $assert(!str_contains($html, 'id="au-team"'), 'CN-019: equipe só com erp.users.view');
+        $html = $render('pages/reports/app-usage', $layoutData->invoke($panel, $user, 'CN-019', $usageData(['usage' => null, 'usageError' => 'Condomínio não encontrado no seu escopo.'])));
+        $assert(str_contains($html, 'Condomínio não encontrado'), 'CN-019: fora do escopo');
+        continue;
+    }
     if ($id === 'CN-014') {
         // App da portaria (ADR 0696): aparelhos e porteiros, código de ativação uma vez, escape e CSRF.
         $ghData = static fn (array $over = []): array => $over + ['gatehouseContext' => 7, 'gatehouseError' => null, 'canManage' => true, 'flash' => null,

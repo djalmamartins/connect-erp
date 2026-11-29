@@ -38,11 +38,14 @@ $variation = $previousPages > 0 ? (($currentPages - $previousPages) / $previousP
         <footer><div><span>Maior volume</span><strong><?= number_format($maxPages,0,',','.') ?></strong></div><div><span>Média diária</span><strong><?= number_format(count($days) ? $totalPages/count($days) : 0,1,',','.') ?></strong></div><div><span>Total do período</span><strong><?= number_format($totalPages,0,',','.') ?></strong></div></footer>
     </section>
     <section class="studio-panel studio-report-online">
-        <header><div><small>TEMPO REAL</small><h2>Visitantes online</h2><p>Atividade dos últimos 10 minutos.</p></div><span><?= count($online) ?></span></header>
+        <header><div><small>TEMPO REAL</small><h2>Visitantes online</h2><p>Site nos últimos 10 minutos; apps e sistema nos últimos 15.</p></div><span><?= count($online) + count($appOnline ?? []) ?></span></header>
         <div>
-            <?php if (!$online): ?><div class="studio-empty">Nenhum visitante online agora.</div><?php endif; ?>
+            <?php if (!$online && empty($appOnline)): ?><div class="studio-empty">Nenhum visitante online agora.</div><?php endif; ?>
             <?php foreach (array_slice($online,0,8) as $session): $onlineUser=$session->user(); ?>
-                <article><i><ion-icon name="<?= $onlineUser?'person-outline':'globe-outline' ?>"></ion-icon></i><div><strong><?= $onlineUser?htmlspecialchars($onlineUser->fullName()):'Visitante' ?></strong><small><?= htmlspecialchars((string)($session->url ?: '/')) ?></small></div><time><?= date_fmt($session->updated_at,'H:i') ?></time></article>
+                <article><i><ion-icon name="<?= $onlineUser?'person-outline':'globe-outline' ?>"></ion-icon></i><div><strong><?= $onlineUser?htmlspecialchars($onlineUser->fullName()):'Visitante' ?></strong><small><?= htmlspecialchars(\Source\Services\Erp\AppUsage::agentLabel((string)($session->agent ?? ''))) ?> · <?= htmlspecialchars((string)($session->url ?: '/')) ?></small></div><time><?= date_fmt($session->updated_at,'H:i') ?></time></article>
+            <?php endforeach; ?>
+            <?php foreach (array_slice($appOnline ?? [],0,8) as $appUser): // CN-019: quem está nos apps e no sistema agora, com iPhone, Android ou navegador ?>
+                <article><i><ion-icon name="phone-portrait-outline"></ion-icon></i><div><strong><?= htmlspecialchars($appUser['name']) ?></strong><small><?= htmlspecialchars($appUser['via']) ?></small></div><time><?= date('H:i', (int)strtotime($appUser['at'])) ?></time></article>
             <?php endforeach; ?>
         </div>
     </section>

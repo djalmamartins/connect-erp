@@ -3398,4 +3398,34 @@ return [
             ],
         ],
     ],
+    'CN-019' => [
+        'faz' => 'Quem já entrou e quem nunca entrou nos aplicativos e no sistema, por condomínio e unidade, com o último acesso e por onde: app no iPhone, app no Android ou navegador.',
+        'artigo' => 'uso-dos-aplicativos',
+        'topicos' => [
+            [
+                'id' => 'os-numeros-do-topo',
+                'title' => 'Os números do topo',
+            ],
+            [
+                'id' => 'aparelhos-por-aplicativo',
+                'title' => 'Aparelhos por aplicativo',
+            ],
+            [
+                'id' => 'usando-agora',
+                'title' => 'Usando agora',
+            ],
+            [
+                'id' => 'a-lista-de-moradores',
+                'title' => 'A lista de moradores',
+            ],
+            [
+                'id' => 'equipe-da-connect',
+                'title' => 'Equipe da Connect',
+            ],
+            [
+                'id' => 'imprimir',
+                'title' => 'Imprimir',
+            ],
+        ],
+    ],
 ];
