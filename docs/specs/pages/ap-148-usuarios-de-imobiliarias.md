@@ -53,5 +53,5 @@ continua com uma administradora só (ADR-002).
 - [ ] Navegação e acessibilidade verificadas por pessoa no Mac
 
 ## Pendências
-- `GET /api/v1/ticket-service-times` (tempos médios de atendimento por condomínio, só números) também exige apenas `erp.access`; ficou para a revisão das permissões com o Djalma (ADR 0343).
+- ~~`GET /api/v1/ticket-service-times` também exige apenas `erp.access`~~ FEITO em 29/11 (ADR 0731): a imobiliária parceira recebe 404, como nos chamados do condomínio.
 - Ligar cada unidade à imobiliária certa na implantação de cada condomínio.

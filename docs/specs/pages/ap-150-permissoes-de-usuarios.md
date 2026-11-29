@@ -46,4 +46,4 @@ pessoa, que liberam ou bloqueiam uma permissão só para ela por cima do papel.
 - [ ] Navegação e acessibilidade verificadas por pessoa no Mac
 
 ## Pendências
-- Revisar com o Djalma as permissões que só exigem `erp.access`, como `GET /api/v1/ticket-service-times` (ADR 0343).
+- Revisar com o Djalma as permissões que só exigem `erp.access`. O `GET /api/v1/ticket-service-times` já recusa a imobiliária parceira (ADR 0731).

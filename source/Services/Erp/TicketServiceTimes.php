@@ -9,6 +9,7 @@ use InvalidArgumentException;
 use PDO;
 use Source\Core\Connect;
 use Source\Models\User;
+use Source\Services\CondominiumAccessDenied;
 use Source\Services\CondominiumScope;
 use Source\Services\Support\TicketService;
 
@@ -128,6 +129,10 @@ final class TicketServiceTimes
             throw new InvalidArgumentException(sprintf('Período inválido: início até o fim, com até %d dias.', self::MAX_DAYS));
         }
         $this->scope->assertAccess($user, (int)$id);   // 404 antes de consultar
+        // Imobiliária parceira vê só os chamados que ela abriu (ADR 0343): o resumo do condomínio inteiro também não (ADR 0731).
+        if (!TicketService::seesCondominium($user)) {
+            throw new CondominiumAccessDenied((int)$id);
+        }
 
         $end = $finish->modify('+1 day')->format('Y-m-d') . ' 00:00:00';
         $stmt = $this->pdo->prepare('SELECT area, priority, status, created_at, due_at, resolved_at FROM studio_support_tickets
