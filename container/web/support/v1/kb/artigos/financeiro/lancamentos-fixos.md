@@ -67,6 +67,8 @@ recorte: main form:not([method=get])
 - **Observações**.
 - **Situação** (obrigatório): Opções: Ativo e Inativo.
 
+> Na chegada de um condomínio, o item **Contas fixas do condomínio** do [[Checklist de chegada]] abre este cadastro já preenchido para a Copasa, a Cemig, a Gasmig, o telefone, os salários e as guias.
+
 ## As contas do mês nascem sozinhas
 
 Todo dia, de madrugada, o sistema gera as contas do mês de cada lançamento fixo ativo e, a partir do dia 20, também as do mês seguinte. Não duplica: a conta de cada mês é gerada uma vez só. As despesas aparecem no **Meu Dia** de quem cuida do financeiro do condomínio, no dia do vencimento, para pagar ou, no débito automático, conferir se caiu.

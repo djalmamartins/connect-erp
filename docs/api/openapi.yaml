@@ -1354,6 +1354,56 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '419': { $ref: '#/components/responses/CsrfInvalid' }
+  /condominiums/{id}/onboarding/fixed-bills:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    get:
+      operationId: getCondominiumFixedBills
+      summary: Contas fixas do condomínio no checklist de chegada (ADR 0724)
+      description: >-
+        Requer erp.access, erp.condominiums.view e erp.recurring_entries.view. Lançamentos fixos de despesa ativos
+        (água da Copasa, energia da Cemig, salários, guias), o responsável financeiro e as contas comuns que faltam.
+        Cada uma que falta traz `prefill`, os valores para criar o lançamento fixo em POST /recurring-entries
+        (o valor fica por conta de quem cadastra).
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: Contas fixas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      bills:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id: { type: integer }
+                            description: { type: string }
+                            amount_cents: { type: integer }
+                            day: { type: integer }
+                            due_rule: { type: string, enum: [day, business_day] }
+                            due_label: { type: string, examples: ['5º dia útil'] }
+                            payment_method: { type: [string, "null"] }
+                            payment_label: { type: [string, "null"] }
+                            amount_varies: { type: boolean }
+                      finance_owner: { type: [string, "null"] }
+                      total_cents: { type: integer }
+                      missing:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            key: { type: string, examples: [agua] }
+                            label: { type: string, examples: ['Água e esgoto (Copasa)'] }
+                            prefill: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /condominiums/{id}/onboarding/items:
     parameters:
       - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
@@ -9614,7 +9664,7 @@ paths:
                 due_date: { type: string, format: date, nullable: true }
                 work_date: { type: string, format: date, nullable: true }
       responses:
-        '200': { description: Vistoria atualizada (mesmo corpo de GET /inspections/{id}) }
+        '200': { description: 'Vistoria atualizada (mesmo corpo de GET /inspections/{id})' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { description: Não encontrada }

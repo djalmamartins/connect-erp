@@ -17,6 +17,8 @@
  * @var list<array<string,mixed>> $comments
  * @var string $filter
  * @var int $userId
+ * @var array{bills:list<array<string,mixed>>,finance_owner:?string,missing:list<array{key:string,label:string}>,total_cents:int}|null $fixedBills
+ * @var bool $canRecurring
  */
 
 use Source\Controllers\Erp\Connect\OperationScreens;
@@ -362,6 +364,48 @@ $this->insert('components/layout/page-head', [
                         <div><dt>Equipe</dt><dd><?= $s['team'] !== [] ? $this->e($list(array_column($s['team'], 'name'))) : '—' ?></dd></div>
                         <?php if ($s['notes']): ?><div class="chk-wide"><dt>Observação</dt><dd><?= nl2br($this->e($s['notes'])) ?></dd></div><?php endif; ?>
                     </dl>
+                <?php endif; ?>
+
+                <?php if (($fixedBills ?? null) !== null): ?>
+                    <?php
+                    // Contas fixas do condomínio (ADR 0724): os lançamentos fixos de despesa e as contas comuns que faltam.
+                    $fbNew = static fn(?string $key): string => erp_url('/financeiro/lancamentos-fixos/novo') . '?' . http_build_query(array_filter([
+                        'condominio' => (int)$condominium['id'], 'conta' => $key, 'checklist' => (int)$s['id']], static fn($v): bool => $v !== null));
+                    $fbMoney = static fn(int $cents): string => 'R$ ' . number_format($cents / 100, 2, ',', '.');
+                    ?>
+                    <section class="chk-panel__section chk-bills" id="contas-fixas" aria-labelledby="chk-contas">
+                        <h3 id="chk-contas"><?= $icon('calendar', 'erp-icon--sm') ?>Contas fixas cadastradas</h3>
+                        <p class="chk-bills__lead">
+                            Cada conta vira um lançamento fixo e aparece no Meu Dia
+                            <?= ($fixedBills['finance_owner'] ?? null) !== null ? 'de ' . $this->e($fixedBills['finance_owner']) : 'de todos do papel Financeiro' ?>
+                            na semana do vencimento. Débito automático aparece no dia para conferir se caiu.
+                        </p>
+                        <?php if ($fixedBills['bills'] === []): ?>
+                            <p class="chk-bills__empty">Nenhuma conta fixa cadastrada neste condomínio ainda.</p>
+                        <?php else: ?>
+                            <ul class="chk-bills__list">
+                                <?php foreach ($fixedBills['bills'] as $bill): ?>
+                                    <li>
+                                        <a href="<?= erp_url('/financeiro/lancamentos-fixos/' . (int)$bill['id']) ?>"><?= $this->e($bill['description']) ?></a>
+                                        <span><?= $this->e($bill['due_label']) ?><?= $bill['payment_label'] ? ' · ' . $this->e($bill['payment_label']) : '' ?></span>
+                                        <b><?= $fbMoney((int)$bill['amount_cents']) ?><?= $bill['amount_varies'] ? ' <small>previsto</small>' : '' ?></b>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ul>
+                            <p class="chk-bills__total"><?= count($fixedBills['bills']) ?> <?= count($fixedBills['bills']) === 1 ? 'conta' : 'contas' ?> · <?= $fbMoney((int)$fixedBills['total_cents']) ?> por mês</p>
+                        <?php endif; ?>
+                        <?php if ($canRecurring ?? false): ?>
+                            <?php if ($fixedBills['missing'] !== []): ?>
+                                <p class="chk-bills__hint">Falta cadastrar? Toque na conta para abrir o cadastro já preenchido:</p>
+                                <div class="chk-bills__chips">
+                                    <?php foreach ($fixedBills['missing'] as $miss): ?>
+                                        <a class="erp-btn erp-btn--sm" href="<?= $this->e($fbNew($miss['key'])) ?>"><?= $icon('plus', 'erp-icon--sm') ?><?= $this->e($miss['label']) ?></a>
+                                    <?php endforeach; ?>
+                                </div>
+                            <?php endif; ?>
+                            <a class="erp-btn erp-btn--primary erp-btn--sm" href="<?= $this->e($fbNew(null)) ?>"><?= $icon('plus', 'erp-icon--sm') ?>Outra conta fixa</a>
+                        <?php endif; ?>
+                    </section>
                 <?php endif; ?>
 
                 <section class="chk-panel__section" id="anexos" aria-labelledby="chk-anexos">
