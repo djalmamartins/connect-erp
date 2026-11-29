@@ -10,7 +10,6 @@ use Source\Core\Controller;
 use Source\Core\Session;
 use Source\Models\Auth;
 use Source\Models\User;
-use Source\Services\CondominiumScope;
 use Source\Services\Erp\CompanyFinance;
 use Source\Services\Erp\Registry\RegistryNotFound;
 use Source\Services\Erp\Registry\RegistryValidationException;
@@ -30,8 +29,8 @@ use Source\Support\Message;
  * POST /minha-empresa/contas-fixas[/{id}]                         cria ou altera uma conta fixa
  *
  * Tudo pelo CompanyFinance (o mesmo serviço da API /api/v1/company-finance), com CSRF e padrão PRG.
- * Entra só quem tem erp.access + erp.company_finance.view (+ .manage para gravar) E acesso a todos os
- * condomínios (Administrador global): o painel soma os honorários de todos os condomínios.
+ * Entra só quem tem erp.access + erp.company_finance.view (+ .manage para gravar): Administrador global e Gerente
+ * (pedido do Djalma, 29/11, ADR 0709). A permissão é a trava; não depende dos condomínios ligados à pessoa.
  */
 final class CompanyFinanceScreens extends Controller
 {
@@ -138,8 +137,12 @@ final class CompanyFinanceScreens extends Controller
     public function create(array $data): void
     {
         $this->post($data, self::ENTRIES_ID, self::entriesBack($data), function (CompanyFinance $service, User $user) use ($data): string {
-            $input = array_intersect_key($data, array_flip(['direction', 'category', 'description', 'amount', 'due_date', 'payment_method', 'notes', 'paid', 'paid_on']));
+            $input = array_intersect_key($data, array_flip(['direction', 'category', 'description', 'amount', 'due_date', 'payment_method', 'notes', 'paid', 'paid_on', 'repeat', 'variable_amount']));
             $entry = $service->create($user, $input);
+            if ($entry['bill_id'] !== null) {
+                return 'Saída lançada em ' . self::monthLabel($entry['competence']) . ' e repetida todo mês, dia ' . (int)substr($entry['due_date'], 8, 2)
+                    . '. Para mudar só um mês, abra o lançamento daquele mês.';
+            }
             return ($entry['direction'] === 'in' ? 'Entrada' : 'Saída') . ' lançada em ' . self::monthLabel($entry['competence']) . '.';
         });
     }
@@ -259,13 +262,10 @@ final class CompanyFinanceScreens extends Controller
         return (int)(filter_var($data['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0);
     }
 
-    /** Permissão da tela e acesso a todos os condomínios (o painel soma os honorários de todos). */
+    /** Permissão da tela (Administrador global e Gerente, ADR 0709); fail-closed: sem a permissão, não entra. */
     public static function allowed(User $user, string $action): bool
     {
-        if (!Access::can('erp.access', $user) || !Access::can(self::PERMISSION, $user) || ($action === 'manage' && !Access::can(self::MANAGE, $user))) {
-            return false;
-        }
-        return Connect::databaseDisabled() || (new CondominiumScope())->hasGlobalAccess($user);
+        return Access::can('erp.access', $user) && Access::can(self::PERMISSION, $user) && ($action !== 'manage' || Access::can(self::MANAGE, $user));
     }
 
     private function guard(string $action, string $pageId): ?User

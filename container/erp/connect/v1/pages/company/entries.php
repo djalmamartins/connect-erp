@@ -1,7 +1,8 @@
 <?php
 /**
  * Minha empresa › Entradas e saídas (CN-017, ADR 0703): os lançamentos do mês da Connect. Honorários e contas
- * fixas aparecem sozinhos; outras receitas e despesas avulsas entram por "Nova entrada" / "Nova saída" (?novo=).
+ * fixas aparecem sozinhos; outras receitas e despesas entram por "+ Entrada" (verde) / "+ Saída" (vermelho claro) (?novo=).
+ * Saída com "Repetir todo mês" vira conta fixa (ADR 0709); mudar o lançamento de um mês vale só para aquele mês.
  * ?editar={id} abre o lançamento para confirmar o valor, mudar o vencimento, pagar, desfazer ou cancelar.
  * Toda ação é POST com CSRF (CompanyFinanceScreens); o mês e o filtro voltam por back_competence/back_type.
  * @var array $currentPage @var ?list<array> $companyEntries @var string $companyCompetence @var string $companyType
@@ -25,7 +26,7 @@ $sum = static fn (string $dir, ?string $status = null): int => array_sum(array_m
     array_filter($visible, static fn (array $r): bool => $r['direction'] === $dir && ($status === null || $r['status'] === $status))));
 $statusLabel = static fn (array $r): string => $r['status'] === 'paid' ? ($r['direction'] === 'in' ? 'Recebido' : 'Pago') : CompanyFinance::STATUSES[$r['status']];
 
-$actions = $canManage ? '<a class="erp-btn" href="' . $this->e($url(['novo' => 'entrada'])) . '#lancamento">Nova entrada</a> <a class="erp-btn erp-btn--primary" href="' . $this->e($url(['novo' => 'saida'])) . '#lancamento">' . $icon('plus', 'erp-icon--sm') . 'Nova saída</a>' : '';
+$actions = $canManage ? '<a class="erp-btn erp-btn--income" href="' . $this->e($url(['novo' => 'entrada'])) . '#lancamento">' . $icon('plus', 'erp-icon--sm') . 'Entrada</a> <a class="erp-btn erp-btn--expense" href="' . $this->e($url(['novo' => 'saida'])) . '#lancamento">' . $icon('plus', 'erp-icon--sm') . 'Saída</a>' : '';
 $this->insert('components/layout/page-head', [
     'pageEyebrow' => $catalog['groups'][$currentPage['group']]['label'],
     'pageTitle' => $currentPage['name'],
@@ -83,17 +84,23 @@ $this->insert('components/layout/page-head', [
 
     <?php if ($companyNew !== null): $dir = $companyNew === 'entrada' ? 'in' : 'out'; ?>
         <aside class="erp-card" id="lancamento" tabindex="-1" aria-labelledby="entry-new-title">
-            <div class="erp-card__head"><div><h2 id="entry-new-title"><?= $dir === 'in' ? 'Nova entrada' : 'Nova saída' ?></h2><p><?= $dir === 'in' ? 'Uma receita além dos honorários (assessoria, serviço extra).' : 'Uma despesa avulsa. As que se repetem todo mês ficam melhor em Contas fixas e impostos.' ?></p></div></div>
+            <div class="erp-card__head"><div><h2 id="entry-new-title"><?= $dir === 'in' ? 'Nova entrada' : 'Nova saída' ?></h2><p><?= $dir === 'in' ? 'Uma receita além dos honorários (assessoria, serviço extra).' : 'Uma despesa da Connect. Marque Repetir todo mês para salário, impostos, aluguel e contas da casa.' ?></p></div></div>
             <form method="post" action="<?= $this->e($route) ?>" class="erp-form">
                 <?= csrf_input() ?><?= $back ?><input type="hidden" name="direction" value="<?= $dir ?>">
                 <div class="erp-form__grid">
                     <div class="erp-field"><label for="entry-category">Categoria</label><select class="erp-select" id="entry-category" name="category"><?php foreach (CompanyFinance::MANUAL_CATEGORIES[$dir] as $key): ?><option value="<?= $key ?>"><?= $this->e(CompanyFinance::CATEGORIES[$key]) ?></option><?php endforeach; ?></select></div>
-                    <div class="erp-field"><label for="entry-description">Descrição</label><input class="erp-input" id="entry-description" name="description" required minlength="3" maxlength="160"></div>
+                    <div class="erp-field"><label for="entry-description">Descrição</label><input class="erp-input" id="entry-description" name="description" required minlength="3" maxlength="160"<?= $dir === 'out' ? ' list="entry-suggestions" placeholder="Ex.: Condomínio do escritório"' : '' ?>>
+                        <?php if ($dir === 'out'): ?><datalist id="entry-suggestions"><?php foreach (CompanyFinance::SUGGESTIONS as $s): ?><option value="<?= $this->e($s) ?>"></option><?php endforeach; ?></datalist><?php endif; ?></div>
                     <div class="erp-field"><label for="entry-amount">Valor (R$)</label><input data-erp-money class="erp-input" id="entry-amount" name="amount" inputmode="decimal" required placeholder="0,00"></div>
                     <div class="erp-field"><label for="entry-due">Vencimento</label><input class="erp-input" type="date" id="entry-due" name="due_date" required value="<?= $this->e(substr($today, 0, 7) === $companyCompetence ? $today : $companyCompetence . '-01') ?>"></div>
                     <div class="erp-field"><label for="entry-method">Forma de pagamento</label><select class="erp-select" id="entry-method" name="payment_method"><option value="">—</option><?php foreach (CompanyFinance::PAYMENT_METHODS as $key => $label): ?><option value="<?= $key ?>"><?= $this->e($label) ?></option><?php endforeach; ?></select></div>
                     <div class="erp-field"><label class="erp-check"><input type="checkbox" name="paid" value="1"> Já foi <?= $dir === 'in' ? 'recebido' : 'pago' ?> (no vencimento)</label></div>
+                    <?php if ($dir === 'out'): ?>
+                        <div class="erp-field"><label class="erp-check"><input type="checkbox" name="repeat" value="1"> Repetir todo mês, no mesmo dia</label></div>
+                        <div class="erp-field"><label class="erp-check"><input type="checkbox" name="variable_amount" value="1"> O valor muda de um mês para o outro (luz, água)</label></div>
+                    <?php endif; ?>
                 </div>
+                <?php if ($dir === 'out'): ?><p class="erp-muted">Ao repetir, os próximos meses aparecem sozinhos. Se o valor de um mês mudar (um imposto maior, por exemplo), abra o lançamento daquele mês e mude só ele. Para mudar todos os meses, use <a href="<?= $this->e(erp_url(Screens::BILLS_ROUTE)) ?>">Contas fixas e impostos</a>.</p><?php endif; ?>
                 <div class="erp-field"><label for="entry-notes">Observações</label><textarea class="erp-textarea" id="entry-notes" name="notes" maxlength="500" rows="2"></textarea></div>
                 <div class="erp-form__actions"><a class="erp-btn" href="<?= $this->e($url()) ?>">Fechar</a><button type="submit" class="erp-btn erp-btn--primary">Lançar</button></div>
             </form>
@@ -102,7 +109,7 @@ $this->insert('components/layout/page-head', [
         <aside class="erp-card" id="lancamento" tabindex="-1" aria-labelledby="entry-edit-title">
             <div class="erp-card__head"><div><h2 id="entry-edit-title"><?= $this->e($e['description']) ?></h2><p><?= $e['direction'] === 'in' ? 'Entrada' : 'Saída' ?> · <?= $this->e(CompanyFinance::CATEGORIES[$e['category']] ?? $e['category']) ?> · <span class="erp-badge erp-badge--<?= $tones[$e['status']] ?>"><?= $this->e($statusLabel($e)) ?></span></p></div></div>
             <?php if ($e['origin'] === 'fee'): ?><p class="erp-muted">Vem do contrato de honorários<?= $e['condominium_name'] !== null ? ' de ' . $this->e($e['condominium_name']) : '' ?>. O valor acompanha o contrato enquanto estiver em aberto: para mudar, ajuste em <a href="<?= $this->e(erp_url('/condominios/honorarios')) ?>">Condomínios › Honorários</a>.</p><?php endif; ?>
-            <?php if ($e['origin'] === 'bill'): ?><p class="erp-muted">Vem de uma <a href="<?= $this->e(erp_url(Screens::BILLS_ROUTE) . '?editar=' . (int)$e['bill_id']) ?>#conta">conta fixa</a>. Mudar aqui vale só para este mês.</p><?php endif; ?>
+            <?php if ($e['origin'] === 'bill'): ?><p class="erp-muted">Vem de uma <a href="<?= $this->e(erp_url(Screens::BILLS_ROUTE) . '?editar=' . (int)$e['bill_id']) ?>#conta">conta fixa</a>. Mudar aqui vale só para este mês.<?= !empty($e['adjusted']) ? ' <span class="erp-badge erp-badge--info">Mudado só neste mês</span>' : '' ?></p><?php endif; ?>
             <?php if ($e['status'] === 'cancelled'): ?><p>Cancelado<?= $e['cancel_reason'] !== null ? ': ' . $this->e($e['cancel_reason']) : '' ?>.</p><?php endif; ?>
             <?php if ($canManage && $open): ?>
                 <form method="post" action="<?= $this->e($route . '/' . $eid) ?>" class="erp-form">

@@ -6,11 +6,13 @@ namespace MovesOSTests\Integration;
 
 use DomainException;
 use MovesOSTests\TestCase;
+use Source\Controllers\Erp\Connect\CompanyFinanceScreens;
 use Source\Models\User;
 use Source\Services\Erp\CompanyFinance;
 use Source\Services\Erp\ManagementFees;
 use Source\Services\CondominiumScope;
 use Source\Services\Erp\Registry\RegistryValidationException;
+use Source\Support\Access;
 
 /** ADR 0703: Minha empresa no MariaDB. Geração do mês sem duplicar, honorários que acompanham o contrato, pagar, desfazer, cancelar e painel. */
 final class CompanyFinanceTest extends TestCase
@@ -125,5 +127,79 @@ final class CompanyFinanceTest extends TestCase
         } catch (RegistryValidationException $exception) {
             self::assertArrayHasKey('paid_on', $exception->errors);
         }
+    }
+
+    public function testExpenseThatRepeatsEveryMonthAndChangesOnlyOneMonth(): void
+    {
+        // ADR 0709: "+ Saída" com Repetir todo mês vira conta fixa; mudar um mês vale só para ele.
+        $service = new CompanyFinance($this->pdo);
+        $now = date('Y-m');
+        $next = CompanyFinance::nextMonth($now);
+        $salary = $service->create($this->admin, ['direction' => 'out', 'category' => 'equipe', 'description' => 'Salário da recepcionista',
+            'amount' => '2.100,00', 'due_date' => $now . '-05', 'payment_method' => 'pix', 'repeat' => '1']);
+        self::assertSame(['bill', 210000, $now . '-05', 'open'], [$salary['origin'], $salary['amount_cents'], $salary['due_date'], $salary['status']]);
+        $bill = $service->bill((int)$salary['bill_id']);
+        self::assertSame(['Salário da recepcionista', 'equipe', 210000, false, 5, 'pix', $now], [$bill['name'], $bill['category'], $bill['amount_cents'], $bill['variable_amount'], $bill['due_day'], $bill['payment_method'], $bill['starts_on']]);
+
+        $power = $service->create($this->admin, ['direction' => 'out', 'category' => 'casa', 'description' => 'Energia (Cemig)', 'amount' => '412,37',
+            'due_date' => $now . '-12', 'repeat' => '1', 'variable_amount' => '1', 'paid' => '1', 'paid_on' => $now . '-01']);
+        self::assertSame(['paid', 41237, 'boleto'], [$power['status'], $power['amount_cents'], $power['payment_method']], 'sem forma de pagamento, boleto');
+        self::assertTrue($service->bill((int)$power['bill_id'])['variable_amount']);
+
+        $service->prepare($next);
+        $nextRows = array_column($service->entries($next), null, 'description');
+        self::assertSame(210000, $nextRows['Salário da recepcionista']['amount_cents'], 'mês seguinte nasce da conta fixa');
+        self::assertNull($nextRows['Energia (Cemig)']['amount_cents'], 'conta que varia fica a confirmar');
+        self::assertCount(2, array_filter($service->entries($now), static fn (array $e): bool => $e['origin'] === 'bill'), 'sem duplicar o mês do cadastro');
+
+        // Imposto maior só num mês: muda aquele lançamento; depois, mudar a conta fixa não o desfaz.
+        $only = $service->update($this->admin, $nextRows['Salário da recepcionista']['id'], ['amount' => '2.350,00']);
+        self::assertTrue($only['adjusted']);
+        $service->saveBill($this->admin, (int)$salary['bill_id'], ['name' => 'Salário da recepcionista', 'category' => 'equipe', 'amount' => '2.200,00',
+            'due_day' => 5, 'payment_method' => 'pix', 'starts_on' => $now]);
+        self::assertSame(235000, $service->entry($only['id'])['amount_cents'], 'mudado só naquele mês continua');
+        self::assertSame(220000, $service->entry($salary['id'])['amount_cents'], 'o outro mês em aberto acompanha a conta fixa');
+
+        // Entrada não repete (conta fixa é só de saída).
+        $income = $service->create($this->admin, ['direction' => 'in', 'category' => 'receita', 'description' => 'Assessoria avulsa', 'amount' => '800,00',
+            'due_date' => $now . '-20', 'repeat' => '1']);
+        self::assertSame('manual', $income['origin']);
+    }
+
+    public function testAdministratorAndManagerOpenMinhaEmpresa(): void
+    {
+        // ADR 0709: a permissão é a trava (a migration 20261129_1500 dá as duas ao Gerente). O Gerente com um condomínio
+        // só, sem acesso a todos, também entra; quem não tem a permissão não entra.
+        $manager = $this->userWithRole('manager', ['erp.access', CompanyFinanceScreens::PERMISSION, CompanyFinanceScreens::MANAGE]);
+        self::assertTrue(CompanyFinanceScreens::allowed($manager, 'manage'), 'Gerente com um condomínio só também entra');
+        $viewer = $this->userWithRole('viewer', ['erp.access', CompanyFinanceScreens::PERMISSION]);
+        self::assertTrue(CompanyFinanceScreens::allowed($viewer, 'view'));
+        self::assertFalse(CompanyFinanceScreens::allowed($viewer, 'manage'), 'ver não é gravar');
+        $financial = $this->userWithRole('financial', ['erp.access']);
+        self::assertFalse(CompanyFinanceScreens::allowed($financial, 'view'));
+    }
+
+    private function roleExists(string $slug): bool
+    {
+        $stmt = $this->pdo->prepare('SELECT 1 FROM access_roles WHERE slug = ?');
+        $stmt->execute([$slug]);
+        return (bool)$stmt->fetchColumn();
+    }
+
+    /** @param list<string> $permissions */
+    private function userWithRole(string $slug, array $permissions): User
+    {
+        if (!$this->roleExists($slug)) {
+            $this->pdo->prepare('INSERT INTO access_roles (name, slug, level) VALUES (?, ?, 50)')->execute([$slug, $slug]);
+        }
+        $id = $this->createUser(['level' => 2]);
+        $this->pdo->prepare('INSERT INTO access_user_roles (user_id, role_id) SELECT ?, id FROM access_roles WHERE slug = ?')->execute([$id, $slug]);
+        foreach ($permissions as $permission) {
+            $this->pdo->prepare("INSERT IGNORE INTO access_permissions (name, slug, group_name) VALUES (?, ?, 'ERP')")->execute([$permission, $permission]);
+            $this->pdo->prepare('INSERT IGNORE INTO access_role_permissions (role_id, permission_id) SELECT r.id, p.id FROM access_roles r JOIN access_permissions p ON p.slug = ? WHERE r.slug = ?')->execute([$permission, $slug]);
+        }
+        (new CondominiumScope($this->pdo))->grant($id, $this->condominium);
+        Access::clear();
+        return (new User())->findById($id);
     }
 }

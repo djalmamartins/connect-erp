@@ -17,7 +17,7 @@ use Source\Services\Erp\Registry\RegistryValidationException;
  * Minha empresa: o financeiro da própria Connect (ADR 0703):
  *  GET  /api/v1/company-finance/summary?competence=AAAA-MM           painel do mês (view)
  *  GET  /api/v1/company-finance/entries?competence=&direction=in|out lançamentos do mês (view)
- *  POST /api/v1/company-finance/entries                              lançamento à mão (manage), 201
+ *  POST /api/v1/company-finance/entries                              lançamento à mão (manage), 201; repeat=true numa saída vira conta fixa
  *  POST /api/v1/company-finance/entries/{id}                         altera lançamento em aberto (manage)
  *  POST /api/v1/company-finance/entries/{id}/pay {paid_on, amount?}  marca pago/recebido (manage)
  *  POST /api/v1/company-finance/entries/{id}/reopen                  desfaz o pagamento (manage)
@@ -25,7 +25,7 @@ use Source\Services\Erp\Registry\RegistryValidationException;
  *  GET  /api/v1/company-finance/bills                                contas fixas e impostos (view)
  *  POST /api/v1/company-finance/bills                                cria conta fixa (manage), 201
  *  POST /api/v1/company-finance/bills/{id}                           altera conta fixa (manage)
- * Exige erp.access, erp.company_finance.view (+ .manage para gravar) e acesso a todos os condomínios; fail-closed.
+ * Exige erp.access e erp.company_finance.view (+ .manage para gravar): Administrador global e Gerente (ADR 0709); fail-closed.
  * Não existe = 404; entrada inválida = 422; situação que não permite a ação = 409.
  */
 final class CompanyFinance

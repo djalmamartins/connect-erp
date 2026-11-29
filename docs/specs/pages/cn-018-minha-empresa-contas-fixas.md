@@ -12,7 +12,7 @@ tem que pagar"). Exemplos e sugestões de Minas Gerais (pedido do proprietário,
 | Dia 29 a 31 cai no último dia dos meses mais curtos | CONFIRMADO |
 | Mudar a conta atualiza as contas em aberto do mês atual em diante; pausar ou encerrar cancela as em aberto desses meses | CONFIRMADO |
 | Formas de pagamento: boleto, débito automático, Pix, transferência, cartão, dinheiro | CONFIRMADO |
-| Consultar: `erp.company_finance.view`; gravar: `erp.company_finance.manage`; acesso a todos os condomínios | CONFIRMADO |
+| Consultar: `erp.company_finance.view`; gravar: `erp.company_finance.manage` (Administrador global e Gerente, ADR 0709) | CONFIRMADO |
 
 ## PENDENTE
 

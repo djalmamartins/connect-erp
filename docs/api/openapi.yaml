@@ -4545,7 +4545,7 @@ paths:
       security: [{ session: [], csrf: [] }]
       requestBody:
         required: true
-        content: { application/json: { schema: { type: object, required: [direction, category, description, amount, due_date], properties: { direction: { type: string, enum: [in, out] }, category: { type: string, enum: [receita, casa, imposto, equipe, servicos, outros] }, description: { type: string, maxLength: 160 }, amount: { type: string, example: '389,90' }, due_date: { type: string, format: date }, payment_method: { type: string, enum: [boleto, debito_automatico, pix, transferencia, cartao, dinheiro] }, notes: { type: string, maxLength: 500 }, paid: { type: boolean }, paid_on: { type: string, format: date } } } } }
+        content: { application/json: { schema: { type: object, required: [direction, category, description, amount, due_date], properties: { direction: { type: string, enum: [in, out] }, category: { type: string, enum: [receita, casa, imposto, equipe, servicos, outros] }, description: { type: string, maxLength: 160 }, amount: { type: string, example: '389,90' }, due_date: { type: string, format: date }, payment_method: { type: string, enum: [boleto, debito_automatico, pix, transferencia, cartao, dinheiro] }, notes: { type: string, maxLength: 500 }, paid: { type: boolean }, paid_on: { type: string, format: date }, repeat: { type: boolean, description: 'Só saída: repete todo mês no dia do vencimento (vira conta fixa, ADR 0709)' }, variable_amount: { type: boolean, description: 'Com repeat: o valor muda de um mês para o outro' } } } } }
       responses:
         '201': { description: '{ data: lançamento }' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
