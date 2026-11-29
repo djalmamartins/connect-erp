@@ -41,8 +41,7 @@ a demonstração.
 - [ ] Navegação e acessibilidade verificadas por pessoa no Mac
 
 ## Pendências / perguntas
-- PENDENTE: O aviso ao conselho é gravado e mostrado aqui, mas nenhum módulo lê o valor ainda (conferido no código em
-  29/11; ADR 0085: "passar a ler é uma mudança por vez, com teste").
+- CONFIRMADO (ADR 0717): com `closing.notify_board` ligado, os membros do conselho com mandato ativo recebem no app do morador o item "Mês fechado para o conselho" dos fechamentos dos últimos 30 dias (`ResidentFeed::boardClosings`). Só no app, sem e-mail (regra dos cinco e-mails, ADR 0601).
 - Antes de ligar, decidir o canal: pela ADR 0601 o morador (e o conselheiro que é morador) só recebe os cinco e-mails
   da regra; o aviso teria de ir pelo app ou por e-mail da equipe.
 - Verificação manual no Mac.

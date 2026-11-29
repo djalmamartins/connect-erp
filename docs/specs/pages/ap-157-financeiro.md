@@ -46,6 +46,5 @@ a demonstração.
 - [ ] Navegação e acessibilidade verificadas por pessoa no Mac
 
 ## Pendências / perguntas
-- PENDENTE: O dia de vencimento padrão é gravado e mostrado aqui, mas nenhum módulo lê o valor ainda (conferido no
-  código em 29/11; ADR 0085: "passar a ler é uma mudança por vez, com teste").
+- CONFIRMADO (ADR 0717): a fatura nova vem com o vencimento no dia padrão da competência (`Invoices::defaultDueOn`, dia 1 a 28) e muda quando a competência muda; vencimento em branco ao gravar usa o mesmo dia.
 - Verificação manual no Mac.

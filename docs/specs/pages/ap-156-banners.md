@@ -41,7 +41,6 @@ sem banco a tela mostra a demonstração; modais do sistema, sem `alert`/`confir
 - [ ] Navegação e acessibilidade verificadas por pessoa no Mac
 
 ## Pendências / perguntas
-- PENDENTE: o app do morador (web e celular) ainda não mostra os banners; nenhuma rota `/api/v1/resident/*` os entrega
-  (conferido em 29/11 no `ResidentApp`, no `ResidentPortal` e em `apps/morador`).
+- CONFIRMADO (ADR 0717): os banners ativos do condomínio (ou de todos), dentro do período, aparecem no início do app do morador, web e celular, por ordem de posição, até 5 (`ResidentPortal::banners`, campo `banners` do resumo).
 - A situação e a inativação em lote existem só na API; ainda não há botão na tela.
 - Verificação manual no Mac.

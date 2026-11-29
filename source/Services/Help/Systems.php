@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Source\Services\Help;
 
 /**
- * Sistemas da Central de Ajuda (ADR 0717): a pessoa escolhe primeiro o sistema (ERP, app do morador, portaria...)
+ * Sistemas da Central de Ajuda (ADR 0718): a pessoa escolhe primeiro o sistema (ERP, app do morador, portaria...)
  * e vê só os assuntos dele em "Explore por assunto". A categoria que não está aqui fica no ERP.
  */
 final class Systems

@@ -108,7 +108,8 @@ $siteHome=function_exists('site_home_url')?site_home_url():url('/');
             <?php endforeach; ?>
         </nav>
         <div class="studio-sidebar-footer studio-erp-sidebar-foot">
-            <a class="studio-erp-profile" href="<?= url(($isHelpDeskEnvironment?'/helpdesk':'/studio').'/user/'.$user->id) ?>" title="Minha conta"><?= $userAvatar('studio-erp-avatar') ?><span><strong><?= htmlspecialchars($user->fullName()) ?></strong><small>Connect · administradora</small></span></a>
+            <?php /* Quem não gerencia usuários abre a própria conta no ERP (a ficha /user/{id} pede users.manage e dava 403). */ ?>
+            <a class="studio-erp-profile" href="<?= \Source\Support\Access::can('users.manage', $user) ? url(($isHelpDeskEnvironment?'/helpdesk':'/studio').'/user/'.$user->id) : (\Source\Services\Environments::target('erp')['host'] === strtolower((string)($_SERVER['HTTP_HOST'] ?? '')) ? url(\Source\Services\Environments::target('erp', null, '/seguranca')['path']) : url('/ambiente/erp?ir=' . rawurlencode('/seguranca'))) ?>" title="Minha conta"><?= $userAvatar('studio-erp-avatar') ?><span><strong><?= htmlspecialchars($user->fullName()) ?></strong><small>Connect · administradora</small></span></a>
         </div>
     </aside>
     <button class="studio-sidebar-backdrop" type="button" aria-label="Fechar menu"></button>

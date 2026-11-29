@@ -31,7 +31,7 @@ legenda: Tela Parâmetros
 ## Os parâmetros
 
 - **Tolerância da soma das frações ideais**: número decimal, de 0 a 0.01. Padrão do sistema: 0.0001. Vale para todos os condomínios.
-- **Máximo de linhas por relatório**: número inteiro, de 100 a 20000. Padrão do sistema: 5000. Vale para todos os condomínios.
+- **Máximo de linhas por relatório**: número inteiro, de 100 a 20000. Padrão do sistema: 5000. Vale para todos os condomínios. Os relatórios mostram na tela e na impressão até esse número de linhas, com um aviso quando cortam; os totais e o CSV continuam com tudo.
 
 ## Como alterar
 
