@@ -41,5 +41,5 @@ a demonstração.
 - [ ] Navegação e acessibilidade verificadas por pessoa no Mac
 
 ## Pendências / perguntas
-- CONFIRMADO (ADR 0715): o app do morador (web) usa `app.display_name` no manifesto, nos títulos das páginas, na tela de entrada e nas telas de erro e sem internet (`AppScreens::appName()`, padrão "Connect"). O app de celular tem o nome fixo da loja.
+- CONFIRMADO (ADR 0717): o app do morador (web) usa `app.display_name` no manifesto, nos títulos das páginas, na tela de entrada e nas telas de erro e sem internet (`AppScreens::appName()`, padrão "Connect"). O app de celular tem o nome fixo da loja.
 - Verificação manual no Mac.

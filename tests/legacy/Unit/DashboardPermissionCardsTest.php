@@ -9,7 +9,7 @@ use Source\Controllers\Erp\Connect\Panel;
 use Source\Services\Erp\FinancialDashboard;
 use Source\Services\Erp\OperationalDashboard;
 
-/** ADR 0715: o painel só mostra contagens e links das telas que o papel abre; ação técnica não aparece crua. */
+/** ADR 0717: o painel só mostra contagens e links das telas que o papel abre; ação técnica não aparece crua. */
 final class DashboardPermissionCardsTest extends TestCase
 {
     public function testCardsWithoutPermissionAreRemoved(): void

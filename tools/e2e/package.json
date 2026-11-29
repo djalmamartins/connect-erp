@@ -1,7 +1,7 @@
 {
   "name": "connect-e2e-passeio",
   "private": true,
-  "description": "Passeio de ponta a ponta por papel e sistema (ADR 0715)",
+  "description": "Passeio de ponta a ponta por papel e sistema (ADR 0717)",
   "type": "module",
   "dependencies": {
     "playwright": "1.49.1"

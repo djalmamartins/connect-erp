@@ -13,7 +13,7 @@ use Source\Core\Connect;
  *
  * - Avisos: conta vencida, encomenda esperando, visita de hoje, comunicado dos últimos 30 dias, assembleia
  *   convocada ou em andamento, reserva dos próximos 7 dias, o andamento dos chamados (ADR 0642) e, para o conselho, o
- *   mês fechado (AP-151, ADR 0715). "Novo" = mais recente que a última vez que o morador
+ *   mês fechado (AP-151, ADR 0717). "Novo" = mais recente que a última vez que o morador
  *   abriu os avisos (guardado no navegador; ver AppScreens::notifications).
  * - Busca: funções do menu, comunicados, assembleias, documentos e encomendas, sem diferenciar acentos e maiúsculas.
  */

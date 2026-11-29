@@ -43,5 +43,5 @@ a demonstração.
 - [ ] Navegação e acessibilidade verificadas por pessoa no Mac
 
 ## Pendências / perguntas
-- CONFIRMADO (ADR 0715): o painel usa os três limites de cada condomínio: unidades em atraso há mais de N dias, seguros e contratos a renovar em até N dias e contas bancárias abaixo do saldo mínimo (`OperationalDashboard::alertLimits`).
+- CONFIRMADO (ADR 0717): o painel usa os três limites de cada condomínio: unidades em atraso há mais de N dias, seguros e contratos a renovar em até N dias e contas bancárias abaixo do saldo mínimo (`OperationalDashboard::alertLimits`).
 - Verificação manual no Mac.

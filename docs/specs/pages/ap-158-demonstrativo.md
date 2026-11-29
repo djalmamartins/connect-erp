@@ -42,5 +42,5 @@ a demonstração.
 - [ ] Navegação e acessibilidade verificadas por pessoa no Mac
 
 ## Pendências / perguntas
-- PENDENTE: as duas chaves continuam sem efeito; a tela mostra o selo "Ainda sem efeito" (ADR 0715) até a prestação de contas ler as opções.
+- PENDENTE: as duas chaves continuam sem efeito; a tela mostra o selo "Ainda sem efeito" (ADR 0717) até a prestação de contas ler as opções.
 - Verificação manual no Mac.

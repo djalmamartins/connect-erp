@@ -30,7 +30,7 @@ final class OperationalDashboardIntegrationTest extends TestCase
         $this->beta = $this->condominium('Beta');
         $this->admin = $this->user([$this->alpha, $this->beta], true);
         $this->service = new RegistryService($this->pdo);
-        // Contagens seguem a permissão da tela de cada card (ADR 0715); aqui o papel vê todas.
+        // Contagens seguem a permissão da tela de cada card (ADR 0717); aqui o papel vê todas.
         $this->dashboard = new OperationalDashboard($this->pdo, null, static fn (): bool => true);
         $this->unit = $this->service->save($this->admin, 'units', ['condominium_id' => $this->alpha, 'number' => '101', 'type' => 'apartamento'])['id'];
     }

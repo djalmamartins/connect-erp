@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Passeio de ponta a ponta (ADR 0715): entra com cada papel (Administrador global, Gerente, Financeiro, Operador,
+# Passeio de ponta a ponta (ADR 0717): entra com cada papel (Administrador global, Gerente, Financeiro, Operador,
 # Atendente, Morador e Imobiliária) no ERP, Studio, Help Desk, app do morador, API e site, abre todas as páginas,
 # filtra, imprime, clica e grava, e escreve o relatório em .local/e2e/<data>-<nome>/relatorio.md.
 #

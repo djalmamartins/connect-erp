@@ -159,7 +159,7 @@ final class ErpSettings
                 'options' => $spec['options'] ?? null, 'min' => $spec['min'] ?? null, 'max' => $spec['max'] ?? null, 'default' => $spec['default'],
                 'value' => ($own ?? $connect)['value'] ?? $spec['default'], 'source' => $source,
                 'editable_here' => $condominiumId === null || $spec['scope'] === 'condominium',
-                // Chave gravada que nenhum módulo lê ainda (ADR 0715): a tela avisa, para não parecer que funciona.
+                // Chave gravada que nenhum módulo lê ainda (ADR 0717): a tela avisa, para não parecer que funciona.
                 'unused' => $spec['unused'] ?? null];
         }
         return ['condominium_id' => $condominiumId, 'groups' => array_values($groups)];

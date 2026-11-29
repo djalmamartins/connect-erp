@@ -26,7 +26,7 @@ final class TeamAppSessions
 
     /**
      * Equipe = erp.access e algum papel além do da imobiliária. O erp_partner também tem erp.access (consulta só
-     * leitura no ERP, ADR 0111), mas não é equipe: não entra no SAC, no Meu Dia nem nos outros apps (ADR 0715).
+     * leitura no ERP, ADR 0111), mas não é equipe: não entra no SAC, no Meu Dia nem nos outros apps (ADR 0717).
      */
     public static function isTeam(User $user, PDO $pdo): bool
     {

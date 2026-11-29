@@ -43,5 +43,5 @@ a demonstração.
 - [ ] Navegação e acessibilidade verificadas por pessoa no Mac
 
 ## Pendências / perguntas
-- CONFIRMADO (ADR 0715): os relatórios mostram até `params.report_max_rows` linhas na tela, com aviso; os totais e o CSV continuam com todas as linhas (`ReportScreens::capRows`).
+- CONFIRMADO (ADR 0717): os relatórios mostram até `params.report_max_rows` linhas na tela, com aviso; os totais e o CSV continuam com todas as linhas (`ReportScreens::capRows`).
 - Verificação manual no Mac.

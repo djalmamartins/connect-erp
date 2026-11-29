@@ -41,6 +41,6 @@ sem banco a tela mostra a demonstração; modais do sistema, sem `alert`/`confir
 - [ ] Navegação e acessibilidade verificadas por pessoa no Mac
 
 ## Pendências / perguntas
-- CONFIRMADO (ADR 0715): os banners ativos do condomínio (ou de todos), dentro do período, aparecem no início do app do morador, web e celular, por ordem de posição, até 5 (`ResidentPortal::banners`, campo `banners` do resumo).
+- CONFIRMADO (ADR 0717): os banners ativos do condomínio (ou de todos), dentro do período, aparecem no início do app do morador, web e celular, por ordem de posição, até 5 (`ResidentPortal::banners`, campo `banners` do resumo).
 - A situação e a inativação em lote existem só na API; ainda não há botão na tela.
 - Verificação manual no Mac.

@@ -1,6 +1,6 @@
 <?php
 /**
- * Tela do catálogo que ainda não funciona com dados reais (ADR 0715): em vez do modelo com dados inventados, que
+ * Tela do catálogo que ainda não funciona com dados reais (ADR 0717): em vez do modelo com dados inventados, que
  * parece funcionar e não funciona, diz o que falta e para onde ir enquanto isso. Sem nenhum dado simulado.
  * @var array $currentPage @var string $notReadyReason @var ?array $notReadyLink
  */

@@ -926,6 +926,35 @@ function movesos_version(): string
 }
 
 /**
+ * Versão do ERP mostrada no canto inferior direito (ADR 0715, pedido do Djalma em 29/11/2026).
+ * Vale a maior entre a do código (VERSION_ERP) e a publicada em Studio > Versões (produto erp),
+ * desde que esta siga o formato 1.2.3; "ALFA" e outros nomes antigos são ignorados.
+ */
+function erp_version_pick(?string $published, string $code): string
+{
+    $published = trim((string)$published);
+    $valid = static fn (string $v): bool => (bool)preg_match('/^\d+\.\d+\.\d+$/', $v);
+    if (!$valid($code)) {
+        $code = '1.0.0';
+    }
+    return $valid($published) && version_compare($published, $code, '>') ? $published : $code;
+}
+
+function erp_version(): string
+{
+    static $version;
+    if ($version !== null) { return $version; }
+    $code = defined('VERSION_ERP') ? (string)VERSION_ERP : '1.0.0';
+    $published = null;
+    try {
+        $published = \Source\Core\Connect::getInstance()->query("SELECT version FROM movesos_versions WHERE product='erp' AND status='current' ORDER BY id DESC LIMIT 1")->fetchColumn();
+    } catch (\Throwable) {
+        // Sem a tabela de versões (instalação nova): vale a versão do código.
+    }
+    return $version = erp_version_pick($published === false ? null : (string)$published, $code);
+}
+
+/**
  * ERP em host próprio (erp.connect.lab, erp.<domínio>): no host do ERP as rotas ficam na
  * raiz; nos demais hosts continuam em /erp. Use erp_url() em todo link do ERP.
  */

@@ -77,7 +77,7 @@ final class Panel extends Controller
 
     /**
      * O menu mostra a tela quando o papel tem a permissão dela e a segunda que a tela também pede (aviso de cobrança
-     * pede acordos; listas com moradores pedem moradores). Sem a segunda, o item aparecia e a tela dava 403 (ADR 0715).
+     * pede acordos; listas com moradores pedem moradores). Sem a segunda, o item aparecia e a tela dava 403 (ADR 0717).
      */
     public static function menuAllows(string $pageId, callable $can): bool
     {
@@ -197,7 +197,7 @@ final class Panel extends Controller
      */
     public static function visibleKpis(array $cards): array
     {
-        // Card cuja contagem o serviço tirou (sem permissão da tela, ADR 0715) não aparece com zero nem com link.
+        // Card cuja contagem o serviço tirou (sem permissão da tela, ADR 0717) não aparece com zero nem com link.
         $source = ['receivables_overdue' => 'receivables_overdue_cents', 'payables_week' => 'payables_week_cents'];
         return array_values(array_filter(self::dashboardKpis($cards), static fn (array $kpi): bool => array_key_exists($source[$kpi['key']] ?? $kpi['key'], $cards)));
     }
@@ -330,7 +330,7 @@ final class Panel extends Controller
             $this->state($user, 404, 'Página não encontrada', 'O endereço não corresponde a nenhum módulo do ERP.');
             return;
         }
-        // Só os cards das telas que o papel abre, com a mesma regra do menu (ADR 0715); antes o card levava ao 403.
+        // Só os cards das telas que o papel abre, com a mesma regra do menu (ADR 0717); antes o card levava ao 403.
         $can = static fn (string $permission): bool => $user->can($permission);
         $pages = array_filter($this->catalog['pages'], static fn (array $page, string $pageId): bool => $page['group'] === $group
             && (PartnerUnitScreens::partnerOnly($user) ? $pageId === PartnerUnitScreens::PAGE_ID : self::menuAllows($pageId, $can)), ARRAY_FILTER_USE_BOTH);
@@ -423,13 +423,13 @@ final class Panel extends Controller
             }
         }
         if ($template === null && isset(self::NOT_READY[$id]) && !Connect::databaseDisabled()) {
-            // Com banco, tela sem função pronta não mostra o modelo com dados inventados (ADR 0715): diz o que falta.
+            // Com banco, tela sem função pronta não mostra o modelo com dados inventados (ADR 0717): diz o que falta.
             return ['pages/system/not-ready', $this->layoutData($user, $id, self::notReady($id))];
         }
         return [$template ?? 'pages/modules/' . $kind, $this->layoutData($user, $id, $data)];
     }
 
-    /** Motivo de cada tela que ainda não funciona e o atalho para o que já funciona (ADR 0715). */
+    /** Motivo de cada tela que ainda não funciona e o atalho para o que já funciona (ADR 0717). */
     public const NOT_READY = [
         'AP-031' => ['Os pagamentos pelo banco dependem da integração de pagamentos do Banco Inter, que ainda não foi homologada. Enquanto isso, registre o pagamento em Contas a pagar, informando "Pago em" e a conta bancária.',
             ['route' => '/financeiro/contas-a-pagar', 'label' => 'Ir para Contas a pagar']],
@@ -692,7 +692,7 @@ final class Panel extends Controller
             'navMode' => $navMode,
             'navGroup' => $navGroup,
             'navSection' => ErpNav::sectionOf($nav, $pageId),
-            // Conta só de imobiliária (ADR 0684/0715): a migalha não leva às visões gerais da equipe, que dariam 403.
+            // Conta só de imobiliária (ADR 0684/0717): a migalha não leva às visões gerais da equipe, que dariam 403.
             'breadcrumbs' => PartnerUnitScreens::partnerOnly($user)
                 ? array_map(static fn (array $crumb): array => ['label' => $crumb['label'], 'href' => in_array($crumb['href'], ['/dashboard', PartnerUnitScreens::ROUTE], true) ? $crumb['href'] : null], $this->breadcrumbs($page, $group, $title, $nav, $pageId))
                 : $this->breadcrumbs($page, $group, $title, $nav, $pageId),

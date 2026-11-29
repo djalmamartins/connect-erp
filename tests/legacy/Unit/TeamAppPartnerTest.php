@@ -7,7 +7,7 @@ namespace MovesOSTests\Unit;
 use PHPUnit\Framework\TestCase;
 use Source\Services\Team\TeamAppSessions;
 
-/** ADR 0715: a imobiliária (erp_partner) tem erp.access, mas não entra nos apps da equipe. */
+/** ADR 0717: a imobiliária (erp_partner) tem erp.access, mas não entra nos apps da equipe. */
 final class TeamAppPartnerTest extends TestCase
 {
     public function testPartnerOnlyIsNotTeam(): void

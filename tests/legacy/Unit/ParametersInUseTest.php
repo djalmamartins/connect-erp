@@ -10,7 +10,7 @@ use Source\Services\Erp\Invoices;
 use Source\Services\Erp\OperationalDashboard;
 
 /**
- * Parâmetros do ERP que eram gravados mas nenhum módulo lia (ADR 0715): dia de vencimento padrão das faturas
+ * Parâmetros do ERP que eram gravados mas nenhum módulo lia (ADR 0717): dia de vencimento padrão das faturas
  * (AP-157), os limites dos alertas do painel (AP-159) e o máximo de linhas dos relatórios (AP-166), em regras puras.
  */
 final class ParametersInUseTest extends TestCase

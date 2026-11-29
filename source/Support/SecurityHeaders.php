@@ -11,7 +11,7 @@ namespace Source\Support;
  * - frame-ancestors 'self' e X-Frame-Options SAMEORIGIN: nenhuma tela pode ser aberta escondida dentro de outro site
  *   (clickjacking). Só o próprio host pode emoldurar;
  * - Referrer-Policy: outro site recebe só o domínio de onde o visitante veio, nunca o caminho com ids;
- * - Permissions-Policy: câmera só para o próprio sistema (vistoria), localização só para o próprio sistema (check-in da vistoria, ADR 0715), sem microfone ou pagamento;
+ * - Permissions-Policy: câmera só para o próprio sistema (vistoria), localização só para o próprio sistema (check-in da vistoria, ADR 0717), sem microfone ou pagamento;
  * - HSTS fora do laboratório: depois do primeiro acesso por HTTPS, o navegador não abre mais por HTTP. Sem
  *   includeSubDomains, para não prender subdomínios que a Connect ainda não usa.
  *

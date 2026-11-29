@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 use Source\Controllers\Erp\Connect\Panel;
 
 /**
- * Tela sem função pronta não mostra o modelo com dados inventados quando há banco (ADR 0715): mostra o que falta.
+ * Tela sem função pronta não mostra o modelo com dados inventados quando há banco (ADR 0717): mostra o que falta.
  */
 final class ErpNotReadyScreenTest extends TestCase
 {

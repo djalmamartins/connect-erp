@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Passeio de ponta a ponta (ADR 0715): entra com cada papel em cada sistema, abre todas as páginas que
+ * Passeio de ponta a ponta (ADR 0717): entra com cada papel em cada sistema, abre todas as páginas que
  * o papel alcança e executa as ações de cada uma no navegador:
  *
  * Com E2E_ACOES (padrão admin,morador) o passeio filtra, imprime, clica e grava; nos outros papéis só abre cada

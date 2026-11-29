@@ -75,7 +75,7 @@ final class FinancialDashboard
     public static function activityTitle(string $entity, string $action): string
     {
         $label = self::ACTIVITY_ENTITIES[$entity][0] ?? $entity;
-        // Ação sem rótulo não aparece com o nome técnico (ticket_follow) na tela (ADR 0715).
+        // Ação sem rótulo não aparece com o nome técnico (ticket_follow) na tela (ADR 0717).
         $verb = self::ACTION_LABELS[$action] ?? 'alterado';
         if (in_array($entity, self::FEMININE, true) && str_ends_with($verb, 'o')) {
             $verb = substr($verb, 0, -1) . 'a';
@@ -330,7 +330,7 @@ final class FinancialDashboard
         $out = [];
         foreach ($logs as $log) {
             $entity = (string)$log['entity'];
-            // Link só para a tela que o papel abre (ADR 0715); sem ela a atividade aparece sem link.
+            // Link só para a tela que o papel abre (ADR 0717); sem ela a atividade aparece sem link.
             $opens = Access::can(self::ACTIVITY_PERMISSIONS[$entity] ?? 'erp.access', $user);
             $condo = $owner[$entity][(int)$log['entity_id']] ?? null;
             if ($condo === null || !isset($allowed[$condo])) {

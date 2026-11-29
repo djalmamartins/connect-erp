@@ -46,5 +46,5 @@ a demonstração.
 - [ ] Navegação e acessibilidade verificadas por pessoa no Mac
 
 ## Pendências / perguntas
-- CONFIRMADO (ADR 0715): a fatura nova vem com o vencimento no dia padrão da competência (`Invoices::defaultDueOn`, dia 1 a 28) e muda quando a competência muda; vencimento em branco ao gravar usa o mesmo dia.
+- CONFIRMADO (ADR 0717): a fatura nova vem com o vencimento no dia padrão da competência (`Invoices::defaultDueOn`, dia 1 a 28) e muda quando a competência muda; vencimento em branco ao gravar usa o mesmo dia.
 - Verificação manual no Mac.

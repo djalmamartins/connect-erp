@@ -53,7 +53,7 @@ final class OperationalDashboard
      * @return array<string, int>
      */
     /**
-     * Permissão de ver cada contagem operacional (ADR 0715): a mesma da tela para onde o card leva. Sem ela, o
+     * Permissão de ver cada contagem operacional (ADR 0717): a mesma da tela para onde o card leva. Sem ela, o
      * card e o alerta somem; antes o Financeiro via quantas ocorrências, entregas e reservas havia e o link dava 403.
      */
     public const CARD_PERMISSIONS = [
