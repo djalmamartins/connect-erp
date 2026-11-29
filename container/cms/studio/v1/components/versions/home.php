@@ -1,6 +1,6 @@
 <?php
 $this->layout('layouts/studio');
-// Produtos de Studio > Versões (ADR 0728): os mesmos de Studio::VERSION_PRODUCTS.
+// Produtos de Studio > Versões (ADR 0729): os mesmos de Studio::VERSION_PRODUCTS.
 $products=['erp'=>['ERP','business-outline'],'web'=>['Site','globe-outline'],'app'=>['Morador (web)','phone-portrait-outline'],'morador'=>['Morador (celular)','home-outline'],'support'=>['SAC','help-buoy-outline'],'sac'=>['SAC (celular)','headset-outline'],'meudia'=>['Meu Dia','today-outline'],'leituras'=>['Leituras','water-outline'],'portaria'=>['Portaria','shield-checkmark-outline'],'ponto'=>['Ponto','finger-print-outline'],'webmail'=>['E-mail Connect','mail-outline'],'talk'=>['Connect Talk','chatbubbles-outline'],'studio'=>['Studio','studio-logo-outline-white.svg']];
 $current=null;
 foreach($versions as $candidate){if($candidate->status==='current'){$current=$candidate;break;}}

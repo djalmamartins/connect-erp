@@ -14,9 +14,12 @@ final class MailSandboxTest extends TestCase
     {
         self::assertSame('teste@connect.lab', MailSandbox::target('local', 'sandbox', ' teste@connect.lab '));
         self::assertSame('teste@connect.lab', MailSandbox::target('local', 'SANDBOX', 'teste@connect.lab'));
-        self::assertNull(MailSandbox::target('production', 'sandbox', 'teste@connect.lab'), 'Produção nunca redireciona.');
-        self::assertNull(MailSandbox::target('local', 'log', 'teste@connect.lab'));
-        self::assertNull(MailSandbox::target('local', '', 'teste@connect.lab'), 'Chave com nome errado = vazia.');
+        // ADR 0728: produção com ERP_MAIL_DELIVERY=sandbox é modo de teste; o envio direto também vai à caixa (antes ia ao real).
+        self::assertSame('teste@connect.lab', MailSandbox::target('production', 'sandbox', 'teste@connect.lab'));
+        // ADR 0728: fora da produção, com caixa de teste, nunca vai para endereço real, qualquer que seja o modo.
+        self::assertSame('teste@connect.lab', MailSandbox::target('local', 'log', 'teste@connect.lab'));
+        self::assertSame('teste@connect.lab', MailSandbox::target('local', '', 'teste@connect.lab'), 'Chave com nome errado não manda para o real.');
+        self::assertNull(MailSandbox::target('production', 'production', 'teste@connect.lab'));
         self::assertNull(MailSandbox::target('local', 'sandbox', 'nao-e-email'));
         self::assertNull(MailSandbox::target('local', 'sandbox', null));
     }
@@ -43,7 +46,7 @@ final class MailSandboxTest extends TestCase
     public function testQueueUsesSandboxAndMailerIsClearedOnFailure(): void
     {
         $email = (string)file_get_contents(dirname(__DIR__, 3) . '/source/Support/Email.php');
-        self::assertMatchesRegularExpression('/function send\(.*?MailSandbox::current\(\).*?addAddress\(\$sandboxTo \?\?/s', $email,
+        self::assertMatchesRegularExpression('/function send\(.*?TestMode::mail\(\).*?addAddress\(\$sandboxTo \?\?/s', $email,
             'O envio direto (recuperação de senha) também vai para a caixa de teste.');
         self::assertMatchesRegularExpression('/finally \{[^}]*clearAllRecipients\(\)/s', $email,
             'Destinatário de um envio que falhou não pode seguir no próximo e-mail da fila.');

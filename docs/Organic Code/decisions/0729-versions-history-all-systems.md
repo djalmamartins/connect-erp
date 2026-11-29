@@ -1,4 +1,4 @@
-# 0728 — Histórico de versões de todos os sistemas no Studio
+# 0729 — Histórico de versões de todos os sistemas no Studio
 
 - **Status:** aceito
 - **Data:** 2026-11-29
@@ -8,7 +8,7 @@
 
 O Studio > Versões tinha só cinco produtos (Web, App, Studio, ERP e Suporte), cada um com uma linha
 "Fundação" criada sozinha. O Djalma pediu que entrassem os sistemas novos e que o histórico de cada um
-fosse preenchido até a versão atual, dizendo o que mudou e por que a versão subiu. O ERP está em 1.4.0 (subiu na ADR 0725, boas-vindas nas listas).
+fosse preenchido até a versão atual, dizendo o que mudou e por que a versão subiu. O ERP está em 1.5.0 (subiu nas ADRs 0725 e 0728, de outras entregas do mesmo dia).
 
 ## Decisão
 
@@ -16,10 +16,10 @@ fosse preenchido até a versão atual, dizendo o que mudou e por que a versão s
   (app do SAC), `leituras`, `portaria`, `ponto`, `webmail` (E-mail Connect) e `talk` (Connect Talk, só a
   ligação com o ERP, porque o Talk é um projeto separado no Raspberry Pi). A lista fica em
   `Studio::VERSION_PRODUCTS` e vale para a tela, a publicação e a criação da tabela.
-- Migration `20261129_2330_versions_history` grava o histórico montado a partir dos ADRs, com as datas das
+- Migration `20261129_2340_versions_history` grava o histórico montado a partir dos ADRs, com as datas das
   entregas. Cada nota tem "Por que subiu" e "O que mudou", em português simples. Antes da 1.0.0 (29/11) o
   ERP não tinha número; as versões 0.1.0 a 0.9.0 são marcos reconstruídos por fase do trabalho.
-- Versões atuais: ERP 1.4.0, Site 1.3.0, Morador (web) 1.4.0, Morador (celular) 1.4.0, Studio 3.5.0,
+- Versões atuais: ERP 1.5.0, Site 1.3.0, Morador (web) 1.4.0, Morador (celular) 1.4.0, Studio 3.5.0,
   SAC 1.4.0, SAC (celular) 1.4.0, Meu Dia 1.5.0, Leituras 1.1.0, Portaria 1.1.0, Ponto 1.1.0,
   E-mail Connect 1.0.0 e Connect Talk 1.2.0. As constantes `VERSION_*` de `source/Boot/Settings.php`
   acompanham (o "ALFA" do app web saiu).

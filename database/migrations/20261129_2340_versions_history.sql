@@ -1,4 +1,4 @@
--- ADR 0728: histórico de versões de todos os sistemas no Studio > Versões.
+-- ADR 0729: histórico de versões de todos os sistemas no Studio > Versões.
 -- Acrescenta os produtos novos e grava o histórico de cada um até a versão atual.
 -- Idempotente: pode rodar de novo; versões publicadas à mão no Studio não são alteradas.
 ALTER TABLE movesos_versions MODIFY product ENUM('web','app','studio','erp','support','morador','meudia','sac','leituras','portaria','ponto','webmail','talk') NOT NULL DEFAULT 'studio';
@@ -112,6 +112,11 @@ O que mudou:
 - Reenviar boas-vindas e chamar no WhatsApp direto da lista de usuários.
 - Cora fora das telas (a cobrança é só pelo Banco Inter).
 - Conta 2.92 dos acordos no plano de contas padrão.','archived',NULL,'2026-11-29 17:00:00'),
+('erp','1.5.0','Modo de teste no Studio','Por que subiu: Melhoria: ligar e desligar o modo de teste sem mexer no arquivo .env.
+
+O que mudou:
+- Aba Modo de teste nas Configurações do Studio para e-mails, fila, push e nota fiscal.
+- Em teste, todo e-mail enviado pelo sistema vai para a caixa de teste, inclusive criação de conta e boas-vindas.','archived',NULL,'2026-11-29 19:00:00'),
 ('web','1.0.0','Site da Connect','Por que subiu: Primeira versão do site da Connect Condomínios.
 
 O que mudou:
@@ -227,6 +232,7 @@ O que mudou:
 - Páginas, política e termos do Studio abrem no site, com versão aceita.
 - Sugestão de pessoa e e-mail ao digitar e foto no lugar das iniciais.
 - Reenviar boas-vindas e chamar no WhatsApp na lista de usuários.
+- Aba Modo de teste nas Configurações, sem mexer no .env.
 - Ícone real de cada sistema no alternador e logo maior.
 - Versões com o histórico do ERP, do site, do SAC e dos sete apps.','archived',NULL,'2026-11-29 09:00:00'),
 ('support','1.0.0','Help Desk','Por que subiu: Primeira versão do atendimento da Connect.
@@ -381,7 +387,7 @@ ON DUPLICATE KEY UPDATE
   name = IF(created_by IS NULL AND name = 'Fundação', VALUES(name), name);
 
 -- Uma versão atual por produto: a última do histórico (ou uma maior publicada à mão depois).
-UPDATE movesos_versions SET status = IF(version = '1.4.0', 'current', 'archived') WHERE product = 'erp' AND NOT EXISTS (SELECT 1 FROM (SELECT id FROM movesos_versions WHERE product = 'erp' AND created_by IS NOT NULL AND published_at > '2026-11-29 22:00:00') manual);
+UPDATE movesos_versions SET status = IF(version = '1.5.0', 'current', 'archived') WHERE product = 'erp' AND NOT EXISTS (SELECT 1 FROM (SELECT id FROM movesos_versions WHERE product = 'erp' AND created_by IS NOT NULL AND published_at > '2026-11-29 22:00:00') manual);
 UPDATE movesos_versions SET status = IF(version = '1.3.0', 'current', 'archived') WHERE product = 'web' AND NOT EXISTS (SELECT 1 FROM (SELECT id FROM movesos_versions WHERE product = 'web' AND created_by IS NOT NULL AND published_at > '2026-11-29 22:00:00') manual);
 UPDATE movesos_versions SET status = IF(version = '1.4.0', 'current', 'archived') WHERE product = 'app' AND NOT EXISTS (SELECT 1 FROM (SELECT id FROM movesos_versions WHERE product = 'app' AND created_by IS NOT NULL AND published_at > '2026-11-29 22:00:00') manual);
 UPDATE movesos_versions SET status = IF(version = '1.4.0', 'current', 'archived') WHERE product = 'morador' AND NOT EXISTS (SELECT 1 FROM (SELECT id FROM movesos_versions WHERE product = 'morador' AND created_by IS NOT NULL AND published_at > '2026-11-29 22:00:00') manual);
