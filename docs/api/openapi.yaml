@@ -169,6 +169,7 @@ components:
         talk_protocol: { type: [string, 'null'], description: Protocolo da conversa no Talk (external_ref) }
         condominium_id: { type: [integer, 'null'] }
         unit_id: { type: [integer, 'null'] }
+        tracking_url: { type: [string, 'null'], format: uri, description: 'Página pública onde quem escreveu acompanha o chamado (/suporte/chamado/{protocolo}?c={código}), sem login; o Talk manda no WhatsApp (ADR 0690)' }
     MonthClosingRecord:
       type: object
       description: Fechamento gravado (foto dos totais no momento do fechamento, ADR 0031)
@@ -2095,7 +2096,7 @@ paths:
       security: [{ session: [], csrf: [] }]
       requestBody:
         required: true
-        content: { application/json: { schema: { type: object, required: [name, user_id, scopes], properties: { name: { type: string, minLength: 3, maxLength: 80 }, user_id: { type: integer }, scopes: { type: array, minItems: 1, items: { type: string, enum: [condominiums.read, people.read, residents.read, charges.read, tickets.write] } }, expires_in_days: { type: integer, enum: [0, 30, 90, 180, 365], default: 0 }, allowed_ips: { type: [string, 'null'], maxLength: 255 } } } } }
+        content: { application/json: { schema: { type: object, required: [name, user_id, scopes], properties: { name: { type: string, minLength: 3, maxLength: 80 }, user_id: { type: integer }, scopes: { type: array, minItems: 1, items: { type: string, enum: [condominiums.read, people.read, residents.read, charges.read, tickets.write, staff.login] } }, expires_in_days: { type: integer, enum: [0, 30, 90, 180, 365], default: 0 }, allowed_ips: { type: [string, 'null'], maxLength: 255 } } } } }
       responses:
         '201': { description: Criado, content: { application/json: { schema: { type: object, properties: { data: { type: object, properties: { token: { type: string, pattern: '^ctk_[0-9a-f]{64}$' }, item: { type: object } } } } } } } }
         '400': { description: JSON inválido }
@@ -10099,7 +10100,8 @@ paths:
       summary: A conversa do WhatsApp vira chamado do Help Desk (idempotente)
       description: >-
         Abre o chamado com origem "talk" pelo mesmo serviço dos outros chamados (ADR 0034) e ele cai na fila do Help
-        Desk. Repetir com o mesmo talk_protocol devolve 200 com o mesmo chamado, sem duplicar. Com resident_id, o
+        Desk. Repetir com o mesmo talk_protocol devolve 200 com o mesmo chamado, sem duplicar. O talk_protocol no
+        formato SAC + AAAAMMDD + sequência, se estiver livre, vira o protocolo do chamado (ADR 0637). Com resident_id, o
         ERP confere que o morador está no escopo, no condomínio e na unidade informados e que o telefone é dele, e usa o
         nome do cadastro. Sem resident_id, abre como contato não identificado (nome e telefone).
       security: [{ talkIntegration: [] }]
@@ -10138,7 +10140,7 @@ paths:
       security: [{ talkIntegration: [] }]
       parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
       responses:
-        '200': { description: Chamado, content: { application/json: { schema: { type: object, properties: { data: { type: object, properties: { id: { type: integer }, protocol: { type: string }, status: { type: string }, area: { type: string }, talk_protocol: { type: [string, 'null'] }, messages: { type: array, items: { type: object, properties: { id: { type: integer }, from_talk: { type: boolean }, author: { type: string }, body: { type: string }, attachments: { type: integer }, created_at: { type: string } } } } } } } } } } }
+        '200': { description: Chamado, content: { application/json: { schema: { type: object, properties: { data: { type: object, properties: { id: { type: integer }, protocol: { type: string }, status: { type: string }, area: { type: string }, talk_protocol: { type: [string, 'null'] }, tracking_url: { type: [string, 'null'], format: uri }, messages: { type: array, items: { type: object, properties: { id: { type: integer }, from_talk: { type: boolean }, author: { type: string }, body: { type: string }, attachments: { type: integer }, created_at: { type: string } } } } } } } } } } }
         '401': { description: Token ausente ou inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '403': { description: Token sem o escopo tickets.write (insufficient_scope), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '404': { description: Chamado não é do Talk, fora do escopo ou não existe, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
@@ -10155,7 +10157,7 @@ paths:
       parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
       requestBody:
         required: true
-        content: { application/json: { schema: { type: object, required: [message], properties: { message: { type: string, minLength: 2, maxLength: 10000 }, talk_message_id: { type: string, maxLength: 64, example: wamid.HBgM } } } } }
+        content: { application/json: { schema: { type: object, required: [message], properties: { message: { type: string, minLength: 2, maxLength: 10000 }, talk_message_id: { type: string, maxLength: 64, example: wamid.HBgM }, from: { type: string, enum: [customer, staff], default: customer, description: 'staff (ADR 0738) = resposta do atendente no Talk, gravada como nota interna sem mudar a situação' }, author: { type: string, maxLength: 80, description: 'Nome do atendente quando from=staff' } } } } }
       responses:
         '201': { description: Mensagem gravada, content: { application/json: { schema: { type: object, properties: { data: { type: object, properties: { message_id: { type: integer }, status: { type: string }, duplicate: { type: boolean } } } } } } } }
         '200': { description: Mesmo talk_message_id, já gravado (duplicate true) }
@@ -10276,12 +10278,55 @@ paths:
                     properties:
                       id: { type: integer }
                       name: { type: string }
-                      scopes: { type: array, items: { type: string, enum: [condominiums.read, people.read, residents.read, charges.read, tickets.write] } }
+                      scopes: { type: array, items: { type: string, enum: [condominiums.read, people.read, residents.read, charges.read, tickets.write, staff.login] } }
                       expires_at: { type: [string, 'null'], description: 'AAAA-MM-DD HH:MM:SS; null = sem validade' }
                       rate_limit: { type: object, properties: { requests: { type: integer, example: 120 }, seconds: { type: integer, example: 60 } } }
                       condominiums: { type: array, items: { type: object, properties: { id: { type: integer }, name: { type: string } } } }
         '401': { description: Token ausente, inválido, revogado, vencido ou de IP fora da lista, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '429': { description: Passou do limite do token (Retry-After), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /talk/staff/login:
+    post:
+      operationId: talkStaffLogin
+      tags: [Talk]
+      summary: Login único do Talk com o usuário do ERP (ADR 0643, staff.login)
+      description: >-
+        O ERP emite em GET /ambiente/talk (sessão completa, senha + 2FA) um código de uso único de 60 s e leva o navegador
+        a TALK_URL/ambiente/entrar/talk/{code}. O Talk troca o código aqui pelo funcionário. Só passa quem tem a permissão
+        talk.access (papel ou liberação no cadastro do usuário; sem papel nega, talk. é estrito). Qualquer recusa = 404.
+      security: [{ talkIntegration: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string, pattern: '^[a-f0-9]{64}$' } } } } }
+      responses:
+        '200': { description: Funcionário, content: { application/json: { schema: { type: object, properties: { data: { type: object, required: [id, name, email], properties: { id: { type: integer }, name: { type: string }, email: { type: string, description: minúsculas } } } } } } } }
+        '401': { description: Token ausente ou inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Token sem o escopo staff.login (insufficient_scope), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: Código inválido, vencido, já usado, de outro ambiente ou de quem não tem talk.access, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429': { description: Muitas tentativas (30 por minuto por IP), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /talk/staff:
+    get:
+      operationId: talkStaffList
+      tags: [Talk]
+      summary: Equipe do Talk, quem tem talk.access (ADR 0643, staff.login)
+      description: Funcionários com a permissão "Atendimento por WhatsApp (Connect Talk)" e conta não excluída, por nome. A tela Equipe do Talk cria, atualiza e desativa a partir desta lista.
+      security: [{ talkIntegration: [] }]
+      responses:
+        '200': { description: Equipe, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { type: object, required: [id, name, email], properties: { id: { type: integer }, name: { type: string }, email: { type: string } } } } } } } } }
+        '401': { description: Token ausente ou inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Token sem o escopo staff.login, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /talk/staff/{id}:
+    get:
+      operationId: talkStaffStatus
+      tags: [Talk]
+      summary: O funcionário ainda pode usar o Talk? (ADR 0643, staff.login)
+      description: O Talk pergunta a cada poucos minutos e encerra a sessão quando active = false (talk.access retirado ou conta excluída).
+      security: [{ talkIntegration: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: Situação, content: { application/json: { schema: { type: object, properties: { data: { type: object, required: [id, name, email, active], properties: { id: { type: integer }, name: { type: string }, email: { type: string }, active: { type: boolean } } } } } } } }
+        '401': { description: Token ausente ou inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Token sem o escopo staff.login, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: Usuário não existe, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /talk/condominiums:
     get:
       operationId: talkCondominiums
