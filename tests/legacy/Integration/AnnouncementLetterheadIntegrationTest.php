@@ -148,10 +148,12 @@ final class AnnouncementLetterheadIntegrationTest extends TestCase
         $a = $service->announce($this->admin, ['condominium_id' => $this->alpha, 'subject' => 'Obra do portão', 'body' => '<p>Orçamentos em anexo.</p>']);
         $attachments = new AnnouncementAttachments($this->pdo, new VirtualDisk($this->pdo, null, $this->root, true));
         $pdf = $this->tempPdf();
+        $copy = (string)tempnam(sys_get_temp_dir(), 'pdf');
+        copy($pdf, $copy);   // mesmo conteúdo: o FPDF grava a hora, e um PDF novo pode mudar de um segundo para o outro
         $first = $attachments->attach($this->admin, (int)$a['id'], ['name' => 'orcamento.pdf', 'tmp_name' => $pdf, 'error' => UPLOAD_ERR_OK, 'size' => filesize($pdf)]);
         self::assertSame('orcamento.pdf', $first['name']);
         self::assertSame('comunicados', $this->pdo->query('SELECT folder FROM erp_documents WHERE id = ' . (int)$first['document_id'])->fetchColumn(), 'Pasta Comunicados do Disco Virtual.');
-        $again = $attachments->attach($this->admin, (int)$a['id'], ['name' => 'orcamento.pdf', 'tmp_name' => $this->tempPdf(), 'error' => UPLOAD_ERR_OK]);
+        $again = $attachments->attach($this->admin, (int)$a['id'], ['name' => 'orcamento.pdf', 'tmp_name' => $copy, 'error' => UPLOAD_ERR_OK]);
         self::assertSame($first['id'], $again['id'], 'Mesmo arquivo: reaproveita, sem cópia.');
         self::assertCount(1, $service->find($this->admin, (int)$a['id'])['attachments']);
 
