@@ -39,4 +39,4 @@ e quanto está em aberto, com as contas sintéticas somando as analíticas.
 - [ ] Navegação e acessibilidade verificadas por pessoa no Mac
 
 ## Pendências
-- Não há exportação CSV deste relatório: a API só devolve JSON e a tela só imprime.
+- ~~Não há exportação CSV deste relatório~~ FEITO em 30/11 (ADR 0734): botão Download (PDF, Excel e CSV) pela API com `format=`.
