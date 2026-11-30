@@ -24,6 +24,9 @@ use Source\Support\Audit;
  */
 final class TalkStaffLogin
 {
+    /** Papéis do ERP que entram no Talk como supervisor (vê todos os setores e cuida da equipe). */
+    public const ADMIN_ROLES = ['developer', 'super_admin'];
+
     public function __construct(private ?Environments $environments = null)
     {
     }
@@ -81,12 +84,37 @@ final class TalkStaffLogin
     }
 
     /** @return array{id:int, name:string, email:string} */
+    /**
+     * Ambientes do alternador do Talk (ADR 0739): os do catálogo do ERP que a pessoa abre, cada um pela própria
+     * permissão (studio.access, erp.access, support.manage...). Desenvolvedor passa em todas.
+     *
+     * @return list<array{key:string, label:string, description:string}>
+     */
+    public static function environments(User $user): array
+    {
+        $out = [];
+        foreach (Environments::menu($user, 'talk', 'erp.localhost') as $e) {
+            $permission = Environments::permission($e['key']);
+            if ($permission !== null && !Access::can($permission, $user)) {
+                continue;
+            }
+            $out[] = ['key' => $e['key'], 'label' => $e['label'], 'description' => $e['description']];
+        }
+        return $out;
+    }
+
     private function describe(User $user): array
     {
         return [
             'id' => (int)$user->id,
             'name' => trim($user->fullName()),
             'email' => mb_strtolower(trim((string)$user->email)),
+            // Desenvolvedor e Administrador global entram no Talk como supervisor, vendo tudo (ADR 0739)
+            'admin' => in_array((string)(Access::role($user)->slug ?? ''), self::ADMIN_ROLES, true),
+            // ambientes que a pessoa abre (mesmo alternador do ERP, cada um com a sua permissão): o Talk mostra só estes
+            'environments' => self::environments($user),
+            // foto do perfil (ADR 0699) ou null: o Talk mostra as iniciais
+            'photo' => \Source\Support\Avatar::url((int)$user->id),
         ];
     }
 }
