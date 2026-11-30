@@ -32,8 +32,10 @@ use Source\Support\Access;
  * Contas da equipe pelo ERP, sem o Studio (ADR 0691, StaffAccounts):
  *  POST /api/v1/erp-users {first_name, last_name, email, document, phone_cell?, role, condominium_ids[]} (erp.users.manage)
  *  GET  /api/v1/erp-users/{id}                                         ficha (erp.users.view; e-mail e CPF mascarados sem manage)
- *  POST /api/v1/erp-users/{id}/profile {first_name, last_name, email, document, phone_cell?, role}  (erp.users.manage)
+ *  POST /api/v1/erp-users/{id}/profile {first_name, last_name, email, document, phone_cell?, role, datebirth?, genre?}  (erp.users.manage)
  *  POST /api/v1/erp-users/{id}/condominiums {condominium_ids[]}         (erp.users.manage)
+ *  POST /api/v1/erp-users/{id}/address {code, street, number, complement?, district, city, state, description?} (ADR 0730)
+ *  POST /api/v1/erp-users/{id}/photo (multipart: photo) | /photo/remove  foto da pessoa (ADR 0730; erp.users.manage)
  *  POST /api/v1/erp-users/{id}/access {permission, effect}              ERP, SAC, Talk e partes do Studio (erp.permissions.manage)
  *  POST /api/v1/erp-users/{id}/block | /unblock | /password-link        (erp.users.manage)
  *  POST /api/v1/erp-users/{id}/password-link/whatsapp  link de senha pelo WhatsApp: { whatsapp_url, phone } (ADR 0710)
@@ -152,6 +154,39 @@ final class ErpAdmin
         [$user, $body] = $this->write(['erp.users.view', 'erp.users.manage']);
         if ($user !== null) {
             $this->run(fn (): array => (new StaffAccounts())->update($user, $this->id($data), $body));
+        }
+    }
+
+    /** POST /erp-users/{id}/address — endereço principal (ADR 0730). @param array{id?:string} $data */
+    public function setAddress(array $data): void
+    {
+        [$user, $body] = $this->write(['erp.users.view', 'erp.users.manage']);
+        if ($user !== null) {
+            $this->run(fn (): array => (new StaffAccounts())->setAddress($user, $this->id($data), $body));
+        }
+    }
+
+    /** POST /erp-users/{id}/photo — multipart com o campo photo (ADR 0730). @param array{id?:string} $data */
+    public function setPhoto(array $data): void
+    {
+        $user = $this->authorize(['erp.users.view', 'erp.users.manage']);
+        if ($user === null) {
+            return;
+        }
+        if (request_limit('erp_staff_photo', 30, 600)) {
+            JsonResponse::send(429, ['error' => ['code' => 'too_many_requests', 'message' => 'Muitas trocas de foto. Aguarde alguns minutos.']]);
+            return;
+        }
+        $file = is_array($_FILES['photo'] ?? null) ? $_FILES['photo'] : [];
+        $this->run(fn (): array => (new StaffAccounts())->setPhoto($user, $this->id($data), $file));
+    }
+
+    /** POST /erp-users/{id}/photo/remove — volta para as iniciais (ADR 0730). @param array{id?:string} $data */
+    public function removePhoto(array $data): void
+    {
+        [$user] = $this->write(['erp.users.view', 'erp.users.manage']);
+        if ($user !== null) {
+            $this->run(fn (): array => (new StaffAccounts())->setPhoto($user, $this->id($data), null));
         }
     }
 

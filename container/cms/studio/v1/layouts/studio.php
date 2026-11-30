@@ -211,5 +211,6 @@ const studioPreviewUserPhoto=file=>{if(!file)return;if(!['image/jpeg','image/png
 studioUserPhotoInput?.addEventListener('change',()=>studioPreviewUserPhoto(studioUserPhotoInput.files[0]));['dragenter','dragover'].forEach(eventName=>studioUserPhotoDrop?.addEventListener(eventName,event=>{event.preventDefault();studioUserPhotoDrop.classList.add('dragging')}));['dragleave','drop'].forEach(eventName=>studioUserPhotoDrop?.addEventListener(eventName,event=>{event.preventDefault();studioUserPhotoDrop.classList.remove('dragging')}));studioUserPhotoDrop?.addEventListener('drop',event=>{const file=event.dataTransfer.files[0];if(!file)return;const transfer=new DataTransfer();transfer.items.add(file);studioUserPhotoInput.files=transfer.files;studioPreviewUserPhoto(file)});
 </script>
 <?= $this->section('scripts') ?>
+<script src="<?= url('/container/shared/assets/avatar/photo-edit.js') . '?v=' . filemtime(dirname(__DIR__, 4) . '/shared/assets/avatar/photo-edit.js') ?>" defer></script>
 </body>
 </html>

@@ -123,11 +123,20 @@ if (CONF_MODE === "2")
 /**
  * versin
  */
-const VERSION_SITE = "1.0.0";
-const VERSION_APP = "ALFA";
-const VERSION_STUDIO = "3.0.0";
-const VERSION_ERP = "1.5.0"; // versão mostrada no canto do ERP (ADR 0715): 1.0.0 → 1.1.0 (melhoria) → 1.1.1 (correção)
-const VERSION_SUPPORT = "1.0.0";
+const VERSION_SITE = "1.3.0";
+const VERSION_APP = "1.5.0"; // app web do morador
+const VERSION_STUDIO = "3.6.0";
+const VERSION_ERP = "1.6.0"; // versão mostrada no canto do ERP (ADR 0715): 1.0.0 → 1.1.0 (melhoria) → 1.1.1 (correção)
+const VERSION_SUPPORT = "1.5.0"; // SAC (antigo Help Desk) e Central de Ajuda
+// Apps de celular, webmail e Talk em Studio > Versões (ADR 0729). O histórico de cada um vem da migration 20261129_2340.
+const VERSION_MORADOR = "1.4.0";
+const VERSION_MEUDIA = "1.5.0";
+const VERSION_SAC = "1.4.0";
+const VERSION_LEITURAS = "1.1.0";
+const VERSION_PORTARIA = "1.1.0";
+const VERSION_PONTO = "1.1.0";
+const VERSION_WEBMAIL = "1.0.0";
+const VERSION_TALK = "1.2.0";
 
 
 /**

@@ -70,6 +70,8 @@ final class StaffAccounts
     private ErpAccess $access;
     private ?bool $phoneColumn = null;
     private ?bool $whatsappColumn = null;
+    /** @var ?list<string> */
+    private ?array $personal = null;
     /** @var \Closure(int, string, string, string, string): bool */
     private \Closure $sendLink;
 
@@ -153,6 +155,59 @@ final class StaffAccounts
             'phone_cell_whatsapp' => $whatsapp ? 1 : 0];
     }
 
+    /** Gêneros aceitos no cadastro (os mesmos do Studio). */
+    public const GENRES = ['uninformed' => 'Não informado', 'female' => 'Feminino', 'male' => 'Masculino', 'other' => 'Outro'];
+
+    /**
+     * Nascimento e gênero (ADR 0730, regra pura), opcionais como no Studio. Data em AAAA-MM-DD, entre 1900 e hoje.
+     *
+     * @return array{datebirth:?string, genre:string}
+     */
+    public static function personal(array $input, ?string $today = null): array
+    {
+        $date = is_string($input['datebirth'] ?? null) ? trim($input['datebirth']) : '';
+        if ($date !== '') {
+            $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+            if ($parsed === false || $parsed->format('Y-m-d') !== $date) {
+                throw new InvalidArgumentException('Informe a data de nascimento no formato dd/mm/aaaa.');
+            }
+            if ($date < '1900-01-01' || $date > ($today ?? date('Y-m-d'))) {
+                throw new InvalidArgumentException('A data de nascimento precisa estar entre 1900 e hoje.');
+            }
+        }
+        $genre = is_string($input['genre'] ?? null) ? $input['genre'] : 'uninformed';
+        return ['datebirth' => $date !== '' ? $date : null, 'genre' => isset(self::GENRES[$genre]) ? $genre : 'uninformed'];
+    }
+
+    /**
+     * Endereço principal (ADR 0730, regra pura): as mesmas regras do Studio. CEP com 8 dígitos, UF com 2 letras, rua,
+     * número, bairro e cidade obrigatórios.
+     *
+     * @return array{description:string, code:string, street:string, number:string, complement:string, district:string, city:string, state:string}
+     */
+    public static function address(array $input): array
+    {
+        $text = static fn (string $k, int $max): string => mb_substr(is_string($input[$k] ?? null) ? trim(strip_tags($input[$k])) : '', 0, $max);
+        $row = [
+            'description' => $text('description', 255) !== '' ? $text('description', 255) : 'Endereço principal',
+            'code' => preg_replace('/\D/', '', $text('code', 20)) ?? '',
+            'street' => $text('street', 255), 'number' => $text('number', 255), 'complement' => $text('complement', 255),
+            'district' => $text('district', 255), 'city' => $text('city', 255), 'state' => mb_strtoupper($text('state', 2)),
+        ];
+        if (strlen($row['code']) !== 8) {
+            throw new InvalidArgumentException('Informe o CEP com 8 números.');
+        }
+        if (preg_match('/^[A-Z]{2}$/', $row['state']) !== 1) {
+            throw new InvalidArgumentException('Informe a UF com 2 letras (ex.: MG).');
+        }
+        foreach (['street' => 'a rua', 'number' => 'o número', 'district' => 'o bairro', 'city' => 'a cidade'] as $k => $label) {
+            if ($row[$k] === '') {
+                throw new InvalidArgumentException('Informe ' . $label . '.');
+            }
+        }
+        return $row;
+    }
+
     /** Nível legado de users.level para o papel (o mesmo do Studio e da migration 20261127_2030). */
     public static function legacyLevel(string $role): int
     {
@@ -226,8 +281,20 @@ final class StaffAccounts
         $role = $this->roleOf($userId);
         $condos = $this->pdo->prepare('SELECT condominium_id FROM user_condominium_access WHERE user_id = :u ORDER BY condominium_id');
         $condos->execute(['u' => $userId]);
+        $extra = $this->personalColumns();
+        $more = [];
+        if ($extra !== []) {
+            $stmt = $this->pdo->prepare('SELECT ' . implode(', ', $extra) . ' FROM users WHERE id = :u');
+            $stmt->execute(['u' => $userId]);
+            $more = (array)$stmt->fetch(PDO::FETCH_ASSOC);
+        }
         return [
             'id' => $userId, 'first_name' => (string)$u['first_name'], 'last_name' => (string)$u['last_name'], 'email' => (string)$u['email'],
+            'datebirth' => isset($more['datebirth']) && $more['datebirth'] !== null ? substr((string)$more['datebirth'], 0, 10) : '',
+            'genre' => isset(self::GENRES[(string)($more['genre'] ?? '')]) ? (string)$more['genre'] : 'uninformed',
+            'since' => isset($more['created_at']) ? substr((string)$more['created_at'], 0, 10) : '',
+            'photo' => \Source\Support\Avatar::url($userId),
+            'address' => $this->addressOf($userId),
             'document' => (string)$u['document'], 'phone_cell' => (string)($u['phone_cell'] ?? ''), 'phone_cell_whatsapp' => (bool)($u['phone_cell_whatsapp'] ?? false),
             'role' => $role['slug'],
             'manageable' => ErpAccess::canManage($this->roleOf((int)$admin->id), $role, $userId === (int)$admin->id),
@@ -242,6 +309,8 @@ final class StaffAccounts
     {
         $this->assertManageable($admin, $userId);
         $profile = self::profile($input);
+        $sentPersonal = array_key_exists('datebirth', $input) || array_key_exists('genre', $input);
+        $personal = $sentPersonal ? self::personal($input) : null;   // confere antes de gravar qualquer coisa
         $this->assertUnique($profile, $userId);
         $role = $this->assignableRole($admin, $input['role'] ?? null);
         $phone = $this->hasPhone();
@@ -263,6 +332,21 @@ final class StaffAccounts
             $this->pdo->prepare('DELETE FROM access_user_roles WHERE user_id = :u')->execute(['u' => $userId]);
             $this->pdo->prepare('INSERT INTO access_user_roles (user_id, role_id, assigned_by) VALUES (:u, :r, :by)')
                 ->execute(['u' => $userId, 'r' => $role['id'], 'by' => (int)$admin->id]);
+        }
+        // ADR 0730: nascimento e gênero só mudam quando vêm no pedido (clientes antigos da API não mandam).
+        $personalCols = array_values(array_intersect($this->personalColumns(), ['datebirth', 'genre']));
+        if ($personalCols !== [] && $personal !== null) {
+            $prev = $this->pdo->prepare('SELECT ' . implode(', ', $personalCols) . ' FROM users WHERE id = :u');
+            $prev->execute(['u' => $userId]);
+            $before += (array)$prev->fetch(PDO::FETCH_ASSOC);
+            $sets = [];
+            $params = ['u' => $userId];
+            foreach ($personalCols as $col) {
+                $sets[] = $col . ' = :' . $col;
+                $params[$col] = $personal[$col];
+                $profile[$col] = $personal[$col];
+            }
+            $this->pdo->prepare('UPDATE users SET ' . implode(', ', $sets) . ' WHERE id = :u')->execute($params);
         }
         $after = $profile + ['role' => $role['slug']];
         $old = array_map(static fn (mixed $v): string => (string)$v, (array)$before) + ['role' => (string)$oldRole];
@@ -327,6 +411,52 @@ final class StaffAccounts
     }
 
     /** Bloqueia a conta inteira: fecha ERP, SAC, Talk, Studio e app e encerra as sessões abertas. */
+    /**
+     * Endereço principal da pessoa (ADR 0730, o mesmo app_address do Studio): cria ou troca.
+     *
+     * @return array{user_id:int, changed:bool}
+     */
+    public function setAddress(User $admin, int $userId, array $input): array
+    {
+        $this->assertManageable($admin, $userId);
+        $row = self::address($input);
+        $before = $this->addressOf($userId);
+        if ($before === null) {
+            $this->pdo->prepare('INSERT INTO app_address (users_id, description, code, street, number, complement, district, city, state, status)
+                VALUES (:u, :description, :code, :street, :number, :complement, :district, :city, :state, \'main\')')->execute(['u' => $userId] + $row);
+        } else {
+            $this->pdo->prepare('UPDATE app_address SET description = :description, code = :code, street = :street, number = :number,
+                complement = :complement, district = :district, city = :city, state = :state WHERE id = :id')->execute(['id' => $before['id']] + $row);
+        }
+        $old = $before === null ? [] : array_diff_key($before, ['id' => true]);
+        $changed = array_filter($row, static fn (string $v, string $k): bool => $v !== (string)($old[$k] ?? ''), ARRAY_FILTER_USE_BOTH);
+        if ($changed !== []) {
+            Audit::record('update', 'app_address', $userId, array_intersect_key($old, $changed), $changed + ['origin' => 'erp_users']);
+        }
+        return ['user_id' => $userId, 'changed' => $changed !== []];
+    }
+
+    /**
+     * Foto da pessoa pela ficha do ERP (ADR 0730): troca (com arquivo) ou remove (sem arquivo), pelo ProfilePhoto.
+     *
+     * @param ?array<string, mixed> $file item de $_FILES; null remove a foto
+     * @return array{user_id:int, photo:?string}
+     */
+    public function setPhoto(User $admin, int $userId, ?array $file): array
+    {
+        $this->assertManageable($admin, $userId);
+        $target = (new User())->findById($userId);
+        if (!$target instanceof User) {
+            throw new CondominiumAccessDenied(0);
+        }
+        if ($file === null) {
+            \Source\Services\ProfilePhoto::remove($target, 'erp_users');
+        } else {
+            \Source\Services\ProfilePhoto::replace($target, $file, 'erp_users');
+        }
+        return ['user_id' => $userId, 'photo' => \Source\Support\Avatar::url($userId)];
+    }
+
     public function block(User $admin, int $userId): array
     {
         $this->assertManageable($admin, $userId);
@@ -393,6 +523,34 @@ final class StaffAccounts
         $text = WhatsappLink::staffText((string)$u['first_name'], (string)($u['name'] ?? ''), url("/forget/{$token}"), intdiv(self::LINK_TTL, 3600));
         Audit::record('update', 'user_password_resets', $userId, null, ['origin' => 'erp_users', 'channel' => 'whatsapp']);
         return ['user_id' => $userId, 'whatsapp_url' => WhatsappLink::url($number, $text), 'phone' => WhatsappLink::mask($number)];
+    }
+
+    /** Colunas de nascimento, gênero e data de criação que o banco tem (o esquema do lab tem as três). @return list<string> */
+    private function personalColumns(): array
+    {
+        if ($this->personal === null) {
+            $stmt = $this->pdo->query('SELECT * FROM users LIMIT 0');
+            $names = [];
+            for ($i = 0; $i < $stmt->columnCount(); $i++) {
+                $names[] = (string)($stmt->getColumnMeta($i)['name'] ?? '');
+            }
+            $this->personal = array_values(array_intersect(['datebirth', 'genre', 'created_at'], $names));
+        }
+        return $this->personal;
+    }
+
+    /** Endereço principal da pessoa no app_address, ou null. @return ?array<string, string> */
+    private function addressOf(int $userId): ?array
+    {
+        try {
+            $stmt = $this->pdo->prepare('SELECT id, description, code, street, number, complement, district, city, state FROM app_address
+                WHERE users_id = :u ORDER BY (status = \'main\') DESC, id LIMIT 1');
+            $stmt->execute(['u' => $userId]);
+        } catch (\PDOException) {
+            return null;   // banco sem a tabela de endereços
+        }
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row === false ? null : array_map(static fn (mixed $v): string => (string)$v, $row);
     }
 
     /** O banco tem users.phone_cell? (o esquema do lab tem; instalações mais novas, não). */

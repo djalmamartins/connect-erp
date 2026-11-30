@@ -120,13 +120,36 @@ $this->insert('components/layout/page-head', [
 
         <?php if ($staff !== null): $sid = (int)$staff['id']; $editStaff = $canManageAdmin && $staff['manageable']; $editAccess = $editStaff && ($canManageAccess ?? false);
             $staffName = trim($staff['first_name'] . ' ' . $staff['last_name']); ?>
-            <section class="erp-card" id="ficha" aria-labelledby="ad-staff-title">
-                <div class="erp-card__head"><div><h2 id="ad-staff-title"><?= $this->e($staffName) ?></h2><p><?= $staff['blocked'] ? '<span class="erp-badge erp-badge--danger">Conta bloqueada</span> ' : '' ?>Dados, papel, condomínios e o que esta pessoa abre em cada sistema.</p></div>
-                    <a class="erp-btn erp-btn--ghost erp-btn--sm" href="<?= $this->e($route) ?>">Fechar</a></div>
-                <?php if (!$editStaff): ?><p class="erp-field__hint">Papel igual ou acima do seu, protegido ou a sua própria conta: só consulta.</p><?php endif; ?>
+            <section class="erp-card erp-staff-card" id="ficha" aria-labelledby="ad-staff-title">
+                <?php // ADR 0730: cabeçalho da pessoa com a câmera no avatar (trocar/remover a foto) e a ficha em abas, como no Studio.
+                $roleLabel = null; foreach ($staffRoles as $r) { if ($r['slug'] === $staff['role']) { $roleLabel = $r['name']; } }
+                $addr = $staff['address'] ?? null; ?>
+                <div class="erp-person-head">
+                    <?php if ($editStaff): ?>
+                        <?= \Source\Support\PhotoEditor::html(['name' => $staffName, 'photo' => $staff['photo'] ?? null, 'class' => 'erp-avatar erp-avatar--head', 'tone' => 'erp',
+                            'csrf' => csrf_input(), 'api' => $api('/erp-users/' . $sid . '/photo'), 'remove_api' => $api('/erp-users/' . $sid . '/photo/remove')]) ?>
+                    <?php else: ?>
+                        <?= \Source\Support\Avatar::html($staffName, $staff['photo'] ?? null, 'erp-avatar erp-avatar--head') ?>
+                    <?php endif; ?>
+                    <div class="erp-person-head__text">
+                        <h2 id="ad-staff-title"><?= $this->e($staffName) ?><?php if ($roleLabel !== null): ?> <span class="erp-badge erp-badge--success"><?= $this->e($roleLabel) ?></span><?php endif; ?><?= $staff['blocked'] ? ' <span class="erp-badge erp-badge--danger">Conta bloqueada</span>' : '' ?></h2>
+                        <p><?= $this->e($editStaff ? $staff['email'] : \Source\Services\Erp\RegistryReports::maskEmail($staff['email'])) ?><?= $editStaff && $staff['phone_cell'] !== '' ? ' · ' . $this->e(preg_replace('/^(\d{2})(\d{4,5})(\d{4})$/', '($1) $2-$3', $staff['phone_cell'])) : '' ?><?= ($staff['since'] ?? '') !== '' ? ' · Membro desde ' . $this->e(date('d/m/Y', strtotime($staff['since']))) : '' ?></p>
+                        <?php if ($editStaff): ?><small>Para trocar ou remover a foto, clique na câmera.</small><?php endif; ?>
+                    </div>
+                    <a class="erp-btn erp-btn--ghost erp-btn--sm" href="<?= $this->e($route) ?>">Fechar</a>
+                </div>
+                <?php if (!$editStaff): ?><p class="erp-field__hint">Papel igual ou acima do seu, protegido ou a sua própria conta: só consulta. A sua própria foto e senha ficam em <a href="<?= $this->e(erp_url('/seguranca')) ?>">Meu perfil</a>.</p><?php endif; ?>
 
+                <div class="erp-tabs erp-staff-tabs" role="tablist" aria-label="Ficha de <?= $this->e($staffName) ?>" data-staff-tabs>
+                    <button type="button" role="tab" id="ad-tab-dados" aria-controls="ad-panel-dados" aria-selected="true">Dados</button>
+                    <button type="button" role="tab" id="ad-tab-endereco" aria-controls="ad-panel-endereco" aria-selected="false" tabindex="-1">Endereço</button>
+                    <?php if ($scopeCondominiums !== []): ?><button type="button" role="tab" id="ad-tab-condominios" aria-controls="ad-panel-condominios" aria-selected="false" tabindex="-1">Condomínios</button><?php endif; ?>
+                    <button type="button" role="tab" id="ad-tab-acessos" aria-controls="ad-panel-acessos" aria-selected="false" tabindex="-1">Acessos por sistema</button>
+                    <?php if ($editStaff): ?><button type="button" role="tab" id="ad-tab-conta" aria-controls="ad-panel-conta" aria-selected="false" tabindex="-1">Senha e conta</button><?php endif; ?>
+                </div>
+
+                <div role="tabpanel" id="ad-panel-dados" aria-labelledby="ad-tab-dados">
                 <form class="erp-form" data-access-form data-api="<?= $this->e($api('/erp-users/' . $sid . '/profile')) ?>" data-done="Dados salvos." aria-label="Dados e papel" novalidate>
-                    <h3>Dados e papel</h3>
                     <div class="erp-form__grid">
                         <div class="erp-field erp-col-6"><label for="ad-st-first">Nome</label><input class="erp-input" id="ad-st-first" name="first_name" maxlength="100" required value="<?= $this->e($staff['first_name']) ?>"<?= $editStaff ? '' : ' disabled' ?>></div>
                         <div class="erp-field erp-col-6"><label for="ad-st-last">Sobrenome</label><input class="erp-input" id="ad-st-last" name="last_name" maxlength="100" required value="<?= $this->e($staff['last_name']) ?>"<?= $editStaff ? '' : ' disabled' ?>></div>
@@ -138,14 +161,37 @@ $this->insert('components/layout/page-head', [
                             <?php $known = false; foreach ($staffRoles as $r): $known = $known || $r['slug'] === $staff['role']; ?><option value="<?= $this->e($r['slug']) ?>"<?= $r['slug'] === $staff['role'] ? ' selected' : '' ?>><?= $this->e($r['name']) ?></option><?php endforeach; ?>
                             <?php if (!$known): ?><option value="" selected><?= $this->e($staff['role'] !== null ? 'Papel atual fora da equipe' : 'Sem papel') ?></option><?php endif; ?>
                         </select></div>
+                        <div class="erp-field erp-col-3"><label for="ad-st-birth">Data de nascimento <span class="erp-muted">(opcional)</span></label><input class="erp-input" type="date" id="ad-st-birth" name="datebirth" min="1900-01-01" max="<?= date('Y-m-d') ?>" value="<?= $this->e($editStaff ? ($staff['datebirth'] ?? '') : '') ?>"<?= $editStaff ? '' : ' disabled' ?>></div>
+                        <div class="erp-field erp-col-3"><label for="ad-st-genre">Gênero</label><select class="erp-select" id="ad-st-genre" name="genre"<?= $editStaff ? '' : ' disabled' ?>>
+                            <?php foreach (\Source\Services\Erp\StaffAccounts::GENRES as $gv => $gl): ?><option value="<?= $gv ?>"<?= ($staff['genre'] ?? 'uninformed') === $gv ? ' selected' : '' ?>><?= $gl ?></option><?php endforeach; ?>
+                        </select></div>
                     </div>
                     <div data-form-error aria-live="assertive"></div>
                     <?php if ($editStaff): ?><div class="erp-form__actions"><button type="submit" class="erp-btn erp-btn--primary">Salvar dados</button></div><?php endif; ?>
                 </form>
+                </div>
+
+                <div role="tabpanel" id="ad-panel-endereco" aria-labelledby="ad-tab-endereco" hidden>
+                <form class="erp-form" data-access-form data-api="<?= $this->e($api('/erp-users/' . $sid . '/address')) ?>" data-done="Endereço salvo." aria-label="Endereço" novalidate>
+                    <p class="erp-field__hint">O endereço principal da pessoa, o mesmo do Studio.<?= $addr === null ? ' Ainda não cadastrado.' : '' ?></p>
+                    <div class="erp-form__grid">
+                        <div class="erp-field erp-col-3"><label for="ad-ad-cep">CEP</label><input class="erp-input" id="ad-ad-cep" name="code" inputmode="numeric" maxlength="9" placeholder="00000-000" required value="<?= $this->e($editStaff ? ($addr['code'] ?? '') : '') ?>"<?= $editStaff ? '' : ' disabled' ?>></div>
+                        <div class="erp-field erp-col-6"><label for="ad-ad-street">Rua</label><input class="erp-input" id="ad-ad-street" name="street" maxlength="255" required value="<?= $this->e($editStaff ? ($addr['street'] ?? '') : '') ?>"<?= $editStaff ? '' : ' disabled' ?>></div>
+                        <div class="erp-field erp-col-3"><label for="ad-ad-number">Número</label><input class="erp-input" id="ad-ad-number" name="number" maxlength="255" required value="<?= $this->e($editStaff ? ($addr['number'] ?? '') : '') ?>"<?= $editStaff ? '' : ' disabled' ?>></div>
+                        <div class="erp-field erp-col-6"><label for="ad-ad-compl">Complemento <span class="erp-muted">(opcional)</span></label><input class="erp-input" id="ad-ad-compl" name="complement" maxlength="255" value="<?= $this->e($editStaff ? ($addr['complement'] ?? '') : '') ?>"<?= $editStaff ? '' : ' disabled' ?>></div>
+                        <div class="erp-field erp-col-6"><label for="ad-ad-district">Bairro</label><input class="erp-input" id="ad-ad-district" name="district" maxlength="255" required value="<?= $this->e($editStaff ? ($addr['district'] ?? '') : '') ?>"<?= $editStaff ? '' : ' disabled' ?>></div>
+                        <div class="erp-field erp-col-6"><label for="ad-ad-city">Cidade</label><input class="erp-input" id="ad-ad-city" name="city" maxlength="255" required value="<?= $this->e($editStaff ? ($addr['city'] ?? '') : '') ?>"<?= $editStaff ? '' : ' disabled' ?>></div>
+                        <div class="erp-field erp-col-3"><label for="ad-ad-uf">UF</label><input class="erp-input" id="ad-ad-uf" name="state" maxlength="2" placeholder="MG" required value="<?= $this->e($editStaff ? ($addr['state'] ?? '') : '') ?>"<?= $editStaff ? '' : ' disabled' ?>></div>
+                        <div class="erp-field erp-col-3"><label for="ad-ad-desc">Identificação <span class="erp-muted">(opcional)</span></label><input class="erp-input" id="ad-ad-desc" name="description" maxlength="255" placeholder="Casa, trabalho ou endereço principal" value="<?= $this->e($editStaff ? ($addr['description'] ?? '') : '') ?>"<?= $editStaff ? '' : ' disabled' ?>></div>
+                    </div>
+                    <div data-form-error aria-live="assertive"></div>
+                    <?php if ($editStaff): ?><div class="erp-form__actions"><button type="submit" class="erp-btn erp-btn--primary">Salvar endereço</button></div><?php endif; ?>
+                </form>
+                </div>
 
                 <?php if ($scopeCondominiums !== []): ?>
+                <div role="tabpanel" id="ad-panel-condominios" aria-labelledby="ad-tab-condominios" hidden>
                 <form class="erp-form" data-access-form data-api="<?= $this->e($api('/erp-users/' . $sid . '/condominiums')) ?>" data-done="Condomínios salvos." aria-label="Condomínios" novalidate>
-                    <h3>Condomínios</h3>
                     <fieldset class="erp-field erp-charge-units"><legend>Marque os condomínios que a pessoa vê <span class="erp-muted" data-access-count>(0 marcados)</span></legend>
                         <div class="erp-charge-units__grid erp-charge-units__grid--people"><?php foreach ($scopeCondominiums as $cid => $cname): ?><label class="erp-check"><input type="checkbox" name="condominium_ids[]" value="<?= (int)$cid ?>"<?= in_array((int)$cid, $staff['condominiums'], true) ? ' checked' : '' ?><?= $editStaff ? '' : ' disabled' ?>> <?= $this->e($cname) ?></label><?php endforeach; ?></div>
                     </fieldset>
@@ -153,9 +199,11 @@ $this->insert('components/layout/page-head', [
                     <div data-form-error aria-live="assertive"></div>
                     <?php if ($editStaff): ?><div class="erp-form__actions"><button type="submit" class="erp-btn">Salvar condomínios</button></div><?php endif; ?>
                 </form>
+                </div>
                 <?php endif; ?>
 
-                <h3 id="ad-st-access-title">Acessos por sistema</h3>
+                <div role="tabpanel" id="ad-panel-acessos" aria-labelledby="ad-tab-acessos" hidden>
+                <h3 id="ad-st-access-title" class="erp-sr-only">Acessos por sistema</h3>
                 <p class="erp-field__hint">"Segue o papel" usa o que o papel dá. "Liberar" e "Bloquear" valem só para esta pessoa; bloquear sempre vence. Liberar uma parte do Studio libera também a entrada no Studio. Para as telas do ERP, use <a href="<?= $this->e(erp_url('/configuracoes/permissoes-de-usuarios') . '?usuario=' . $sid) ?>">Permissões de Usuários</a>.</p>
                 <div class="erp-table-wrap" role="region" aria-labelledby="ad-st-access-title" tabindex="0"><table class="erp-table">
                     <thead><tr><th scope="col">Acesso</th><th scope="col">Pelo papel</th><th scope="col">Para esta pessoa</th><th scope="col">Vale</th></tr></thead>
@@ -169,9 +217,11 @@ $this->insert('components/layout/page-head', [
                     </tr><?php endforeach; ?></tbody>
                 </table></div>
                 <p class="erp-field__hint">A coluna "Vale" mostra o que valia ao abrir a ficha; atualize a página para ver o efeito das mudanças.</p>
+                </div>
 
                 <?php if ($editStaff): ?>
-                <h3>Senha e bloqueio</h3>
+                <div role="tabpanel" id="ad-panel-conta" aria-labelledby="ad-tab-conta" hidden>
+                <p class="erp-field__hint">Link para criar ou trocar a senha (vale 72 horas), 2FA e bloqueio da conta inteira.</p>
                 <div class="erp-form__actions">
                     <button type="button" class="erp-btn" data-access-post data-api="<?= $this->e($api('/erp-users/' . $sid . '/password-link')) ?>" data-body="{}"
                         data-confirm="Mandar para <?= $this->e($staffName) ?> o e-mail com o link para criar ou trocar a senha?" data-done="Link de senha enviado."><?= $icon('lock', 'erp-icon--sm') ?>Enviar link de senha</button>
@@ -186,7 +236,22 @@ $this->insert('components/layout/page-head', [
                             data-confirm="Bloquear a conta de <?= $this->e($staffName) ?>? Fecha ERP, SAC, Talk e Studio e encerra as sessões abertas." data-confirm-undo="sim" data-confirm-undo-text="Dá para desbloquear nesta mesma ficha." data-confirm-tone="danger" data-done="Conta bloqueada.">Bloquear conta</button><?php endif; ?>
                     <?php endif; ?>
                 </div>
+                </div>
                 <?php endif; ?>
+                <script>
+                // Ficha em abas (ADR 0730): a aba aberta fica no endereço (#aba-endereco) e volta depois de salvar.
+                (function () {
+                  var list = document.querySelector('[data-staff-tabs]');
+                  if (!list) return;
+                  var tabs = Array.prototype.slice.call(list.querySelectorAll('[role="tab"]'));
+                  var show = function (tab) { tabs.forEach(function (t) { var on = t === tab; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; var p = document.getElementById(t.getAttribute('aria-controls')); if (p) p.hidden = !on; }); };
+                  var wanted = (location.hash.match(/^#aba-([a-z]+)$/) || [])[1];
+                  tabs.forEach(function (t) {
+                    if (wanted && t.id === 'ad-tab-' + wanted) show(t);
+                    t.addEventListener('click', function () { if (history.replaceState) history.replaceState(null, '', '#aba-' + t.id.replace('ad-tab-', '')); });
+                  });
+                })();
+                </script>
             </section>
         <?php endif; ?>
 
