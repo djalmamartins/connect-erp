@@ -110,14 +110,14 @@ $this->insert('components/layout/page-head', [
             <section class="erp-card" aria-labelledby="as-notice-title">
                 <div class="erp-card__head"><div><h2 id="as-notice-title">Edital de convocação</h2><p><?= $a['status'] === 'draft' ? 'Ajuste o texto antes de convocar. Ele vira o comunicado do edital, no app e no portal.' : 'Publicado como comunicado na convocação.' ?></p></div>
                     <a class="erp-btn" href="<?= $this->e($api('/' . (int)$a['id'] . '/notice/pdf')) ?>" target="_blank" rel="noopener"><?= $icon('printer', 'erp-icon--sm') ?>Ver o PDF</a></div>
-                <?php if ($a['status'] === 'draft' && $canManageAssembly && $assemblyNotice !== null): ?>
+                <?php if ($a['status'] === 'draft' && $canManageAssembly && ($assemblyNotice ?? null) !== null): ?>
                     <form class="erp-form" data-assembly-notice data-api="<?= $this->e($api('/' . (int)$a['id'] . '/notice')) ?>" novalidate>
                         <div class="erp-form__grid"><div class="erp-field erp-col-12"><label for="as-notice-body">Texto do edital</label><textarea class="erp-textarea" data-moves-editor="basic" data-editor-height="360" id="as-notice-body" name="body" maxlength="<?= \Source\Services\Erp\Announcements::MAX_BODY ?>"><?= $this->e((string)$assemblyNotice) ?></textarea>
-                            <small class="erp-field__hint"><?= $a['notice_edited'] ? 'Texto ajustado pela equipe. Apague tudo e salve para voltar ao modelo.' : 'Modelo feito com a pauta, as datas e o local. Mudou a pauta ou a data? Apague tudo e salve para refazer o modelo.' ?></small></div></div>
+                            <small class="erp-field__hint"><?= !empty($a['notice_edited']) ? 'Texto ajustado pela equipe. Apague tudo e salve para voltar ao modelo.' : 'Modelo feito com a pauta, as datas e o local. Mudou a pauta ou a data? Apague tudo e salve para refazer o modelo.' ?></small></div></div>
                         <div data-form-error aria-live="assertive"></div>
                         <div class="erp-form__actions"><button type="submit" class="erp-btn erp-btn--primary">Salvar o edital</button></div>
                     </form>
-                <?php elseif ($a['announcement_id'] !== null): ?>
+                <?php elseif (($a['announcement_id'] ?? null) !== null): ?>
                     <p><a href="<?= $this->e(erp_url($catalog['pages']['AP-111']['route'] ?? '/comunicacao/comunicados-gerais') . '?comunicado=' . (int)$a['announcement_id']) ?>">Abrir o comunicado do edital</a> para ver a entrega, anexar arquivos ou corrigir o texto.</p>
                 <?php endif; ?>
             </section>

@@ -105,9 +105,9 @@ $this->insert('components/layout/page-head', [
             <?php endif; ?>
             <?php if ($a['kind'] === 'general'): ?>
                 <dl class="erp-import-facts">
-                    <div><dt>Para quem</dt><dd><?= $this->e($a['group_labels'] === [] ? 'Todos' : implode(', ', $a['group_labels'])) ?></dd></div>
-                    <div><dt>Fica no app até</dt><dd><?= $a['visible_until'] ? $this->e($date($a['visible_until'])) . ($a['removed'] ? ' (já saiu do app)' : '') : 'Sem data' ?></dd></div>
-                    <?php if ($a['edited_at']): ?><div><dt>Editado em</dt><dd><?= $this->e($stamp($a['edited_at'])) ?></dd></div><?php endif; ?>
+                    <div><dt>Para quem</dt><dd><?= $this->e(($a['group_labels'] ?? []) === [] ? 'Todos' : implode(', ', $a['group_labels'])) ?></dd></div>
+                    <div><dt>Fica no app até</dt><dd><?= !empty($a['visible_until']) ? $this->e($date($a['visible_until'])) . (!empty($a['removed']) ? ' (já saiu do app)' : '') : 'Sem data' ?></dd></div>
+                    <?php if (!empty($a['edited_at'])): ?><div><dt>Editado em</dt><dd><?= $this->e($stamp($a['edited_at'])) ?></dd></div><?php endif; ?>
                 </dl>
             <?php endif; ?>
             <?php if ($a['kind'] === 'general' && ($a['body'] ?? null) !== null): ?>
@@ -129,7 +129,7 @@ $this->insert('components/layout/page-head', [
                 <div class="erp-form__actions"><button type="button" class="erp-btn erp-btn--danger" data-cancel-open data-api="<?= $this->e(url('/api/v1/announcements/' . (int)$a['id'] . '/cancel')) ?>" data-label="<?= $this->e($kindLabel($a['kind']) . ' nº ' . (int)$a['id'] . ': ' . $a['subject']) ?>">Cancelar o que não saiu</button></div>
             <?php endif; ?>
         </section>
-        <?php if ($commEditing): $editScheduled = (bool)$a['scheduled']; ?>
+        <?php if ($commEditing): $editScheduled = !empty($a['scheduled']); ?>
             <form class="erp-card erp-form" data-announce-edit data-api="<?= $this->e(url('/api/v1/announcements/' . (int)$a['id'])) ?>" data-detail="<?= $this->e($route . '?comunicado=' . (int)$a['id']) ?>" aria-labelledby="announce-edit-title" novalidate>
                 <div class="erp-card__head"><div><h2 id="announce-edit-title">Alterar comunicado</h2></div></div>
                 <div class="erp-alert erp-alert--warning" role="note"><?= $icon('alert') ?><div><strong>Editar não avisa de novo.</strong>O texto novo aparece no app e no portal, mas o sininho não toca outra vez. Para avisar de novo, faça um comunicado novo.</div></div>
