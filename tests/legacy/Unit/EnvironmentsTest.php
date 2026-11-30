@@ -168,7 +168,7 @@ final class EnvironmentsTest extends TestCase
 
     public function testWithoutPermissionsOnlySiteAndSupportShow(): void
     {
-        // ADR 0739: cada sistema só para quem tem a permissão dele; o Site e o Suporte, para todos.
+        // ADR 0740: cada sistema só para quem tem a permissão dele; o Site e o Suporte, para todos.
         $_SERVER['HTTP_HOST'] = 'erp.connect.lab';
         self::assertSame([], Environments::menu(null, 'erp'), 'Sem sessão não há alternador.');
         $user = new User();

@@ -23,7 +23,7 @@ use Source\Models\User;
  * /ambiente/{ambiente} no host de origem, que emite um código de uso único (60 s), e o host de
  * destino troca o código pela sessão em /ambiente/entrar/{ambiente}/{código}.
  *
- * Permissão (ADR 0739, 30/11/2026): cada pessoa vê só os sistemas que abre (Studio studio.access, ERP
+ * Permissão (ADR 0740, 30/11/2026): cada pessoa vê só os sistemas que abre (Studio studio.access, ERP
  * erp.access, SAC support.manage, Moradores app.access, Talk talk.access). O Site e o Suporte (Central de
  * Ajuda, no site) aparecem para todo usuário logado. canAccess() é o único ponto de decisão, usado pelo
  * painel e pela troca em /ambiente/{ambiente}; dentro de cada ambiente a rota continua validando a própria
@@ -66,11 +66,11 @@ final class Environments
         return isset(self::ENVIRONMENTS[$key]);
     }
 
-    /** Ambientes que todo usuário logado vê: o site e a Central de Ajuda (ADR 0739). */
+    /** Ambientes que todo usuário logado vê: o site e a Central de Ajuda (ADR 0740). */
     public const OPEN_TO_ALL = ['site', 'support'];
 
     /**
-     * Quem vê cada ambiente (ADR 0739): o Site e o Suporte, todo usuário logado; os demais, só quem tem a
+     * Quem vê cada ambiente (ADR 0740): o Site e o Suporte, todo usuário logado; os demais, só quem tem a
      * permissão do ambiente. Falha na checagem nega (Access::can).
      */
     public static function canAccess(?User $user, string $key): bool

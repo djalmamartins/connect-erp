@@ -69,7 +69,7 @@ final class EnvironmentSwitcher
         foreach ($items as $item) {
             $isCurrent = (bool)($item['current'] ?? false);
             $html .= '<a class="cx-envswitch__item' . ($isCurrent ? ' is-current' : '') . '" href="' . $e((string)$item['href']) . '"'
-                // Outro sistema abre em nova aba (ADR 0739); o atual fica na mesma.
+                // Outro sistema abre em nova aba (ADR 0740); o atual fica na mesma.
                 . ($isCurrent ? ' aria-current="page"' : ' target="_blank" rel="noopener"') . ' data-environment="' . $e((string)$item['key']) . '">'
                 . self::icon($iconBase, (string)$item['key'])
                 . '<span><strong>' . $e((string)$item['label']) . '</strong><small>' . $e((string)$item['description']) . '</small></span>'

@@ -42,7 +42,7 @@ final class EnvironmentSwitcherTest extends TestCase
             self::assertStringContainsString('<small>' . $kicker . '</small><strong>' . $name . '</strong>', $html);
             self::assertStringContainsString('Ambientes Connect', $html);
             self::assertSame(7, substr_count($html, 'class="cx-envswitch__item'));
-            // Todo outro sistema abre em nova aba (ADR 0739); o atual, não.
+            // Todo outro sistema abre em nova aba (ADR 0740); o atual, não.
             self::assertSame(6, substr_count($html, ' target="_blank" rel="noopener"'));
             self::assertDoesNotMatchRegularExpression('~is-current"[^>]*target=~', $html);
             self::assertSame(1, substr_count($html, 'aria-current="page"'));

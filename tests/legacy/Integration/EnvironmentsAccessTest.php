@@ -10,7 +10,7 @@ use Source\Services\Environments;
 use Source\Support\Access;
 
 /**
- * Ambientes Connect só com os sistemas que a pessoa abre (ADR 0739): cada item exige a permissão do
+ * Ambientes Connect só com os sistemas que a pessoa abre (ADR 0740): cada item exige a permissão do
  * ambiente; o Site e o Suporte aparecem para todo usuário logado.
  */
 final class EnvironmentsAccessTest extends TestCase
