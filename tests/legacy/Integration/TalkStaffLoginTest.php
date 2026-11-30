@@ -82,6 +82,7 @@ final class TalkStaffLoginTest extends TestCase
         $keys = array_column($who['environments'], 'key');
         self::assertContains('talk', $keys);
         self::assertContains('erp', $keys, 'Desenvolvedor vê todos os ambientes no alternador do Talk.');
+        self::assertArrayHasKey('photo', $who, 'Foto do perfil (ou null) para o Talk.');
         $att = $login->exchange($this->code($attendant));
         self::assertFalse($att['admin']);
         self::assertNotContains('studio', array_column($att['environments'], 'key'), 'Sem studio.access, o Studio não aparece.');

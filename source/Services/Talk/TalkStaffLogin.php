@@ -113,6 +113,8 @@ final class TalkStaffLogin
             'admin' => in_array((string)(Access::role($user)->slug ?? ''), self::ADMIN_ROLES, true),
             // ambientes que a pessoa abre (mesmo alternador do ERP, cada um com a sua permissão): o Talk mostra só estes
             'environments' => self::environments($user),
+            // foto do perfil (ADR 0699) ou null: o Talk mostra as iniciais
+            'photo' => \Source\Support\Avatar::url((int)$user->id),
         ];
     }
 }
