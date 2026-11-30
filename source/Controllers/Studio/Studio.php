@@ -1147,6 +1147,24 @@ class Studio extends Controller
                 return;
             }
 
+            // ADR 0730: câmera no avatar do topo do perfil; a foto é salva sozinha, sem mexer nos outros dados.
+            if ($data["action"] === "photo" || $data["action"] === "photo_remove") {
+                if (!$targetUser) { $this->jsonMessage("Usuário não encontrado.", "warning"); return; }
+                if (request_limit("studio_profile_photo", 20, 600)) { $this->jsonMessage("Muitas trocas de foto. Aguarde alguns minutos.", "warning"); return; }
+                try {
+                    if ($data["action"] === "photo_remove") {
+                        \Source\Services\ProfilePhoto::remove($targetUser, "studio_users");
+                    } else {
+                        \Source\Services\ProfilePhoto::replace($targetUser, is_array($_FILES["photo"] ?? null) ? $_FILES["photo"] : [], "studio_users");
+                    }
+                } catch (\InvalidArgumentException $error) {
+                    $this->jsonMessage($error->getMessage(), "warning");
+                    return;
+                }
+                echo json_encode(["reload" => true]);
+                return;
+            }
+
             if ($data["action"] === "address") {
                 if (!$targetUser) { $this->jsonMessage("Usuário não encontrado.", "warning"); return; }
                 $address = $targetUser->address("main") ?: new Address();

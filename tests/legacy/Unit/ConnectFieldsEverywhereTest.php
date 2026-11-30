@@ -25,11 +25,13 @@ final class ConnectFieldsEverywhereTest extends TestCase
         'container/app/connect/v1/partials/bare.php',
     ];
 
-    /** Seletores de foto de perfil continuam com a prévia redonda própria (decisão da ADR 0628). */
+    /**
+     * Seletores de foto de perfil continuam com a prévia redonda própria (decisão da ADR 0628). Desde a ADR 0730 o
+     * perfil do Studio, o do app e os do ERP usam a câmera no avatar (Source\Support\PhotoEditor).
+     */
     private const OPT_OUT = [
-        'container/cms/studio/v1/components/users/form.php',
         'container/app/connect/v1/pages/welcome.php',
-        'container/app/connect/v1/pages/profile.php',
+        'source/Support/PhotoEditor.php',
     ];
 
     private function root(): string
