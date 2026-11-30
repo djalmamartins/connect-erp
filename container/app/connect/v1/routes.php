@@ -24,6 +24,8 @@ foreach (app_host() ? ['', '/app'] : ['/app'] as $appBase) {
     $route->get("/manifest.webmanifest", "AppScreens:manifest");
     $route->get("/sw.js", "AppScreens:serviceWorker");
     $route->get("/offline", "AppScreens:offline");
+    $route->get("/descadastrar/{token}", "AppUnsubscribe:show");
+    $route->post("/descadastrar/{token}", "AppUnsubscribe:show");
 
     $route->get("/boletos", "AppScreens:charges");
     $route->get("/boletos/{id}/pdf", "AppScreens:chargePdf");

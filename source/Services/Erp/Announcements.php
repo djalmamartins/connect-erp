@@ -239,7 +239,10 @@ final class Announcements
      * tudo ou nada, ligado pelo batch_key; a escolha de unidades só vale com um condomínio (ADR 0735).
      *
      * @param array{condominium_id?:mixed, condominium_ids?:mixed, subject?:mixed, body?:mixed, audience?:mixed, unit_ids?:mixed, send_at?:mixed,
-     *     groups?:mixed, visible_until?:mixed, print_attachments_only?:mixed} $input
+     *     groups?:mixed, visible_until?:mixed, print_attachments_only?:mixed, send_email?:mixed} $input
+     *
+     * send_email (ADR 0736): também por e-mail; cada unidade vira announcement.email na fila em vez de
+     * announcement.published (que fica só no histórico, ADR 0601).
      */
     public function announce(User $user, array $input): array
     {
@@ -253,6 +256,7 @@ final class Announcements
             throw new InvalidArgumentException('"Fica no app até" tem de ser no dia da publicação ou depois.');
         }
         $attachmentsOnly = filter_var($input['print_attachments_only'] ?? false, FILTER_VALIDATE_BOOL);
+        $email = filter_var($input['send_email'] ?? false, FILTER_VALIDATE_BOOL);
         $audience = ($input['audience'] ?? 'all') === 'units' ? 'units' : 'all';
         if ($audience === 'units' && count($condominiums) > 1) {
             throw new InvalidArgumentException('Para escolher unidades, envie para um condomínio só.');
@@ -274,9 +278,9 @@ final class Announcements
             foreach ($targets as $condominium => $units) {
                 $this->lock($condominium);
                 $id = $this->insert($user, $condominium, 'general', $subject, $body, $audience, $sendAt, count($units),
-                    ['audience_groups' => $groups, 'visible_until' => $until, 'print_attachments_only' => $attachmentsOnly ? 1 : 0, 'batch_key' => $batch]);
+                    ['audience_groups' => $groups, 'visible_until' => $until, 'print_attachments_only' => $attachmentsOnly ? 1 : 0, 'send_email' => $email ? 1 : 0, 'batch_key' => $batch]);
                 foreach ($units as $unit) {
-                    $outbox->record('announcement.published', "announcement:{$id}:{$unit['id']}", $condominium, 'erp_announcements', $id,
+                    $outbox->record($email ? 'announcement.email' : 'announcement.published', "announcement:{$id}:{$unit['id']}", $condominium, 'erp_announcements', $id,
                         ['announcement_id' => $id, 'unit_id' => (int)$unit['id'], 'unit_label' => (string)$unit['label']], (int)$user->id, $sendAt);
                 }
                 $created[] = [$id, count($units)];
@@ -591,10 +595,10 @@ final class Announcements
     private function insert(User $user, int $condominium, string $kind, string $subject, ?string $body, string $audience, string $sendAt, int $units, array $extra = []): int
     {
         $this->pdo->prepare('INSERT INTO erp_announcements (condominium_id, kind, subject, body, audience, audience_groups, send_at, visible_until,
-                print_attachments_only, batch_key, units_count, created_by)
-            VALUES (:c, :k, :s, :b, :a, :g, :d, :v, :p, :bk, :n, :u)')->execute(['c' => $condominium, 'k' => $kind, 's' => $subject, 'b' => $body, 'a' => $audience,
+                print_attachments_only, send_email, batch_key, units_count, created_by)
+            VALUES (:c, :k, :s, :b, :a, :g, :d, :v, :p, :em, :bk, :n, :u)')->execute(['c' => $condominium, 'k' => $kind, 's' => $subject, 'b' => $body, 'a' => $audience,
             'g' => $extra['audience_groups'] ?? null, 'd' => $sendAt, 'v' => $extra['visible_until'] ?? null, 'p' => (int)($extra['print_attachments_only'] ?? 0),
-            'bk' => $extra['batch_key'] ?? null, 'n' => $units, 'u' => (int)$user->id]);
+            'em' => (int)($extra['send_email'] ?? 0), 'bk' => $extra['batch_key'] ?? null, 'n' => $units, 'u' => (int)$user->id]);
         return (int)$this->pdo->lastInsertId();
     }
 
@@ -690,7 +694,7 @@ final class Announcements
             'scheduled' => $r['status'] === 'active' && (string)$r['send_at'] > date('Y-m-d H:i:s'), 'units_count' => (int)$r['units_count'],
             'status' => (string)$r['status'], 'created_at' => (string)$r['created_at'], 'cancelled_at' => $r['cancelled_at'], 'cancel_reason' => $r['cancel_reason'],
             'groups' => ($r['audience_groups'] ?? null) ?: null, 'group_labels' => self::groupLabels(($r['audience_groups'] ?? null) ?: null),
-            'visible_until' => ($r['visible_until'] ?? null) ?: null, 'print_attachments_only' => (int)($r['print_attachments_only'] ?? 0) === 1,
+            'visible_until' => ($r['visible_until'] ?? null) ?: null, 'print_attachments_only' => (int)($r['print_attachments_only'] ?? 0) === 1, 'send_email' => (int)($r['send_email'] ?? 0) === 1,
             'batch_key' => ($r['batch_key'] ?? null) ?: null, 'edited_at' => ($r['edited_at'] ?? null) ?: null,
             'removed' => ($r['visible_until'] ?? null) ? (string)$r['visible_until'] < date('Y-m-d') : false,
             'delivery' => ['pending' => $stats['pending'] ?? 0, 'processing' => $stats['processing'] ?? 0, 'sent' => $stats['sent'] ?? 0,

@@ -12,6 +12,8 @@ use Source\Services\CondominiumScope;
 use Source\Services\Erp\AnnouncementAttachments;
 use Source\Services\Erp\Announcements;
 use Source\Services\Erp\Assemblies;
+use Source\Services\Erp\NoticeUnsubscribe;
+use Source\Services\Erp\NotificationDispatcher;
 use Source\Services\Erp\Registry\RegistryNotFound;
 use Source\Services\Erp\ResidentPortalPermissions;
 use Source\Services\Erp\VirtualDisk;
@@ -239,6 +241,46 @@ final class AnnouncementLetterheadIntegrationTest extends TestCase
     {
         $this->pdo->prepare("INSERT INTO erp_units (condominium_id, number, type) VALUES (?, ?, 'apartamento')")->execute([$condominium, $number]);
         return (int)$this->pdo->lastInsertId();
+    }
+
+    /** Também por e-mail (ADR 0736): só com a marcação, só os grupos do comunicado, com o link de descadastro que funciona. */
+    public function testMarkedAnnouncementGoesByEmailToItsGroupsWithUnsubscribe(): void
+    {
+        $service = new Announcements($this->pdo);
+        $service->announce($this->admin, ['condominium_id' => $this->alpha, 'subject' => 'Só no app', 'body' => 'Comunicado sem e-mail marcado.']);
+        $queued = [];
+        $dispatcher = new NotificationDispatcher($this->pdo, 'development', 'sandbox', 'caixa@mailpit.local', function (string $subject, string $body, string $email, string $name) use (&$queued): int {
+            $queued[] = compact('subject', 'body', 'email', 'name');
+            return count($queued);
+        });
+        $dispatcher->dispatch();
+        self::assertSame([], $queued, 'Sem a marcação, nada vai por e-mail (ADR 0601).');
+
+        $mailed = $service->announce($this->admin, ['condominium_id' => $this->alpha, 'subject' => 'Dedetização da garagem', 'body' => '<p>Dedetização na quinta.</p>',
+            'groups' => ['owner', 'resident'], 'send_email' => true]);
+        self::assertTrue($mailed['send_email']);
+        self::assertSame(2, (int)$this->pdo->query("SELECT COUNT(*) FROM erp_notification_outbox WHERE event_type = 'announcement.email' AND status = 'pending' AND subject_id = " . (int)$mailed['id'])->fetchColumn(), 'Um aviso por unidade.');
+        $dispatcher->dispatch();
+        self::assertEqualsCanonicalizing(['Ana Proprietária', 'Carla Conselheira'], array_column($queued, 'name'), 'O inquilino fica de fora: o comunicado é de proprietário e morador.');
+        foreach ($queued as $mail) {
+            self::assertSame('[TESTE] Dedetização da garagem', $mail['subject']);
+            self::assertStringContainsString('/descadastrar/', $mail['body']);
+            self::assertStringContainsString('<p>Dedetização na quinta.</p>', $mail['body']);
+        }
+
+        $ana = (int)$this->pdo->query("SELECT id FROM erp_residents WHERE name = 'Ana Proprietária'")->fetchColumn();
+        $unsubscribe = new NoticeUnsubscribe($this->pdo);
+        self::assertFalse($unsubscribe->optOut(NoticeUnsubscribe::token($ana) . 'x'));
+        self::assertSame(['name' => 'Ana', 'condominium' => 'Residencial Belas Artes', 'opted_out' => false], $unsubscribe->find(NoticeUnsubscribe::token($ana)));
+        self::assertTrue($unsubscribe->optOut(NoticeUnsubscribe::token($ana)));
+        self::assertSame(1, (int)$this->pdo->query("SELECT notices_opt_out FROM erp_residents WHERE id = {$ana}")->fetchColumn());
+        self::assertTrue($unsubscribe->optOut(NoticeUnsubscribe::token($ana)), 'Clicar de novo não quebra.');
+
+        $queued = [];
+        $service->announce($this->admin, ['condominium_id' => $this->alpha, 'subject' => 'Segundo comunicado', 'body' => 'Outro comunicado por e-mail.', 'send_email' => true]);
+        $dispatcher->dispatch();
+        self::assertNotContains('Ana Proprietária', array_column($queued, 'name'), 'Quem descadastrou não recebe mais.');
+        self::assertContains('Beto Inquilino', array_column($queued, 'name'));
     }
 
     private function resident(int $unit, string $name, string $relationship): User

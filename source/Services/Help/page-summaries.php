@@ -1961,12 +1961,16 @@ return [
         ],
     ],
     'AP-111' => [
-        'faz' => 'Publica um comunicado em papel timbrado da Connect para um ou vários condomínios, com anexos, grupos de pessoas e data para sair do app. Ele aparece no app e no portal do morador; não vai por e-mail.',
+        'faz' => 'Publica um comunicado em papel timbrado da Connect para um ou vários condomínios, com anexos, grupos de pessoas e data para sair do app. Ele aparece no app e no portal do morador e, se você marcar, também vai por e-mail.',
         'artigo' => 'comunicados-gerais',
         'topicos' => [
             [
                 'id' => 'novo-comunicado',
                 'title' => 'Novo comunicado',
+            ],
+            [
+                'id' => 'tambem-por-e-mail',
+                'title' => 'Também por e-mail',
             ],
             [
                 'id' => 'papel-timbrado-e-pdf',
