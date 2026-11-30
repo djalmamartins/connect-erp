@@ -44,5 +44,6 @@ a ata e cancelamento. A votação de cada item fica na AP-017.
 - [ ] Navegação e acessibilidade verificadas por pessoa no Mac
 
 ## Pendências
+- FEITO (ADR 0735): edital no editor antes de convocar, PDF do edital e da ata com observações e linhas de assinatura.
 - A assembleia virtual não tem vídeo nem voto do morador pelo aplicativo: o voto é registrado pela equipe na AP-017.
 - O prazo de 8 dias é o usual; conferir a convenção de cada condomínio.

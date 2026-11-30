@@ -46,7 +46,8 @@ export type Reservation = {
   status: string;
 };
 
-export type Announcement = { id: number; subject: string; body: string; published_at: string };
+export type AnnouncementFile = { id: number; name: string; mime: string; size_bytes: number };
+export type Announcement = { id: number; subject: string; body: string; published_at: string; visible_until?: string | null; attachments?: AnnouncementFile[] };
 
 export type AssemblyItem = {
   id: number;
@@ -336,6 +337,8 @@ export function residentApi(api: ApiClient) {
     chargePdfUrl: (id: number) => api.url(`/resident/charges/${id}/pdf`),
     accountability: () => api.get<AccountabilityLink[]>('/resident/accountability'),
     announcements: () => api.get<Announcement[]>('/resident/announcements'),
+    announcementPdfUrl: (id: number) => api.url(`/resident/announcements/${id}/pdf`),
+    announcementFileUrl: (id: number, attachment: number) => api.url(`/resident/announcements/${id}/attachments/${attachment}/file`),
     commonAreas: () => api.get<CommonArea[]>('/resident/common-areas'),
     areaAvailability: (id: number, month: string) => api.get<AreaAvailability>(`/resident/common-areas/${id}/availability`, { month }),
     reservations: () => api.get<{ reservations: Reservation[]; waitlist: WaitlistEntry[] }>('/resident/reservations'),

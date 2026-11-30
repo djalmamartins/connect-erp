@@ -660,6 +660,12 @@ $route->post("/announcements", "Announcements:store", null, \Source\Support\Midd
 $route->post("/announcements/collection", "Announcements:collection", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/announcements/{id}", "Announcements:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/announcements/{id}/cancel", "Announcements:cancel", null, \Source\Support\Middleware\ApiAuthenticated::class);
+// Comunicado no modelo dos prints (ADR 0735): editar, anexos e PDF timbrado.
+$route->post("/announcements/{id}", "Announcements:update", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/announcements/{id}/attachments", "Announcements:attach", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->delete("/announcements/{id}/attachments/{attachment}", "Announcements:detach", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/announcements/{id}/attachments/{attachment}/file", "Announcements:attachmentFile", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/announcements/{id}/pdf", "Announcements:pdf", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/assemblies", "Assemblies:index", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/assemblies", "Assemblies:store", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/assemblies/{id}", "Assemblies:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
@@ -670,6 +676,12 @@ $route->post("/assemblies/{id}/items/{item}/start", "Assemblies:startItem", null
 $route->post("/assemblies/{id}/items/{item}/votes", "Assemblies:vote", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/assemblies/{id}/items/{item}/close", "Assemblies:closeItem", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/assemblies/{id}/close", "Assemblies:close", null, \Source\Support\Middleware\ApiAuthenticated::class);
+// Edital e ata no modelo dos prints (ADR 0735): editor e PDF timbrado.
+$route->get("/assemblies/{id}/notice", "Assemblies:notice", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/assemblies/{id}/notice", "Assemblies:saveNotice", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/assemblies/{id}/notice/pdf", "Assemblies:noticePdf", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/assemblies/{id}/minutes-notes", "Assemblies:saveMinutesNotes", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/assemblies/{id}/minutes/pdf", "Assemblies:minutesPdf", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/assemblies/{id}/cancel", "Assemblies:cancel", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/assemblies/{id}/attendance-report", "Assemblies:attendanceReport", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/assemblies/{id}/results", "Assemblies:results", null, \Source\Support\Middleware\ApiAuthenticated::class);
@@ -809,6 +821,8 @@ $route->post("/resident/certificates", "ResidentApp:issueCertificate", null, \So
 $route->get("/resident/certificates/{id}/pdf", "ResidentApp:certificatePdf", null, \Source\Support\Middleware\ResidentApiAuthenticated::class);
 $route->get("/resident/accountability", "ResidentApp:accountability", null, \Source\Support\Middleware\ResidentApiAuthenticated::class);
 $route->get("/resident/announcements", "ResidentApp:announcements", null, \Source\Support\Middleware\ResidentApiAuthenticated::class);
+$route->get("/resident/announcements/{id}/pdf", "ResidentApp:announcementPdf", null, \Source\Support\Middleware\ResidentApiAuthenticated::class);
+$route->get("/resident/announcements/{id}/attachments/{attachment}/file", "ResidentApp:announcementFile", null, \Source\Support\Middleware\ResidentApiAuthenticated::class);
 $route->get("/resident/common-areas", "ResidentApp:commonAreas", null, \Source\Support\Middleware\ResidentApiAuthenticated::class);
 $route->get("/resident/common-areas/{id}/availability", "ResidentApp:areaAvailability", null, \Source\Support\Middleware\ResidentApiAuthenticated::class);
 $route->get("/resident/reservations", "ResidentApp:reservations", null, \Source\Support\Middleware\ResidentApiAuthenticated::class);

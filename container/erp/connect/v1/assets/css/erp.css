@@ -786,6 +786,11 @@ p { margin: 0; }
 .erp-comm-textarea { min-height: 180px; }
 .erp-comm-body { border-left: 3px solid var(--erp-border); padding: 4px 0 4px 14px; margin: 0 0 16px; overflow-wrap: anywhere; }
 .erp-comm-subtitle { font-size: 14px; margin: 0 0 8px; }
+.erp-comm-groups { display: flex; flex-wrap: wrap; gap: 8px 20px; width: 100%; }
+.erp-comm-when > .erp-field__hint { width: 100%; }
+.erp-comm-condo { margin: 4px 0 0; }
+.erp-comm-files { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+.erp-comm-files li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .erp-comm-asof { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .erp-comm-asof label { font-size: 13px; }
 .erp-comm-asof .erp-input { width: auto; }

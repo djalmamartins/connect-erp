@@ -40,6 +40,34 @@ $sendWhen = static function (string $prefix) use ($minSend, $maxSend): string {
         . '<small class="erp-muted" id="' . $prefix . '-send-at-hint">Até ' . Announcements::MAX_SCHEDULE_DAYS . ' dias à frente. Até lá, dá para cancelar em Agendada.</small></div></fieldset>';
 };
 
+// Formulário do comunicado no modelo dos prints do Djalma (ADR 0735): o mesmo para o novo e o "Alterar comunicado".
+$commCondominiums ??= [];
+$commEditing ??= false;
+$accept = '.pdf,.jpg,.jpeg,.png,.webp,.docx,.xlsx,.odt,.ods,.csv,.txt,.xml';
+$announceFields = function (string $prefix, ?array $a) use ($accept): string {
+    $e = fn (string $t): string => $this->e($t);
+    $groups = $a === null ? [] : explode(',', (string)($a['groups'] ?? ''));
+    $html = '<div class="erp-field erp-col-12"><label for="' . $prefix . '-subject">Título</label><input class="erp-input" id="' . $prefix . '-subject" name="subject" minlength="5" maxlength="120" required data-comm-count="' . $prefix . '-subject-count" aria-describedby="' . $prefix . '-subject-count" value="' . $e((string)($a['subject'] ?? '')) . '"><small class="erp-muted" id="' . $prefix . '-subject-count">0 de 120</small></div>'
+        . '<div class="erp-field erp-col-12"><label for="' . $prefix . '-body">Texto</label><textarea class="erp-textarea erp-comm-textarea" data-moves-editor="basic" data-editor-height="320" id="' . $prefix . '-body" name="body" minlength="10" maxlength="' . Announcements::MAX_BODY . '" required data-comm-count="' . $prefix . '-body-count" aria-describedby="' . $prefix . '-body-count">' . $e((string)($a['body_source'] ?? '')) . '</textarea><small class="erp-muted" id="' . $prefix . '-body-count">0 de ' . number_format(Announcements::MAX_BODY, 0, ',', '.') . '</small></div>';
+    if ($a !== null && ($a['attachments'] ?? []) !== []) {
+        $html .= '<div class="erp-field erp-col-12"><span class="erp-field__label">Anexos do comunicado</span><ul class="erp-comm-files">';
+        foreach ($a['attachments'] as $f) {
+            $html .= '<li><span>' . $e($f['name']) . ' <small class="erp-muted">(' . number_format($f['size_bytes'] / 1048576, 1, ',', '.') . ' MB)</small></span>'
+                . '<button type="button" class="erp-btn erp-btn--sm" data-comm-detach="' . (int)$f['id'] . '" data-label="' . $e($f['name']) . '">Tirar</button></li>';
+        }
+        $html .= '</ul></div>';
+    }
+    $html .= '<div class="erp-field erp-col-12"><label for="' . $prefix . '-files">' . ($a === null ? 'Anexos' : 'Mais anexos') . '</label><input class="erp-input" type="file" id="' . $prefix . '-files" name="files" multiple accept="' . $accept . '" data-max-bytes="' . \Source\Services\Erp\AnnouncementAttachments::MAX_BYTES . '" data-cx-upload-label="Clique ou arraste o arquivo (PDF, imagem, planilha). Até 10 MB cada, até ' . \Source\Services\Erp\AnnouncementAttachments::MAX_FILES . ' anexos." aria-describedby="' . $prefix . '-files-hint"><small class="erp-field__hint" id="' . $prefix . '-files-hint">O arquivo fica guardado no Disco Virtual do condomínio, na pasta Comunicados. PDF e imagem entram no fim do PDF do comunicado.</small></div>'
+        . '<div class="erp-field erp-col-12"><label class="erp-check"><input type="checkbox" name="print_attachments_only" value="1"' . (!empty($a['print_attachments_only']) ? ' checked' : '') . '> No PDF, imprimir só os anexos (sem a folha do comunicado)</label></div>'
+        . '<fieldset class="erp-field erp-col-12 erp-comm-when"><legend>Para quem</legend><div class="erp-comm-groups">';
+    foreach (Announcements::GROUPS as $value => $label) {
+        $html .= '<label class="erp-check"><input type="checkbox" name="groups" value="' . $value . '"' . (in_array($value, $groups, true) ? ' checked' : '') . '> ' . $e($label) . '</label>';
+    }
+    $html .= '</div><small class="erp-field__hint">Nenhum marcado = todos veem. Síndico e conselho = quem está no cadastro Síndico e conselho com mandato em dia.</small></fieldset>'
+        . '<div class="erp-field erp-col-4"><label for="' . $prefix . '-until">Fica no app até</label><input class="erp-input" type="date" id="' . $prefix . '-until" name="visible_until" min="' . date('Y-m-d') . '" max="' . date('Y-m-d', strtotime('+' . Announcements::MAX_VISIBLE_DAYS . ' days')) . '" value="' . $e((string)($a['visible_until'] ?? '')) . '" aria-describedby="' . $prefix . '-until-hint"><small class="erp-field__hint" id="' . $prefix . '-until-hint">Remoção automática: no dia seguinte some do app e do portal. Vazio = fica.</small></div>';
+    return $html;
+};
+
 $this->insert('components/layout/page-head', [
     'pageEyebrow' => $catalog['groups'][$currentPage['group']]['label'],
     'pageTitle' => $announcementDetail !== null ? $kindLabel($announcementDetail['kind']) . ' nº ' . (int)$announcementDetail['id'] : $currentPage['name'],
@@ -48,7 +76,7 @@ $this->insert('components/layout/page-head', [
 ]);
 ?>
 <?php $commMode = $commMode ?? 'log'; $commNotice = CommunicationScreens::deliveryNotice($commMode); ?>
-<div class="erp-stack" data-erp-communication data-route="<?= $this->e($route) ?>" data-cancel-api="<?= $this->e(url('/api/v1/announcements/__ID__/cancel')) ?>" data-delivery-mode="<?= $this->e($commMode) ?>">
+<div class="erp-stack" data-erp-communication data-route="<?= $this->e($route) ?>" data-cancel-api="<?= $this->e(url('/api/v1/announcements/__ID__/cancel')) ?>" data-attach-api="<?= $this->e(url('/api/v1/announcements/__ID__/attachments')) ?>" data-delivery-mode="<?= $this->e($commMode) ?>">
     <?= csrf_input() ?>
     <?php if ($commNotice !== null): ?>
         <div class="erp-alert" role="note" data-comm-delivery-notice><?= $icon('info') ?><div><strong><?= $this->e($commNotice) ?></strong><a href="<?= $this->e(erp_url('/configuracoes/fila-de-avisos')) ?>">Ver na Fila de avisos</a></div></div>
@@ -75,30 +103,67 @@ $this->insert('components/layout/page-head', [
             <?php if ($a['status'] === 'cancelled'): ?>
                 <div class="erp-alert" role="note"><?= $icon('info') ?><div><strong>Cancelado em <?= $this->e($stamp($a['cancelled_at'])) ?>.</strong><?= $this->e((string)$a['cancel_reason']) ?></div></div>
             <?php endif; ?>
+            <?php if ($a['kind'] === 'general'): ?>
+                <dl class="erp-import-facts">
+                    <div><dt>Para quem</dt><dd><?= $this->e(($a['group_labels'] ?? []) === [] ? 'Todos' : implode(', ', $a['group_labels'])) ?></dd></div>
+                    <div><dt>Fica no app até</dt><dd><?= !empty($a['visible_until']) ? $this->e($date($a['visible_until'])) . (!empty($a['removed']) ? ' (já saiu do app)' : '') : 'Sem data' ?></dd></div>
+                    <?php if (!empty($a['edited_at'])): ?><div><dt>Editado em</dt><dd><?= $this->e($stamp($a['edited_at'])) ?></dd></div><?php endif; ?>
+                </dl>
+            <?php endif; ?>
             <?php if ($a['kind'] === 'general' && ($a['body'] ?? null) !== null): ?>
                 <h3 class="erp-comm-subtitle">Texto</h3>
                 <div class="erp-comm-body erp-rich-text"><?= (string)($a['body_html'] ?? \Source\Support\RichText::html((string)($a['body'] ?? ''))) /* já limpo (ADR 0610) */ ?></div>
+                <?php if (($a['attachments'] ?? []) !== []): ?>
+                    <h3 class="erp-comm-subtitle">Anexos</h3>
+                    <ul class="erp-comm-files"><?php foreach ($a['attachments'] as $f): ?><li><?php if ($f['downloadable']): ?><a href="<?= $this->e(url('/api/v1/announcements/' . (int)$a['id'] . '/attachments/' . (int)$f['id'] . '/file')) ?>"><?= $this->e($f['name']) ?></a><?php else: ?><span><?= $this->e($f['name']) ?></span> <span class="erp-badge erp-badge--danger">Bloqueado pelo antivírus</span><?php endif; ?> <small class="erp-muted">(<?= number_format($f['size_bytes'] / 1048576, 1, ',', '.') ?> MB)</small></li><?php endforeach; ?></ul>
+                <?php endif; ?>
             <?php else: ?>
                 <p class="erp-muted">Cada unidade recebe a quantidade de contas vencidas, o valor sem encargos e o vencimento mais antigo, como estavam na data do aviso.</p>
             <?php endif; ?>
             <p class="erp-field__hint">A entrega segue a fila de avisos. Fora de produção, os e-mails vão só para o log ou para a caixa de teste.</p>
+            <div class="erp-form__actions">
+                <?php if ($a['kind'] === 'general'): ?><a class="erp-btn" href="<?= $this->e(url('/api/v1/announcements/' . (int)$a['id'] . '/pdf')) ?>" target="_blank" rel="noopener"><?= $icon('printer', 'erp-icon--sm') ?>Ver o PDF</a><?php endif; ?>
+                <?php if ($general && $commCanManage && $a['status'] === 'active' && !$commEditing): ?><a class="erp-btn erp-btn--primary" href="<?= $this->e($route . '?comunicado=' . (int)$a['id'] . '&editar=1') ?>">Editar</a><?php endif; ?>
+            </div>
             <?php if ($commCanManage && CommunicationScreens::cancellable($a)): ?>
                 <div class="erp-form__actions"><button type="button" class="erp-btn erp-btn--danger" data-cancel-open data-api="<?= $this->e(url('/api/v1/announcements/' . (int)$a['id'] . '/cancel')) ?>" data-label="<?= $this->e($kindLabel($a['kind']) . ' nº ' . (int)$a['id'] . ': ' . $a['subject']) ?>">Cancelar o que não saiu</button></div>
             <?php endif; ?>
         </section>
+        <?php if ($commEditing): $editScheduled = !empty($a['scheduled']); ?>
+            <form class="erp-card erp-form" data-announce-edit data-api="<?= $this->e(url('/api/v1/announcements/' . (int)$a['id'])) ?>" data-detail="<?= $this->e($route . '?comunicado=' . (int)$a['id']) ?>" aria-labelledby="announce-edit-title" novalidate>
+                <div class="erp-card__head"><div><h2 id="announce-edit-title">Alterar comunicado</h2></div></div>
+                <div class="erp-alert erp-alert--warning" role="note"><?= $icon('alert') ?><div><strong>Editar não avisa de novo.</strong>O texto novo aparece no app e no portal, mas o sininho não toca outra vez. Para avisar de novo, faça um comunicado novo.</div></div>
+                <div class="erp-form__grid">
+                    <?= $announceFields('announce-edit', $a) ?>
+                    <?php if ($editScheduled): ?>
+                        <div class="erp-field erp-col-4"><label for="announce-edit-send-at">Publicar em</label><input class="erp-input" type="datetime-local" id="announce-edit-send-at" name="send_at" min="<?= $minSend ?>" max="<?= $maxSend ?>" value="<?= $this->e(str_replace(' ', 'T', substr((string)$a['send_at'], 0, 16))) ?>"><small class="erp-field__hint">Ainda não saiu: dá para mudar.</small></div>
+                    <?php endif; ?>
+                </div>
+                <div data-form-error aria-live="assertive"></div>
+                <div class="erp-form__actions"><a class="erp-btn" href="<?= $this->e($route . '?comunicado=' . (int)$a['id']) ?>">Desistir</a><button type="submit" class="erp-btn erp-btn--primary">Salvar</button></div>
+            </form>
+        <?php endif; ?>
     <?php else: ?>
         <?php if ($commCanManage && !$scheduledPage): ?>
             <?php if ($commContext === null): ?>
                 <div class="erp-alert" role="note"><?= $icon('info') ?><div><strong>Escolha um condomínio na barra superior para enviar.</strong>A lista abaixo mostra todos os condomínios do seu escopo.</div></div>
             <?php elseif ($general && $commUnits === []): ?>
                 <div class="erp-alert erp-alert--warning" role="note"><?= $icon('alert') ?><div><strong>O condomínio não tem unidade ativa.</strong>Cadastre as unidades em Cadastros › Unidades.</div></div>
-            <?php elseif ($general): ?>
+            <?php elseif ($general): $currentName = ''; foreach ($commCondominiums as $c) { if ((int)$c['id'] === (int)$commContext) { $currentName = $c['name']; } } ?>
                 <form class="erp-card erp-form" data-announce-form data-api="<?= $this->e(url('/api/v1/announcements')) ?>" data-condominium="<?= (int)$commContext ?>" aria-labelledby="announce-title" novalidate>
-                    <div class="erp-card__head"><div><h2 id="announce-title">Novo comunicado</h2><p>O comunicado aparece no app e no portal do morador. O texto sai como você escrever, sem formatação.</p></div></div>
+                    <div class="erp-card__head"><div><h2 id="announce-title">Novo comunicado</h2><p>Aparece no app e no portal do morador, com aviso no sininho. Não vai por e-mail.</p></div><a class="erp-btn erp-btn--sm" href="#comm-list-title">Ir para a lista</a></div>
                     <div class="erp-form__grid">
-                        <div class="erp-field erp-col-12"><label for="announce-subject">Assunto</label><input class="erp-input" id="announce-subject" name="subject" minlength="5" maxlength="120" required data-comm-count="announce-subject-count" aria-describedby="announce-subject-count"><small class="erp-muted" id="announce-subject-count">0 de 120</small></div>
-                        <div class="erp-field erp-col-12"><label for="announce-body">Texto</label><textarea class="erp-textarea erp-comm-textarea" data-moves-editor="basic" id="announce-body" name="body" minlength="10" maxlength="<?= Announcements::MAX_BODY ?>" required data-comm-count="announce-body-count" aria-describedby="announce-body-count"></textarea><small class="erp-muted" id="announce-body-count">0 de <?= number_format(Announcements::MAX_BODY, 0, ',', '.') ?></small></div>
-                        <fieldset class="erp-field erp-col-12 erp-comm-when"><legend>Para quem</legend>
+                        <div class="erp-field erp-col-8"><span class="erp-field__label">Condomínio</span><p class="erp-comm-condo"><strong><?= $this->e($currentName) ?></strong></p></div>
+                        <?php if (count($commCondominiums) > 1): ?>
+                            <div class="erp-field erp-col-4"><label class="erp-check"><input type="checkbox" data-comm-many> Enviar para vários condomínios</label></div>
+                            <fieldset class="erp-field erp-col-12 erp-charge-units" data-comm-condos hidden>
+                                <legend>Condomínios <span class="erp-muted" data-comm-condos-count></span></legend>
+                                <div class="erp-charge-units__grid"><?php foreach ($commCondominiums as $c): ?><label class="erp-check"><input type="checkbox" name="condominium_ids" value="<?= (int)$c['id'] ?>"<?= (int)$c['id'] === (int)$commContext ? ' checked' : '' ?>> <?= $this->e($c['name']) ?></label><?php endforeach; ?></div>
+                                <small class="erp-field__hint">Sai um comunicado igual para cada condomínio, cada um com os seus anexos. A escolha de unidades fica só para um condomínio.</small>
+                            </fieldset>
+                        <?php endif; ?>
+                        <?= $announceFields('announce', null) ?>
+                        <fieldset class="erp-field erp-col-12 erp-comm-when" data-comm-audience><legend>Unidades</legend>
                             <label class="erp-check"><input type="radio" name="audience" value="all" checked> Todas as unidades ativas (<?= count($commUnits) ?>)</label>
                             <label class="erp-check"><input type="radio" name="audience" value="units"> Só as unidades escolhidas</label>
                         </fieldset>
@@ -109,7 +174,7 @@ $this->insert('components/layout/page-head', [
                         <?= $sendWhen('announce') ?>
                     </div>
                     <div data-form-error aria-live="assertive"></div>
-                    <div class="erp-form__actions"><button type="submit" class="erp-btn erp-btn--primary"><?= $icon('megaphone', 'erp-icon--sm') ?>Enviar comunicado</button></div>
+                    <div class="erp-form__actions"><button type="submit" class="erp-btn erp-btn--primary"><?= $icon('megaphone', 'erp-icon--sm') ?>Salvar e publicar</button></div>
                 </form>
             <?php endif; ?>
         <?php endif; ?>
@@ -146,15 +211,16 @@ $this->insert('components/layout/page-head', [
                 <div class="erp-empty"><span class="erp-empty__icon"><?= $icon($scheduledPage ? 'calendar' : 'megaphone') ?></span><strong><?= $scheduledPage ? 'Nenhum envio agendado' : 'Nada enviado ainda' ?></strong><p><?= $scheduledPage ? 'Agende um comunicado em Comunicados gerais ou um aviso em Cobrança.' : 'Os envios aparecem aqui com a situação da entrega.' ?></p></div>
             <?php else: ?>
                 <div class="erp-table-wrap" role="region" aria-labelledby="comm-list-title" tabindex="0"><table class="erp-table">
-                    <thead><tr><th scope="col">Assunto</th><?php if ($commContext === null): ?><th scope="col">Condomínio</th><?php endif; ?><th scope="col"><?= $scheduledPage ? 'Sai em' : 'Envio' ?></th><th scope="col" class="is-num">Unidades</th><th scope="col">Entrega</th><th scope="col">Situação</th><th scope="col" class="is-num">Ações</th></tr></thead>
+                    <thead><tr><th scope="col">Assunto</th><?php if ($commContext === null): ?><th scope="col">Condomínio</th><?php endif; ?><th scope="col"><?= $scheduledPage ? 'Sai em' : 'Envio' ?></th><th scope="col" class="is-num">Unidades</th><th scope="col">Entrega</th><th scope="col">Situação</th><?php if ($general): ?><th scope="col">Para quem</th><?php endif; ?><th scope="col" class="is-num">Ações</th></tr></thead>
                     <tbody><?php foreach ($rows as $r): [$label, $tone] = CommunicationScreens::statusOf($r); $d = $r['delivery']; ?><tr>
                         <td><a href="<?= $this->e($route . '?comunicado=' . (int)$r['id']) ?>"><?= $this->e($r['subject']) ?></a><?php if ($scheduledPage): ?><br><span class="erp-muted"><?= $kindLabel($r['kind']) ?></span><?php endif; ?></td>
                         <?php if ($commContext === null): ?><td><?= $this->e((string)$r['condominium_name']) ?></td><?php endif; ?>
                         <td class="erp-nowrap"><?= $this->e($stamp($r['send_at'])) ?></td>
                         <td class="is-num"><?= (int)$r['units_count'] ?></td>
                         <td class="erp-nowrap"><?= (int)$d['sent'] ?> de <?= (int)$r['units_count'] ?> enviado(s)<?= (int)$d['failed'] > 0 ? ' · <span class="erp-panel-negative">' . (int)$d['failed'] . ' com falha</span>' : '' ?></td>
-                        <td><span class="erp-badge erp-badge--<?= $tone ?>"><?= $label ?></span></td>
-                        <td class="is-num"><?php if ($commCanManage && CommunicationScreens::cancellable($r)): ?><button type="button" class="erp-btn erp-btn--sm" data-cancel-open data-api="<?= $this->e(url('/api/v1/announcements/' . (int)$r['id'] . '/cancel')) ?>" data-label="<?= $this->e($kindLabel($r['kind']) . ' nº ' . (int)$r['id'] . ': ' . $r['subject']) ?>" aria-label="Cancelar <?= $this->e($kindLabel($r['kind']) . ' nº ' . (int)$r['id']) ?>">Cancelar</button><?php else: ?><a class="erp-btn erp-btn--sm erp-btn--ghost" href="<?= $this->e($route . '?comunicado=' . (int)$r['id']) ?>" aria-label="Ver <?= $this->e($kindLabel($r['kind']) . ' nº ' . (int)$r['id']) ?>">Ver</a><?php endif; ?></td>
+                        <td><span class="erp-badge erp-badge--<?= $tone ?>"><?= $label ?></span><?= !empty($r['removed']) ? ' <span class="erp-badge erp-badge--plain">Saiu do app</span>' : '' ?></td>
+                        <?php if ($general): ?><td><?= $this->e(($r['group_labels'] ?? []) === [] ? 'Todos' : implode(', ', $r['group_labels'])) ?></td><?php endif; ?>
+                        <td class="is-num erp-nowrap"><?php if ($r['kind'] === 'general'): ?><a class="erp-btn erp-btn--sm" href="<?= $this->e(url('/api/v1/announcements/' . (int)$r['id'] . '/pdf')) ?>" target="_blank" rel="noopener" aria-label="PDF do comunicado <?= $this->e($r['subject']) ?>">PDF</a><?php if ($general && $commCanManage && $r['status'] === 'active'): ?> <a class="erp-btn erp-btn--sm" href="<?= $this->e($route . '?comunicado=' . (int)$r['id'] . '&editar=1') ?>" aria-label="Editar o comunicado <?= $this->e($r['subject']) ?>">Editar</a><?php endif; ?> <?php endif; ?><?php if ($commCanManage && CommunicationScreens::cancellable($r)): ?><button type="button" class="erp-btn erp-btn--sm" data-cancel-open data-api="<?= $this->e(url('/api/v1/announcements/' . (int)$r['id'] . '/cancel')) ?>" data-label="<?= $this->e($kindLabel($r['kind']) . ' nº ' . (int)$r['id'] . ': ' . $r['subject']) ?>" aria-label="Cancelar <?= $this->e($kindLabel($r['kind']) . ' nº ' . (int)$r['id']) ?>">Cancelar</button><?php else: ?><a class="erp-btn erp-btn--sm erp-btn--ghost" href="<?= $this->e($route . '?comunicado=' . (int)$r['id']) ?>" aria-label="Ver <?= $this->e($kindLabel($r['kind']) . ' nº ' . (int)$r['id']) ?>">Ver</a><?php endif; ?></td>
                     </tr><?php endforeach; ?></tbody>
                 </table></div>
             <?php endif; ?>

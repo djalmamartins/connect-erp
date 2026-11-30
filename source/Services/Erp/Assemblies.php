@@ -160,6 +160,50 @@ final class Assemblies
     }
 
     /**
+     * Edital em texto formatado (regra pura, ADR 0735), no modelo do edital em PDF que o Djalma mandou: saudação,
+     * convocação com datas e local em negrito, ordem do dia numerada e as observações de praxe. A equipe ajusta no
+     * editor antes de convocar.
+     */
+    public static function noticeHtml(array $assembly, array $items, string $city = ''): string
+    {
+        $e = static fn (string $t): string => htmlspecialchars($t, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $months = [1 => 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+        $day = static function (string $at) use ($months): string {
+            $t = (int)strtotime($at);
+            return (int)date('j', $t) . ' de ' . $months[(int)date('n', $t)] . ' de ' . date('Y', $t);
+        };
+        $hour = static function (string $at): string {
+            $t = (int)strtotime($at);
+            $m = (int)date('i', $t);
+            return (int)date('G', $t) . ' horas' . ($m > 0 ? ' e ' . $m . ' minutos' : '');
+        };
+        $kind = $assembly['kind'] === 'ordinaria' ? 'Ordinária' : 'Extraordinária';
+        $mode = ['presencial' => 'Presencial', 'virtual' => 'Online', 'hibrida' => 'Híbrida'][$assembly['mode']] ?? '';
+        $name = 'Assembleia Geral ' . $kind . ($mode !== '' ? ' ' . $mode : '');
+        $first = (string)$assembly['first_call_at'];
+        $call = 'no dia <strong>' . $e($day($first)) . '</strong>, às <strong>' . $e($hour($first)) . '</strong> em <strong>primeira convocação</strong>, com a presença de no mínimo metade mais um dos votos totais';
+        if (!empty($assembly['second_call_at'])) {
+            $call .= ', ou às <strong>' . $e($hour((string)$assembly['second_call_at'])) . ' em segunda convocação</strong>, no mesmo dia e local, com qualquer número de presentes (salvo quórum especial exigido por Lei ou Convenção)';
+        }
+        $html = '<p>Prezados Senhores Condôminos,</p>'
+            . '<p>Na qualidade de administradora do condomínio, a <strong>Connect Condomínios</strong> vem por meio desta convocar os Senhores Condôminos para participarem da <strong>'
+            . $e($name) . '</strong>, a realizar-se ' . $call . ', ' . ($assembly['mode'] === 'presencial' ? 'em ' : 'no ') . '<strong>' . $e((string)$assembly['location']) . '</strong>.</p>'
+            . '<p>A Assembleia terá a seguinte</p><p>ORDEM DO DIA:</p><ol>';
+        foreach ($items as $item) {
+            $html .= '<li>' . $e((string)$item['title']) . '.</li>';
+        }
+        $html .= '</ol><p>OBSERVAÇÕES IMPORTANTES:</p><ul>'
+            . '<li>Os condôminos poderão se fazer representar por procurador, condômino ou não, desde que munido de <strong>procuração com poderes específicos</strong>, devidamente preenchida com os dados do outorgante e do outorgado.</li>'
+            . '<li>Não poderão votar nas deliberações os condôminos que estiverem inadimplentes com suas obrigações condominiais (Código Civil, art. 1.335, III).</li>'
+            . '<li>Inquilinos e moradores poderão participar da assembleia como ouvintes, podendo votar apenas mediante apresentação de procuração do proprietário.</li>'
+            . '<li>A Assembleia respeitará estritamente os assuntos constantes na Ordem do Dia.</li>'
+            . '<li>A ausência dos senhores condôminos não os desobriga de aceitarem como tácita concordância as deliberações aprovadas.</li></ul>'
+            . '<p>' . ($city !== '' ? $e($city) . ', ' : '') . $e($day(date('Y-m-d'))) . '.</p>'
+            . '<p>Atenciosamente,</p><p><strong>Connect Condomínios</strong></p>';
+        return $html;
+    }
+
+    /**
      * Ata (regra pura): o que aconteceu, com presença por unidade e o resultado de cada item. Sem nome nem
      * contato de pessoa: os nomes ficam só no relatório de presença (AP-088).
      */
@@ -260,7 +304,8 @@ final class Assemblies
             $notice = (new Announcements($this->pdo, $this->scope))->announce($user, [
                 'condominium_id' => (int)$assembly['condominium_id'],
                 'subject' => mb_substr('Edital de convocação: ' . $assembly['title'], 0, 120),
-                'body' => self::noticeText($assembly, $this->items($id)),
+                // ADR 0735: o edital que a equipe ajustou no editor, ou o modelo formatado.
+                'body' => ($assembly['notice_body'] ?? null) ?: self::noticeHtml($assembly, $this->items($id), $this->city((int)$assembly['condominium_id'])),
             ]);
         } catch (\Throwable $error) {
             $this->pdo->prepare("UPDATE erp_assemblies SET status = 'draft', convened_at = NULL WHERE id = :id AND status = 'convened' AND announcement_id IS NULL")->execute(['id' => $id]);
@@ -493,6 +538,115 @@ final class Assemblies
     }
 
     /** @return array{data:list<array>, total:int} */
+    /**
+     * Edital do rascunho (ADR 0735): o texto que a equipe ajustou no editor, ou o modelo, para abrir no editor.
+     */
+    public function notice(User $user, int $id): string
+    {
+        $row = $this->row($user, $id);
+        return ($row['notice_body'] ?? null) ?: self::noticeHtml($row, $this->items($id), $this->city((int)$row['condominium_id']));
+    }
+
+    /**
+     * Grava o edital ajustado (ADR 0735). Só no rascunho: depois da convocação o edital é o comunicado publicado.
+     * Vazio volta ao modelo.
+     */
+    public function saveNotice(User $user, int $id, mixed $body): array
+    {
+        $row = $this->row($user, $id);
+        if ($row['status'] !== 'draft') {
+            throw new DomainException('O edital só muda no rascunho. Depois de convocar, edite o comunicado do edital.');
+        }
+        $html = $body === null || (is_string($body) && trim(strip_tags($body)) === '') ? null
+            : Announcements::richText($body, 10, Announcements::MAX_BODY, 'o texto do edital');
+        $this->pdo->prepare('UPDATE erp_assemblies SET notice_body = :b, updated_by = :u WHERE id = :id AND status = \'draft\'')
+            ->execute(['b' => $html, 'u' => (int)$user->id, 'id' => $id]);
+        Audit::record('update', 'erp_assemblies', $id, ['notice_sha256' => hash('sha256', (string)($row['notice_body'] ?? ''))],
+            ['notice_sha256' => hash('sha256', (string)$html)]);
+        return $this->find($user, $id);
+    }
+
+    /**
+     * Texto livre da ata (ADR 0735): observações e o que foi falado, só depois do encerramento. A ata gerada (presença
+     * e votação) não muda e o código de conferência continua o dela; o texto livre fica fora do SHA-256, auditado.
+     */
+    public function saveMinutesNotes(User $user, int $id, mixed $notes): array
+    {
+        $row = $this->row($user, $id);
+        if ($row['status'] !== 'closed') {
+            throw new DomainException('O texto da ata entra depois de encerrar a assembleia.');
+        }
+        $html = $notes === null || (is_string($notes) && trim(strip_tags($notes)) === '') ? null
+            : Announcements::richText($notes, 3, 20000, 'o texto da ata');
+        $this->pdo->prepare('UPDATE erp_assemblies SET minutes_notes = :n, minutes_notes_by = :u, minutes_notes_at = NOW() WHERE id = :id')
+            ->execute(['n' => $html, 'u' => (int)$user->id, 'id' => $id]);
+        Audit::record('update', 'erp_assemblies', $id, ['minutes_notes_sha256' => hash('sha256', (string)($row['minutes_notes'] ?? ''))],
+            ['minutes_notes_sha256' => hash('sha256', (string)$html)]);
+        return $this->find($user, $id);
+    }
+
+    /**
+     * Edital em PDF timbrado (ADR 0735): depois de convocar, o do comunicado publicado (com os anexos dele); no rascunho,
+     * a prévia do texto atual.
+     *
+     * @return array{content:string, filename:string}
+     */
+    public function noticePdf(User $user, int $id): array
+    {
+        $row = $this->row($user, $id);
+        if ($row['announcement_id'] !== null) {
+            return (new Announcements($this->pdo, $this->scope))->pdf($user, (int)$row['announcement_id']);
+        }
+        $content = LetterheadDocument::pdf(['condominium' => (string)$row['condominium_name'], 'title' => mb_strtoupper('Edital de convocação: ' . $row['title']),
+            'body_html' => $this->notice($user, $id)]);
+        return ['content' => $content, 'filename' => ListDocument::filename('edital-' . $id, 'pdf')];
+    }
+
+    /**
+     * Ata em PDF timbrado (ADR 0735): a ata gerada no encerramento, o texto livre da equipe, as linhas de assinatura e o
+     * código de conferência.
+     *
+     * @return array{content:string, filename:string}
+     */
+    public function minutesPdf(User $user, int $id): array
+    {
+        $row = $this->row($user, $id);
+        if ($row['status'] !== 'closed' || $row['minutes'] === null) {
+            throw new DomainException('A ata sai depois de encerrar a assembleia.');
+        }
+        $content = LetterheadDocument::pdf(self::minutesSheet($row));
+        Audit::record('read', 'erp_assemblies', $id, null, ['format' => 'minutes_pdf']);
+        return ['content' => $content, 'filename' => ListDocument::filename('ata-' . $id, 'pdf', substr((string)$row['closed_at'], 0, 10))];
+    }
+
+    /** Folha da ata (regra pura, ADR 0735): ata gerada, texto livre, assinaturas e o SHA-256 da ata gerada. */
+    public static function minutesSheet(array $row): array
+    {
+        $kind = $row['kind'] === 'ordinaria' ? 'ORDINÁRIA' : 'EXTRAORDINÁRIA';
+        $body = nl2br(htmlspecialchars((string)$row['minutes'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
+        $body = '<p>' . $body . '</p>';
+        if (!empty($row['minutes_notes'])) {
+            $body .= '<p><strong>Observações e o que foi tratado</strong></p>' . \Source\Support\RichText::html((string)$row['minutes_notes']);
+        }
+        $body .= '<p>Nada mais havendo a tratar, foi encerrada a assembleia, lavrando-se a presente ata.</p>';
+        return ['condominium' => (string)($row['condominium_name'] ?? ''), 'title' => 'ATA DA ASSEMBLEIA GERAL ' . $kind,
+            'date' => date('d/m/Y', (int)strtotime((string)$row['closed_at'])), 'body_html' => $body,
+            'signatures' => ['Presidente da mesa', 'Secretário(a)'],
+            'footnote' => 'Código de conferência da ata gerada (SHA-256): ' . (string)$row['minutes_sha256']];
+    }
+
+    /** Cidade do condomínio para o fecho do edital ("Belo Horizonte, 30 de novembro de 2026"); vazio se não houver. */
+    private function city(int $condominium): string
+    {
+        try {
+            $stmt = $this->pdo->prepare('SELECT city FROM condominiums WHERE id = ?');
+            $stmt->execute([$condominium]);
+            return trim((string)$stmt->fetchColumn());
+        } catch (\PDOException) {
+            return '';
+        }
+    }
+
     public function list(User $user, ?int $condominiumId = null): array
     {
         $ids = $this->ids($user, $condominiumId);
@@ -519,6 +673,10 @@ final class Assemblies
         $out['attendance'] = ['units' => (int)($count['units'] ?? 0), 'proxies' => (int)($count['proxies'] ?? 0), 'without_vote' => (int)($count['blocked'] ?? 0)];
         $out['minutes'] = $row['minutes'];
         $out['minutes_sha256'] = $row['minutes_sha256'];
+        $out['notice_edited'] = ($row['notice_body'] ?? null) !== null;
+        $out['minutes_notes'] = ($row['minutes_notes'] ?? null) ?: null;
+        $out['minutes_notes_html'] = ($row['minutes_notes'] ?? null) ? \Source\Support\RichText::html((string)$row['minutes_notes']) : null;
+        $out['minutes_notes_at'] = $row['minutes_notes_at'] ?? null;
         return $out;
     }
 

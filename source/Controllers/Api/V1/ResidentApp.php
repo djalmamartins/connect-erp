@@ -219,6 +219,48 @@ final class ResidentApp
         $this->read(fn (User $u, array $link): array => (new ResidentPortal())->announcements($link));
     }
 
+    /** GET /resident/announcements/{id}/attachments/{attachment}/file — anexo do comunicado que a pessoa vê (ADR 0735). */
+    public function announcementFile(array $data): void
+    {
+        [, $link] = $this->context();
+        if ($link === null) {
+            return;
+        }
+        try {
+            $file = (new ResidentPortal())->announcementFile($link, $this->int($data['id'] ?? null) ?? 0, $this->int($data['attachment'] ?? null) ?? 0);
+        } catch (ResidentFeatureDisabled $error) {
+            $this->disabled($error);
+            return;
+        } catch (RegistryNotFound) {
+            JsonResponse::send(404, ['error' => ['code' => 'not_found', 'message' => 'Anexo não encontrado.']]);
+            return;
+        }
+        self::sendFile($file, true);
+    }
+
+    /** GET /resident/announcements/{id}/pdf — comunicado em papel timbrado, com os anexos (ADR 0735). */
+    public function announcementPdf(array $data): void
+    {
+        [, $link] = $this->context();
+        if ($link === null) {
+            return;
+        }
+        try {
+            $pdf = (new ResidentPortal())->announcementPdf($link, $this->int($data['id'] ?? null) ?? 0);
+        } catch (ResidentFeatureDisabled $error) {
+            $this->disabled($error);
+            return;
+        } catch (RegistryNotFound) {
+            JsonResponse::send(404, ['error' => ['code' => 'not_found', 'message' => 'Comunicado não encontrado.']]);
+            return;
+        }
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: inline; filename="comunicado.pdf"');
+        header('Cache-Control: no-store, private');
+        header('X-Content-Type-Options: nosniff');
+        echo $pdf;
+    }
+
     public function commonAreas(): void
     {
         $this->read(fn (User $u, array $link): array => (new ResidentPortal())->commonAreas($link));

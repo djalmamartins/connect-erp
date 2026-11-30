@@ -32,6 +32,11 @@ use Source\Support\Audit;
  *  POST /api/v1/assemblies/{id}/cancel {reason}
  *  GET  /api/v1/assemblies/{id}/attendance-report[?format=csv]   AP-088
  *  GET  /api/v1/assemblies/{id}/results[?format=csv]             AP-092
+ *  GET  /api/v1/assemblies/{id}/notice                          edital para o editor (ADR 0735)
+ *  POST /api/v1/assemblies/{id}/notice {body}                   grava o edital ajustado (só rascunho)
+ *  GET  /api/v1/assemblies/{id}/notice/pdf                      edital em papel timbrado
+ *  POST /api/v1/assemblies/{id}/minutes-notes {notes}           texto livre da ata (só encerrada)
+ *  GET  /api/v1/assemblies/{id}/minutes/pdf                     ata em papel timbrado, com assinaturas
  * Ver exige erp.assemblies.view; mudar, erp.assemblies.manage. CSRF e sessão no middleware ApiAuthenticated.
  */
 final class Assemblies
@@ -135,6 +140,61 @@ final class Assemblies
     }
 
     /** @param array{id?:string} $data */
+    public function notice(array $data): void
+    {
+        $user = $this->authorize(false);
+        if ($user !== null) {
+            $this->run(200, fn () => ['body' => (new Service())->notice($user, $this->id($data))]);
+        }
+    }
+
+    public function saveNotice(array $data): void
+    {
+        [$user, $body] = $this->write();
+        if ($user !== null) {
+            $this->run(200, fn () => (new Service())->saveNotice($user, $this->id($data), $body['body'] ?? null));
+        }
+    }
+
+    public function saveMinutesNotes(array $data): void
+    {
+        [$user, $body] = $this->write();
+        if ($user !== null) {
+            $this->run(200, fn () => (new Service())->saveMinutesNotes($user, $this->id($data), $body['notes'] ?? null));
+        }
+    }
+
+    public function noticePdf(array $data): void
+    {
+        $user = $this->authorize(false);
+        if ($user !== null) {
+            $this->pdf($user, $data, static fn (Service $s, User $u, int $id): array => $s->noticePdf($u, $id));
+        }
+    }
+
+    public function minutesPdf(array $data): void
+    {
+        $user = $this->authorize(false);
+        if ($user !== null) {
+            $this->pdf($user, $data, static fn (Service $s, User $u, int $id): array => $s->minutesPdf($u, $id));
+        }
+    }
+
+    /** PDF em papel timbrado (ADR 0735): abre no navegador. Quem chama já autorizou. */
+    private function pdf(User $user, array $data, callable $build): void
+    {
+        try {
+            $pdf = $build(new Service(), $user, $this->id($data));
+        } catch (RegistryNotFound | CondominiumAccessDenied) {
+            JsonResponse::send(404, ['error' => ['code' => 'not_found', 'message' => 'Assembleia não encontrada no seu escopo.']]);
+            return;
+        } catch (DomainException $exception) {
+            JsonResponse::send(409, ['error' => ['code' => 'assembly_conflict', 'message' => $exception->getMessage()]]);
+            return;
+        }
+        ListDocument::send('pdf', $pdf['content'], $pdf['filename']);
+    }
+
     public function attendanceReport(array $data): void
     {
         // ADR 0094: o valor vencido por unidade só para quem já vê a inadimplência.
