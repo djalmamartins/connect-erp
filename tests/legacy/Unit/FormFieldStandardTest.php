@@ -55,6 +55,20 @@ final class FormFieldStandardTest extends TestCase
         self::assertStringContainsString('.erp-navbar .erp-breadcrumbs { display: none; }', $css);
     }
 
+    /** ADR 0737: todo span usado nas definições tem classe, e os estreitos crescem quando a grade aperta. */
+    public function testErpNarrowSpansExistAndGrowWhenTheGridIsNarrow(): void
+    {
+        $css = $this->file('container/erp/connect/v1/assets/css/erp.css');
+        preg_match_all("/'span' => (\\d+)/", $this->file('source/Services/Erp/Registry/Definitions.php'), $spans);
+        foreach (array_unique($spans[1]) as $span) {
+            self::assertMatchesRegularExpression('/\\.erp-col-' . $span . ' \\{ grid-column: /', $css, "erp-col-$span sem regra no erp.css");
+        }
+        self::assertStringContainsString('.erp-form__grid { container-type: inline-size; }', $css);
+        self::assertStringContainsString("@container (max-width: 760px) {\n  .erp-form__grid > .erp-col-2 { grid-column: span 6; }", $css);
+        $bundle = $this->minified($this->file('container/erp/connect/v1/assets/erp.min.css'));
+        self::assertStringContainsString('.erp-form__grid>.erp-col-2{grid-column:span6}', $bundle, 'erp.min.css regenerado');
+    }
+
     public function testResidentAppAndHelpCenterRowsAlignByTheTop(): void
     {
         $app = $this->file('container/app/connect/v1/assets/css/app.css');
