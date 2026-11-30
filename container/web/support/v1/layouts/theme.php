@@ -19,9 +19,7 @@ $residentsUrl = \Source\Services\Environments::url('residents', '/app');
     <link rel="icon" type="image/svg+xml" href="<?= url('/container/web/support/v1/assets/images/favicon-ajuda.svg') ?>">
     <link rel="icon" type="image/png" sizes="96x96" href="<?= url('/container/web/support/v1/assets/images/favicon-ajuda.png') ?>">
     <link rel="apple-touch-icon" href="<?= url('/container/web/support/v1/assets/images/favicon-ajuda.png') ?>">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="<?= url('/container/shared/assets/fonts/fonts.css') . '?v=' . filemtime(dirname(__DIR__, 5) . '/container/shared/assets/fonts/fonts.css') ?>"/>
     <link rel="stylesheet" href="<?= url('/container/web/support/v1/assets/support.css?v=' . filemtime($cssFile)) ?>">
     <?= connect_fields_assets('css') /* upload e datas padrão (ADR 0628) */ ?>
 </head>
