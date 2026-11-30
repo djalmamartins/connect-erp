@@ -166,22 +166,34 @@ final class EnvironmentsTest extends TestCase
         }
     }
 
-    public function testEveryLoggedUserSeesErpStudioAndHelpDesk(): void
+    public function testWithoutPermissionsOnlySiteAndSupportShow(): void
     {
+        // ADR 0739: cada sistema só para quem tem a permissão dele; o Site e o Suporte, para todos.
         $_SERVER['HTTP_HOST'] = 'erp.connect.lab';
         self::assertSame([], Environments::menu(null, 'erp'), 'Sem sessão não há alternador.');
         $user = new User();
         $user->id = 99;
         $user->level = 1;
-        $keys = array_column(Environments::menu($user, 'erp'), 'key');
-        foreach (['studio', 'erp', 'helpdesk', 'site'] as $key) {
-            self::assertContains($key, $keys);
-            self::assertTrue(Environments::canAccess($user, $key));
+        // Sem banco a checagem falha e nega: sobram só os ambientes de todos.
+        self::assertSame(['support', 'site'], array_column(Environments::menu($user, 'erp'), 'key'));
+        foreach (['studio', 'erp', 'helpdesk', 'residents', 'talk', 'email'] as $key) {
+            self::assertFalse(Environments::canAccess($user, $key), $key);
         }
-        $current = array_values(array_filter(Environments::menu($user, 'erp'), static fn (array $item): bool => $item['current']));
-        self::assertSame(['erp'], array_column($current, 'key'));
+        self::assertTrue(Environments::canAccess($user, 'site'));
+        self::assertTrue(Environments::canAccess($user, 'support'));
+        self::assertFalse(Environments::canAccess(null, 'site'));
         self::assertFalse(Environments::canAccess($user, 'marketplace'));
-        self::assertSame('support.manage', Environments::permission('helpdesk'), 'Gancho da permissão por usuário já mapeado.');
+        self::assertSame('support.manage', Environments::permission('helpdesk'));
+        self::assertSame('studio.access', Environments::permission('studio'));
+        self::assertSame('app.access', Environments::permission('residents'));
+    }
+
+    public function testSupportGoesToTheHelpCenterOnTheSite(): void
+    {
+        self::assertSame(['host' => 'www.connect.lab', 'path' => '/suporte'], Environments::target('support', 'erp.connect.lab'));
+        self::assertSame(['host' => 'www.connect.lab', 'path' => '/suporte'], Environments::target('support', 'studio.connect.lab'));
+        self::assertSame(['host' => 'localhost', 'path' => '/suporte'], Environments::target('support', 'localhost'));
+        self::assertStringEndsWith('://www.connect.lab/suporte', Environments::href('support', 'erp.connect.lab'), 'Link direto: a Central é pública, sem a troca com código.');
     }
 
     public function testTicketNormalizationRules(): void

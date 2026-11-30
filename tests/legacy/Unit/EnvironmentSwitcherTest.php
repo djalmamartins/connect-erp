@@ -24,6 +24,7 @@ final class EnvironmentSwitcherTest extends TestCase
             ['helpdesk', 'Help Desk', 'Atendimento e chamados'],
             ['residents', 'Moradores', 'Aplicativo do morador'],
             ['talk', 'Talk', 'Atendimento por WhatsApp'],
+            ['support', 'Suporte', 'Central de Ajuda e tutoriais'],
             ['site', 'Site', 'Site institucional'],
         ];
         return array_map(static fn (array $row): array => [
@@ -40,7 +41,10 @@ final class EnvironmentSwitcherTest extends TestCase
             self::assertStringContainsString('data-environment="' . $key . '"', $html);
             self::assertStringContainsString('<small>' . $kicker . '</small><strong>' . $name . '</strong>', $html);
             self::assertStringContainsString('Ambientes Connect', $html);
-            self::assertSame(6, substr_count($html, 'class="cx-envswitch__item'));
+            self::assertSame(7, substr_count($html, 'class="cx-envswitch__item'));
+            // Todo outro sistema abre em nova aba (ADR 0739); o atual, não.
+            self::assertSame(6, substr_count($html, ' target="_blank" rel="noopener"'));
+            self::assertDoesNotMatchRegularExpression('~is-current"[^>]*target=~', $html);
             self::assertSame(1, substr_count($html, 'aria-current="page"'));
             self::assertSame(1, substr_count($html, '<em>Atual</em>'));
             self::assertMatchesRegularExpression('~class="cx-envswitch__item is-current" href="/ambiente/' . $key . '" aria-current="page"~', $html);
@@ -49,7 +53,7 @@ final class EnvironmentSwitcherTest extends TestCase
             // Tirando o ambiente atual e o texto do botão, o HTML é o mesmo nos três sistemas.
             $shapes[] = preg_replace(['~data-environment="' . $key . '"~', '~<small>[^<]*</small><strong>[^<]*</strong></span><svg class="cx-envswitch__chevron~', '~ is-current~', '~ aria-current="page"~', '~<em>Atual</em>~'], ['', '', '', '', ''], $html, 1);
         }
-        self::assertCount(1, array_unique(array_map(static fn (?string $shape): string => (string)preg_replace('~ is-current| aria-current="page"|<em>Atual</em>~', '', (string)$shape), $shapes)));
+        self::assertCount(1, array_unique(array_map(static fn (?string $shape): string => (string)preg_replace('~ is-current| aria-current="page"| target="_blank" rel="noopener"|<em>Atual</em>~', '', (string)$shape), $shapes)));
     }
 
     public function testEscapesTextAndLinks(): void
@@ -67,10 +71,10 @@ final class EnvironmentSwitcherTest extends TestCase
     {
         $html = EnvironmentSwitcher::markup($this->items('erp'), 'erp', 'ERP', 'Connect Condomínios', 'https://erp.connect.lab/container/shared/assets/envswitch/icons/');
         preg_match_all('~<img class="cx-envswitch__icon" src="([^"]+)"[^>]*alt=""~', $html, $icons);
-        self::assertCount(6, $icons[1]);
-        self::assertCount(6, array_unique($icons[1]));
+        self::assertCount(7, $icons[1]);
+        self::assertCount(7, array_unique($icons[1]));
         self::assertStringNotContainsString('<svg class="cx-envswitch__icon"', $html);
-        foreach (['erp' => 'erp.svg', 'studio' => 'studio.svg', 'helpdesk' => 'helpdesk.png', 'residents' => 'residents.png', 'talk' => 'talk.png', 'site' => 'site.svg'] as $key => $file) {
+        foreach (['erp' => 'erp.svg', 'studio' => 'studio.svg', 'helpdesk' => 'helpdesk.png', 'residents' => 'residents.png', 'talk' => 'talk.png', 'support' => 'support.svg', 'site' => 'site.svg'] as $key => $file) {
             self::assertSame($file, EnvironmentSwitcher::ICON_FILES[$key]);
             self::assertMatchesRegularExpression('~src="https://erp\.connect\.lab/container/shared/assets/envswitch/icons/' . preg_quote($file, '~') . '\?v=\d+"~', $html);
         }
@@ -86,6 +90,7 @@ final class EnvironmentSwitcherTest extends TestCase
         self::assertFileEquals(self::ROOT . '/container/erp/connect/v1/assets/images/favicon.svg', $dir . 'erp.svg');
         self::assertFileEquals(self::ROOT . '/container/cms/studio/v1/assets/images/favicon-studio.svg', $dir . 'studio.svg');
         self::assertFileEquals(self::ROOT . '/container/web/default/v1/assets/images/favicon.svg', $dir . 'site.svg');
+        self::assertFileEquals(self::ROOT . '/container/web/support/v1/assets/images/favicon-ajuda.svg', $dir . 'support.svg');
         foreach (['helpdesk.png', 'residents.png', 'talk.png', 'email.png'] as $png) {
             $size = getimagesize($dir . $png);
             self::assertNotFalse($size);

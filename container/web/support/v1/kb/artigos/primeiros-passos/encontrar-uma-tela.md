@@ -8,7 +8,7 @@ menu:
 icone: navigate-outline
 situacao: guia
 relacionados: escolher-o-condominio, pedir-ajuda, dashboard
-palavras: menu, trocar de sistema, ambientes connect, studio, help desk, pesquisar página, aviso de sucesso, salvo com sucesso, atalho, ctrl k, ajuda desta página, notificações, navegação
+palavras: menu, trocar de sistema, ambientes connect, nova aba, suporte, central de ajuda, studio, help desk, pesquisar página, aviso de sucesso, salvo com sucesso, atalho, ctrl k, ajuda desta página, notificações, navegação
 manual: sim
 rascunho: nao
 ---
@@ -41,9 +41,12 @@ No alto do menu lateral, o quadro **ERP / Connect Condomínios** mostra em que s
 - **SAC**: a fila de chamados da equipe.
 - **Moradores**: o aplicativo do morador.
 - **Talk**: o atendimento por WhatsApp, para quem atende por lá.
+- **Suporte**: esta Central de Ajuda, com os tutoriais de todas as telas.
 - **Site**: o site institucional.
 
-Cada sistema aparece com o próprio ícone, o mesmo da aba do navegador ou do app no celular: o pino dourado no verde-escuro para o ERP, o pino branco no roxo para o Studio, o fone dourado para o SAC, o pino dourado no branco para Moradores e para o site e o "Talk" no cinza para o Talk. O sistema em que você está fica destacado e marcado **Atual**. O quadro é o mesmo no ERP, no Studio e no Help Desk; só a cor muda (verde no ERP, roxo no Studio, azul no Help Desk). Cada pessoa vê só os sistemas liberados para ela.
+Cada pessoa vê só os sistemas liberados para ela: quem tem acesso ao ERP e ao SAC vê só o ERP e o SAC. O **Suporte** e o **Site** aparecem para todo mundo. Ao clicar em outro sistema, ele abre numa **nova aba** e o sistema em que você estava continua aberto.
+
+Cada sistema aparece com o próprio ícone, o mesmo da aba do navegador ou do app no celular: o pino dourado no verde-escuro para o ERP, o pino branco no roxo para o Studio, o fone dourado para o SAC, o pino dourado no branco para Moradores e para o site, o pino dourado no verde-claro para o Suporte e o "Talk" no cinza para o Talk. O sistema em que você está fica destacado e marcado **Atual**. O quadro é o mesmo no ERP, no Studio e no Help Desk; só a cor muda (verde no ERP, roxo no Studio, azul no Help Desk).
 
 ```tela menu-ambientes
 rota: /dashboard
