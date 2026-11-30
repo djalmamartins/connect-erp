@@ -9,7 +9,7 @@ use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
 /**
- * ADR 0732: site, Central de Ajuda e e-mails sem Google Fonts. A página não pode chamar fonts.googleapis.com nem
+ * ADR 0733: site, Central de Ajuda e e-mails sem Google Fonts. A página não pode chamar fonts.googleapis.com nem
  * fonts.gstatic.com, porque isso manda o IP do visitante ao Google antes do aceite dos cookies (LGPD, ADR 0604).
  */
 final class NoGoogleFontsTest extends TestCase

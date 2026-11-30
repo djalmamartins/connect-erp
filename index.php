@@ -303,6 +303,8 @@ $route->get("/charts/common-areas", "ChartReports:commonAreas", null, \Source\Su
 $route->get("/reports/reservations", "RegistryReports:reservations", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/reports/units", "RegistryReports:units", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/reports/people", "RegistryReports:people", null, \Source\Support\Middleware\ApiAuthenticated::class);
+// Uso dos aplicativos (CN-019, ADR 0732): quem entrou, quem nunca entrou e por onde (iPhone, Android ou navegador).
+$route->get("/reports/app-usage", "AppUsageReport:index", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/reports/condominiums", "RegistryReports:condominiums", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/reports/occurrences", "RegistryReports:occurrences", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/reports/pending-payments", "RegistryReports:pendingPayments", null, \Source\Support\Middleware\ApiAuthenticated::class);

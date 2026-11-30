@@ -58,6 +58,8 @@ final class Panel extends Controller
         'CN-016' => CompanyFinanceScreens::PERMISSION, 'CN-017' => CompanyFinanceScreens::PERMISSION, 'CN-018' => CompanyFinanceScreens::PERMISSION,
         // App da portaria (ADR 0696).
         'CN-014' => 'erp.gatehouse_app.view',
+        // Uso dos aplicativos (ADR 0732): moradores pela permissão de ver moradores; a equipe ainda pede erp.users.view.
+        'CN-019' => 'erp.residents.view',
         // Telas que já pediam a permissão nos dados mas apareciam no menu para todos (ADR 0685): agora o menu esconde.
         'AP-003' => 'erp.units.view', 'AP-167' => 'erp.units.view', 'CN-008' => 'erp.management_fees.view',
         'AP-030' => 'erp.closing.view', 'AP-032' => 'erp.invoices.view', 'AP-033' => 'erp.agreements.view', 'AP-034' => 'erp.agreements.view',
@@ -295,7 +297,7 @@ final class Panel extends Controller
     private const SCREENS = [FinanceScreens::class, OperationScreens::class, UnitScreens::class, ImportScreens::class, CommunicationScreens::class,
         CollectionScreens::class, CollectionReportScreens::class, ChartScreens::class, ReportScreens::class, SettingsScreens::class, AssemblyScreens::class,
         DeliveryScreens::class, AccountabilityScreens::class, PatrimonialEntryScreens::class, BalanceSheetScreens::class, CashBookScreens::class,
-        AccessScreens::class, AdminScreens::class, EntryShortcutScreens::class];
+        AccessScreens::class, AdminScreens::class, EntryShortcutScreens::class, AppUsageScreens::class];
 
     /** @return array<string, mixed> os dados reais das telas que têm $id, somados na ordem de SCREENS */
     private function screenData(User $user, string $id): array
@@ -511,6 +513,7 @@ final class Panel extends Controller
             isset(PatrimonialEntryScreens::PAGES[$id]) && ($data['patrimonialReady'] ?? false) => PatrimonialEntryScreens::PAGES[$id],
             isset(AccessScreens::PAGES[$id]) && ($data['accessReady'] ?? false) => 'pages/settings/access',
             isset(AdminScreens::PAGES[$id]) && ($data['adminReady'] ?? false) => 'pages/settings/admin',
+            isset(AppUsageScreens::PAGES[$id]) && ($data['usageReady'] ?? false) => AppUsageScreens::PAGES[$id],
             $id === 'AP-042' && ($data['meterSheet'] ?? null) !== null => 'pages/operational/meter-readings',
             $id === 'AP-122' && ($data['diskFiles'] ?? null) !== null => 'pages/documents/virtual-disk',
             $id === 'AP-114' && ($data['pendingReservations'] ?? null) !== null => 'pages/operational/pending-reservations',
@@ -679,6 +682,7 @@ final class Panel extends Controller
         $icons = require self::THEME . 'components/layout/icons.php';
         $dashboard = DemoData::get('dashboard');
         (new SacDesk())->touch($user); // balão do SAC (ADR 0631): quem atende e está no ERP conta como online
+        \Source\Services\Erp\AppUsage::touchWeb($user, 'erp'); // uso do ERP pelo navegador (CN-019, ADR 0732), a cada 10 min no máximo
 
         return array_merge([
             'head' => $this->seo->render($title . ' · ERP Connect Condomínios', 'ERP da administradora Connect.', erp_url(), theme('/assets/images/favicon.png'), false),

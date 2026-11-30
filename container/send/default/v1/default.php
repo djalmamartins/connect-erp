@@ -24,7 +24,7 @@ $siteHost = $siteUrl !== '' ? (string)preg_replace('~^https?://(www\.)?~i', '', 
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light">
     <title><?= $this->e($subject ?? '') ?></title>
-    <?php /* Sem Google Fonts (ADR 0732): o e-mail usa a Inter se o aparelho tiver, senão Segoe UI, Roboto ou Arial. */ ?>
+    <?php /* Sem Google Fonts (ADR 0733): o e-mail usa a Inter se o aparelho tiver, senão Segoe UI, Roboto ou Arial. */ ?>
 </head>
 <body style="margin:0;padding:0;background:#eef1ef;font-family:Inter,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#3a3730;-webkit-text-size-adjust:100%;">
 <span style="display:none;max-height:0;overflow:hidden;opacity:0;color:#eef1ef;"><?= $this->e($preheader ?? '') ?></span>

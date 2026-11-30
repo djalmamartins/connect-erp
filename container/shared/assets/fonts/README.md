@@ -1,6 +1,6 @@
 # Fontes do site, da Central de Ajuda e dos e-mails
 
-Servidas daqui mesmo, sem Google Fonts (ADR 0732): o navegador do visitante não fala com o Google antes do aceite
+Servidas daqui mesmo, sem Google Fonts (ADR 0733): o navegador do visitante não fala com o Google antes do aceite
 dos cookies (LGPD, ADR 0604). `fonts.css` declara as famílias; as páginas carregam só esse arquivo.
 
 | Arquivo | Família | Pesos | Licença |
