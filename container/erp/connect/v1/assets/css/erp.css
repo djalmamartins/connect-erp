@@ -415,7 +415,19 @@ p { margin: 0; }
 .erp-form { display: grid; gap: var(--erp-space-4); }
 /* Campos alinhados pelo topo: o texto de ajuda embaixo de um campo não empurra nem estica os vizinhos. */
 .erp-form__grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--erp-space-4); align-items: start; }
-.erp-col-3 { grid-column: span 3; } .erp-col-4 { grid-column: span 4; } .erp-col-6 { grid-column: span 6; } .erp-col-8 { grid-column: span 8; } .erp-col-12 { grid-column: 1 / -1; }
+.erp-col-2 { grid-column: span 2; } .erp-col-3 { grid-column: span 3; } .erp-col-4 { grid-column: span 4; } .erp-col-6 { grid-column: span 6; } .erp-col-8 { grid-column: span 8; } .erp-col-9 { grid-column: span 9; } .erp-col-10 { grid-column: span 10; } .erp-col-12 { grid-column: 1 / -1; }
+/* ADR 0737: a grade mede a própria largura (formulário ao lado do histórico, modal ou tela cheia) e os
+   campos estreitos crescem quando ela aperta. Antes, erp-col-2 nem existia: "Abre às"/"Fecha às" das
+   áreas comuns ficavam com 1/12 da linha e um horário encavalava no outro no notebook. */
+.erp-form__grid { container-type: inline-size; }
+@container (max-width: 760px) {
+  .erp-form__grid > .erp-col-2 { grid-column: span 6; }
+  .erp-form__grid > .erp-col-9, .erp-form__grid > .erp-col-10 { grid-column: span 8; }
+}
+@container (max-width: 480px) {
+  .erp-form__grid > .erp-col-3, .erp-form__grid > .erp-col-4 { grid-column: span 6; }
+  .erp-form__grid > .erp-col-8, .erp-form__grid > .erp-col-9, .erp-form__grid > .erp-col-10 { grid-column: 1 / -1; }
+}
 /* Padrão de campo (ADR 0629): campo sem erp-col-* ocupa meia linha (antes ficava com 1/12 e o rótulo quebrava letra a letra). */
 .erp-form__grid > :where(:not([class*="erp-col-"])) { grid-column: span 6; }
 .erp-field { display: grid; gap: 6px; min-width: 0; align-content: start; }
