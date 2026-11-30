@@ -1,19 +1,19 @@
 ---
 codigo: AP-111
 titulo: Publicar um comunicado
-resumo: Publica um comunicado em papel timbrado da Connect para um ou vários condomínios, com anexos, grupos de pessoas e data para sair do app. Ele aparece no app e no portal do morador; não vai por e-mail.
+resumo: Publica um comunicado em papel timbrado da Connect para um ou vários condomínios, com anexos, grupos de pessoas e data para sair do app. Ele aparece no app e no portal do morador e, se você marcar, também vai por e-mail.
 categoria: comunicacao
 rota: /comunicacao/comunicados-gerais
 menu: Comunicação > Canais > Comunicados Gerais
 icone: list-outline
 situacao: funciona
 relacionados: agendada, enderecos, assembleia-virtual, votacao, imprimir-e-salvar-em-pdf
-palavras: comunicados gerais, comunicação, AP-111, anexo, papel timbrado, PDF, grupos, proprietário, inquilino, conselho, vários condomínios
+palavras: e-mail, descadastrar, comunicados gerais, comunicação, AP-111, anexo, papel timbrado, PDF, grupos, proprietário, inquilino, conselho, vários condomínios
 manual: sim
 rascunho: nao
 ---
 
-Publica um comunicado para as unidades do condomínio, como aviso de obra, limpeza da caixa d'água da Copasa ou regra nova. O comunicado aparece no app e no portal do morador, com aviso no sininho; ele **não vai por e-mail**, para a caixa do morador receber só boleto, atraso, prestação de contas, convite e senha.
+Publica um comunicado para as unidades do condomínio, como aviso de obra, limpeza da caixa d'água da Copasa ou regra nova. O comunicado aparece no app e no portal do morador, com aviso no sininho. Por e-mail ele só vai quando você marca **Também enviar por e-mail**: no dia a dia, a caixa do morador recebe só boleto, atraso, prestação de contas, convite e senha.
 
 ## Onde fica
 
@@ -34,7 +34,8 @@ legenda: Tela Comunicados Gerais
 3. Em **Para quem**, marque os grupos: Proprietário, Inquilino, Morador, Síndico e conselho e Responsável financeiro. Sem nenhum marcado, todos veem.
 4. Em **Fica no app até**, escolha a data da remoção automática: no dia seguinte o comunicado some do app e do portal (continua no ERP). Vazio, ele fica.
 5. Escolha **Todas as unidades** ou só algumas, e **Agora** ou **Agendar**.
-6. Clique em {{Salvar e publicar}} e confirme.
+6. Se o comunicado precisa chegar na caixa de e-mail, marque **Também enviar por e-mail**.
+7. Clique em {{Salvar e publicar}} e confirme.
 
 ```tela comunicados-gerais-form
 rota: /comunicacao/comunicados-gerais
@@ -51,6 +52,12 @@ recorte: main form:not([method=get])
 Marque **Enviar para vários condomínios** e escolha os condomínios (até 50). Sai um comunicado em cada um, para todas as unidades, com os mesmos anexos guardados no Disco Virtual de cada condomínio. Se um deles falhar, nenhum é criado.
 
 >! Com vários condomínios não dá para escolher unidades: vai para todas as unidades de cada um.
+
+## Também por e-mail
+
+Com **Também enviar por e-mail** marcado, o comunicado vai para as pessoas da unidade que estão nos grupos escolhidos, têm e-mail e não recusaram comunicado. O texto sai formatado, e os anexos e o PDF ficam no app, com um link no e-mail. No rodapé de cada e-mail vai o link **Não quero mais receber comunicados por e-mail**: a pessoa confirma com um clique, e o cadastro dela fica marcado como "Não quer receber comunicados por e-mail". Boleto, atraso, prestação de contas, convite e senha continuam chegando.
+
+>! A marcação vale na hora de publicar. Editar depois não manda o e-mail de novo.
 
 ## Papel timbrado e PDF
 

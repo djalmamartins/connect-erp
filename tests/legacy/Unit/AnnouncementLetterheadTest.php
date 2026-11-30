@@ -144,4 +144,20 @@ final class AnnouncementLetterheadTest extends TestCase
         self::assertSame(['Presidente da mesa', 'Secretário(a)'], $sheet['signatures']);
         self::assertStringContainsString(str_repeat('a', 64), $sheet['footnote']);
     }
+
+    /** Descadastro do comunicado por e-mail (ADR 0736): token assinado, sem prazo, recusa qualquer alteração. */
+    public function testUnsubscribeTokenIsSignedAndStrict(): void
+    {
+        $token = \Source\Services\Erp\NoticeUnsubscribe::token(42);
+        self::assertMatchesRegularExpression('/^42\.[a-f0-9]{32}$/', $token);
+        self::assertSame(42, \Source\Services\Erp\NoticeUnsubscribe::residentOf($token));
+        self::assertSame($token, \Source\Services\Erp\NoticeUnsubscribe::token(42), 'Sempre o mesmo link para a pessoa.');
+        [$id, $sig] = explode('.', $token);
+        foreach (['43.' . $sig, $id . '.' . strrev($sig), $id, '', '0.' . $sig, '42.' . strtoupper($sig), '42.' . $sig . 'x'] as $bad) {
+            self::assertNull(\Source\Services\Erp\NoticeUnsubscribe::residentOf($bad), "Aceitou {$bad}");
+        }
+        self::assertTrue(\Source\Services\Erp\ResidentEmailPolicy::allows('announcement.email'));
+        self::assertFalse(\Source\Services\Erp\ResidentEmailPolicy::allows('announcement.published'), 'Sem a marcação, o comunicado não vai por e-mail.');
+        self::assertSame('notices', \Source\Services\Erp\NotificationDispatcher::NOTICES['announcement.email']['audience']);
+    }
 }

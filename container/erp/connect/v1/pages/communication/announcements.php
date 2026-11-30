@@ -27,7 +27,7 @@ $kindLabel = static fn (string $kind): string => $kind === 'collection' ? 'Aviso
 $minSend = date('Y-m-d\TH:i');
 $maxSend = date('Y-m-d\TH:i', strtotime('+' . Announcements::MAX_SCHEDULE_DAYS . ' days'));
 $leads = [
-    'AP-111' => 'Comunicado para as unidades do condomínio. Aparece no app e no portal do morador; não vai por e-mail.',
+    'AP-111' => 'Comunicado para as unidades do condomínio. Aparece no app e no portal do morador; por e-mail, só quando marcado.',
     'AP-137' => 'Unidades com conta vencida. O aviso de atraso por e-mail sai sozinho, com 10, 15, 30, 45 e 60 dias, para quem autorizou a cobrança por e-mail.',
     'AP-138' => 'Comunicados e avisos de cobrança que ainda vão sair. Cancelar para o que ainda não saiu.',
 ];
@@ -107,6 +107,7 @@ $this->insert('components/layout/page-head', [
                 <dl class="erp-import-facts">
                     <div><dt>Para quem</dt><dd><?= $this->e(($a['group_labels'] ?? []) === [] ? 'Todos' : implode(', ', $a['group_labels'])) ?></dd></div>
                     <div><dt>Fica no app até</dt><dd><?= !empty($a['visible_until']) ? $this->e($date($a['visible_until'])) . (!empty($a['removed']) ? ' (já saiu do app)' : '') : 'Sem data' ?></dd></div>
+                    <div><dt>Por e-mail</dt><dd><?= !empty($a['send_email']) ? 'Sim' : 'Não' ?></dd></div>
                     <?php if (!empty($a['edited_at'])): ?><div><dt>Editado em</dt><dd><?= $this->e($stamp($a['edited_at'])) ?></dd></div><?php endif; ?>
                 </dl>
             <?php endif; ?>
@@ -151,7 +152,7 @@ $this->insert('components/layout/page-head', [
                 <div class="erp-alert erp-alert--warning" role="note"><?= $icon('alert') ?><div><strong>O condomínio não tem unidade ativa.</strong>Cadastre as unidades em Cadastros › Unidades.</div></div>
             <?php elseif ($general): $currentName = ''; foreach ($commCondominiums as $c) { if ((int)$c['id'] === (int)$commContext) { $currentName = $c['name']; } } ?>
                 <form class="erp-card erp-form" data-announce-form data-api="<?= $this->e(url('/api/v1/announcements')) ?>" data-condominium="<?= (int)$commContext ?>" aria-labelledby="announce-title" novalidate>
-                    <div class="erp-card__head"><div><h2 id="announce-title">Novo comunicado</h2><p>Aparece no app e no portal do morador, com aviso no sininho. Não vai por e-mail.</p></div><a class="erp-btn erp-btn--sm" href="#comm-list-title">Ir para a lista</a></div>
+                    <div class="erp-card__head"><div><h2 id="announce-title">Novo comunicado</h2><p>Aparece no app e no portal do morador, com aviso no sininho. Por e-mail, só se você marcar.</p></div><a class="erp-btn erp-btn--sm" href="#comm-list-title">Ir para a lista</a></div>
                     <div class="erp-form__grid">
                         <div class="erp-field erp-col-8"><span class="erp-field__label">Condomínio</span><p class="erp-comm-condo"><strong><?= $this->e($currentName) ?></strong></p></div>
                         <?php if (count($commCondominiums) > 1): ?>
@@ -172,6 +173,8 @@ $this->insert('components/layout/page-head', [
                             <div class="erp-charge-units__grid"><?php foreach ($commUnits as $u): ?><label class="erp-check"><input type="checkbox" name="unit_ids" value="<?= (int)$u['id'] ?>"> <?= $this->e($u['label']) ?></label><?php endforeach; ?></div>
                         </fieldset>
                         <?= $sendWhen('announce') ?>
+                        <div class="erp-field erp-col-12"><label class="erp-check"><input type="checkbox" name="send_email" value="1" aria-describedby="announce-email-hint"> Também enviar por e-mail</label>
+                            <small class="erp-field__hint" id="announce-email-hint">Vai para as pessoas dos grupos escolhidos que têm e-mail e não recusaram comunicado. Cada e-mail leva o link para descadastrar. Os anexos ficam no app.</small></div>
                     </div>
                     <div data-form-error aria-live="assertive"></div>
                     <div class="erp-form__actions"><button type="submit" class="erp-btn erp-btn--primary"><?= $icon('megaphone', 'erp-icon--sm') ?>Salvar e publicar</button></div>
