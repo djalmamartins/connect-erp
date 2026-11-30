@@ -176,6 +176,55 @@ final class FinancialReports
         return $base + ['accounts' => $accounts, 'banks' => $banks, 'totals' => self::reconcile($received, $paid, $bankNet)];
     }
 
+    /**
+     * Balancete de verificação em tabela para CSV, PDF ou Excel (regra pura, ADR 0734): uma linha por conta, as
+     * sintéticas com o nome recuado, e os totais de receitas, despesas e resultado no fim.
+     *
+     * @return array{header:list<string>, rows:list<list<string>>}
+     */
+    public static function trialBalanceTable(array $report): array
+    {
+        $money = static fn (int $c): string => number_format($c / 100, 2, ',', '');
+        $cell = [CollectionReports::class, 'csvCell'];
+        $rows = [];
+        foreach ($report['rows'] ?? [] as $row) {
+            $rows[] = [$cell((string)$row['code']), $cell(str_repeat('  ', max(0, (int)$row['level'] - 1)) . (string)$row['name']),
+                $row['nature'] === 'receita' ? 'Receita' : 'Despesa', $row['analytic'] ? 'Analítica' : 'Sintética',
+                $money((int)$row['planned_cents']), $money((int)$row['realized_cents']), $money((int)$row['open_cents'])];
+        }
+        $t = $report['totals'] ?? self::totals([]);
+        $rows[] = ['', 'Total de receitas', '', '', $money((int)$t['planned_revenue_cents']), $money((int)$t['realized_revenue_cents']), $money((int)$t['open_revenue_cents'])];
+        $rows[] = ['', 'Total de despesas', '', '', $money((int)$t['planned_expense_cents']), $money((int)$t['realized_expense_cents']), $money((int)$t['open_expense_cents'])];
+        $rows[] = ['', 'Resultado', '', '', $money((int)$t['planned_result_cents']), $money((int)$t['realized_result_cents']), ''];
+        return ['header' => ['Código', 'Conta', 'Natureza', 'Tipo', 'Previsto', 'Realizado', 'Em aberto'], 'rows' => $rows];
+    }
+
+    /**
+     * Demonstrativo por caixa em tabela (regra pura, ADR 0734): as contas do plano com o total do período, os totais e
+     * a conciliação, e depois cada conta bancária com saldo anterior, entradas, saídas e saldo final.
+     *
+     * @return array{header:list<string>, rows:list<list<string>>}
+     */
+    public static function statementTable(array $report): array
+    {
+        $money = static fn (int $c): string => number_format($c / 100, 2, ',', '');
+        $cell = [CollectionReports::class, 'csvCell'];
+        $rows = [];
+        foreach ($report['accounts'] ?? [] as $a) {
+            $rows[] = ['Conta do plano', $cell((string)$a['code']), $cell((string)$a['name']), $a['nature'] === 'receita' ? 'Receita' : 'Despesa', $money((int)$a['total_cents']), '', '', ''];
+        }
+        $t = $report['totals'] ?? self::reconcile(0, 0, 0);
+        $rows[] = ['Total', '', 'Recebido no período', '', $money((int)$t['received_cents']), '', '', ''];
+        $rows[] = ['Total', '', 'Pago no período', '', $money((int)$t['paid_cents']), '', '', ''];
+        $rows[] = ['Total', '', 'Resultado', '', $money((int)$t['result_cents']), '', '', ''];
+        $rows[] = ['Conciliação', '', $t['reconciled'] ? 'Conciliado com as contas bancárias' : 'Diferença com as contas bancárias', '', $money((int)$t['difference_cents']), '', '', ''];
+        foreach ($report['banks'] ?? [] as $b) {
+            $rows[] = ['Conta bancária', '', $cell((string)$b['condominium_name'] . ' · ' . (string)$b['name']), '', $money((int)$b['opening_cents']),
+                $money((int)$b['received_cents']), $money((int)$b['paid_cents']), $money((int)$b['closing_cents'])];
+        }
+        return ['header' => ['Linha', 'Código', 'Descrição', 'Natureza', 'Valor / Saldo anterior', 'Entradas', 'Saídas', 'Saldo final'], 'rows' => $rows];
+    }
+
     /** @param list<array{nature:string, planned_cents:int, realized_cents:int, open_cents:int}> $rows */
     public static function totals(array $rows): array
     {

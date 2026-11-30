@@ -77,5 +77,6 @@ foreach ($catalog['pages'] as $id => $page) {
 <script src="<?= url('/container/shared/assets/moves-editor/moves-editor-boot.js') . '?v=' . filemtime($movesEditorDir . '/moves-editor-boot.js') ?>"></script>
 <?php endif; ?>
 <?= $this->section('scripts') ?>
+<script src="<?= url('/container/shared/assets/avatar/photo-edit.js') . '?v=' . filemtime(dirname(__DIR__, 3) . '/shared/assets/avatar/photo-edit.js') ?>" defer></script>
 </body>
 </html>

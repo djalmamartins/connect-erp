@@ -42,7 +42,8 @@ final class VirtualDiskDeduplication
     /** Cadastros que guardam um arquivo do Disco Virtual: tabela => coluna. */
     public const LINKS = ['erp_contracts' => 'document_id', 'erp_insurances' => 'document_id', 'erp_maintenances' => 'document_id',
         'erp_occurrences' => 'document_id', 'erp_commitments' => 'document_id', 'erp_check_copies' => 'document_id', 'erp_delivery_notices' => 'document_id',
-        'erp_pouches' => 'document_id', 'erp_assembly_attendance' => 'proxy_document_id', 'erp_entry_attachments' => 'document_id'];
+        'erp_pouches' => 'document_id', 'erp_assembly_attendance' => 'proxy_document_id', 'erp_entry_attachments' => 'document_id',
+        'erp_announcement_attachments' => 'document_id'];
 
     private PDO $pdo;
     private CondominiumScope $scope;

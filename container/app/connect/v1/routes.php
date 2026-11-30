@@ -24,6 +24,8 @@ foreach (app_host() ? ['', '/app'] : ['/app'] as $appBase) {
     $route->get("/manifest.webmanifest", "AppScreens:manifest");
     $route->get("/sw.js", "AppScreens:serviceWorker");
     $route->get("/offline", "AppScreens:offline");
+    $route->get("/descadastrar/{token}", "AppUnsubscribe:show");
+    $route->post("/descadastrar/{token}", "AppUnsubscribe:show");
 
     $route->get("/boletos", "AppScreens:charges");
     $route->get("/boletos/{id}/pdf", "AppScreens:chargePdf");
@@ -31,6 +33,8 @@ foreach (app_host() ? ['', '/app'] : ['/app'] as $appBase) {
     $route->get("/boletos/{id}", "AppScreens:charge");
     $route->get("/prestacao-de-contas", "AppScreens:accountability");
     $route->get("/comunicados", "AppScreens:announcements");
+    $route->get("/comunicados/{id}/pdf", "AppScreens:announcementPdf");
+    $route->get("/comunicados/{id}/anexos/{attachment}", "AppScreens:announcementFile");
     $route->get("/reservas", "AppScreens:reservations");
     $route->get("/reservas/area/{id}", "AppScreens:reservationArea");
     $route->post("/reservas", "AppScreens:reserve");

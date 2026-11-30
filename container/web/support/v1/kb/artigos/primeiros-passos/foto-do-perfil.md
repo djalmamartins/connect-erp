@@ -8,7 +8,7 @@ menu:
 icone: person-circle-outline
 situacao: guia
 relacionados: entrar-no-sistema, como-o-sistema-funciona
-palavras: foto, perfil, avatar, iniciais, minha conta, meu perfil, imagem, rosto
+palavras: foto, perfil, avatar, iniciais, minha conta, meu perfil, imagem, rosto, câmera, trocar foto
 manual: sim
 rascunho: nao
 ---
@@ -17,10 +17,11 @@ Onde hoje aparece o círculo com as suas iniciais (por exemplo **DM** ou **JL**)
 
 ```tela erp-foto-do-perfil
 rota: /seguranca
-legenda: Foto do perfil em Minha conta
-recorte: main .erp-profile-photo
-1: main .erp-profile-photo [type=file] >> nth=0 | Escolher foto: clique ou arraste a imagem
-2: main .erp-profile-photo button[type=submit] | Botão {{Salvar a foto}}
+legenda: Câmera no avatar em Minha conta
+antes: clicar main .erp-person-head .cx-photo-edit__cam
+recorte: main .erp-person-head
+1: main .erp-person-head .cx-photo-edit__cam | A câmera no canto da foto abre o menu
+2: main .erp-person-head [data-photo-pick] | {{Trocar a foto}} (ou {{Colocar uma foto}})
 ```
 
 ## Onde a foto aparece
@@ -35,14 +36,18 @@ recorte: main .erp-profile-photo
 
 ## Como colocar ou trocar
 
-1. Clique no seu nome no alto do ERP e escolha {{Meu perfil}}. A tela **Minha conta** abre no quadro **Foto do perfil**.
-2. Em **Escolher foto**, clique para procurar a imagem no computador (abre o Finder ou o Explorador de Arquivos) ou arraste a imagem até lá. Vale JPG, PNG ou WebP de até 3 MB.
-3. Clique em {{Salvar a foto}} (ou {{Trocar a foto}}, se já houver uma).
+1. Clique no seu nome no alto do ERP e escolha {{Meu perfil}}. A tela **Minha conta** abre com a sua foto (ou as suas iniciais) no alto.
+2. Clique na **câmera** pequena no canto da foto e escolha {{Trocar a foto}} (ou {{Colocar uma foto}}, se ainda não houver uma).
+3. Escolha a imagem no computador (abre o Finder ou o Explorador de Arquivos). Vale JPG, PNG ou WebP de até 3 MB. A foto é salva na hora.
 
-A foto é recortada em quadrado, reduzida e regravada sem os dados de localização do arquivo. Quem tem acesso ao Studio também pode trocar a foto em Minha conta, no Studio.
+A foto é recortada em quadrado, reduzida e regravada sem os dados de localização do arquivo. No Studio e no Help Desk é igual: a câmera fica na foto do alto do perfil do usuário. No app web do morador, a câmera fica na foto do Perfil.
 
 ## Como remover
 
-Na mesma tela, clique em {{Remover a foto}} e confirme. No lugar dela voltam as suas iniciais.
+Clique na câmera, escolha {{Remover a foto}} e confirme. No lugar dela voltam as suas iniciais.
+
+## A foto de outra pessoa da equipe
+
+Quem cuida da equipe troca a foto de outra pessoa na ficha dela, em [[Configurações > Acesso > Usuários do Sistema]], pela mesma câmera. Veja [Usuários do sistema](artigo:usuarios-do-sistema).
 
 >! Use uma foto do seu rosto, de frente e com boa luz. Ela aparece para toda a equipe que usa o sistema.

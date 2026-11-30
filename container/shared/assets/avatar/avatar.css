@@ -7,3 +7,42 @@
 .cx-avatar > img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 /* Studio e Help Desk: o círculo no alto do menu do usuário. */
 .studio-profile-menu > header > .cx-avatar { grid-row: span 2; flex: none; width: 44px; height: 44px; }
+
+/*
+ * Câmera no avatar (ADR 0730, Source\Support\PhotoEditor + photo-edit.js): a câmera pequena no canto do avatar do
+ * topo abre o menu Trocar a foto / Remover a foto. Sem o quadro grande de envio.
+ */
+.cx-photo-edit { --cx-photo-tone: #07884c; --cx-photo-soft: #eaf7ef; position: relative; display: inline-flex; flex: none; vertical-align: middle; }
+.cx-photo-edit--studio { --cx-photo-tone: #68109f; --cx-photo-soft: #f7f2fa; }
+.cx-photo-edit--app { --cx-photo-tone: #07884c; --cx-photo-soft: #eaf7ef; }
+.cx-photo-edit > .cx-avatar { flex: none; }
+.cx-photo-edit__cam { position: absolute; right: -4px; bottom: -4px; z-index: 2; display: grid; place-items: center; width: 30px; height: 30px; padding: 0;
+  border: 3px solid #fff; border-radius: 50%; background: var(--cx-photo-tone); color: #fff; cursor: pointer; box-shadow: 0 2px 6px rgba(18, 26, 49, .22);
+  transition: transform .15s ease, filter .15s ease; }
+.cx-photo-edit__cam:hover { filter: brightness(1.08); transform: scale(1.06); }
+.cx-photo-edit__cam:focus-visible { outline: 3px solid color-mix(in srgb, var(--cx-photo-tone) 40%, transparent); outline-offset: 2px; }
+.cx-photo-edit__cam svg { width: 15px; height: 15px; }
+.cx-photo-edit__menu { position: absolute; top: calc(100% + 10px); left: 0; z-index: 40; display: grid; gap: 2px; width: 240px; padding: 6px;
+  border: 1px solid #e4e8ee; border-radius: 10px; background: #fff; box-shadow: 0 14px 34px rgba(18, 26, 49, .18); text-align: left; }
+.cx-photo-edit__menu[hidden] { display: none; }
+.cx-photo-edit__menu button { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 40px; padding: 0 12px; border: 0; border-radius: 7px;
+  background: transparent; color: #121a31; font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
+.cx-photo-edit__menu button:hover, .cx-photo-edit__menu button:focus-visible { background: var(--cx-photo-soft); color: var(--cx-photo-tone); outline: none; }
+.cx-photo-edit__menu button.is-danger { color: #c0262d; }
+.cx-photo-edit__menu button.is-danger:hover, .cx-photo-edit__menu button.is-danger:focus-visible { background: #fdecee; color: #a11d24; }
+.cx-photo-edit__menu small { display: block; padding: 6px 12px 6px; color: #65746d; font-size: 12px; line-height: 1.4; font-weight: 400; }
+.cx-photo-edit__form { display: none; }
+.cx-photo-edit.is-busy > .cx-avatar { opacity: .55; }
+.cx-photo-edit.is-busy .cx-photo-edit__cam { pointer-events: none; }
+.cx-photo-edit__notice { position: fixed; right: 16px; bottom: 16px; z-index: 1000; max-width: 360px; padding: 12px 16px; border-radius: 10px; background: #121a31; color: #fff; font-size: 14px; }
+@media (max-width: 640px) { .cx-photo-edit__menu { width: min(240px, calc(100vw - 48px)); } }
+/* ERP: cabeçalho da pessoa com a câmera no avatar (Minha conta e a ficha em Usuários do Sistema). */
+.erp-person-head { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 22px; }
+.erp-person-head .erp-avatar--head { width: 72px; height: 72px; font-size: 24px; }
+.erp-person-head__text { flex: 1 1 260px; min-width: 0; }
+.erp-person-head__text h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 19px; }
+.erp-person-head__text p { margin: 4px 0 0; color: var(--erp-muted, #65746d); font-size: 14px; overflow-wrap: anywhere; }
+.erp-person-head__text small { display: block; margin-top: 4px; color: var(--erp-muted, #65746d); font-size: 13px; }
+.erp-person-head__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* O menu da câmera sai por cima do cartão: o cartão do perfil não pode cortar o que passa da borda. */
+.app-card.app-profile-card, .studio-user-hero, .erp-person-head { overflow: visible; }

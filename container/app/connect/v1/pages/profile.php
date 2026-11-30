@@ -6,7 +6,9 @@ $this->layout('default');
 ?>
 <header class="app-page-head"><span class="app-eyebrow"><?= $this->e($link['condominium_name']) ?></span><h1>Perfil</h1><p>Seus dados de acesso e a segurança da conta.</p></header>
 <div class="app-card app-profile-card">
-    <span class="app-profile-card__avatar" aria-hidden="true"><?php if (!empty($photo)): ?><img src="<?= $this->e($photo) ?>" alt="" width="56" height="56"><?php else: ?><?= $this->e(mb_strtoupper(mb_substr($profile['name'], 0, 1) . (str_contains($profile['name'], ' ') ? mb_substr((string)strrchr($profile['name'], ' '), 1, 1) : ''))) ?><?php endif; ?></span>
+    <?= \Source\Support\PhotoEditor::html(['name' => $profile['name'], 'photo' => !empty($photo) ? (string)$photo : null, 'class' => 'app-profile-card__avatar', 'tone' => 'app', 'self' => true,
+        'csrf' => csrf_input(), 'action' => app_url('/perfil/foto'), 'remove_action' => app_url('/perfil/foto/remover'), 'max_mb' => 10,
+        'hint' => 'JPG, PNG ou WebP até 10 MB. A foto aparece só para você.']) ?>
     <div><strong><?= $this->e($profile['name']) ?></strong><br><span class="app-muted"><?= $this->e($link['relationship_label']) ?> · <?= $this->e($link['unit_label']) ?></span></div>
     <dl>
         <div><dt>E-mail de acesso</dt><dd><?= $this->e($profile['login_email']) ?></dd></div>
@@ -18,21 +20,6 @@ $this->layout('default');
     </dl>
     <p class="app-hint" style="grid-column:1/-1">Algum dado errado? Fale com a administração do condomínio para corrigir o cadastro.</p>
 </div>
-<section class="app-section">
-    <h2>Foto</h2>
-    <div class="app-card app-photo-row">
-        <form method="post" action="<?= app_url('/perfil/foto') ?>" enctype="multipart/form-data">
-            <?= csrf_input() ?>
-            <label class="app-button app-button--ghost app-file"><svg aria-hidden="true"><use href="#i-camera"></use></svg><?= !empty($photo) ? 'Trocar a foto' : 'Colocar uma foto' ?>
-                <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required data-app-autosubmit-file data-cx-upload="off"></label>
-            <noscript><button class="app-button" type="submit">Enviar</button></noscript>
-        </form>
-        <?php if (!empty($photo)): ?>
-            <form method="post" action="<?= app_url('/perfil/foto/remover') ?>" data-app-confirm="Tirar a sua foto? Ela sai do seu perfil." data-confirm-undo="sim" data-confirm-undo-text="Dá para enviar uma foto de novo." data-confirm-action="Remover foto"><?= csrf_input() ?><button class="app-link-button" type="submit">Remover</button></form>
-        <?php endif; ?>
-        <p class="app-hint">JPG, PNG ou WebP até 10 MB. A foto aparece só para você.</p>
-    </div>
-</section>
 <section class="app-section">
     <h2>Conta</h2>
     <ul class="app-items">

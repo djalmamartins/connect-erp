@@ -521,8 +521,11 @@ components:
       properties:
         id: { type: integer }
         subject: { type: string }
-        body: { type: string }
+        body: { type: string, description: 'Texto sem formatação' }
+        body_html: { type: string, description: 'Texto formatado, já limpo (ADR 0735)' }
         published_at: { type: string, example: '2026-11-14 09:00:00' }
+        visible_until: { type: string, format: date, nullable: true, description: 'Fica no app até (ADR 0735)' }
+        attachments: { type: array, items: { type: object, properties: { id: { type: integer }, name: { type: string }, mime: { type: string }, size_bytes: { type: integer } } } }
     ResidentOccurrence:
       type: object
       properties:
@@ -2986,6 +2989,8 @@ paths:
                 document: { type: string, description: 'CPF (só dígitos), único' }
                 phone_cell: { type: string, description: 'Celular com DDD, opcional' }
                 role: { type: string, enum: [super_admin, manager, financial, operator, attendant] }
+                datebirth: { type: string, format: date, nullable: true, description: 'Opcional (ADR 0730); vazio apaga. Sem a chave, não muda.' }
+                genre: { type: string, enum: [uninformed, female, male, other], description: 'Opcional (ADR 0730)' }
       responses:
         '200': { description: '{ data: { user_id, changed } }' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
@@ -3011,6 +3016,79 @@ paths:
                 condominium_ids: { type: array, items: { type: integer }, maxItems: 200 }
       responses:
         '200': { description: '{ data: { user_id, granted[], revoked[] } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /erp-users/{id}/address:
+    post:
+      operationId: erpUserSetAddress
+      summary: Endereço principal da pessoa da equipe, o mesmo do Studio (erp.users.manage, ADR 0730)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, street, number, district, city, state]
+              properties:
+                description: { type: string, maxLength: 255 }
+                code: { type: string, description: 'CEP com 8 dígitos' }
+                street: { type: string, maxLength: 255 }
+                number: { type: string, maxLength: 255 }
+                complement: { type: string, maxLength: 255 }
+                district: { type: string, maxLength: 255 }
+                city: { type: string, maxLength: 255 }
+                state: { type: string, minLength: 2, maxLength: 2 }
+      responses:
+        '200': { description: '{ data: { user_id, changed } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /erp-users/{id}/photo:
+    post:
+      operationId: erpUserSetPhoto
+      summary: Troca a foto do perfil da pessoa da equipe; JPG, PNG ou WebP até 3 MB, regravada sem EXIF (erp.users.manage, ADR 0730)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [photo]
+              properties:
+                photo: { type: string, format: binary }
+      responses:
+        '200': { description: '{ data: { user_id, photo } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { description: 'Muitas trocas de foto em 10 minutos' }
+  /erp-users/{id}/photo/remove:
+    post:
+      operationId: erpUserRemovePhoto
+      summary: Remove a foto do perfil da pessoa da equipe; voltam as iniciais (erp.users.manage, ADR 0730)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: '{ data: { user_id, photo: null } }' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -6019,6 +6097,20 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /reports/app-usage:
+    get:
+      operationId: reportAppUsage
+      summary: Uso dos aplicativos (CN-019, ADR 0732) - quem já entrou e quem nunca entrou nos apps e no sistema, com o último acesso e por onde (erp.residents.view; equipe só com erp.users.view)
+      security: [{ session: [] }]
+      parameters:
+        - { name: condominium_id, in: query, schema: { type: integer } }
+        - { name: situacao, in: query, schema: { type: string, enum: [ativo, parado, nunca, sem_conta] } }
+        - { name: plataforma, in: query, schema: { type: string, enum: [ios, android, web] } }
+      responses:
+        '200': { description: '{ data: { summary { people, with_account, entered, never, no_account, active, ios, android, web }, condominiums[], residents[{ condominium_name, unit_label, name, relationship_label, situation, first_at, last_at, via { chave: último acesso }, platforms[] }], team (null sem erp.users.view), devices { app: { ios, android, web, other, active } }, online[{ name, via, at }], web_since, filters } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /reports/condominiums:
     get:
       operationId: reportCondominiums
@@ -8376,7 +8468,7 @@ paths:
       security: [{ session: [], csrf: [] }]
       requestBody:
         required: true
-        content: { application/json: { schema: { type: object, required: [condominium_id, subject, body], properties: { condominium_id: { type: integer }, subject: { type: string, minLength: 5, maxLength: 120 }, body: { type: string, minLength: 10, maxLength: 5000 }, audience: { type: string, enum: [all, units], default: all }, unit_ids: { type: array, items: { type: integer } }, send_at: { type: string, example: '2026-11-20 08:00' } } } } }
+        content: { application/json: { schema: { type: object, required: [subject, body], properties: { condominium_id: { type: integer }, condominium_ids: { type: array, maxItems: 50, items: { type: integer }, description: 'Vários condomínios (ADR 0735); tudo ou nada, mesmo batch_key' }, subject: { type: string, minLength: 5, maxLength: 120 }, body: { type: string, minLength: 10, maxLength: 5000, description: 'HTML do editor (lista curta) ou texto' }, audience: { type: string, enum: [all, units], default: all }, unit_ids: { type: array, items: { type: integer } }, send_at: { type: string, example: '2026-11-20 08:00' }, groups: { type: array, items: { type: string, enum: [owner, tenant, resident, financial, board] }, description: 'Vazio = todos' }, visible_until: { type: string, format: date, description: 'Fica no app até (remoção automática)' }, print_attachments_only: { type: boolean }, send_email: { type: boolean, default: false, description: 'Também por e-mail (ADR 0736), com o link de descadastro' } } } } }
       responses:
         '201': { description: Comunicado criado }
         '401': { $ref: '#/components/responses/Unauthenticated' }
@@ -8411,10 +8503,80 @@ paths:
       security: [{ session: [] }]
       parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
       responses:
-        '200': { description: Comunicado }
+        '200': { description: 'Comunicado, com body_source, groups, visible_until e attachments[]' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: updateAnnouncement
+      summary: Edita o comunicado sem mandar aviso de novo (ADR 0735, erp.announcements.manage)
+      description: send_at só muda enquanto ainda não saiu; o aviso de cobrança e o comunicado cancelado não se editam (409).
+      security: [{ session: [], csrf: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { subject: { type: string }, body: { type: string }, groups: { type: array, items: { type: string } }, visible_until: { type: string, format: date, nullable: true }, print_attachments_only: { type: boolean }, send_at: { type: string } } } } }
+      responses:
+        '200': { description: Comunicado editado }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Cancelado ou aviso de cobrança }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /announcements/{id}/attachments:
+    post:
+      operationId: attachAnnouncementFile
+      summary: Anexa um arquivo ao comunicado, guardado no Disco Virtual, pasta Comunicados (ADR 0735, erp.announcements.manage)
+      security: [{ session: [], csrf: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        required: true
+        content: { multipart/form-data: { schema: { type: object, required: [file], properties: { file: { type: string, format: binary, description: 'Até 10 MB; até 5 anexos' } } } } }
+      responses:
+        '201': { description: '{ data: { id, document_id, name, mime, size_bytes, downloadable } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Comunicado cancelado }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /announcements/{id}/attachments/{attachment}:
+    delete:
+      operationId: detachAnnouncementFile
+      summary: Tira o anexo do comunicado; o arquivo continua no Disco Virtual (erp.announcements.manage)
+      security: [{ session: [], csrf: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }, { name: attachment, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: '{ data: { removed: true } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Comunicado cancelado }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+  /announcements/{id}/attachments/{attachment}/file:
+    get:
+      operationId: downloadAnnouncementFile
+      summary: Baixa o anexo do comunicado (erp.announcements.view)
+      security: [{ session: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }, { name: attachment, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: Arquivo, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /announcements/{id}/pdf:
+    get:
+      operationId: announcementPdf
+      summary: Comunicado em papel timbrado da Connect, com os anexos em PDF e imagem no fim (ADR 0735, erp.announcements.view)
+      security: [{ session: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: PDF, content: { application/pdf: { schema: { type: string, format: binary } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Aviso de cobrança não tem PDF }
   /announcements/{id}/cancel:
     post:
       operationId: cancelAnnouncement
@@ -8554,6 +8716,73 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { description: Item fora de votação }
         '419': { $ref: '#/components/responses/CsrfInvalid' }
+  /assemblies/{id}/notice:
+    get:
+      operationId: getAssemblyNotice
+      summary: Edital para o editor, o ajustado ou o modelo (ADR 0735, erp.assemblies.view)
+      security: [{ session: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: '{ data: { body } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: saveAssemblyNotice
+      summary: Grava o edital ajustado, só no rascunho; vazio volta ao modelo (ADR 0735, erp.assemblies.manage)
+      security: [{ session: [], csrf: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { body: { type: string, nullable: true } } } } }
+      responses:
+        '200': { description: Assembleia }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Não está em rascunho }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /assemblies/{id}/notice/pdf:
+    get:
+      operationId: getAssemblyNoticePdf
+      summary: Edital em papel timbrado; depois de convocar, o do comunicado publicado (ADR 0735, erp.assemblies.view)
+      security: [{ session: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: PDF, content: { application/pdf: { schema: { type: string, format: binary } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /assemblies/{id}/minutes-notes:
+    post:
+      operationId: saveAssemblyMinutesNotes
+      summary: Texto livre da ata, só depois de encerrar; fora do SHA-256 da ata gerada (ADR 0735, erp.assemblies.manage)
+      security: [{ session: [], csrf: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { notes: { type: string, nullable: true } } } } }
+      responses:
+        '200': { description: Assembleia }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Ainda não encerrada }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /assemblies/{id}/minutes/pdf:
+    get:
+      operationId: getAssemblyMinutesPdf
+      summary: Ata em papel timbrado, com o texto livre, as assinaturas e o código de conferência (ADR 0735, erp.assemblies.view)
+      security: [{ session: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: PDF, content: { application/pdf: { schema: { type: string, format: binary } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Ainda não encerrada }
   /assemblies/{id}/close:
     post:
       operationId: closeAssembly
@@ -9928,7 +10157,7 @@ paths:
       parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
       requestBody:
         required: true
-        content: { application/json: { schema: { type: object, required: [message], properties: { message: { type: string, minLength: 2, maxLength: 10000 }, talk_message_id: { type: string, maxLength: 64, example: wamid.HBgM }, from: { type: string, enum: [customer, staff], default: customer, description: 'staff (ADR 0727) = resposta do atendente no Talk, gravada como nota interna sem mudar a situação' }, author: { type: string, maxLength: 80, description: 'Nome do atendente quando from=staff' } } } } }
+        content: { application/json: { schema: { type: object, required: [message], properties: { message: { type: string, minLength: 2, maxLength: 10000 }, talk_message_id: { type: string, maxLength: 64, example: wamid.HBgM }, from: { type: string, enum: [customer, staff], default: customer, description: 'staff (ADR 0738) = resposta do atendente no Talk, gravada como nota interna sem mudar a situação' }, author: { type: string, maxLength: 80, description: 'Nome do atendente quando from=staff' } } } } }
       responses:
         '201': { description: Mensagem gravada, content: { application/json: { schema: { type: object, properties: { data: { type: object, properties: { message_id: { type: integer }, status: { type: string }, duplicate: { type: boolean } } } } } } } }
         '200': { description: Mesmo talk_message_id, já gravado (duplicate true) }
@@ -10715,6 +10944,43 @@ paths:
                   data: { type: array, items: { $ref: '#/components/schemas/ResidentAnnouncement' } }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { description: 'not_resident ou feature_disabled', content: { application/json: { schema: { $ref: '#/components/schemas/ResidentError' } } } }
+  /resident/announcements/{id}/pdf:
+    get:
+      operationId: getResidentAnnouncementPdf
+      tags: [Morador]
+      summary: 'Comunicado em papel timbrado, com os anexos (ADR 0735)'
+      description: 'Só o comunicado que a pessoa vê (grupo, unidade e "fica no app até").'
+      security: [{ session: [] }]
+      parameters:
+        - { name: resident_id, in: query, required: false, description: 'Vínculo (quem tem mais de uma unidade); padrão = o da sessão ou o primeiro', schema: { type: integer } }
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/pdf: { schema: { type: string, format: binary } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { description: 'not_resident ou feature_disabled', content: { application/json: { schema: { $ref: '#/components/schemas/ResidentError' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /resident/announcements/{id}/attachments/{attachment}/file:
+    get:
+      operationId: getResidentAnnouncementFile
+      tags: [Morador]
+      summary: 'Anexo do comunicado (ADR 0735)'
+      description: 'Só o anexo de um comunicado que a pessoa vê. PDF abre no navegador; o resto baixa.'
+      security: [{ session: [] }]
+      parameters:
+        - { name: resident_id, in: query, required: false, description: 'Vínculo (quem tem mais de uma unidade); padrão = o da sessão ou o primeiro', schema: { type: integer } }
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: attachment, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/octet-stream: { schema: { type: string, format: binary } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { description: 'not_resident ou feature_disabled', content: { application/json: { schema: { $ref: '#/components/schemas/ResidentError' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
   /resident/common-areas:
     get:
       operationId: getResidentCommonAreas

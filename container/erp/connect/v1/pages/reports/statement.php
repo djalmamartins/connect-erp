@@ -18,8 +18,12 @@ $totals = $statement['totals'] ?? [];
 $t = static fn (string $key): int => (int)($totals[$key] ?? 0);
 $bankSum = static fn (string $key): int => array_sum(array_map(static fn (array $b): int => (int)$b[$key], $banks));
 
+// Download (ADR 0734): o mesmo relatório pela API, com o período e o condomínio da tela.
+$downloadUrl = $statement !== null ? url('/api/v1/reports/statement?' . http_build_query(array_filter(['condominium_id' => $condo['id'] ?? null,
+    'from' => $reportPeriod['from'], 'to' => $reportPeriod['to']], static fn ($v): bool => $v !== null && $v !== ''))) : null;
 ob_start(); ?>
     <button type="button" class="erp-btn" data-erp-print><?= $icon('printer', 'erp-icon--sm') ?>Imprimir</button>
+    <?php if ($downloadUrl !== null): ?><?php $this->insert('components/tables/download', ['downloadUrl' => $downloadUrl, 'downloadTitle' => 'Demonstrativo - ' . $scopeLabel]); ?><?php endif; ?>
 <?php $actions = (string)ob_get_clean();
 $this->insert('components/layout/page-head', [
     'pageEyebrow' => $catalog['groups'][$currentPage['group']]['label'],

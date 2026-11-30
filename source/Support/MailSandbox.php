@@ -23,21 +23,22 @@ final class MailSandbox
         'MOVESOS_SMTP_AUTH', 'MOVESOS_SMTP_FROM_ADDRESS', 'MOVESOS_SMTP_FROM_NAME', 'MAIL_DKIM_SELECTOR',
     ];
 
-    /** Caixa de teste para onde a fila deve ir (regra pura); null = enviar ao destinatário gravado. */
+    /**
+     * Caixa de teste para onde o e-mail deve ir, só pelo .env (regra pura); null = enviar ao destinatário gravado.
+     * Desde a ADR 0728, fora da produção vai para a caixa sempre que houver uma (antes, só com ERP_MAIL_DELIVERY=sandbox).
+     */
     public static function target(string $appEnv, string $delivery, ?string $sandboxTo): ?string
     {
-        if (strtolower(trim($appEnv)) === 'production' || strtolower(trim($delivery)) !== 'sandbox') {
-            return null;
-        }
-        $sandboxTo = trim((string)$sandboxTo);
-        return filter_var($sandboxTo, FILTER_VALIDATE_EMAIL) ? $sandboxTo : null;
+        return TestMode::mailState($appEnv, $delivery, $sandboxTo, null, null)['target'];
     }
 
-    /** Caixa de teste do processo atual. */
+    /**
+     * Caixa de teste do processo atual: .env e a chave de Studio › Configurações › Modo de teste (ADR 0728).
+     * Fora da produção, vai para a caixa sempre que houver uma, qualquer que seja o ERP_MAIL_DELIVERY.
+     */
     public static function current(): ?string
     {
-        return self::target(defined('CONF_APP_ENV') ? (string)CONF_APP_ENV : 'production',
-            (string)(getenv('ERP_MAIL_DELIVERY') ?: ''), getenv('ERP_MAIL_SANDBOX_TO') ?: null);
+        return TestMode::mail()['target'];
     }
 
     /** Assunto com "[TESTE]" uma vez só (regra pura). */

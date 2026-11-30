@@ -250,6 +250,18 @@ foreach (array_keys(\Source\Services\Erp\ResidentPortalPermissions::FEATURES) as
     $portal->set($admin, $alpha, $feature, true);
 }
 $residentUnit = (int)$residentRow['unit_id'];
+
+// Uso dos aplicativos (CN-019, ADR 0732): o morador de demonstração entrou pelo app no iPhone e pelo navegador do
+// computador; a pessoa da equipe usa o SAC no Android (mais abaixo). Tokens fictícios, só o sha256 de bytes aleatórios.
+$fakeToken = static fn (): string => hash('sha256', random_bytes(32));
+$token = $pdo->prepare('INSERT INTO erp_resident_app_tokens (user_id, audience, token_hash, device_name, created_at, created_at_ms, last_used_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+$token->execute([$residentUser, 'resident', $fakeToken(), 'App Connect Morador (ios)', date('Y-m-d H:i:s', strtotime('-20 days')), (int)(microtime(true) * 1000), date('Y-m-d H:i:s', strtotime('-2 hours')), date('Y-m-d H:i:s', strtotime('+70 days'))]);
+try {
+    $pdo->prepare("INSERT IGNORE INTO erp_web_usage (user_id, channel, platform, first_at, last_at) VALUES (?, 'resident', 'desktop', ?, ?)")
+        ->execute([$residentUser, date('Y-m-d H:i:s', strtotime('-15 days')), date('Y-m-d H:i:s', strtotime('-1 day'))]);
+} catch (\PDOException) {
+    // banco sem a migration 20261129_2345: o print sai só com o app
+}
 $announcements = new \Source\Services\Erp\Announcements($pdo);
 $announcements->announce($admin, ['condominium_id' => $alpha, 'subject' => 'Manutenção da caixa d\'água', 'body' => "Na próxima terça-feira, das 8h às 12h, a água será interrompida para a limpeza semestral da caixa d'água.\nObrigado pela compreensão.", 'audience' => 'all']);
 $announcements->announce($admin, ['condominium_id' => $alpha, 'subject' => 'Novo horário da academia', 'body' => 'A partir deste mês a academia funciona das 6h às 22h, todos os dias.', 'audience' => 'all']);
@@ -269,6 +281,7 @@ $pdo->prepare("UPDATE erp_assemblies SET status = 'convened', convened_at = NOW(
 $pdo->prepare("INSERT INTO users (first_name, last_name, email, document, password, level, status) VALUES ('Rafael', 'Equipe', 'equipe@connect.demo', ?, ?, 5, 'confirmed')")
     ->execute([cpf(3), password_hash($password, PASSWORD_DEFAULT)]);
 $teamUser = (int)$pdo->lastInsertId();
+$token->execute([$teamUser, 'team', $fakeToken(), 'App Connect SAC (android)', date('Y-m-d H:i:s', strtotime('-10 days')), (int)(microtime(true) * 1000), date('Y-m-d H:i:s', strtotime('-3 hours')), date('Y-m-d H:i:s', strtotime('+80 days'))]);
 // Terceira pessoa da equipe para mostrar mais de um rosto no mesmo item (ADR 0698).
 $pdo->prepare("INSERT INTO users (first_name, last_name, email, document, password, level, status) VALUES ('Paula', 'Campos', 'paula@connect.demo', ?, ?, 5, 'confirmed')")
     ->execute([cpf(4), password_hash($password, PASSWORD_DEFAULT)]);

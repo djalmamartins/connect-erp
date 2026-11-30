@@ -147,7 +147,7 @@ final class TalkConversation
         return $result + ['duplicate' => false];
     }
 
-    /** Prefixo da nota interna com o que o atendente do Talk respondeu ao cliente (regra pura, ADR 0727). */
+    /** Prefixo da nota interna com o que o atendente do Talk respondeu ao cliente (regra pura, ADR 0738). */
     public static function staffNoteText(string $author, string $message): string
     {
         $author = mb_substr(trim(preg_replace('/\s+/', ' ', strip_tags($author)) ?? ''), 0, 80);
@@ -155,7 +155,7 @@ final class TalkConversation
     }
 
     /**
-     * O que o atendente respondeu ao cliente no Talk entra como nota interna (ADR 0727): a equipe do SAC acompanha a
+     * O que o atendente respondeu ao cliente no Talk entra como nota interna (ADR 0738): a equipe do SAC acompanha a
      * conversa inteira, a situação do chamado não muda e o feed não devolve ao Talk (nota interna nunca sai).
      *
      * @return array{message_id:int, status:string}

@@ -55,7 +55,7 @@ final class AssemblyScreens
         $canManage = Access::can('erp.assemblies.manage', $user);
         $data = ['assemblyReady' => false, 'assemblyKind' => $kind, 'assemblyContext' => $context, 'assemblyError' => null,
             'canManageAssembly' => $canManage, 'canConvene' => $canManage && Access::can('erp.announcements.manage', $user),
-            'assemblyDetail' => null, 'assemblyReport' => null, 'assemblyUnits' => [], 'assemblyVoters' => [], 'assemblyDocuments' => []];
+            'assemblyDetail' => null, 'assemblyReport' => null, 'assemblyUnits' => [], 'assemblyVoters' => [], 'assemblyDocuments' => [], 'assemblyNotice' => null];
         try {
             $service = new Assemblies();
             $list = $service->list($user, $context);
@@ -65,6 +65,10 @@ final class AssemblyScreens
                 try {
                     $detail = $service->find($user, $selected);
                     $data['assemblyDetail'] = $detail;
+                    // Edital no editor enquanto é rascunho (ADR 0735).
+                    if ($kind === 'manage' && $detail['status'] === 'draft') {
+                        $data['assemblyNotice'] = $service->notice($user, $selected);
+                    }
                     $pdo = Connect::getInstance();
                     $condominium = (int)$detail['condominium_id'];
                     if ($kind === 'manage' && $canManage && $detail['status'] === 'open') {

@@ -12,15 +12,17 @@ use DateTimeImmutable;
  *  2. prestação de contas do mês, que sai entre os dias 5 e 10 (accountability.published);
  *  3. aviso de atraso com 10, 15, 30, 45 e 60 dias (charge.overdue);
  *  4. convite de cadastro (resident.invitation);
- *  5. recuperação de senha, quando ele pede (fora da outbox: Auth::forget).
- * Os outros avisos para morador (boleto emitido, fatura, acordo, reserva, lista de espera, comunicado, aviso de
- * cobrança manual) não viram e-mail: entram na fila já cancelados e, se algum antigo estiver pendente, a fila cancela.
+ *  5. recuperação de senha, quando ele pede (fora da outbox: Auth::forget);
+ *  6. comunicado que a equipe marcou "Também enviar por e-mail" (announcement.email, ADR 0736, decisão do Djalma em
+ *     30/11/2026), só para quem não recusou comunicado por e-mail e com o link de descadastro no rodapé.
+ * Os outros avisos para morador (boleto emitido, fatura, acordo, reserva, lista de espera, comunicado sem a marcação,
+ * aviso de cobrança manual) não viram e-mail: entram na fila já cancelados e, se algum antigo estiver pendente, a fila cancela.
  * Regras puras, sem banco.
  */
 final class ResidentEmailPolicy
 {
     /** Eventos da outbox que viram e-mail para o morador. */
-    public const ALLOWED = ['charge.due_today', 'charge.overdue', 'accountability.published', 'resident.invitation'];
+    public const ALLOWED = ['charge.due_today', 'charge.overdue', 'accountability.published', 'resident.invitation', 'announcement.email'];
 
     /** Dias de atraso em que o morador recebe aviso. */
     public const MILESTONES = [10, 15, 30, 45, 60];
@@ -32,7 +34,7 @@ final class ResidentEmailPolicy
     public const ACCOUNTABILITY_FROM_DAY = 5;
     public const ACCOUNTABILITY_TO_DAY = 10;
 
-    public const DISABLED_REASON = 'E-mail desligado para o morador (ADR 0601): ele só recebe boleto no vencimento, atraso com 10/15/30/45/60 dias, prestação de contas, convite e senha.';
+    public const DISABLED_REASON = 'E-mail desligado para o morador (ADR 0601): ele só recebe boleto no vencimento, atraso com 10/15/30/45/60 dias, prestação de contas, convite, senha e o comunicado marcado para e-mail.';
 
     public static function allows(string $eventType): bool
     {

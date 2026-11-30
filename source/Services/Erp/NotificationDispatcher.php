@@ -50,6 +50,9 @@ final class NotificationDispatcher
         // Comunicação (ADR 0059). 'notices' = pessoas ativas da unidade com e-mail que não recusaram comunicado
         // (notices_opt_out). O assunto e o texto do comunicado vêm de erp_announcements.
         'announcement.published' => ['template' => 'announcement', 'subject' => 'Comunicado do condomínio', 'audience' => 'notices'],
+        // Comunicado marcado "Também enviar por e-mail" (ADR 0736): os mesmos destinatários, filtrados pelos grupos do
+        // comunicado, e com o link de descadastro de cada pessoa no rodapé.
+        'announcement.email' => ['template' => 'announcement', 'subject' => 'Comunicado do condomínio', 'audience' => 'notices'],
         'collection.reminder' => ['template' => 'collection-reminder', 'subject' => 'Aviso de débitos em aberto', 'audience' => 'billing'],
         // Convite de morador (ADR 0090): só o morador convidado; o link leva o token emitido na hora do envio.
         'resident.invitation' => ['template' => 'resident-invitation', 'subject' => 'Convite para o portal do condomínio', 'audience' => 'resident'],
@@ -71,9 +74,16 @@ final class NotificationDispatcher
     {
         $this->pdo = $pdo ?? Connect::getInstance();
         $this->scope = new CondominiumScope($this->pdo);
-        $this->sandboxTo = $sandboxTo ?? (getenv('ERP_MAIL_SANDBOX_TO') ?: null);
-        $this->mode = self::deliveryMode($appEnv ?? (defined('CONF_APP_ENV') ? (string)CONF_APP_ENV : 'development'),
-            $configured ?? (getenv('ERP_MAIL_DELIVERY') ?: 'log'), $this->sandboxTo);
+        if ($appEnv === null && $configured === null && $sandboxTo === null) {
+            // Processo real: .env + Studio › Configurações › Modo de teste (ADR 0728).
+            $state = \Source\Support\TestMode::mail();
+            $this->sandboxTo = $state['box'];
+            $this->mode = $state['mode'];
+        } else {
+            $this->sandboxTo = $sandboxTo ?? (getenv('ERP_MAIL_SANDBOX_TO') ?: null);
+            $this->mode = self::deliveryMode($appEnv ?? (defined('CONF_APP_ENV') ? (string)CONF_APP_ENV : 'development'),
+                $configured ?? (getenv('ERP_MAIL_DELIVERY') ?: 'log'), $this->sandboxTo);
+        }
         $this->enqueue = $enqueue ?? fn (string $subject, string $body, string $email, string $name): ?int => $this->queueMail($subject, $body, $email, $name);
     }
 
@@ -222,6 +232,10 @@ final class NotificationDispatcher
                     continue;
                 }
                 $vars = $context;
+                if ($notice['audience'] === 'notices' && !empty($recipient['resident_id'])) {
+                    $vars['unsubscribe_url'] = NoticeUnsubscribe::url((int)$recipient['resident_id']);
+                    $vars['unsubscribe_label'] = 'Não quero mais receber comunicados por e-mail';
+                }
                 if ($event['event_type'] === ResidentInvitations::EVENT) {
                     // Token novo só para quem ainda não recebeu: o link enviado antes continua valendo (ADR 0090).
                     $token = (new ResidentInvitations($this->pdo))->issueToken((int)($payload['invitation_id'] ?? 0));
@@ -292,18 +306,41 @@ final class NotificationDispatcher
             ? "SELECT name, email FROM erp_residents WHERE unit_id = :u AND condominium_id = :c AND deleted_at IS NULL
                 AND status = 'active' AND billing_by_email = 1 AND email IS NOT NULL AND email <> ''
                 ORDER BY relationship = 'financial' DESC, relationship = 'owner' DESC, id LIMIT 5"
-            : "SELECT name, email FROM erp_residents WHERE unit_id = :u AND condominium_id = :c AND deleted_at IS NULL
+            : "SELECT id, name, email, relationship FROM erp_residents WHERE unit_id = :u AND condominium_id = :c AND deleted_at IS NULL
                 AND status = 'active' AND email IS NOT NULL AND email <> ''" . ($audience === 'notices' ? ' AND notices_opt_out = 0' : '')
                 . " ORDER BY relationship = 'owner' DESC, id LIMIT 5";
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute(['u' => (int)$payload['unit_id'], 'c' => (int)$event['condominium_id']]);
+        $groups = $audience === 'notices' && isset($payload['announcement_id']) ? $this->announcementGroups((int)$payload['announcement_id']) : null;
         $out = [];
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
-            if (filter_var($row['email'], FILTER_VALIDATE_EMAIL)) {
-                $out[strtolower((string)$row['email'])] = ['email' => (string)$row['email'], 'name' => (string)$row['name']];
+            if (!filter_var($row['email'], FILTER_VALIDATE_EMAIL)) {
+                continue;
             }
+            // Comunicado para alguns grupos (ADR 0735): o e-mail segue a mesma regra do app.
+            if ($groups !== null && !Announcements::visibleTo($groups, (string)($row['relationship'] ?? ''), $this->isBoard((int)$event['condominium_id'], (int)$row['id']))) {
+                continue;
+            }
+            $out[strtolower((string)$row['email'])] = ['email' => (string)$row['email'], 'name' => (string)$row['name'],
+                'resident_id' => isset($row['id']) ? (int)$row['id'] : null];
         }
         return array_values($out);
+    }
+
+    private function announcementGroups(int $announcementId): ?string
+    {
+        $stmt = $this->pdo->prepare('SELECT audience_groups FROM erp_announcements WHERE id = ?');
+        $stmt->execute([$announcementId]);
+        $groups = $stmt->fetchColumn();
+        return is_string($groups) && $groups !== '' ? $groups : null;
+    }
+
+    private function isBoard(int $condominiumId, int $residentId): bool
+    {
+        $stmt = $this->pdo->prepare("SELECT 1 FROM erp_board_members WHERE condominium_id = ? AND resident_id = ? AND status = 'active' AND deleted_at IS NULL
+            AND (term_ends_on IS NULL OR term_ends_on >= CURDATE()) LIMIT 1");
+        $stmt->execute([$condominiumId, $residentId]);
+        return $stmt->fetchColumn() !== false;
     }
 
     /**
@@ -353,6 +390,7 @@ final class NotificationDispatcher
             }
             $context['subject'] = (string)$announcement['subject'];
             $context['body'] = (string)($announcement['body'] ?? '');
+            $context['app_link'] = app_url('/comunicados');
         }
         // Boleto no vencimento e em atraso (ADR 0601): o botão leva aos boletos do app do morador.
         if (str_starts_with((string)$event['event_type'], 'charge.')) {

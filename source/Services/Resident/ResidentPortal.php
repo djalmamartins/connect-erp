@@ -381,18 +381,82 @@ final class ResidentPortal
     /**
      * Comunicados que chegaram à unidade (função announcements): os para todos e os enviados à unidade,
      * já liberados (send_at no passado) e não cancelados. O aviso de cobrança não entra aqui.
+     * ADR 0735: só os do grupo da pessoa (Proprietário, Inquilino, Morador, Responsável financeiro ou Síndico e
+     * conselho; sem grupo = todos) e até o dia do "fica no app até". Vêm com o texto formatado e os anexos.
      */
     public function announcements(array $link): array
     {
         self::assertFeature($link, 'announcements');
-        $stmt = $this->pdo->prepare("SELECT a.id, a.subject, a.body, a.send_at FROM erp_announcements a
+        $board = $this->isBoard($link);
+        $out = [];
+        foreach ($this->visibleAnnouncements($link) as $r) {
+            if (!\Source\Services\Erp\Announcements::visibleTo(($r['audience_groups'] ?? null) ?: null, (string)$link['relationship'], $board)) {
+                continue;
+            }
+            $attachments = (new \Source\Services\Erp\AnnouncementAttachments($this->pdo))->list((int)$r['id']);
+            $out[] = ['id' => (int)$r['id'], 'subject' => (string)$r['subject'], 'body' => \Source\Support\RichText::plain((string)($r['body'] ?? '')),
+                'body_html' => \Source\Support\RichText::html((string)($r['body'] ?? '')), 'published_at' => (string)$r['send_at'],
+                'visible_until' => ($r['visible_until'] ?? null) ?: null,
+                'attachments' => array_values(array_map(static fn (array $a): array => ['id' => $a['id'], 'name' => $a['name'], 'mime' => $a['mime'], 'size_bytes' => $a['size_bytes']],
+                    array_filter($attachments, static fn (array $a): bool => $a['downloadable'])))];
+        }
+        return $out;
+    }
+
+    /**
+     * Comunicado que a pessoa vê (mesmas regras da lista), ou 404. Para o anexo e o PDF (ADR 0735).
+     */
+    public function announcement(array $link, int $id): array
+    {
+        foreach ($this->announcements($link) as $a) {
+            if ($a['id'] === $id) {
+                return $a;
+            }
+        }
+        throw new RegistryNotFound();
+    }
+
+    /** Anexo do comunicado que a pessoa vê (ADR 0735). @return array{path:string, mime:string, name:string, size:int} */
+    public function announcementFile(array $link, int $id, int $attachmentId, ?\Source\Services\Erp\AnnouncementAttachments $attachments = null): array
+    {
+        $this->announcement($link, $id);
+        $file = ($attachments ?? new \Source\Services\Erp\AnnouncementAttachments($this->pdo))->fileOf($id, $attachmentId);
+        Audit::record('read', 'erp_announcement_attachments', $attachmentId, null, ['channel' => 'resident_app', 'announcement_id' => $id]);
+        return $file;
+    }
+
+    /** PDF timbrado do comunicado que a pessoa vê, com os anexos (ADR 0735). */
+    public function announcementPdf(array $link, int $id, ?\Source\Services\Erp\AnnouncementAttachments $attachments = null): string
+    {
+        $this->announcement($link, $id);
+        $stmt = $this->pdo->prepare('SELECT a.*, c.name AS condominium_name FROM erp_announcements a JOIN condominiums c ON c.id = a.condominium_id WHERE a.id = ?');
+        $stmt->execute([$id]);
+        $row = (array)$stmt->fetch(PDO::FETCH_ASSOC);
+        $attachments ??= new \Source\Services\Erp\AnnouncementAttachments($this->pdo);
+        return \Source\Services\Erp\LetterheadDocument::pdf(\Source\Services\Erp\Announcements::letterhead($row, $attachments->list($id)), $attachments->files($id),
+            (int)($row['print_attachments_only'] ?? 0) === 1);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function visibleAnnouncements(array $link): array
+    {
+        $stmt = $this->pdo->prepare("SELECT a.id, a.subject, a.body, a.send_at, a.audience_groups, a.visible_until FROM erp_announcements a
             WHERE a.condominium_id = :c AND a.kind = 'general' AND a.status = 'active' AND a.send_at <= NOW()
+              AND (a.visible_until IS NULL OR a.visible_until >= CURDATE())
               AND (a.audience = 'all' OR EXISTS (SELECT 1 FROM erp_notification_outbox o
                     WHERE o.event_key = CONCAT('announcement:', a.id, ':', :u) AND o.status <> 'cancelled'))
             ORDER BY a.send_at DESC, a.id DESC LIMIT 50");
         $stmt->execute(['c' => $link['condominium_id'], 'u' => $link['unit_id']]);
-        return array_map(static fn (array $r): array => ['id' => (int)$r['id'], 'subject' => (string)$r['subject'], 'body' => \Source\Support\RichText::plain((string)($r['body'] ?? '')),
-            'published_at' => (string)$r['send_at']], $stmt->fetchAll(PDO::FETCH_ASSOC));
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /** A pessoa é do síndico e conselho ativo do condomínio? (grupo "board", ADR 0735) */
+    private function isBoard(array $link): bool
+    {
+        $stmt = $this->pdo->prepare("SELECT 1 FROM erp_board_members WHERE condominium_id = ? AND resident_id = ? AND status = 'active' AND deleted_at IS NULL
+            AND (term_ends_on IS NULL OR term_ends_on >= CURDATE()) LIMIT 1");
+        $stmt->execute([(int)$link['condominium_id'], (int)$link['resident_id']]);
+        return $stmt->fetchColumn() !== false;
     }
 
     /** Áreas comuns com as regras (função reservations). Área sem reserva não aparece. */

@@ -454,6 +454,29 @@ foreach ($catalog['pages'] as $id => $page) {
         $assert(str_contains($html, 'Honorários indisponíveis'), 'CN-008: sem banco');
         continue;
     }
+    if ($id === 'CN-019') {
+        // Uso dos aplicativos (ADR 0732): cartões, aparelhos por app, moradores com por onde, equipe só com permissão, escape.
+        $resident = static fn (array $over = []): array => $over + ['resident_id' => 1, 'name' => 'Maria <b>Souza</b>', 'relationship' => 'owner', 'relationship_label' => 'Proprietário',
+            'user_id' => 9, 'condominium_id' => 7, 'condominium_name' => 'Residencial Jardim das Acácias', 'unit_label' => 'A-101', 'situation' => 'ativo',
+            'first_at' => '2026-11-10 08:00:00', 'last_at' => '2026-11-29 09:00:00', 'via' => ['app:morador:ios' => '2026-11-29 09:00:00', 'web:resident:desktop' => '2026-11-20 10:00:00'], 'platforms' => ['ios', 'web']];
+        $usageData = static fn (array $over = []): array => $over + ['usageContext' => 7, 'usageError' => null, 'usage' => [
+            'summary' => ['people' => 3, 'with_account' => 2, 'entered' => 1, 'never' => 1, 'no_account' => 1, 'active' => 1, 'ios' => 1, 'android' => 0, 'web' => 1],
+            'condominiums' => [], 'residents' => [$resident(), $resident(['resident_id' => 2, 'name' => 'João Lima', 'situation' => 'nunca', 'first_at' => null, 'last_at' => null, 'via' => [], 'platforms' => []])],
+            'team' => [['user_id' => 3, 'name' => 'Rafael Equipe', 'roles' => 'Operador', 'situation' => 'ativo', 'first_at' => '2026-11-01 08:00:00', 'last_at' => '2026-11-29 08:00:00', 'via' => ['app:sac:android' => '2026-11-29 08:00:00']]],
+            'devices' => ['morador' => ['ios' => 1, 'android' => 2, 'web' => 0, 'other' => 0, 'active' => 2], 'portaria' => ['ios' => 0, 'android' => 0, 'web' => 0, 'other' => 1, 'active' => 1]],
+            'online' => [['name' => 'Maria Souza', 'via' => 'App do morador · iPhone', 'at' => '2026-11-29 09:00:00']],
+            'web_since' => '2026-11-29', 'filters' => ['situacao' => '', 'plataforma' => '']]];
+        $html = $render('pages/reports/app-usage', $layoutData->invoke($panel, $user, 'CN-019', $usageData()));
+        $common($html, $id, 'Uso dos aplicativos');
+        $save('cn-019', $html);
+        $assert(str_contains($html, 'App do morador · iPhone') && str_contains($html, 'Morador no navegador · computador') && str_contains($html, 'Nunca entrou')
+            && str_contains($html, 'SAC · Android') && str_contains($html, 'id="au-team"') && !str_contains($html, 'Maria <b>') && str_contains($html, 'data-erp-print'), 'CN-019: por onde, situação, equipe, escape e imprimir');
+        $html = $render('pages/reports/app-usage', $layoutData->invoke($panel, $user, 'CN-019', $usageData(['usage' => ['team' => null] + $usageData()['usage']])));
+        $assert(!str_contains($html, 'id="au-team"'), 'CN-019: equipe só com erp.users.view');
+        $html = $render('pages/reports/app-usage', $layoutData->invoke($panel, $user, 'CN-019', $usageData(['usage' => null, 'usageError' => 'Condomínio não encontrado no seu escopo.'])));
+        $assert(str_contains($html, 'Condomínio não encontrado'), 'CN-019: fora do escopo');
+        continue;
+    }
     if ($id === 'CN-014') {
         // App da portaria (ADR 0696): aparelhos e porteiros, código de ativação uma vez, escape e CSRF.
         $ghData = static fn (array $over = []): array => $over + ['gatehouseContext' => 7, 'gatehouseError' => null, 'canManage' => true, 'flash' => null,
@@ -1717,6 +1740,17 @@ $assert(str_contains($html, 'data-erp-access') && str_contains($html, '/api/v1/e
     && str_contains($html, '/api/v1/erp-users/5/deactivate') && !str_contains($html, '/api/v1/erp-users/6/deactivate') && str_contains($html, 'Operador'), 'AP-149: usuários, convite e retirada só de quem é gerenciável');
 $html = $agreementPage('AP-149', 'pages/settings/admin', $adData('users', ['canManageAdmin' => false, 'erpUsers' => $adUsers]));
 $assert(!str_contains($html, 'data-access-form') && !str_contains($html, 'data-access-post') && str_contains($html, 'Chefe'), 'AP-149: só leitura sem erp.users.manage');
+// Ficha da pessoa (ADR 0730): câmera no avatar pela API, nascimento, gênero, endereço e abas.
+$adStaff = ['id' => 5, 'first_name' => 'Eva', 'last_name' => '<E>', 'email' => 'eva@x.com', 'document' => '52998224725', 'phone_cell' => '31988880000', 'phone_cell_whatsapp' => true,
+    'role' => 'operator', 'manageable' => true, 'condominiums' => [1], 'access' => [], 'blocked' => false, 'two_factor' => false, 'datebirth' => '1990-05-12', 'genre' => 'female',
+    'since' => '2026-11-29', 'photo' => 'https://erp.connect.lab/storage/cache/eva.jpg', 'address' => ['id' => '3', 'description' => 'Casa', 'code' => '30140071', 'street' => 'Rua <Bahia>',
+    'number' => '10', 'complement' => '', 'district' => 'Centro', 'city' => 'Belo Horizonte', 'state' => 'MG']];
+$html = $agreementPage('AP-149', 'pages/settings/admin', $adData('users', ['erpUsers' => $adUsers, 'staff' => $adStaff, 'staffRoles' => [['slug' => 'operator', 'name' => 'Operador', 'description' => '']], 'canManageAccess' => true]), 'real');
+$assert(str_contains($html, '/api/v1/erp-users/5/photo"') && str_contains($html, '/api/v1/erp-users/5/photo/remove"') && str_contains($html, 'data-photo-api=') && str_contains($html, 'Remover a foto')
+    && str_contains($html, 'name="datebirth"') && str_contains($html, 'value="1990-05-12"') && str_contains($html, '<option value="female" selected>') && str_contains($html, '/api/v1/erp-users/5/address')
+    && str_contains($html, 'Rua &lt;Bahia&gt;') && str_contains($html, 'role="tablist"') && str_contains($html, 'Membro desde 29/11/2026') && str_contains($html, '(31) 98888-0000') && !str_contains($html, 'Eva <E>'), 'AP-149: ficha com câmera no avatar, nascimento, gênero, endereço e abas');
+$html = $agreementPage('AP-149', 'pages/settings/admin', $adData('users', ['canManageAdmin' => false, 'erpUsers' => $adUsers, 'staff' => ['manageable' => false] + $adStaff, 'staffRoles' => []]), 'real');
+$assert(!str_contains($html, 'data-photo-edit') && !str_contains($html, '30140071') && str_contains($html, '<img src="https://erp.connect.lab/storage/cache/eva.jpg"'), 'AP-149: ficha só leitura sem câmera e sem o endereço');
 $adMatrix = ['editable_roles' => true, 'roles' => [['slug' => 'manager', 'name' => 'Gerente', 'level' => 3, 'editable' => true, 'permissions' => ['erp.access']], ['slug' => 'super_admin', 'name' => 'Super', 'level' => 9, 'editable' => false, 'permissions' => ['erp.access', 'erp.units.view']]],
     'permissions' => [['slug' => 'erp.access', 'name' => 'Acessar o ERP', 'group' => 'ERP', 'description' => null], ['slug' => 'erp.units.view', 'name' => 'Ver unidades', 'group' => 'ERP Cadastros', 'description' => null]]];
 $html = $agreementPage('AP-150', 'pages/settings/admin', $adData('permissions', ['matrix' => $adMatrix, 'erpUsers' => $adUsers, 'selectedUser' => 5, 'userPermissions' => ['user_id' => 5, 'role' => 'operator', 'manageable' => true,
@@ -1933,7 +1967,7 @@ $assert(!str_contains($security(['twoFactorSetup' => ['secret' => 'JBSWY3DPEHPK3
 $assert(str_contains($security(['twoFactorConfigured' => false]), 'CONNECT_2FA_KEY'), 'segurança: servidor sem chave avisa o administrador');
 // Foto do perfil em Minha conta (ADR 0699): envio com CSRF, iniciais sem foto e Remover só quando há foto.
 $html = $security([]);
-$assert(str_contains($html, 'id="foto"') && str_contains($html, 'value="photo"') && str_contains($html, 'enctype="multipart/form-data"') && !str_contains($html, 'value="photo_remove"') && str_contains($html, 'cx-avatar erp-avatar erp-avatar--xl'), 'minha conta: foto do perfil sem foto mostra as iniciais e o envio');
+$assert(str_contains($html, 'id="foto"') && str_contains($html, 'value="photo"') && str_contains($html, 'enctype="multipart/form-data"') && !str_contains($html, 'value="photo_remove"') && str_contains($html, 'cx-avatar erp-avatar erp-avatar--head') && str_contains($html, 'cx-photo-edit__cam') && str_contains($html, 'Colocar uma foto'), 'minha conta: câmera no avatar, sem foto mostra as iniciais e o envio (ADR 0730)');
 $html = $security(['photo' => 'https://erp.connect.lab/storage/cache/p.jpg']);
 $assert(str_contains($html, '<img src="https://erp.connect.lab/storage/cache/p.jpg"') && str_contains($html, 'value="photo_remove"') && str_contains($html, 'Trocar a foto'), 'minha conta: com foto mostra a foto, trocar e remover');
 

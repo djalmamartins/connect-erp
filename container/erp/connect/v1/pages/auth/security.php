@@ -10,7 +10,7 @@ $this->layout('default');
 $this->insert('components/layout/page-head', [
     'pageEyebrow' => 'Minha conta',
     'pageTitle' => 'Segurança da conta',
-    'pageLead' => 'Sua foto do perfil e a verificação em duas etapas, que pede no login um código do aplicativo autenticador além da senha.',
+    'pageLead' => 'Sua foto do perfil (na câmera do avatar) e a verificação em duas etapas, que pede no login um código do aplicativo autenticador além da senha.',
 ]);
 $photo ??= null;
 $personName = trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? ''));
@@ -25,29 +25,13 @@ $codeField = static fn (string $id): string => '<div class="erp-field erp-col-6"
     </section>
 <?php endif; ?>
 
-<section class="erp-card erp-profile-photo" id="foto" aria-labelledby="sec-photo-title">
-    <div class="erp-card__head">
-        <div><h2 id="sec-photo-title">Foto do perfil</h2><p>Aparece no lugar das suas iniciais em todo o sistema: ERP, Studio, Help Desk, checklist, chamados e apps da equipe.</p></div>
-    </div>
-    <div class="erp-profile-photo__body">
-        <?= \Source\Support\Avatar::html($personName, $photo, 'erp-avatar erp-avatar--xl') ?>
-        <form class="erp-form" method="post" action="<?= erp_url('/seguranca') ?>" enctype="multipart/form-data" data-erp-loading>
-            <?= csrf_input() ?>
-            <input type="hidden" name="action" value="photo">
-            <div class="erp-field">
-                <label for="sec-photo">Escolher foto</label>
-                <input class="erp-input" id="sec-photo" type="file" name="photo" accept=".jpg,.jpeg,.png,.webp" data-max-mb="3" data-cx-upload-size="compact" required>
-                <p class="erp-field__hint">JPG, PNG ou WebP até 3 MB. A foto é recortada em quadrado e os dados de localização do arquivo são descartados.</p>
-            </div>
-            <div class="erp-form__actions"><button type="submit" class="erp-btn erp-btn--primary"><?= $icon('upload', 'erp-icon--sm') ?><?= $photo !== null ? 'Trocar a foto' : 'Salvar a foto' ?></button></div>
-        </form>
-        <?php if ($photo !== null): ?>
-            <form method="post" action="<?= erp_url('/seguranca') ?>" data-erp-confirm="Remover a foto do perfil? No lugar dela voltam as suas iniciais.">
-                <?= csrf_input() ?>
-                <input type="hidden" name="action" value="photo_remove">
-                <button type="submit" class="erp-btn erp-btn--danger">Remover a foto</button>
-            </form>
-        <?php endif; ?>
+<section class="erp-card erp-person-head" id="foto" aria-label="Sua conta">
+    <?= \Source\Support\PhotoEditor::html(['name' => $personName, 'photo' => $photo, 'class' => 'erp-avatar erp-avatar--head', 'tone' => 'erp', 'self' => true,
+        'csrf' => csrf_input(), 'action' => erp_url('/seguranca'), 'fields' => ['action' => 'photo'], 'remove_fields' => ['action' => 'photo_remove']]) ?>
+    <div class="erp-person-head__text">
+        <h2><?= $this->e($personName) ?></h2>
+        <p><?= $this->e((string)($user->email ?? '')) ?></p>
+        <small>Para trocar ou remover a foto, clique na câmera. Ela aparece no lugar das suas iniciais no ERP, Studio, Help Desk e apps da equipe.</small>
     </div>
 </section>
 

@@ -90,7 +90,7 @@ final class DemoData
                 $value = str_contains(mb_strtolower($label), 'cnpj') ? substr($digits, 0, 2) . '.***.***/0001-' . substr($digits, 9, 2) : '***.' . substr($digits, 3, 3) . '.' . substr($digits, 6, 3) . '-**';
                 return [$value, $digits];
             case 'phone':
-                $value = sprintf('(19) 9%04d-%04d', mt_rand(1000, 9999), mt_rand(0, 9999));
+                $value = sprintf('(31) 9%04d-%04d', mt_rand(1000, 9999), mt_rand(0, 9999));
                 return [$value, $value];
             case 'email':
                 $value = strtolower($pick($v['first'])) . '.' . mt_rand(10, 99) . '@example.invalid';

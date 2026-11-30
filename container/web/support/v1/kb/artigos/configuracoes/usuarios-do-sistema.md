@@ -1,21 +1,21 @@
 ---
 codigo: AP-149
 titulo: Usuários do sistema
-resumo: Crie as contas da equipe e escolha, pessoa a pessoa, o papel, os condomínios e o que cada uma abre no ERP, no SAC, no Talk e em cada parte do Studio.
+resumo: Crie e edite as contas da equipe da Connect sem ir ao Studio: dados, foto, endereço, papel, condomínios e o que cada pessoa abre no ERP, no SAC, no Talk e em cada parte do Studio.
 categoria: configuracoes
 rota: /configuracoes/usuarios-do-sistema
 menu: Configurações > Acesso > Usuários do Sistema
 icone: list-outline
 situacao: funciona
 relacionados: permissoes-de-usuarios, administrativo, usuarios-de-imobiliarias
-palavras: usuários do sistema, criar usuário, nova conta, equipe, papel, perfil, condomínios, studio, sac, talk, bloquear, senha, 2fa, AP-149
+palavras: usuários do sistema, criar usuário, nova conta, equipe, papel, perfil, condomínios, studio, sac, talk, bloquear, senha, 2fa, foto, câmera, endereço, nascimento, gênero, AP-149
 rascunho: nao
 manual: sim
 ---
 
 ## Para que serve
 
-É aqui que se faz toda a gestão da equipe, sem precisar entrar no Studio: criar a conta, escolher o papel e os condomínios, mandar o link de senha, zerar o 2FA, bloquear e escolher, pessoa a pessoa, o que cada uma abre no ERP, no SAC (Help Desk e app Connect SAC), no Talk e em cada parte do Studio.
+É aqui que se faz toda a gestão da equipe, sem precisar entrar no Studio: criar a conta, preencher os dados, a foto e o endereço, escolher o papel e os condomínios, mandar o link de senha, zerar o 2FA, bloquear e escolher, pessoa a pessoa, o que cada uma abre no ERP, no SAC (Help Desk e app Connect SAC), no Talk e em cada parte do Studio.
 
 ## Onde fica
 
@@ -48,14 +48,34 @@ Todos os papéis da equipe entram no ERP, no SAC e no Talk. O Studio não vem pe
 
 A pessoa recebe um e-mail com o botão **Criar minha senha**. O link vale 72 horas; se vencer, abra a ficha dela e clique em {{Enviar link de senha}}. Ninguém digita a senha de outra pessoa.
 
+Na própria lista de usuários, cada pessoa que você administra tem {{Reenviar boas-vindas}}, que manda de novo esse e-mail, e, com o celular marcado como WhatsApp, o ícone de conversa, que abre o WhatsApp já na conversa com ela, sem texto pronto.
+
 Com o celular marcado como WhatsApp, a ficha também tem {{Enviar pelo WhatsApp}}: abre o WhatsApp de quem clicou, já na conversa com a pessoa e com o texto de boas-vindas e o link de senha (72 horas). Confira e aperte enviar. O sistema não manda nada pelo WhatsApp sozinho.
 
-## Como mudar papel, condomínios e acessos
+## A ficha da pessoa
 
-1. Na lista **Usuários**, clique em {{Abrir ficha}} na linha da pessoa.
-2. Em **Dados e papel**, mude o que precisar e clique em {{Salvar dados}}.
-3. Em **Condomínios**, marque e desmarque e clique em {{Salvar condomínios}}.
-4. Em **Acessos por sistema**, escolha para cada linha: **Segue o papel**, **Liberar** ou **Bloquear**. Grava na hora.
+Na lista **Usuários**, clique em {{Abrir ficha}} na linha da pessoa. No alto ficam a foto, o nome, o papel, o e-mail, o celular e a data em que a conta foi criada. Embaixo, a ficha tem abas:
+
+- **Dados**: nome, sobrenome, e-mail, CPF, celular (com **É WhatsApp**), papel, data de nascimento e gênero. Clique em {{Salvar dados}}.
+- **Endereço**: CEP, rua, número, complemento, bairro, cidade e UF. Clique em {{Salvar endereço}}. É o mesmo endereço do Studio.
+- **Condomínios**: marque e desmarque e clique em {{Salvar condomínios}}.
+- **Acessos por sistema**: escolha para cada linha **Segue o papel**, **Liberar** ou **Bloquear**. Grava na hora.
+- **Senha e conta**: link de senha, WhatsApp, 2FA e bloqueio (abaixo).
+
+Depois de salvar, a página volta na mesma aba.
+
+```tela usuarios-do-sistema-ficha
+rota: /configuracoes/usuarios-do-sistema
+antes: clicar main a:has-text("Abrir ficha") >> nth=0
+recorte: main #ficha
+legenda: Ficha da pessoa, com a câmera na foto e as abas
+1: main #ficha .cx-photo-edit__cam | Câmera: trocar ou remover a foto da pessoa
+2: main #ficha [role=tablist] | Abas Dados, Endereço, Condomínios, Acessos e Senha e conta
+```
+
+### Foto da pessoa
+
+Clique na **câmera** no canto da foto, no alto da ficha, e escolha {{Trocar a foto}} (abre o Finder ou o Explorador de Arquivos; JPG, PNG ou WebP até 3 MB) ou {{Remover a foto}}. A foto é salva na hora e aparece no lugar das iniciais em todo o sistema.
 
 Exemplo: para um atendente que vai cuidar só do conteúdo do site, deixe ERP, SAC e Talk como estão e escolha **Liberar** em Páginas, Artigos, Mídia, Destaques, Depoimentos e FAQ. A entrada no Studio é liberada junto, e ao entrar ele cai direto em Páginas; o resto do Studio continua fechado para ele.
 

@@ -1155,7 +1155,11 @@ html[data-theme="dark"] .studio-v2 .studio-settings-save { background: rgb(30 27
 .studio-v2 .studio-list-panel .studio-user-table th:nth-child(3) { width: 12% }
 .studio-v2 .studio-list-panel .studio-user-table th:nth-child(4) { width: 17% }
 .studio-v2 .studio-list-panel .studio-user-table th:nth-child(5) { width: 9% }
-.studio-v2 .studio-list-panel .studio-user-table th.studio-table-action { width: 72px }
+.studio-v2 .studio-list-panel .studio-user-table th.studio-table-action { width: 160px; text-align: right }
+/* 30/11/2026: a coluna tinha 72px e cortava os ícones (boas-vindas, WhatsApp e editar). Agora cabem
+   os três inteiros, lado a lado, e a célula não corta mais o conteúdo. */
+.studio-v2 .studio-list-panel .studio-user-table td.studio-table-action { overflow: visible; text-overflow: clip }
+.studio-v2 .studio-list-panel .studio-user-table td.studio-table-action .studio-icon-action { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle }
 .studio-v2 .studio-list-panel .studio-user-table td { overflow: hidden; text-overflow: ellipsis }
 .studio-v2 .studio-list-panel .studio-user-table td:nth-child(2), .studio-v2 .studio-list-panel .studio-user-table td:nth-child(3) { white-space: nowrap }
 .studio-v2 .studio-list-panel .studio-user-table .studio-person-copy { min-width: 0 }
@@ -1169,7 +1173,7 @@ html[data-theme="dark"] .studio-v2 .studio-settings-save { background: rgb(30 27
 @media (max-width: 600px) {
   .studio-v2 .studio-list-panel .studio-user-table th:nth-child(2), .studio-v2 .studio-list-panel .studio-user-table td:nth-child(2) { display: none }
   .studio-v2 .studio-list-panel .studio-user-table th:nth-child(3) { width: 30% }
-  .studio-v2 .studio-list-panel .studio-user-table th.studio-table-action { width: 64px }
+  .studio-v2 .studio-list-panel .studio-user-table th.studio-table-action { width: 136px }
   .studio-v2 .studio-list-panel .studio-user-table th, .studio-v2 .studio-list-panel .studio-user-table td { padding-left: 8px; padding-right: 8px }
 }
 

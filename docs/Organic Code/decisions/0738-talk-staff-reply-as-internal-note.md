@@ -1,4 +1,4 @@
-# 0727 — Resposta do atendente do Talk como nota interna no chamado
+# 0738 — Resposta do atendente do Talk como nota interna no chamado
 
 - Situação: Aceito (29/11/2026, Djalma: "finalize tudo" para o Talk 1.0)
 - Relacionadas: ADR 0634 (conversa dos chamados do Talk nos dois sentidos), ADR 0643, ADR 0008 do Talk

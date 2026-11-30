@@ -1961,12 +1961,24 @@ return [
         ],
     ],
     'AP-111' => [
-        'faz' => 'Publica um comunicado para as unidades do condomínio, como aviso de obra, convocação ou regra nova. O comunicado aparece no app e no portal do morador; ele não vai mais por e-mail, para a caixa do morador receber só boleto, atraso, prestação de contas, convite e senha.',
+        'faz' => 'Publica um comunicado em papel timbrado da Connect para um ou vários condomínios, com anexos, grupos de pessoas e data para sair do app. Ele aparece no app e no portal do morador e, se você marcar, também vai por e-mail.',
         'artigo' => 'comunicados-gerais',
         'topicos' => [
             [
                 'id' => 'novo-comunicado',
                 'title' => 'Novo comunicado',
+            ],
+            [
+                'id' => 'tambem-por-e-mail',
+                'title' => 'Também por e-mail',
+            ],
+            [
+                'id' => 'papel-timbrado-e-pdf',
+                'title' => 'Papel timbrado e PDF',
+            ],
+            [
+                'id' => 'editar-sem-avisar-de-novo',
+                'title' => 'Editar sem avisar de novo',
             ],
         ],
     ],
@@ -2593,7 +2605,7 @@ return [
         ],
     ],
     'AP-149' => [
-        'faz' => 'Crie as contas da equipe e escolha, pessoa a pessoa, o papel, os condomínios e o que cada uma abre no ERP, no SAC, no Talk e em cada parte do Studio.',
+        'faz' => 'Crie e edite as contas da equipe da Connect sem ir ao Studio: dados, foto, endereço, papel, condomínios e o que cada pessoa abre no ERP, no SAC, no Talk e em cada parte do Studio.',
         'artigo' => 'usuarios-do-sistema',
         'topicos' => [
             [
@@ -2609,8 +2621,8 @@ return [
                 'title' => 'Como criar a conta de uma pessoa',
             ],
             [
-                'id' => 'como-mudar-papel-condominios-e-acessos',
-                'title' => 'Como mudar papel, condomínios e acessos',
+                'id' => 'a-ficha-da-pessoa',
+                'title' => 'A ficha da pessoa',
             ],
             [
                 'id' => 'senha-2fa-e-bloqueio',
@@ -3399,6 +3411,36 @@ return [
             [
                 'id' => 'alterar-pausar-ou-encerrar',
                 'title' => 'Alterar, pausar ou encerrar',
+            ],
+        ],
+    ],
+    'CN-019' => [
+        'faz' => 'Quem já entrou e quem nunca entrou nos aplicativos e no sistema, por condomínio e unidade, com o último acesso e por onde: app no iPhone, app no Android ou navegador.',
+        'artigo' => 'uso-dos-aplicativos',
+        'topicos' => [
+            [
+                'id' => 'os-numeros-do-topo',
+                'title' => 'Os números do topo',
+            ],
+            [
+                'id' => 'aparelhos-por-aplicativo',
+                'title' => 'Aparelhos por aplicativo',
+            ],
+            [
+                'id' => 'usando-agora',
+                'title' => 'Usando agora',
+            ],
+            [
+                'id' => 'a-lista-de-moradores',
+                'title' => 'A lista de moradores',
+            ],
+            [
+                'id' => 'equipe-da-connect',
+                'title' => 'Equipe da Connect',
+            ],
+            [
+                'id' => 'imprimir',
+                'title' => 'Imprimir',
             ],
         ],
     ],

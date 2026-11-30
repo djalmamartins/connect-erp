@@ -41,5 +41,5 @@ bancária e a conciliação entre os dois, com a diferença sempre à mostra.
 - [ ] Navegação e acessibilidade verificadas por pessoa no Mac
 
 ## Pendências
-- Não há exportação CSV deste relatório: a API só devolve JSON e a tela só imprime.
+- ~~Não há exportação CSV deste relatório~~ FEITO em 30/11 (ADR 0734): botão Download (PDF, Excel e CSV) pela API com `format=`.
 - A prestação de contas mensal completa, com DRE e inadimplência, fica na AP-101.

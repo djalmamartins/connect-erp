@@ -35,7 +35,7 @@ use Source\Support\Storage\LocalDocumentStore;
 final class VirtualDisk
 {
     public const MAX_BYTES = 20971520; // 20 MB
-    public const FOLDERS = ['atas' => 'Atas', 'contratos' => 'Contratos', 'plantas' => 'Plantas', 'notas_fiscais' => 'Notas fiscais', 'comprovantes' => 'Comprovantes', 'documentos' => 'Documentos do condomínio', 'outros' => 'Outros'];
+    public const FOLDERS = ['atas' => 'Atas', 'contratos' => 'Contratos', 'plantas' => 'Plantas', 'notas_fiscais' => 'Notas fiscais', 'comprovantes' => 'Comprovantes', 'documentos' => 'Documentos do condomínio', 'comunicados' => 'Comunicados', 'outros' => 'Outros'];
     /** tipo (finfo) => extensões aceitas para ele */
     public const ALLOWED = [
         'application/pdf' => ['pdf'],

@@ -600,6 +600,8 @@ class Studio extends Controller
         if (!$queue) { $this->jsonMessage("E-mail não encontrado na fila.", "warning"); return; }
         if ($action === "retry") {
             if ($queue->status === "sent") { $this->jsonMessage("Este e-mail já foi enviado.", "warning"); return; }
+            // Envio direto (ADR 0729): o histórico não guarda o corpo; refaça na tela de origem (ex.: mandar o link de novo).
+            if (str_starts_with((string)$queue->body, '<!--envio-direto-->')) { $this->jsonMessage("Este e-mail foi enviado direto, sem a fila. Para mandar de novo, refaça a ação na tela de origem.", "warning"); return; }
             $stmt = $pdo->prepare("UPDATE mail_queue SET status = 'pending', attempts = 0, scheduled_at = NOW(), next_attempt_at = NULL, failed_at = NULL, cancelled_at = NULL, error_message = NULL WHERE id = :id");
             $message = "E-mail devolvido à fila para nova tentativa.";
         } else {
@@ -1072,7 +1074,11 @@ class Studio extends Controller
             "shown" => min($pager->limit(), max(0, $find->count() - $pager->offset())),
             "totalFiltered" => $find->count(),
             // ADR 0691: a gestão da equipe é feita no ERP (Configurações › Usuários do Sistema).
-            "erpUsersUrl" => AccessControl::can("erp.users.view", $user) ? \Source\Services\Environments::link("erp", "/configuracoes/usuarios-do-sistema") : null
+            "erpUsersUrl" => AccessControl::can("erp.users.view", $user) ? \Source\Services\Environments::link("erp", "/configuracoes/usuarios-do-sistema") : null,
+            // "Reenviar boas-vindas" aparece na equipe com papel abaixo do seu (o servidor confere de novo ao enviar).
+            "welcomeRoles" => \Source\Services\Erp\StaffAccounts::ROLES,
+            "welcomeLevel" => (($actorRole = AccessControl::role($user)) && $actorRole->slug === "developer") ? PHP_INT_MAX : (int)($actorRole->level ?? 0),
+            "csrfToken" => (function (): string { $session = new \Source\Core\Session(); $session->csrf(); return (string)($session->csrf_token ?? ""); })(),
         ]));
     }
 
@@ -1100,6 +1106,22 @@ class Studio extends Controller
             $targetRole = $targetUser ? AccessControl::role($targetUser) : null;
             if ($targetRole && (!$currentRole || ($currentRole->slug !== "developer" && (int)$targetRole->level > (int)$currentRole->level))) { $this->jsonMessage("Você não pode alterar um usuário de perfil superior.", "error"); return; }
 
+            // Pedido de 29/11/2026: "Reenviar boas-vindas" na lista de usuários. É o mesmo e-mail de criar a senha da
+            // equipe (72 horas) do ERP, com as mesmas regras: só equipe, papel abaixo do seu e no seu escopo.
+            if ($data["action"] === "welcome") {
+                if (!$targetUser || !in_array($targetRole->slug ?? "", \Source\Services\Erp\StaffAccounts::ROLES, true)) { $this->jsonMessage("As boas-vindas por aqui são só para a equipe. Morador recebe o convite em Proprietários e inquilinos, no ERP.", "warning"); return; }
+                if (request_limit("studio_user_welcome", 10, 600)) { $this->jsonMessage("Muitos envios seguidos. Aguarde alguns minutos.", "warning"); return; }
+                try {
+                    (new \Source\Services\Erp\StaffAccounts())->passwordLink($user, (int)$targetUser->id);
+                    $this->jsonMessage("Boas-vindas reenviadas para " . htmlspecialchars(html_entity_decode((string)$targetUser->first_name, ENT_QUOTES | ENT_HTML5, "UTF-8")) . ". O e-mail chega em poucos minutos.", "success");
+                } catch (\Source\Services\Erp\Registry\RegistryForbidden | \Source\Services\CondominiumAccessDenied) {
+                    $this->jsonMessage("Você não pode mandar as boas-vindas para esta pessoa.", "warning");
+                } catch (\DomainException $exception) {
+                    $this->jsonMessage($exception->getMessage(), "error");
+                }
+                return;
+            }
+
             if ($data["action"] === "profile") {
                 if (!$targetUser) { $this->jsonMessage("Usuário não encontrado.", "warning"); return; }
                 $before = ["first_name" => $targetUser->first_name, "last_name" => $targetUser->last_name, "email" => $targetUser->email, "phone_cell" => $targetUser->phone_cell, "status" => $targetUser->status];
@@ -1122,6 +1144,24 @@ class Studio extends Controller
                 if (!$targetUser->save()) { echo json_encode(["message" => $targetUser->message()->render()]); return; }
                 \Source\Support\Audit::record("update", "users", (int)$targetUser->id, $before, ["first_name" => $targetUser->first_name, "last_name" => $targetUser->last_name, "email" => $targetUser->email, "phone_cell" => $targetUser->phone_cell, "status" => $targetUser->status]);
                 echo json_encode(["redirect" => url($this->environmentBase() . "/user/{$targetUser->id}#dados")]);
+                return;
+            }
+
+            // ADR 0730: câmera no avatar do topo do perfil; a foto é salva sozinha, sem mexer nos outros dados.
+            if ($data["action"] === "photo" || $data["action"] === "photo_remove") {
+                if (!$targetUser) { $this->jsonMessage("Usuário não encontrado.", "warning"); return; }
+                if (request_limit("studio_profile_photo", 20, 600)) { $this->jsonMessage("Muitas trocas de foto. Aguarde alguns minutos.", "warning"); return; }
+                try {
+                    if ($data["action"] === "photo_remove") {
+                        \Source\Services\ProfilePhoto::remove($targetUser, "studio_users");
+                    } else {
+                        \Source\Services\ProfilePhoto::replace($targetUser, is_array($_FILES["photo"] ?? null) ? $_FILES["photo"] : [], "studio_users");
+                    }
+                } catch (\InvalidArgumentException $error) {
+                    $this->jsonMessage($error->getMessage(), "warning");
+                    return;
+                }
+                echo json_encode(["reload" => true]);
                 return;
             }
 
@@ -1608,7 +1648,17 @@ class Studio extends Controller
         $user = $this->guard("reports.view");
         echo $this->view->render("components/reports/home", $this->viewData("Relatórios", "reports", $user, [
             "access" => (new Access())->find()->order("created_at DESC")->limit(30)->fetch(true) ?: [],
-            "online" => (new Online())->findByActive() ?: []
+            "online" => (new Online())->findByActive() ?: [],
+            // Quem está nos apps de celular agora, com iPhone ou Android (CN-019, ADR 0732): moradores do escopo e, com
+            // erp.users.view, a equipe. Falha aqui não derruba a tela.
+            "appOnline" => (static function () use ($user): array {
+                try {
+                    $pdo = Connect::getInstance();
+                    return (new \Source\Services\Erp\AppUsage($pdo))->online((new \Source\Services\CondominiumScope($pdo))->allowedIds($user), AccessControl::can("erp.users.view", $user));
+                } catch (\Throwable) {
+                    return [];
+                }
+            })()
         ]));
     }
 
@@ -1621,7 +1671,7 @@ class Studio extends Controller
             if (!csrf_verify($data ?? [])) { $this->jsonMessage("Sessão expirada. Atualize a página.", "error"); return; }
             if (!$user->can("system.manage")) { $this->jsonMessage("Somente desenvolvedores podem publicar versões.", "error"); return; }
             $version = trim((string)($data["version"] ?? ""));
-            $product = in_array($data["product"] ?? "", ["web", "app", "studio", "erp", "support"], true) ? $data["product"] : "studio";
+            $product = in_array($data["product"] ?? "", self::VERSION_PRODUCTS, true) ? $data["product"] : "studio";
             $name = mb_substr(trim(strip_tags((string)($data["name"] ?? ""))), 0, 120);
             $notes = trim(strip_tags((string)($data["notes"] ?? "")));
             if (!preg_match("~^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?$~", $version)) { $this->jsonMessage("Use uma versão semântica, por exemplo 1.2.0.", "warning"); return; }
@@ -1644,8 +1694,8 @@ class Studio extends Controller
             }
             return;
         }
-        $product = in_array($_GET["product"] ?? "", ["web", "app", "studio", "erp", "support"], true) ? $_GET["product"] : "studio";
-        $stmt = $pdo->prepare("SELECT v.*,CONCAT(u.first_name,' ',u.last_name) author_name FROM movesos_versions v LEFT JOIN users u ON u.id=v.created_by WHERE v.product=:product ORDER BY v.id DESC LIMIT 50");
+        $product = in_array($_GET["product"] ?? "", self::VERSION_PRODUCTS, true) ? $_GET["product"] : "studio";
+        $stmt = $pdo->prepare("SELECT v.*,CONCAT(u.first_name,' ',u.last_name) author_name FROM movesos_versions v LEFT JOIN users u ON u.id=v.created_by WHERE v.product=:product ORDER BY v.published_at DESC, v.id DESC LIMIT 50");
         $stmt->execute(["product" => $product]);
         $versions = $stmt->fetchAll() ?: [];
         $currentVersions = [];
@@ -1776,10 +1826,14 @@ class Studio extends Controller
                 $this->settingsMailTest($user, $data);
                 return;
             }
+            if ($data["action"] === "test_mode") {
+                $this->settingsTestMode($user, $data);
+                return;
+            }
             if ($data["action"] === "release") {
                 if (!$user->can("system.manage")) { $this->jsonMessage("Somente a administração global pode publicar versões.", "error"); return; }
                 $version = trim((string)($data["version"] ?? ""));
-                $product = in_array($data["product"] ?? "", ["web", "app", "studio", "erp", "support"], true) ? $data["product"] : "studio";
+                $product = in_array($data["product"] ?? "", self::VERSION_PRODUCTS, true) ? $data["product"] : "studio";
                 if (!preg_match("~^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?$~", $version)) { $this->jsonMessage("Use uma versão semântica, por exemplo 1.2.0.", "warning"); return; }
                 $pdo = Connect::getInstance();
                 try {
@@ -1865,14 +1919,37 @@ class Studio extends Controller
             "settings" => $settings,
             "mailStatus" => \Source\Support\SystemSettingsRules::mailStatus($settings, \Source\Support\MailConfig::current($settings), \Source\Support\SecretBox::isConfigured()),
             "userEmail" => (string)($user->email ?? ""),
-            "versions" => $pdo->query("SELECT v.*,CONCAT(u.first_name,' ',u.last_name) author_name FROM movesos_versions v LEFT JOIN users u ON u.id=v.created_by ORDER BY v.id DESC LIMIT 20")->fetchAll(),
+            "versions" => $pdo->query("SELECT v.*,CONCAT(u.first_name,' ',u.last_name) author_name FROM movesos_versions v LEFT JOIN users u ON u.id=v.created_by ORDER BY v.published_at DESC, v.id DESC LIMIT 20")->fetchAll(),
             "siteThemes" => $themes["site"],
             "supportThemes" => $themes["support"],
             "appThemes" => $themes["app"],
             "erpThemes" => $themes["erp"]
             ,"languages" => ["pt_BR" => "Português (Brasil)", "pt_PT" => "Português (Portugal)", "en_US" => "English (United States)", "es_ES" => "Español", "fr_FR" => "Français"],
-            "timezones" => \DateTimeZone::listIdentifiers()
+            "timezones" => \DateTimeZone::listIdentifiers(),
+            "testMode" => $user->can("system.manage") ? (new \Source\Services\TestModeSettings($pdo))->view() : null
         ]));
+    }
+
+    /**
+     * Aba Modo de teste (ADR 0729): liga e desliga o modo de teste dos e-mails, a fila, o push e as notas fiscais, sem
+     * mexer no .env. Só Admin global; a troca que faz algo sair de verdade pede PRODUÇÃO e a senha (5 erros a cada 10 min).
+     */
+    private function settingsTestMode(User $user, array $data): void
+    {
+        if (!$user->can("system.manage")) { $this->jsonMessage("Somente o Admin global muda o modo de teste.", "error"); return; }
+        $now = time();
+        $fails = array_values(array_filter((array)($_SESSION["testModeFails"] ?? []), static fn ($t): bool => is_int($t) && $t > $now - 600));
+        if (count($fails) >= 5) { $this->jsonMessage("Muitas tentativas com a senha errada. Espere 10 minutos.", "warning"); return; }
+        try {
+            $text = (new \Source\Services\TestModeSettings(Connect::getInstance()))->change($user, (string)($data["switch"] ?? ""), $data["value"] ?? "",
+                (string)($data["confirm_word"] ?? ""), (string)($data["confirm_password"] ?? ""));
+        } catch (\InvalidArgumentException | \DomainException $error) {
+            if ($error->getMessage() === "Senha incorreta.") { $fails[] = $now; $_SESSION["testModeFails"] = $fails; }
+            $this->jsonMessage($error->getMessage(), "warning");
+            return;
+        }
+        $this->message->success($text)->flash();
+        echo json_encode(["reload" => true]);
     }
 
     /**
@@ -2037,6 +2114,24 @@ class Studio extends Controller
         return $this->isHelpDeskRequest() ? "/helpdesk" : "/studio";
     }
 
+    /** Produtos de Studio > Versões (ADR 0729): site, apps, Studio, ERP, SAC e os apps de celular. */
+    public const VERSION_PRODUCTS = ["web", "app", "studio", "erp", "support", "morador", "meudia", "sac", "leituras", "portaria", "ponto", "webmail", "talk"];
+
+    private static function versionProductEnum(): string
+    {
+        return "ENUM('" . implode("','", self::VERSION_PRODUCTS) . "')";
+    }
+
+    /** Versão do código de cada produto, usada só quando o produto ainda não tem nenhuma versão no banco. */
+    private static function versionProductCodes(): array
+    {
+        return [
+            "web" => VERSION_SITE, "app" => VERSION_APP, "studio" => VERSION_STUDIO, "erp" => VERSION_ERP, "support" => VERSION_SUPPORT,
+            "morador" => VERSION_MORADOR, "meudia" => VERSION_MEUDIA, "sac" => VERSION_SAC, "leituras" => VERSION_LEITURAS,
+            "portaria" => VERSION_PORTARIA, "ponto" => VERSION_PONTO, "webmail" => VERSION_WEBMAIL, "talk" => VERSION_TALK,
+        ];
+    }
+
     private function ensureVersionStorage(): void
     {
         static $ready = false;
@@ -2046,22 +2141,22 @@ class Studio extends Controller
             try {
                 $count = (int)$pdo->query("SELECT COUNT(*) FROM movesos_versions")->fetchColumn();
             } catch (\Throwable) {
-                $pdo->exec("CREATE TABLE IF NOT EXISTS movesos_versions (id INT UNSIGNED NOT NULL AUTO_INCREMENT,product ENUM('web','app','studio','erp','support') NOT NULL DEFAULT 'studio',version VARCHAR(30) NOT NULL,name VARCHAR(120) DEFAULT NULL,notes TEXT DEFAULT NULL,status ENUM('current','archived') NOT NULL DEFAULT 'current',created_by INT UNSIGNED DEFAULT NULL,published_at DATETIME NOT NULL,created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(id),UNIQUE KEY uq_movesos_product_version(product,version),KEY idx_movesos_version_status(product,status)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+                $pdo->exec("CREATE TABLE IF NOT EXISTS movesos_versions (id INT UNSIGNED NOT NULL AUTO_INCREMENT,product " . self::versionProductEnum() . " NOT NULL DEFAULT 'studio',version VARCHAR(30) NOT NULL,name VARCHAR(120) DEFAULT NULL,notes TEXT DEFAULT NULL,status ENUM('current','archived') NOT NULL DEFAULT 'current',created_by INT UNSIGNED DEFAULT NULL,published_at DATETIME NOT NULL,created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(id),UNIQUE KEY uq_movesos_product_version(product,version),KEY idx_movesos_version_status(product,status)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
                 $count = 0;
             }
             $hasProduct = (bool)$pdo->query("SHOW COLUMNS FROM movesos_versions LIKE 'product'")->fetch();
             if (!$hasProduct) {
-                $pdo->exec("ALTER TABLE movesos_versions ADD product ENUM('web','app','studio','erp','support') NOT NULL DEFAULT 'studio' AFTER id");
+                $pdo->exec("ALTER TABLE movesos_versions ADD product " . self::versionProductEnum() . " NOT NULL DEFAULT 'studio' AFTER id");
                 $oldIndex = $pdo->query("SHOW INDEX FROM movesos_versions WHERE Key_name='uq_movesos_version'")->fetch();
                 if ($oldIndex) $pdo->exec("ALTER TABLE movesos_versions DROP INDEX uq_movesos_version");
                 $pdo->exec("ALTER TABLE movesos_versions ADD UNIQUE KEY uq_movesos_product_version(product,version), ADD KEY idx_movesos_product_status(product,status)");
             }
             $productColumn = $pdo->query("SHOW COLUMNS FROM movesos_versions LIKE 'product'")->fetch();
-            if ($productColumn && !str_contains((string)$productColumn->Type, "'support'")) {
-                $pdo->exec("ALTER TABLE movesos_versions MODIFY product ENUM('web','app','studio','erp','support') NOT NULL DEFAULT 'studio'");
+            if ($productColumn && !str_contains((string)$productColumn->Type, "'talk'")) {
+                $pdo->exec("ALTER TABLE movesos_versions MODIFY product " . self::versionProductEnum() . " NOT NULL DEFAULT 'studio'");
             }
             $seed = $pdo->prepare("INSERT INTO movesos_versions(product,version,name,notes,status,created_by,published_at) SELECT :product,:version,'Fundação','Versão inicial deste produto no MovesOS.','current',NULL,NOW() WHERE NOT EXISTS (SELECT 1 FROM movesos_versions WHERE product=:product_check)");
-            foreach (["web" => VERSION_SITE, "app" => VERSION_APP, "studio" => VERSION_STUDIO, "erp" => VERSION_ERP, "support" => VERSION_SUPPORT] as $product => $version) {
+            foreach (self::versionProductCodes() as $product => $version) {
                 $seed->execute(["product" => $product, "version" => $version, "product_check" => $product]);
             }
             $ready = true;

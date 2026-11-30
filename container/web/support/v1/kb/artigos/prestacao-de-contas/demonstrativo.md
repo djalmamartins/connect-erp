@@ -41,6 +41,7 @@ Os totais aparecem no rodapé da tabela.
 ## Imprimir ou exportar
 
 - {{Imprimir}} abre a versão para impressão, com o cabeçalho do condomínio. Para guardar em PDF, escolha **Salvar como PDF** na janela de impressão.
+- {{Download}} baixa o mesmo relatório, com o período e o condomínio da tela, em PDF (com o cabeçalho da Connect, o condomínio, o título, a data e o número da página), em Excel ou em CSV. Cada pessoa pode baixar até 30 relatórios por hora, e cada download fica registrado no histórico.
 
 > Feche o mês antes de imprimir o demonstrativo, para os números não mudarem depois.
 

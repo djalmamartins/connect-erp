@@ -47,6 +47,7 @@ banco a tela mostra a demonstração; cancelar pede o motivo no modal do sistema
 - [ ] Navegação e acessibilidade verificadas por pessoa no Mac
 
 ## Pendências / perguntas
-- Anexo no comunicado e pré-visualização ficam para depois (ADR 0059 e 0075).
-- Editar um comunicado agendado: hoje é cancelar e criar de novo.
+- FEITO (ADR 0735): anexos de até 10 MB no Disco Virtual, grupos, "fica no app até", vários condomínios, edição sem
+  aviso novo e PDF em papel timbrado com os anexos (`AnnouncementLetterheadTest`, `AnnouncementLetterheadIntegrationTest`).
+- FEITO (ADR 0736): "Também enviar por e-mail" com o link de descadastro. PENDENTE: WhatsApp pelo Talk.
 - Verificação manual no Mac.
