@@ -1648,7 +1648,17 @@ class Studio extends Controller
         $user = $this->guard("reports.view");
         echo $this->view->render("components/reports/home", $this->viewData("Relatórios", "reports", $user, [
             "access" => (new Access())->find()->order("created_at DESC")->limit(30)->fetch(true) ?: [],
-            "online" => (new Online())->findByActive() ?: []
+            "online" => (new Online())->findByActive() ?: [],
+            // Quem está nos apps de celular agora, com iPhone ou Android (CN-019, ADR 0732): moradores do escopo e, com
+            // erp.users.view, a equipe. Falha aqui não derruba a tela.
+            "appOnline" => (static function () use ($user): array {
+                try {
+                    $pdo = Connect::getInstance();
+                    return (new \Source\Services\Erp\AppUsage($pdo))->online((new \Source\Services\CondominiumScope($pdo))->allowedIds($user), AccessControl::can("erp.users.view", $user));
+                } catch (\Throwable) {
+                    return [];
+                }
+            })()
         ]));
     }
 
