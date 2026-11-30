@@ -39,11 +39,15 @@ legenda: Tela Assembleia Virtual
 
 ## Do edital à ata
 
-1. **Convocar:** {{Convocar}} publica o edital pela fila de avisos, uma mensagem por unidade. O edital sai com pelo menos 8 dias de antecedência da primeira convocação. Fora de produção, os e-mails vão só para o log ou para a caixa de teste.
-2. **Abrir:** a partir do horário da primeira convocação, {{Abrir a assembleia}}.
-3. **Presença:** em **Registrar presença**, escolha a unidade e quem está presente. Por procuração, marque {{Por procuração}} e escolha o arquivo da procuração, enviado antes em [[Documentos > Disco Virtual]]. Unidade com conta vencida em aberto fica presente, mas **não vota** (Código Civil, art. 1.335, III).
-4. **Votar:** vote cada item em [Votação](artigo:votacao).
-5. **Encerrar:** com todos os itens apurados, {{Encerrar e gerar a ata}}. A ata fica guardada com um código de conferência (SHA-256) e não muda mais.
+1. **Edital:** no rascunho, o cartão **Edital de convocação** já traz o texto formal (saudação, tipo da assembleia, data e horários por extenso, local ou link, pauta e a observação da procuração). Ajuste no editor e clique em {{Salvar o edital}}; {{Ver o PDF}} mostra o edital em papel timbrado.
+2. **Convocar:** {{Convocar}} publica o edital como comunicado no app e no portal do morador. O edital sai com pelo menos 8 dias de antecedência da primeira convocação.
+3. **Abrir:** a partir do horário da primeira convocação, {{Abrir a assembleia}}.
+4. **Presença:** em **Registrar presença**, escolha a unidade e quem está presente. Por procuração, marque {{Por procuração}} e escolha o arquivo da procuração, enviado antes em [[Documentos > Disco Virtual]]. Unidade com conta vencida em aberto fica presente, mas **não vota** (Código Civil, art. 1.335, III).
+5. **Votar:** vote cada item em [Votação](artigo:votacao).
+6. **Encerrar:** com todos os itens apurados, {{Encerrar e gerar a ata}}. A ata fica guardada com um código de conferência (SHA-256) e não muda mais.
+7. **Ata em PDF:** no cartão **Ata**, escreva em **Observações e o que foi tratado** o que a mesa registrou (falas, orçamentos apresentados) e clique em {{Salvar o texto da ata}}. {{Ver o PDF}} gera a ata em papel timbrado, com o texto gerado, as observações, o código SHA-256 e as linhas de assinatura do presidente da mesa e do secretário(a). Depois de assinada, guarde a ata em [[Documentos > Disco Virtual]], pasta **Atas**.
+
+> As observações ficam fora do código de conferência: ele pode ser ajustado sem mudar a ata gerada.
 
 Rascunho e assembleia convocada podem ser canceladas em {{Cancelar a assembleia}}, com o motivo. O edital que ainda não saiu é cancelado junto.
 

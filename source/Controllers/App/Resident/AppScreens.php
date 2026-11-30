@@ -610,6 +610,44 @@ final class AppScreens extends Controller
         ResidentApp::sendFile($file, true);
     }
 
+    /** GET /comunicados/{id}/pdf — comunicado em papel timbrado com os anexos (ADR 0735). */
+    public function announcementPdf(array $data): void
+    {
+        $context = $this->context('announcements');
+        if ($context === null) {
+            return;
+        }
+        try {
+            $pdf = $this->portal->announcementPdf($context[1], (int)($data['id'] ?? 0));
+        } catch (RegistryNotFound) {
+            $this->message->warning('Comunicado não encontrado.')->flash();
+            redirect(app_url('/comunicados'));
+            return;
+        }
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: inline; filename="comunicado.pdf"');
+        header('Cache-Control: no-store, private');
+        header('X-Content-Type-Options: nosniff');
+        echo $pdf;
+    }
+
+    /** GET /comunicados/{id}/anexos/{attachment} — anexo do comunicado (ADR 0735). */
+    public function announcementFile(array $data): void
+    {
+        $context = $this->context('announcements');
+        if ($context === null) {
+            return;
+        }
+        try {
+            $file = $this->portal->announcementFile($context[1], (int)($data['id'] ?? 0), (int)($data['attachment'] ?? 0));
+        } catch (RegistryNotFound) {
+            $this->message->warning('Anexo não encontrado.')->flash();
+            redirect(app_url('/comunicados'));
+            return;
+        }
+        ResidentApp::sendFile($file, true);
+    }
+
     public function unit(): void
     {
         $this->page('unit', null, 'pages/unit', 'Unidade', fn (User $u, array $link): array => ['petsVehicles' => $this->portal->petsVehicles($link)]);

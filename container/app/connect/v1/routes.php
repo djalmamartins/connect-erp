@@ -31,6 +31,8 @@ foreach (app_host() ? ['', '/app'] : ['/app'] as $appBase) {
     $route->get("/boletos/{id}", "AppScreens:charge");
     $route->get("/prestacao-de-contas", "AppScreens:accountability");
     $route->get("/comunicados", "AppScreens:announcements");
+    $route->get("/comunicados/{id}/pdf", "AppScreens:announcementPdf");
+    $route->get("/comunicados/{id}/anexos/{attachment}", "AppScreens:announcementFile");
     $route->get("/reservas", "AppScreens:reservations");
     $route->get("/reservas/area/{id}", "AppScreens:reservationArea");
     $route->post("/reservas", "AppScreens:reserve");

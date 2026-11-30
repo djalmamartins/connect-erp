@@ -355,6 +355,8 @@ a.app-hero:hover { box-shadow: 0 12px 28px #06513f40; }
 .app-notice__icon { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 12px; background: var(--app-brand-tint); color: var(--app-brand-strong); }
 .app-notice__icon svg { width: 19px; height: 19px; }
 .app-notice__body { line-height: 1.6; font-size: 14px; margin: 0; }
+.app-rich-text p { margin: 0 0 8px; } .app-rich-text ul, .app-rich-text ol { margin: 0 0 8px 20px; padding: 0; } .app-rich-text a { font-weight: 600; }
+.app-notice__files { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 0; }
 .app-notice__more > summary { list-style: none; cursor: pointer; display: flex; flex-direction: column; gap: 8px; }
 .app-notice__more > summary::-webkit-details-marker { display: none; }
 .app-notice__more > summary .app-link-button { color: var(--app-brand-strong); align-self: flex-start; }

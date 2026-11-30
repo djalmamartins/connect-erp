@@ -41,6 +41,13 @@ final class Announcements
     public const MAX_UNITS = 2000;
     /** Teto de comunicados e avisos criados por condomínio em 24 horas (ADR 0065). */
     public const MAX_PER_DAY = 20;
+    /** Grupos que podem ver o comunicado (ADR 0735). Vazio = todos. "board" = síndico, subsíndico e conselho ativos. */
+    public const GROUPS = ['owner' => 'Proprietário', 'tenant' => 'Inquilino', 'resident' => 'Morador', 'financial' => 'Responsável financeiro',
+        'board' => 'Síndico e conselho'];
+    /** Condomínios num lote "Enviar para vários condomínios" (ADR 0735). */
+    public const MAX_CONDOMINIUMS = 50;
+    /** "Fica no app até": no máximo dois anos à frente (ADR 0735). */
+    public const MAX_VISIBLE_DAYS = 730;
 
     private PDO $pdo;
     private CondominiumScope $scope;
@@ -138,27 +145,141 @@ final class Announcements
     }
 
     /**
-     * @param array{condominium_id?:mixed, subject?:mixed, body?:mixed, audience?:mixed, unit_ids?:mixed, send_at?:mixed} $input
+     * Grupos escolhidos (regra pura, ADR 0735): null quando nenhum (todos veem) ou todos marcados; senão os códigos
+     * de GROUPS, sem repetição, na ordem de GROUPS, separados por vírgula.
+     */
+    public static function groups(mixed $raw): ?string
+    {
+        if ($raw === null || $raw === '' || $raw === []) {
+            return null;
+        }
+        $list = is_string($raw) ? explode(',', $raw) : $raw;
+        if (!is_array($list)) {
+            throw new InvalidArgumentException('Grupos inválidos.');
+        }
+        $picked = [];
+        foreach ($list as $value) {
+            $value = is_string($value) ? trim($value) : '';
+            if (!isset(self::GROUPS[$value])) {
+                throw new InvalidArgumentException('Grupo inválido. Use: ' . implode(', ', self::GROUPS) . '.');
+            }
+            $picked[$value] = true;
+        }
+        $ordered = array_values(array_filter(array_keys(self::GROUPS), static fn (string $g): bool => isset($picked[$g])));
+        return count($ordered) === count(self::GROUPS) ? null : implode(',', $ordered);
+    }
+
+    /** Rótulos dos grupos gravados (regra pura); [] = todos. @return list<string> */
+    public static function groupLabels(?string $groups): array
+    {
+        return $groups === null || $groups === '' ? [] : array_values(array_map(static fn (string $g): string => self::GROUPS[$g] ?? $g, explode(',', $groups)));
+    }
+
+    /**
+     * A pessoa vê o comunicado? (regra pura, ADR 0735). Sem grupo, todos veem; com grupo, vale o vínculo com a
+     * unidade (relationship) ou ser do síndico e conselho ativo do condomínio.
+     */
+    public static function visibleTo(?string $groups, string $relationship, bool $board): bool
+    {
+        if ($groups === null || $groups === '') {
+            return true;
+        }
+        $list = explode(',', $groups);
+        return in_array($relationship, $list, true) || ($board && in_array('board', $list, true));
+    }
+
+    /** "Fica no app até" (regra pura, ADR 0735): vazio = null (fica); data AAAA-MM-DD de hoje até MAX_VISIBLE_DAYS. */
+    public static function visibleUntil(mixed $value, ?\DateTimeImmutable $today = null): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        $today = ($today ?? new \DateTimeImmutable())->setTime(0, 0);
+        $date = is_string($value) ? \DateTimeImmutable::createFromFormat('!Y-m-d', substr(trim($value), 0, 10)) : false;
+        if ($date === false || $date->format('Y-m-d') !== substr(trim((string)$value), 0, 10)) {
+            throw new InvalidArgumentException('Data de "Fica no app até" inválida (AAAA-MM-DD).');
+        }
+        if ($date < $today) {
+            throw new InvalidArgumentException('"Fica no app até" não pode estar no passado.');
+        }
+        if ($date > $today->modify('+' . self::MAX_VISIBLE_DAYS . ' days')) {
+            throw new InvalidArgumentException('"Fica no app até" pode ser de no máximo dois anos.');
+        }
+        return $date->format('Y-m-d');
+    }
+
+    /**
+     * Condomínios do lote (regra pura): condominium_ids quando vem uma lista, senão condominium_id. Ids positivos,
+     * sem repetição, de 1 a MAX_CONDOMINIUMS.
+     *
+     * @return list<int>
+     */
+    public static function condominiumIds(array $input): array
+    {
+        $raw = $input['condominium_ids'] ?? null;
+        if ($raw === null || $raw === []) {
+            $raw = [$input['condominium_id'] ?? null];
+        }
+        if (!is_array($raw) || count($raw) > self::MAX_CONDOMINIUMS) {
+            throw new InvalidArgumentException(sprintf('Escolha de 1 a %d condomínios.', self::MAX_CONDOMINIUMS));
+        }
+        $ids = [];
+        foreach ($raw as $value) {
+            $id = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ($id === false) {
+                throw new RegistryNotFound();
+            }
+            $ids[(int)$id] = (int)$id;
+        }
+        return array_values($ids);
+    }
+
+    /**
+     * Comunicado geral (AP-111). Com condominium_ids (lista), o mesmo comunicado sai para cada condomínio do lote,
+     * tudo ou nada, ligado pelo batch_key; a escolha de unidades só vale com um condomínio (ADR 0735).
+     *
+     * @param array{condominium_id?:mixed, condominium_ids?:mixed, subject?:mixed, body?:mixed, audience?:mixed, unit_ids?:mixed, send_at?:mixed,
+     *     groups?:mixed, visible_until?:mixed, print_attachments_only?:mixed} $input
      */
     public function announce(User $user, array $input): array
     {
-        $condominium = $this->condominium($user, $input['condominium_id'] ?? null);
+        $condominiums = array_map(fn (int $id): int => $this->condominium($user, $id), self::condominiumIds($input));
         $subject = self::line($input['subject'] ?? null, 5, 120, 'o assunto');
         $body = self::richText($input['body'] ?? null, 10, self::MAX_BODY, 'o texto do comunicado');
         $sendAt = self::sendAt($input['send_at'] ?? null);
-        $audience = ($input['audience'] ?? 'all') === 'units' ? 'units' : 'all';
-        $units = $this->units($condominium, $audience === 'units' ? (self::unitIds($input['unit_ids'] ?? []) ?? []) : null);
-        if ($units === []) {
-            throw new InvalidArgumentException('Não há unidades ativas para o comunicado.');
+        $groups = self::groups($input['groups'] ?? null);
+        $until = self::visibleUntil($input['visible_until'] ?? null);
+        if ($until !== null && $until < substr($sendAt, 0, 10)) {
+            throw new InvalidArgumentException('"Fica no app até" tem de ser no dia da publicação ou depois.');
         }
+        $attachmentsOnly = filter_var($input['print_attachments_only'] ?? false, FILTER_VALIDATE_BOOL);
+        $audience = ($input['audience'] ?? 'all') === 'units' ? 'units' : 'all';
+        if ($audience === 'units' && count($condominiums) > 1) {
+            throw new InvalidArgumentException('Para escolher unidades, envie para um condomínio só.');
+        }
+        $targets = [];
+        foreach ($condominiums as $condominium) {
+            $units = $this->units($condominium, $audience === 'units' ? (self::unitIds($input['unit_ids'] ?? []) ?? []) : null);
+            if ($units === []) {
+                throw new InvalidArgumentException(count($condominiums) > 1
+                    ? 'Um dos condomínios escolhidos não tem unidade ativa. Tire-o do lote.' : 'Não há unidades ativas para o comunicado.');
+            }
+            $targets[$condominium] = $units;
+        }
+        $batch = count($condominiums) > 1 ? bin2hex(random_bytes(16)) : null;
+        $created = [];
         $this->pdo->beginTransaction();
         try {
-            $this->lock($condominium);
-            $id = $this->insert($user, $condominium, 'general', $subject, $body, $audience, $sendAt, count($units));
             $outbox = new NotificationOutbox($this->pdo);
-            foreach ($units as $unit) {
-                $outbox->record('announcement.published', "announcement:{$id}:{$unit['id']}", $condominium, 'erp_announcements', $id,
-                    ['announcement_id' => $id, 'unit_id' => (int)$unit['id'], 'unit_label' => (string)$unit['label']], (int)$user->id, $sendAt);
+            foreach ($targets as $condominium => $units) {
+                $this->lock($condominium);
+                $id = $this->insert($user, $condominium, 'general', $subject, $body, $audience, $sendAt, count($units),
+                    ['audience_groups' => $groups, 'visible_until' => $until, 'print_attachments_only' => $attachmentsOnly ? 1 : 0, 'batch_key' => $batch]);
+                foreach ($units as $unit) {
+                    $outbox->record('announcement.published', "announcement:{$id}:{$unit['id']}", $condominium, 'erp_announcements', $id,
+                        ['announcement_id' => $id, 'unit_id' => (int)$unit['id'], 'unit_label' => (string)$unit['label']], (int)$user->id, $sendAt);
+                }
+                $created[] = [$id, count($units)];
             }
             $this->pdo->commit();
         } catch (\Throwable $error) {
@@ -167,8 +288,107 @@ final class Announcements
             }
             throw $error;
         }
-        Audit::record('create', 'erp_announcements', $id, null, ['kind' => 'general', 'subject' => $subject, 'units' => count($units), 'send_at' => $sendAt]);
+        foreach ($created as [$id, $count]) {
+            Audit::record('create', 'erp_announcements', $id, null, ['kind' => 'general', 'subject' => $subject, 'units' => $count, 'send_at' => $sendAt,
+                'groups' => $groups, 'visible_until' => $until, 'batch_key' => $batch]);
+        }
+        $first = $this->find($user, $created[0][0]);
+        if ($batch !== null) {
+            $first['batch'] = array_map(fn (array $c): array => ['id' => $c[0], 'condominium_id' => (int)$this->row($user, $c[0])['condominium_id'],
+                'condominium_name' => (string)$this->row($user, $c[0])['condominium_name']], $created);
+        }
+        return $first;
+    }
+
+    /**
+     * Edita o comunicado (ADR 0735, como no "Alterar Comunicado" dos prints): título, texto, grupos, "fica no app até"
+     * e "imprimir só os anexos". Editar não manda aviso de novo. A data de publicação só muda enquanto ainda não saiu,
+     * e os avisos pendentes andam junto. Comunicado cancelado ou aviso de cobrança não se editam.
+     *
+     * @param array{subject?:mixed, body?:mixed, groups?:mixed, visible_until?:mixed, print_attachments_only?:mixed, send_at?:mixed} $input
+     */
+    public function update(User $user, int $id, array $input): array
+    {
+        $row = $this->row($user, $id);
+        if ($row['kind'] !== 'general') {
+            throw new DomainException('O aviso de cobrança não se edita.');
+        }
+        if ($row['status'] !== 'active') {
+            throw new DomainException('Comunicado cancelado não se edita.');
+        }
+        $subject = self::line($input['subject'] ?? $row['subject'], 5, 120, 'o assunto');
+        $body = self::richText($input['body'] ?? $row['body'], 10, self::MAX_BODY, 'o texto do comunicado');
+        $groups = array_key_exists('groups', $input) ? self::groups($input['groups']) : ($row['audience_groups'] ?: null);
+        $scheduled = (string)$row['send_at'] > date('Y-m-d H:i:s');
+        $sendAt = (string)$row['send_at'];
+        if ($scheduled && array_key_exists('send_at', $input) && $input['send_at'] !== null) {
+            $sendAt = self::sendAt($input['send_at']);
+        }
+        $until = array_key_exists('visible_until', $input) ? self::visibleUntil($input['visible_until']) : ($row['visible_until'] ?: null);
+        if ($until !== null && $until < substr($sendAt, 0, 10)) {
+            throw new InvalidArgumentException('"Fica no app até" tem de ser no dia da publicação ou depois.');
+        }
+        $attachmentsOnly = array_key_exists('print_attachments_only', $input)
+            ? filter_var($input['print_attachments_only'], FILTER_VALIDATE_BOOL) : (int)$row['print_attachments_only'] === 1;
+        $this->pdo->beginTransaction();
+        try {
+            $lock = $this->pdo->prepare('SELECT status FROM erp_announcements WHERE id = :id FOR UPDATE');
+            $lock->execute(['id' => $id]);
+            if ($lock->fetchColumn() !== 'active') {
+                throw new DomainException('O comunicado foi cancelado enquanto você editava.');
+            }
+            $this->pdo->prepare('UPDATE erp_announcements SET subject = :s, body = :b, audience_groups = :g, visible_until = :v, print_attachments_only = :p,
+                send_at = :d, edited_by = :u, edited_at = NOW() WHERE id = :id')->execute(['s' => $subject, 'b' => $body, 'g' => $groups, 'v' => $until,
+                'p' => $attachmentsOnly ? 1 : 0, 'd' => $sendAt, 'u' => (int)$user->id, 'id' => $id]);
+            if ($sendAt !== (string)$row['send_at']) {
+                // Pendentes andam com a data; os já parados pela regra dos e-mails do morador (ADR 0601) também, para o histórico bater.
+                $this->pdo->prepare("UPDATE erp_notification_outbox SET available_at = :d WHERE subject_table = 'erp_announcements' AND subject_id = :id
+                    AND (status = 'pending' OR (status = 'cancelled' AND last_error = :off))")
+                    ->execute(['d' => $sendAt, 'id' => $id, 'off' => ResidentEmailPolicy::DISABLED_REASON]);
+            }
+            $this->pdo->commit();
+        } catch (\Throwable $error) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $error;
+        }
+        Audit::record('update', 'erp_announcements', $id,
+            ['subject' => $row['subject'], 'groups' => $row['audience_groups'], 'visible_until' => $row['visible_until'], 'send_at' => $row['send_at'],
+                'body_sha256' => hash('sha256', (string)$row['body'])],
+            ['subject' => $subject, 'groups' => $groups, 'visible_until' => $until, 'send_at' => $sendAt, 'body_sha256' => hash('sha256', $body)]);
         return $this->find($user, $id);
+    }
+
+    /**
+     * PDF do comunicado em papel timbrado (ADR 0735), com os anexos no fim; com "imprimir só os anexos", só eles.
+     *
+     * @return array{content:string, filename:string}
+     */
+    public function pdf(User $user, int $id, ?AnnouncementAttachments $attachments = null): array
+    {
+        $row = $this->row($user, $id);
+        if ($row['kind'] !== 'general') {
+            throw new DomainException('O aviso de cobrança não tem PDF.');
+        }
+        $attachments ??= new AnnouncementAttachments($this->pdo);
+        $content = LetterheadDocument::pdf(self::letterhead($row, $attachments->list($id)), $attachments->files($id), (int)$row['print_attachments_only'] === 1);
+        Audit::record('read', 'erp_announcements', $id, null, ['format' => 'pdf']);
+        return ['content' => $content, 'filename' => ListDocument::filename('comunicado-' . $id, 'pdf', substr((string)$row['send_at'], 0, 10))];
+    }
+
+    /**
+     * Dados da folha timbrada do comunicado (regra pura): condomínio, título, data da publicação, texto e a lista dos anexos.
+     *
+     * @param list<array{name:string}> $attachments
+     */
+    public static function letterhead(array $row, array $attachments = []): array
+    {
+        $body = (string)($row['body'] ?? '');
+        return ['condominium' => (string)($row['condominium_name'] ?? ''), 'title' => (string)$row['subject'],
+            'date' => date('d/m/Y', (int)strtotime((string)$row['send_at'])),
+            'body_html' => \Source\Support\RichText::isHtml($body) ? $body : nl2br(htmlspecialchars($body, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')),
+            'attachments' => array_map(static fn (array $a): string => (string)$a['name'], $attachments)];
     }
 
     /**
@@ -367,11 +587,14 @@ final class Announcements
         }
     }
 
-    private function insert(User $user, int $condominium, string $kind, string $subject, ?string $body, string $audience, string $sendAt, int $units): int
+    /** @param array{audience_groups?:?string, visible_until?:?string, print_attachments_only?:int, batch_key?:?string} $extra */
+    private function insert(User $user, int $condominium, string $kind, string $subject, ?string $body, string $audience, string $sendAt, int $units, array $extra = []): int
     {
-        $this->pdo->prepare('INSERT INTO erp_announcements (condominium_id, kind, subject, body, audience, send_at, units_count, created_by)
-            VALUES (:c, :k, :s, :b, :a, :d, :n, :u)')->execute(['c' => $condominium, 'k' => $kind, 's' => $subject, 'b' => $body, 'a' => $audience,
-            'd' => $sendAt, 'n' => $units, 'u' => (int)$user->id]);
+        $this->pdo->prepare('INSERT INTO erp_announcements (condominium_id, kind, subject, body, audience, audience_groups, send_at, visible_until,
+                print_attachments_only, batch_key, units_count, created_by)
+            VALUES (:c, :k, :s, :b, :a, :g, :d, :v, :p, :bk, :n, :u)')->execute(['c' => $condominium, 'k' => $kind, 's' => $subject, 'b' => $body, 'a' => $audience,
+            'g' => $extra['audience_groups'] ?? null, 'd' => $sendAt, 'v' => $extra['visible_until'] ?? null, 'p' => (int)($extra['print_attachments_only'] ?? 0),
+            'bk' => $extra['batch_key'] ?? null, 'n' => $units, 'u' => (int)$user->id]);
         return (int)$this->pdo->lastInsertId();
     }
 
@@ -437,7 +660,8 @@ final class Announcements
         return (int)$id;
     }
 
-    private function row(User $user, int $id): array
+    /** Linha do comunicado no escopo de quem pede (404 fora). Usado também pelos anexos e pelo PDF. */
+    public function row(User $user, int $id): array
     {
         $stmt = $this->pdo->prepare('SELECT a.*, c.name AS condominium_name FROM erp_announcements a JOIN condominiums c ON c.id = a.condominium_id WHERE a.id = :id');
         $stmt->execute(['id' => $id]);
@@ -465,12 +689,18 @@ final class Announcements
             'kind' => (string)$r['kind'], 'subject' => (string)$r['subject'], 'audience' => (string)$r['audience'], 'send_at' => (string)$r['send_at'],
             'scheduled' => $r['status'] === 'active' && (string)$r['send_at'] > date('Y-m-d H:i:s'), 'units_count' => (int)$r['units_count'],
             'status' => (string)$r['status'], 'created_at' => (string)$r['created_at'], 'cancelled_at' => $r['cancelled_at'], 'cancel_reason' => $r['cancel_reason'],
+            'groups' => ($r['audience_groups'] ?? null) ?: null, 'group_labels' => self::groupLabels(($r['audience_groups'] ?? null) ?: null),
+            'visible_until' => ($r['visible_until'] ?? null) ?: null, 'print_attachments_only' => (int)($r['print_attachments_only'] ?? 0) === 1,
+            'batch_key' => ($r['batch_key'] ?? null) ?: null, 'edited_at' => ($r['edited_at'] ?? null) ?: null,
+            'removed' => ($r['visible_until'] ?? null) ? (string)$r['visible_until'] < date('Y-m-d') : false,
             'delivery' => ['pending' => $stats['pending'] ?? 0, 'processing' => $stats['processing'] ?? 0, 'sent' => $stats['sent'] ?? 0,
                 'failed' => $stats['failed'] ?? 0, 'cancelled' => $stats['cancelled'] ?? 0, 'recipients' => $stats['recipients'] ?? 0],
         ];
         if ($withBody) {
             $out['body'] = $r['body'] === null ? null : \Source\Support\RichText::plain((string)$r['body']);
             $out['body_html'] = $r['body'] === null ? null : \Source\Support\RichText::html((string)$r['body']);
+            $out['body_source'] = $r['body'] === null ? null : (string)$r['body'];
+            $out['attachments'] = (new AnnouncementAttachments($this->pdo))->list((int)$r['id']);
         }
         return $out;
     }

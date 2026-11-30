@@ -85,8 +85,14 @@ final class CommunicationScreens
                     }
                 }
                 if ($id === 'AP-111') {
-                    $data['commUnits'] = $context === null ? [] : array_values(array_filter((new RegistryService())->units($user),
+                    $registry = new RegistryService();
+                    $data['commUnits'] = $context === null ? [] : array_values(array_filter($registry->units($user),
                         static fn (array $u): bool => $u['condominium_id'] === $context));
+                    // Vários condomínios de uma vez (ADR 0735): só os ativos do escopo.
+                    $data['commCondominiums'] = array_values(array_filter($registry->condominiums($user), static fn (array $c): bool => $c['status'] === 'active'));
+                    // ?comunicado=ID&editar=1 abre o "Alterar comunicado" (ADR 0735).
+                    $data['commEditing'] = $data['announcementDetail'] !== null && ($_GET['editar'] ?? '') === '1' && $data['commCanManage']
+                        && $data['announcementDetail']['status'] === 'active';
                 }
                 if ($id === 'AP-137') {
                     $data += $this->collectionData($user, $service, $context);

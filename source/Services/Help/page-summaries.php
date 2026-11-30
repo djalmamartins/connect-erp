@@ -1961,12 +1961,20 @@ return [
         ],
     ],
     'AP-111' => [
-        'faz' => 'Publica um comunicado para as unidades do condomínio, como aviso de obra, convocação ou regra nova. O comunicado aparece no app e no portal do morador; ele não vai mais por e-mail, para a caixa do morador receber só boleto, atraso, prestação de contas, convite e senha.',
+        'faz' => 'Publica um comunicado em papel timbrado da Connect para um ou vários condomínios, com anexos, grupos de pessoas e data para sair do app. Ele aparece no app e no portal do morador; não vai por e-mail.',
         'artigo' => 'comunicados-gerais',
         'topicos' => [
             [
                 'id' => 'novo-comunicado',
                 'title' => 'Novo comunicado',
+            ],
+            [
+                'id' => 'papel-timbrado-e-pdf',
+                'title' => 'Papel timbrado e PDF',
+            ],
+            [
+                'id' => 'editar-sem-avisar-de-novo',
+                'title' => 'Editar sem avisar de novo',
             ],
         ],
     ],

@@ -27,7 +27,7 @@ final class ResidentAppXssCanaryIntegrationTest extends TestCase
     private const ROWS = [
         'erp_entries' => ['nature' => 'receita', 'status' => 'active', 'agreement_role' => 'original', 'agreement_id' => null, 'deleted_at' => null],
         'erp_bank_charges' => ['status' => 'registered', 'deleted_at' => null],
-        'erp_announcements' => ['status' => 'active', 'kind' => 'general', 'audience' => 'all', 'deleted_at' => null],
+        'erp_announcements' => ['status' => 'active', 'kind' => 'general', 'audience' => 'all', 'audience_groups' => null, 'deleted_at' => null],
         'erp_common_areas' => ['status' => 'active', 'booking_mode' => 'free', 'deleted_at' => null],
         'erp_reservations' => ['status' => 'confirmed', 'deleted_at' => null],
         'erp_deliveries' => ['status' => 'active', 'carrier' => 'correios', 'deleted_at' => null],
