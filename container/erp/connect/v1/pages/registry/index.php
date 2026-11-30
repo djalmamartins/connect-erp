@@ -130,7 +130,7 @@ $this->insert('components/layout/page-head', [
                         <?php foreach ($peopleColumns as $label): ?><th scope="col"><?= $this->e($label) ?></th><?php endforeach; ?>
                         <?php if ($welcomeStates !== null): ?><th scope="col">Acesso ao app</th><?php endif; ?>
                         <th scope="col">Situação</th>
-                        <th scope="col" class="is-num"><span class="erp-sr-only">Ações</span></th>
+                        <th scope="col" class="is-num is-actions"><span class="erp-sr-only">Ações</span></th>
                     </tr></thead>
                     <tbody>
                     <?php foreach ($result['data'] as $row): $first = true; $href = erp_url($route . '/' . (int)$row['id']); ?>
@@ -147,7 +147,7 @@ $this->insert('components/layout/page-head', [
                                 <td><?php if ($w !== null): ?><span class="erp-badge erp-badge--<?= $this->e($w['tone']) ?>" data-welcome-badge><?= $this->e($w['label']) ?></span><?php else: ?><span class="erp-muted">—</span><?php endif; ?></td>
                             <?php endif; ?>
                             <td><span class="erp-badge erp-badge--<?= $row['status'] === 'active' ? 'success' : 'danger' ?>"><?= $this->e($definition['status'][$row['status']] ?? $row['status']) ?></span></td>
-                            <td class="is-num"><?php if (($w ?? null) !== null && $row['status'] === 'active' && $w['state'] !== 'active'): ?><button type="button" class="erp-btn erp-btn--ghost erp-btn--sm erp-welcome-open" data-welcome-open data-id="<?= (int)$row['id'] ?>"
+                            <td class="is-num is-actions"><?php if (($w ?? null) !== null && $row['status'] === 'active' && $w['state'] !== 'active'): ?><button type="button" class="erp-btn erp-btn--ghost erp-btn--sm erp-welcome-open" data-welcome-open data-id="<?= (int)$row['id'] ?>"
                                 data-name="<?= $this->e((string)$row['name']) ?>" data-label="<?= $this->e($w['label']) ?>" data-missing="<?= $this->e((string)$w['missing']) ?>" data-wa-missing="<?= $this->e((string)$w['whatsapp_missing']) ?>"
                                 aria-label="Enviar boas-vindas para <?= $this->e((string)$row['name']) ?>" title="Enviar boas-vindas"><?= $icon('chat', 'erp-icon--sm') ?>Boas-vindas</button><?php endif; ?><a class="erp-btn erp-btn--ghost erp-btn--sm" href="<?= $href ?>" aria-label="<?= $canManage ? 'Editar' : 'Ver' ?> registro <?= (int)$row['id'] ?>"><?= $icon($canManage ? 'edit' : 'eye', 'erp-icon--sm') ?></a></td>
                         </tr>
