@@ -35,3 +35,7 @@ fosse preenchido até a versão atual, dizendo o que mudou e por que a versão s
 - O `version` do `app.json` dos apps de celular (0.1.0) não mudou: ele vale para as lojas e para as
   atualizações pelo Expo, e deve ser trocado só quando o app for publicado.
 - Sem rota, permissão ou tela nova; artigo do Studio atualizado na Central de Ajuda.
+- 30/11/2026: as versões que subiram depois (ERP 1.6.0, Studio 3.6.0, Morador web 1.5.0 e SAC 1.5.0, ADRs 0730
+  e 0732) entraram pela migration `20261130_0100_versions_history_update`. Uma migration aplicada não pode mudar
+  (checksum), então cada nova leva de versões vai num arquivo `*_versions_history_*.sql` novo. O teste aceita o
+  código à frente do histórico (outra entrega do mesmo dia), mas nunca o histórico à frente do código.
