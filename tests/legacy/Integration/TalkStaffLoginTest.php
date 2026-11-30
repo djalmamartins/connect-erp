@@ -67,6 +67,20 @@ final class TalkStaffLoginTest extends TestCase
         $login->exchange($code);
     }
 
+    public function testDeveloperEntersAsAdminAndAttendantDoesNot(): void
+    {
+        $attendant = $this->staff(true);
+        $dev = $this->createUser(['level' => 1, 'first_name' => 'Djalma', 'last_name' => 'Dev', 'email' => 'dev' . bin2hex(random_bytes(3)) . '@connect.test']);
+        $role = (int)$this->pdo->query("SELECT id FROM access_roles WHERE slug = 'developer'")->fetchColumn()
+            ?: (int)$this->pdo->query("INSERT INTO access_roles (name, slug, level) VALUES ('Desenvolvedor', 'developer', 100) RETURNING id")->fetchColumn();
+        $this->pdo->prepare('INSERT INTO access_user_roles (user_id, role_id) VALUES (?, ?)')->execute([$dev, $role]);
+        Access::clear();
+        $login = new TalkStaffLogin(new Environments($this->pdo));
+        $who = $login->exchange($this->code((new User())->findById($dev)));
+        self::assertTrue($who['admin'], 'Desenvolvedor entra como supervisor, sem precisar liberar talk.access.');
+        self::assertFalse($login->exchange($this->code($attendant))['admin']);
+    }
+
     public function testRejectsWithoutTalkAccessOrWrongEnvironment(): void
     {
         $login = new TalkStaffLogin(new Environments($this->pdo));

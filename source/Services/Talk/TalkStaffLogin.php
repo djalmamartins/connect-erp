@@ -24,6 +24,9 @@ use Source\Support\Audit;
  */
 final class TalkStaffLogin
 {
+    /** Papéis do ERP que entram no Talk como supervisor (vê todos os setores e cuida da equipe). */
+    public const ADMIN_ROLES = ['developer', 'super_admin'];
+
     public function __construct(private ?Environments $environments = null)
     {
     }
@@ -87,6 +90,8 @@ final class TalkStaffLogin
             'id' => (int)$user->id,
             'name' => trim($user->fullName()),
             'email' => mb_strtolower(trim((string)$user->email)),
+            // Desenvolvedor e Administrador global entram no Talk como supervisor, vendo tudo (ADR 0739)
+            'admin' => in_array((string)(Access::role($user)->slug ?? ''), self::ADMIN_ROLES, true),
         ];
     }
 }

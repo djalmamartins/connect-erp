@@ -10298,7 +10298,7 @@ paths:
         required: true
         content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string, pattern: '^[a-f0-9]{64}$' } } } } }
       responses:
-        '200': { description: Funcionário, content: { application/json: { schema: { type: object, properties: { data: { type: object, required: [id, name, email], properties: { id: { type: integer }, name: { type: string }, email: { type: string, description: minúsculas } } } } } } } }
+        '200': { description: Funcionário, content: { application/json: { schema: { type: object, properties: { data: { type: object, required: [id, name, email], properties: { id: { type: integer }, name: { type: string }, email: { type: string, description: minúsculas }, admin: { type: boolean, description: 'developer ou super_admin: entra no Talk como supervisor (ADR 0739)' } } } } } } } }
         '401': { description: Token ausente ou inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '403': { description: Token sem o escopo staff.login (insufficient_scope), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '404': { description: Código inválido, vencido, já usado, de outro ambiente ou de quem não tem talk.access, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
