@@ -7,13 +7,12 @@ namespace Source\Controllers\Erp\Connect;
 use Source\Core\Controller;
 use Source\Core\Session;
 use Source\Models\Auth;
+use Source\Services\ProfilePhoto;
 use Source\Services\TwoFactorService;
 use Source\Services\TwoFactorNotice;
 use Source\Support\Access;
-use Source\Support\Audit;
 use Source\Support\Avatar;
 use Source\Support\SecretBox;
-use Source\Support\Upload;
 
 /**
  * Minha conta e segurança dentro do ERP: o usuário troca a própria foto do perfil (ADR 0699) e ativa,
@@ -153,48 +152,16 @@ final class Security extends Controller
             $this->message->warning('Muitas trocas de foto. Aguarde alguns minutos.')->flash();
             return;
         }
-        $old = trim((string)($user->photo ?? ''));
-        if ($remove) {
-            if ($old === '') {
-                $this->message->info('Sua conta já está sem foto.')->flash();
-                return;
+        try {
+            if ($remove) {
+                ProfilePhoto::remove($user, 'erp_minha_conta');
+            } else {
+                ProfilePhoto::replace($user, is_array($_FILES['photo'] ?? null) ? $_FILES['photo'] : [], 'erp_minha_conta');
             }
-            $user->photo = '';
-        } else {
-            $file = is_array($_FILES['photo'] ?? null) ? $_FILES['photo'] : [];
-            if (($file['tmp_name'] ?? '') === '' || (int)($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-                $this->message->warning('Escolha uma foto em JPG, PNG ou WebP.')->flash();
-                return;
-            }
-            if ((int)($file['size'] ?? 0) > 3145728) {
-                $this->message->warning('A foto deve ter no máximo 3 MB.')->flash();
-                return;
-            }
-            $type = (string)(new \finfo(FILEINFO_MIME_TYPE))->file((string)$file['tmp_name']);
-            if (!in_array($type, ['image/jpeg', 'image/png', 'image/webp'], true)) {
-                $this->message->warning('Envie uma foto em JPG, PNG ou WebP.')->flash();
-                return;
-            }
-            $upload = new Upload();
-            $path = $upload->image($file, 'profile-' . (int)$user->id . '-' . time(), 600);
-            if (!$path) {
-                $this->message->warning('Não foi possível ler a foto. Tente outra imagem.')->flash();
-                return;
-            }
-            $user->photo = $path;
-        }
-        if (!$user->save()) {
-            $this->message->error('Não foi possível salvar a foto. Tente de novo.')->flash();
+        } catch (\InvalidArgumentException $error) {
+            $this->message->warning($error->getMessage())->flash();
             return;
         }
-        if ($old !== '' && $old !== (string)$user->photo && !str_contains($old, '..')) {
-            $oldFile = dirname(__DIR__, 4) . '/' . CONF_UPLOAD_DIR . '/' . ltrim($old, '/');
-            if (is_file($oldFile)) {
-                @unlink($oldFile);
-            }
-        }
-        Avatar::forget((int)$user->id);
-        Audit::record('update', 'users', (int)$user->id, ['photo' => $old !== ''], ['photo' => (string)$user->photo !== '', 'field' => 'photo']);
         $this->message->success($remove ? 'Foto removida. No lugar dela aparecem as suas iniciais.' : 'Foto salva. Ela aparece no ERP, no Studio, no Help Desk e nos apps da equipe.')->flash();
     }
 }

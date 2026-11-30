@@ -2985,6 +2985,8 @@ paths:
                 document: { type: string, description: 'CPF (só dígitos), único' }
                 phone_cell: { type: string, description: 'Celular com DDD, opcional' }
                 role: { type: string, enum: [super_admin, manager, financial, operator, attendant] }
+                datebirth: { type: string, format: date, nullable: true, description: 'Opcional (ADR 0730); vazio apaga. Sem a chave, não muda.' }
+                genre: { type: string, enum: [uninformed, female, male, other], description: 'Opcional (ADR 0730)' }
       responses:
         '200': { description: '{ data: { user_id, changed } }' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
@@ -3010,6 +3012,79 @@ paths:
                 condominium_ids: { type: array, items: { type: integer }, maxItems: 200 }
       responses:
         '200': { description: '{ data: { user_id, granted[], revoked[] } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /erp-users/{id}/address:
+    post:
+      operationId: erpUserSetAddress
+      summary: Endereço principal da pessoa da equipe, o mesmo do Studio (erp.users.manage, ADR 0730)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, street, number, district, city, state]
+              properties:
+                description: { type: string, maxLength: 255 }
+                code: { type: string, description: 'CEP com 8 dígitos' }
+                street: { type: string, maxLength: 255 }
+                number: { type: string, maxLength: 255 }
+                complement: { type: string, maxLength: 255 }
+                district: { type: string, maxLength: 255 }
+                city: { type: string, maxLength: 255 }
+                state: { type: string, minLength: 2, maxLength: 2 }
+      responses:
+        '200': { description: '{ data: { user_id, changed } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /erp-users/{id}/photo:
+    post:
+      operationId: erpUserSetPhoto
+      summary: Troca a foto do perfil da pessoa da equipe; JPG, PNG ou WebP até 3 MB, regravada sem EXIF (erp.users.manage, ADR 0730)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [photo]
+              properties:
+                photo: { type: string, format: binary }
+      responses:
+        '200': { description: '{ data: { user_id, photo } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { description: 'Muitas trocas de foto em 10 minutos' }
+  /erp-users/{id}/photo/remove:
+    post:
+      operationId: erpUserRemovePhoto
+      summary: Remove a foto do perfil da pessoa da equipe; voltam as iniciais (erp.users.manage, ADR 0730)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: '{ data: { user_id, photo: null } }' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -6021,7 +6096,7 @@ paths:
   /reports/app-usage:
     get:
       operationId: reportAppUsage
-      summary: Uso dos aplicativos (CN-019, ADR 0730) - quem já entrou e quem nunca entrou nos apps e no sistema, com o último acesso e por onde (erp.residents.view; equipe só com erp.users.view)
+      summary: Uso dos aplicativos (CN-019, ADR 0732) - quem já entrou e quem nunca entrou nos apps e no sistema, com o último acesso e por onde (erp.residents.view; equipe só com erp.users.view)
       security: [{ session: [] }]
       parameters:
         - { name: condominium_id, in: query, schema: { type: integer } }

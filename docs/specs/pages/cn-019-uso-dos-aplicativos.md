@@ -2,7 +2,7 @@
 
 - Rota: `/erp/relatorios/uso-dos-aplicativos` (Panel + `AppUsageScreens`, template `pages/reports/app-usage`)
 - API: `GET /api/v1/reports/app-usage?condominium_id=&situacao=&plataforma=` (`AppUsageReport`)
-- Situação: CONFIRMADA (pedido do proprietário, 29/11/2026; ADR 0730)
+- Situação: CONFIRMADA (pedido do proprietário, 29/11/2026; ADR 0732)
 - Permissões: `erp.access` + `erp.residents.view`; a equipe e os apps da equipe também `erp.users.view`.
 
 ## Conteúdo

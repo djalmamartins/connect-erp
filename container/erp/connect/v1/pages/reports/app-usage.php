@@ -1,6 +1,6 @@
 <?php
 /**
- * Relatórios › Uso dos aplicativos (CN-019, ADR 0730): quem já entrou e quem nunca entrou nos apps e no sistema, por
+ * Relatórios › Uso dos aplicativos (CN-019, ADR 0732): quem já entrou e quem nunca entrou nos apps e no sistema, por
  * condomínio e unidade, com o último acesso e por onde (iPhone, Android ou navegador). Dados de AppUsage::report().
  * Imprimir pela base única (?imprimir=1, ADR 0635).
  * @var array $currentPage @var ?array $usage @var ?int $usageContext @var ?string $usageError

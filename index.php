@@ -230,6 +230,9 @@ $route->post("/erp-users", "ErpAdmin:create", null, \Source\Support\Middleware\A
 $route->get("/erp-users/{id}", "ErpAdmin:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/erp-users/{id}/profile", "ErpAdmin:updateProfile", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/erp-users/{id}/condominiums", "ErpAdmin:setCondominiums", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/erp-users/{id}/address", "ErpAdmin:setAddress", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/erp-users/{id}/photo", "ErpAdmin:setPhoto", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/erp-users/{id}/photo/remove", "ErpAdmin:removePhoto", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/erp-users/{id}/access", "ErpAdmin:setAccess", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/erp-users/{id}/block", "ErpAdmin:block", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/erp-users/{id}/unblock", "ErpAdmin:unblock", null, \Source\Support\Middleware\ApiAuthenticated::class);
@@ -300,7 +303,7 @@ $route->get("/charts/common-areas", "ChartReports:commonAreas", null, \Source\Su
 $route->get("/reports/reservations", "RegistryReports:reservations", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/reports/units", "RegistryReports:units", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/reports/people", "RegistryReports:people", null, \Source\Support\Middleware\ApiAuthenticated::class);
-// Uso dos aplicativos (CN-019, ADR 0730): quem entrou, quem nunca entrou e por onde (iPhone, Android ou navegador).
+// Uso dos aplicativos (CN-019, ADR 0732): quem entrou, quem nunca entrou e por onde (iPhone, Android ou navegador).
 $route->get("/reports/app-usage", "AppUsageReport:index", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/reports/condominiums", "RegistryReports:condominiums", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/reports/occurrences", "RegistryReports:occurrences", null, \Source\Support\Middleware\ApiAuthenticated::class);

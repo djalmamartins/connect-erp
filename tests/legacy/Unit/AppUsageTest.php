@@ -8,7 +8,7 @@ use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 use Source\Services\Erp\AppUsage;
 
-/** Uso dos aplicativos (CN-019, ADR 0730): regras puras de aparelho, situação e "por onde". Banco em Integration. */
+/** Uso dos aplicativos (CN-019, ADR 0732): regras puras de aparelho, situação e "por onde". Banco em Integration. */
 final class AppUsageTest extends TestCase
 {
     public function testPlatformFromBrowser(): void

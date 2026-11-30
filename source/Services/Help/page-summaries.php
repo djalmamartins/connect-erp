@@ -2593,7 +2593,7 @@ return [
         ],
     ],
     'AP-149' => [
-        'faz' => 'Crie as contas da equipe e escolha, pessoa a pessoa, o papel, os condomínios e o que cada uma abre no ERP, no SAC, no Talk e em cada parte do Studio.',
+        'faz' => 'Crie e edite as contas da equipe da Connect sem ir ao Studio: dados, foto, endereço, papel, condomínios e o que cada pessoa abre no ERP, no SAC, no Talk e em cada parte do Studio.',
         'artigo' => 'usuarios-do-sistema',
         'topicos' => [
             [
@@ -2609,8 +2609,8 @@ return [
                 'title' => 'Como criar a conta de uma pessoa',
             ],
             [
-                'id' => 'como-mudar-papel-condominios-e-acessos',
-                'title' => 'Como mudar papel, condomínios e acessos',
+                'id' => 'a-ficha-da-pessoa',
+                'title' => 'A ficha da pessoa',
             ],
             [
                 'id' => 'senha-2fa-e-bloqueio',

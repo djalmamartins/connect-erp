@@ -13,7 +13,7 @@ use Source\Services\Erp\AppUsage;
 use Source\Services\Erp\Registry\RegistryService;
 
 /**
- * Uso dos aplicativos (CN-019, ADR 0730): quem entrou e quem nunca entrou, por onde (app iPhone/Android, navegador),
+ * Uso dos aplicativos (CN-019, ADR 0732): quem entrou e quem nunca entrou, por onde (app iPhone/Android, navegador),
  * isolamento por condomínio, gravação do navegador a cada 10 minutos e "usando agora".
  */
 final class AppUsageIntegrationTest extends TestCase

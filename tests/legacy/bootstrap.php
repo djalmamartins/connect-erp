@@ -147,7 +147,7 @@ $schema = [
         created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
     "CREATE TABLE IF NOT EXISTS movesos_versions (
-        id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, product ENUM('web','app','studio','erp','support') NOT NULL,
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, product ENUM('web','app','studio','erp','support','morador','meudia','sac','leituras','portaria','ponto','webmail','talk') NOT NULL,
         version VARCHAR(30) NOT NULL, name VARCHAR(120) NULL, notes TEXT NULL,
         status ENUM('current','archived') NOT NULL DEFAULT 'current', created_by INT UNSIGNED NULL,
         published_at DATETIME NOT NULL, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -187,7 +187,7 @@ foreach ($schema as $statement) {
 $pdo->exec("ALTER TABLE mail_queue
     ADD COLUMN IF NOT EXISTS proposal_response_id INT UNSIGNED NULL AFTER notification_message_id,
     ADD COLUMN IF NOT EXISTS attachments_json LONGTEXT NULL AFTER body");
-$pdo->exec("ALTER TABLE movesos_versions MODIFY product ENUM('web','app','studio','erp','support') NOT NULL");
+$pdo->exec("ALTER TABLE movesos_versions MODIFY product ENUM('web','app','studio','erp','support','morador','meudia','sac','leituras','portaria','ponto','webmail','talk') NOT NULL");
 $pdo->exec("ALTER TABLE studio_support_tickets MODIFY created_by INT UNSIGNED NULL,ADD COLUMN IF NOT EXISTS requester_name VARCHAR(160) NULL AFTER requester_id,ADD COLUMN IF NOT EXISTS requester_email VARCHAR(190) NULL AFTER requester_name,ADD COLUMN IF NOT EXISTS access_token CHAR(64) NULL AFTER requester_email,ADD COLUMN IF NOT EXISTS team VARCHAR(100) NULL AFTER assigned_to,ADD COLUMN IF NOT EXISTS category VARCHAR(100) NULL AFTER area,ADD COLUMN IF NOT EXISTS tags VARCHAR(500) NULL AFTER category,ADD COLUMN IF NOT EXISTS first_response_at DATETIME NULL AFTER due_at,ADD COLUMN IF NOT EXISTS work_seconds INT UNSIGNED NOT NULL DEFAULT 0 AFTER first_response_at");
 $pdo->exec("ALTER TABLE studio_support_ticket_attachments MODIFY user_id INT UNSIGNED NULL");
 

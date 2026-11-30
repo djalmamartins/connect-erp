@@ -13,7 +13,7 @@ use Source\Services\Resident\ResidentLinks;
 use Source\Support\Access;
 
 /**
- * Uso dos aplicativos e do sistema (CN-019, ADR 0730, pedido do Djalma em 29/11/2026): quem já entrou e quem nunca
+ * Uso dos aplicativos e do sistema (CN-019, ADR 0732, pedido do Djalma em 29/11/2026): quem já entrou e quem nunca
  * entrou, por condomínio e unidade, com o último acesso e por onde (app no iPhone, app no Android ou navegador).
  *
  * De onde vem cada coisa, sem coletar nada novo nos apps:

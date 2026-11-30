@@ -58,7 +58,7 @@ final class Panel extends Controller
         'CN-016' => CompanyFinanceScreens::PERMISSION, 'CN-017' => CompanyFinanceScreens::PERMISSION, 'CN-018' => CompanyFinanceScreens::PERMISSION,
         // App da portaria (ADR 0696).
         'CN-014' => 'erp.gatehouse_app.view',
-        // Uso dos aplicativos (ADR 0730): moradores pela permissão de ver moradores; a equipe ainda pede erp.users.view.
+        // Uso dos aplicativos (ADR 0732): moradores pela permissão de ver moradores; a equipe ainda pede erp.users.view.
         'CN-019' => 'erp.residents.view',
         // Telas que já pediam a permissão nos dados mas apareciam no menu para todos (ADR 0685): agora o menu esconde.
         'AP-003' => 'erp.units.view', 'AP-167' => 'erp.units.view', 'CN-008' => 'erp.management_fees.view',
@@ -682,7 +682,7 @@ final class Panel extends Controller
         $icons = require self::THEME . 'components/layout/icons.php';
         $dashboard = DemoData::get('dashboard');
         (new SacDesk())->touch($user); // balão do SAC (ADR 0631): quem atende e está no ERP conta como online
-        \Source\Services\Erp\AppUsage::touchWeb($user, 'erp'); // uso do ERP pelo navegador (CN-019, ADR 0730), a cada 10 min no máximo
+        \Source\Services\Erp\AppUsage::touchWeb($user, 'erp'); // uso do ERP pelo navegador (CN-019, ADR 0732), a cada 10 min no máximo
 
         return array_merge([
             'head' => $this->seo->render($title . ' · ERP Connect Condomínios', 'ERP da administradora Connect.', erp_url(), theme('/assets/images/favicon.png'), false),

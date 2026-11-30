@@ -11,7 +11,7 @@ use Source\Services\Erp\AppUsage;
 use Source\Support\Access;
 
 /**
- * GET /api/v1/reports/app-usage?condominium_id=&situacao=&plataforma=   CN-019 (ADR 0730), somente leitura.
+ * GET /api/v1/reports/app-usage?condominium_id=&situacao=&plataforma=   CN-019 (ADR 0732), somente leitura.
  * Quem já entrou e quem nunca entrou nos apps e no sistema, com o último acesso e por onde. Exige erp.access e
  * erp.residents.view; a lista da equipe só vem com erp.users.view. Moradores só dos condomínios do escopo.
  */

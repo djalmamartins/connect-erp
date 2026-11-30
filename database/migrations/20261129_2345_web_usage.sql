@@ -1,4 +1,4 @@
--- Uso do sistema pelo navegador (ADR 0730, relatório "Uso dos aplicativos", CN-019).
+-- Uso do sistema pelo navegador (ADR 0732, relatório "Uso dos aplicativos", CN-019).
 -- Os apps de celular já guardam o aparelho no login (erp_resident_app_tokens.device_name tem "(ios)" ou "(android)",
 -- erp_time_clock_devices e erp_gatehouse_devices têm o último acesso). Pelo navegador nada era guardado: esta tabela
 -- guarda só quem entrou, por onde (ERP ou app do morador na web) e o tipo de aparelho, com a primeira e a última vez.

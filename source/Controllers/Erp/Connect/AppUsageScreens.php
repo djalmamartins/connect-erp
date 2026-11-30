@@ -13,7 +13,7 @@ use Source\Support\AppLogger;
 use Source\Support\Erp\CondominiumContext;
 
 /**
- * Relatórios › Uso dos aplicativos (CN-019, ADR 0730): quem já entrou e quem nunca entrou nos apps e no sistema,
+ * Relatórios › Uso dos aplicativos (CN-019, ADR 0732): quem já entrou e quem nunca entrou nos apps e no sistema,
  * por condomínio e unidade, com o último acesso e por onde (app no iPhone, no Android ou navegador). Lê pelo mesmo
  * serviço da API (GET /api/v1/reports/app-usage), no condomínio da barra superior (vazio = todos do escopo).
  * Ver exige erp.residents.view; a parte da equipe, também erp.users.view. Imprimir pela base única (?imprimir=1).

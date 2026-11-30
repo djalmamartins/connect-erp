@@ -251,7 +251,7 @@ foreach (array_keys(\Source\Services\Erp\ResidentPortalPermissions::FEATURES) as
 }
 $residentUnit = (int)$residentRow['unit_id'];
 
-// Uso dos aplicativos (CN-019, ADR 0730): o morador de demonstração entrou pelo app no iPhone e pelo navegador do
+// Uso dos aplicativos (CN-019, ADR 0732): o morador de demonstração entrou pelo app no iPhone e pelo navegador do
 // computador; a pessoa da equipe usa o SAC no Android (mais abaixo). Tokens fictícios, só o sha256 de bytes aleatórios.
 $fakeToken = static fn (): string => hash('sha256', random_bytes(32));
 $token = $pdo->prepare('INSERT INTO erp_resident_app_tokens (user_id, audience, token_hash, device_name, created_at, created_at_ms, last_used_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');

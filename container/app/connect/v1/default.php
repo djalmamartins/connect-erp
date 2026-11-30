@@ -151,5 +151,6 @@ $unit = function (string $id) use ($link, $links): string {
 <?php endif; ?>
 <script src="<?= $asset('/assets/js/app.js') ?>" defer></script>
 <?= connect_fields_assets('js') ?>
+<script src="<?= url('/container/shared/assets/avatar/photo-edit.js') . '?v=' . filemtime(dirname(__DIR__, 3) . '/shared/assets/avatar/photo-edit.js') ?>" defer></script>
 </body>
 </html>
