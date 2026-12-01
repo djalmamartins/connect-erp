@@ -8,7 +8,7 @@ menu:
 icone: business-outline
 situacao: guia
 relacionados: entrar-no-sistema, encontrar-uma-tela, dashboard
-palavras: condomínio, trocar condomínio, todos os condomínios, contexto, barra superior
+palavras: condomínio, trocar condomínio, pesquisar condomínio, procurar condomínio, todos os condomínios, contexto, barra superior
 manual: sim
 rascunho: nao
 ---
@@ -29,9 +29,22 @@ legenda: Seletor de condomínio na barra superior
 
 ## Como trocar de condomínio
 
-1. Clique no campo **Condomínio**.
-2. Escolha o condomínio na lista. Só aparecem os condomínios vinculados à sua conta.
-3. A tela recarrega com os dados do condomínio escolhido. O nome dele também aparece no endereço da página, então você pode salvar o link nos favoritos.
+1. Clique no campo **Condomínio**. Abre uma lista com a barra **Pesquisar condomínio** em cima.
+2. Digite parte do nome, por exemplo `belas`. A lista filtra enquanto você digita, sem precisar de acento nem de maiúscula.
+3. Clique no condomínio. Só aparecem os condomínios vinculados à sua conta.
+4. A tela recarrega com os dados do condomínio escolhido. O nome dele também aparece no endereço da página, então você pode salvar o link nos favoritos.
+
+> Pelo teclado: com a lista aberta, use as setas para descer e subir, **Enter** para escolher e **Esc** para limpar a pesquisa ou fechar a lista.
+
+```tela condominio-pesquisa
+rota: /dashboard
+condominio: residencial-jardim-das-acacias
+antes: clicar .erp-condo-switch__button
+antes: preencher .erp-condo-picker__search input => pa
+legenda: Lista de condomínios com a pesquisa
+1: .erp-condo-picker__search | Digite parte do nome do condomínio
+2: .erp-condo-picker__list | Clique no condomínio para trocar
+```
 
 > O sistema lembra o último condomínio escolhido. Ao entrar de novo, você continua de onde parou.
 
