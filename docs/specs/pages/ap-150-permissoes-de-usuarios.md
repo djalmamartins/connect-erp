@@ -24,7 +24,7 @@ pessoa, que liberam ou bloqueiam uma permissão só para ela por cima do papel.
 ## Modelo de dados e dependências
 - Usa as tabelas do Organic Code: `access_roles`, `access_permissions`, `access_role_permissions` e `access_user_overrides`.
 - Serviço `ErpAccess` (`matrix`, permissão do papel e exceção da pessoa).
-- Papéis da equipe definidos na ADR 0682 (Administrador global, Gerente, Financeiro, Operador e Atendente, mais Morador e Imobiliária).
+- Papéis da equipe definidos na ADR 0682 (Administrador global, Gerente, Auxiliar administrativo — ADR 0744 —, Financeiro, Operador e Atendente, mais Morador e Imobiliária).
 
 ## Permissões e segurança
 - `erp.permissions.view` para ver (Administrador global, Desenvolvedor e Gerente) e `erp.permissions.manage` para mudar (Administrador global e Desenvolvedor). O menu esconde a tela de quem não tem a permissão (ADR 0685).
