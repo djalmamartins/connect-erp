@@ -47,7 +47,9 @@ final class TicketProtocolSequenceTest extends TestCase
 
         // Outro dia recomeça em 0001.
         $this->pdo->beginTransaction();
-        self::assertSame('SAC202612010001', TicketProtocol::next($this->pdo, TicketProtocol::KIND_TICKET, new DateTimeImmutable('2026-12-01')));
+        // Ontem, nunca uma data fixa: em 01/12/2026 a data fixa caiu no próprio dia e o teste falhou.
+        $other = new DateTimeImmutable('yesterday');
+        self::assertSame('SAC' . $other->format('Ymd') . '0001', TicketProtocol::next($this->pdo, TicketProtocol::KIND_TICKET, $other));
         $this->pdo->rollBack();
     }
 
