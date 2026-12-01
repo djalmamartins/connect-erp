@@ -34,7 +34,7 @@ No menu lateral, clique em [[Meu Dia]], logo abaixo do Dashboard. A tela abre se
 - **Para agendar:** os chamados atribuídos a você que ainda não têm horário, com a etiqueta Urgente, Importante ou Rotina e o prazo.
 - **Sem responsável no SAC:** para quem atende chamados, os chamados abertos que ainda não têm ninguém, com o botão {{Atender}}.
 - **Aguardando cliente**, **Próximas vistorias** e **Documentos e vencimentos**.
-- **Painel da visita:** ao escolher uma vistoria, mostra o que acompanhar no condomínio (chamados abertos, documentos que vencem, pendências da última vistoria e a última visita) e o botão {{Iniciar visita}}.
+- **Painel da visita:** ao escolher uma vistoria, mostra o que acompanhar no condomínio (chamados abertos, documentos que vencem, pendências da última vistoria e a última visita) e o botão {{Iniciar visita}}. Em monitor grande ele fica na terceira coluna; no notebook, a tela divide em duas (Agenda e Para agendar) e o painel ocupa a largura toda, em cima quando há uma visita escolhida e embaixo enquanto não há.
 
 ## Como marcar um compromisso
 
@@ -55,7 +55,7 @@ Para o que acontece sempre, como a conferência dos boletos ou a leitura de águ
 
 As próximas datas entram sozinhas na agenda (sempre dois meses à frente), no ERP e no app Meu Dia, com o lembrete de 15 minutos antes. No compromisso aparece a regra, como **De 15 em 15 dias**. As tarefas que já se repetiam do jeito antigo (de segunda a sexta, toda semana, todo dia 28 do mês) continuam como estavam; para trocar, pare de repetir e marque de novo. Cada data é um compromisso normal: dá para concluir, cancelar ou adiar só aquela. Se passar sem ser feita, fica em vermelho só até chegar a próxima, para não acumular.
 
-A lista **Tarefas que se repetem**, na coluna do meio, mostra as suas regras e a próxima data. Para parar, clique em {{Parar de repetir}}: as datas de amanhã em diante saem da agenda e o que já passou fica.
+A lista **Tarefas que se repetem**, na coluna Para agendar, mostra as suas regras e a próxima data. Para parar, clique em {{Parar de repetir}}: as datas de amanhã em diante saem da agenda e o que já passou fica.
 
 Quem tem a permissão **Ver o Meu Dia da equipe** pode marcar a tarefa que se repete para outra pessoa, em **Para quem**. O horário de um chamado não se repete.
 

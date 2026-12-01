@@ -520,3 +520,13 @@ body.studio-erp .studio-user-profile-grid--full .studio-form{display:grid;grid-t
 body.studio-erp .studio-user-profile-grid--full .studio-form>.studio-fields-two{display:contents}
 @media (max-width:1100px){body.studio-erp .studio-user-profile-grid--full .studio-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){body.studio-erp .studio-user-profile-grid--full .studio-form{grid-template-columns:1fr}}
+
+/* ADR 0741: na fila do Help Desk, a barra de busca, filtros e ações em lote passa para duas linhas até 1600 px de
+   tela (com o menu de 270 px, 1366 px deixava os filtros com "Toda", "Qual" e "C" cortados). */
+@media (max-width: 1600px) {
+  .studio-helpdesk-toolbar { align-items: stretch; flex-direction: column; }
+  .studio-helpdesk-filters { flex-wrap: wrap; }
+  .studio-helpdesk-filters > label { flex: 1 1 100%; }
+  .studio-helpdesk-filters > select { flex: 1 1 150px; width: auto; min-width: 0; }
+  .studio-helpdesk-bulk { align-self: flex-end; }
+}
