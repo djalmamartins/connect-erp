@@ -64,6 +64,7 @@ $route->delete("/team/app-sessions/current", "TeamApp:destroy");
 // consulta de cada título no banco antes de mudar qualquer estado.
 $route->post("/webhooks/bank/{adapter}/{secret}", "BankWebhook:receive");
 // Connect Talk, o atendimento por WhatsApp (ADR 0308): só o token de integração (Bearer ctk_...), sem sessão nem CSRF.
+$route->post("/talk/residents", "Talk:registerResident", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/people", "Talk:people", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->post("/talk/tickets", "Talk:open", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/tickets", "Talk:feed", null, \Source\Support\Middleware\TalkApiAuthenticated::class);

@@ -81,6 +81,22 @@ final class Talk
         });
     }
 
+    /** POST /talk/residents: cadastra o contato do WhatsApp no ERP em nome do atendente (ADR 0745, people.write). */
+    public function registerResident(): void
+    {
+        if ($this->agent('people.write') === null) {
+            return;
+        }
+        $this->run('talk_resident_register_failed', function (): array {
+            $body = $this->body();
+            $attendant = (new TalkStaffLogin())->sessionUser((string)($body['session_key'] ?? ''));
+            if ($attendant === null) {
+                throw new \Source\Services\Support\TicketError('session_key', 'Entre de novo no Talk pelo ERP para cadastrar.', 403);
+            }
+            return [201, (new \Source\Services\Talk\TalkResidentRegister())->register($attendant, $body)];
+        });
+    }
+
     /** GET /talk/staff: funcionários com talk.access, para a Equipe do Talk (escopo staff.login). */
     public function staffList(): void
     {

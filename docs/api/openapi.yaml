@@ -10303,6 +10303,24 @@ paths:
         '403': { description: Token sem o escopo staff.login (insufficient_scope), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '404': { description: Código inválido, vencido, já usado, de outro ambiente ou de quem não tem talk.access, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '429': { description: Muitas tentativas (30 por minuto por IP), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /talk/residents:
+    post:
+      operationId: talkRegisterResident
+      tags: [Talk]
+      summary: Cadastra o contato do WhatsApp como proprietário, inquilino ou morador, em nome do atendente (ADR 0745, people.write)
+      description: >-
+        session_key (do login do Talk, ADR 0744) diz quem cadastra. Valem as permissões dele (erp.access, erp.residents.view e
+        erp.residents.manage), o escopo de condomínio dele e as validações e a auditoria da tela Proprietários e inquilinos.
+        O telefone entra marcado "É WhatsApp". A resposta tem o formato de GET /talk/people.
+      security: [{ talkIntegration: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [session_key, condominium_id, relationship, name, phone], properties: { session_key: { type: string }, condominium_id: { type: integer }, unit_id: { type: [integer, 'null'] }, unit_label: { type: [string, 'null'] }, relationship: { type: string, enum: [owner, tenant, resident] }, name: { type: string }, document: { type: [string, 'null'] }, email: { type: [string, 'null'] }, phone: { type: string } } } } }
+      responses:
+        '201': { description: Pessoa cadastrada, content: { application/json: { schema: { type: object, properties: { data: { type: object, properties: { id: { type: integer }, name: { type: string }, relationship: { type: string }, email: { type: [string, 'null'] }, condominium: { type: object }, unit: { type: [object, 'null'] } } } } } } } }
+        '401': { description: Token ausente ou inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Token sem people.write, chave de sessão vencida ou atendente sem permissão de cadastro, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { description: Dados inválidos (mesmas regras da tela), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /talk/staff/handoff:
     post:
       operationId: talkStaffHandoff

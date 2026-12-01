@@ -58,14 +58,8 @@ final class TalkStaffLogin
     public function handoff(string $sessionKey, string $key, string $erpWebUrl, ?\PDO $pdo = null): array
     {
         $pdo ??= \Source\Core\Connect::getInstance();
-        $sessionKey = strtolower(trim($sessionKey));
-        $userId = null;
-        if (preg_match('/^[a-f0-9]{64}$/', $sessionKey)) {
-            $stmt = $pdo->prepare('SELECT user_id FROM talk_staff_sessions WHERE key_hash = ? AND expires_at >= NOW()');
-            $stmt->execute([hash('sha256', $sessionKey)]);
-            $userId = (int)$stmt->fetchColumn() ?: null;
-        }
-        $user = $userId !== null ? (new User())->findById($userId) : null;
+        $user = $this->sessionUser($sessionKey, $pdo);
+        $userId = $user !== null ? (int)$user->id : null;
         $origin = self::origin($erpWebUrl);
         if (!$this->allowed($user) || $origin === null || $key === 'talk' || !Environments::exists($key) || !Environments::canAccess($user, $key)
             || (($permission = Environments::permission($key)) !== null && !Access::can($permission, $user))) {
@@ -101,6 +95,24 @@ final class TalkStaffLogin
             return null;
         }
         return ['scheme' => strtolower((string)$parts['scheme']), 'host' => $host];
+    }
+
+    /**
+     * Funcionário dono da chave de sessão do login do Talk, se ela vale e ele ainda pode usar o Talk (ADR 0744).
+     * É assim que o ERP sabe quem, no Talk, está pedindo (o token de integração é do Talk, não da pessoa).
+     */
+    public function sessionUser(string $sessionKey, ?\PDO $pdo = null): ?User
+    {
+        $sessionKey = strtolower(trim($sessionKey));
+        if (!preg_match('/^[a-f0-9]{64}$/', $sessionKey)) {
+            return null;
+        }
+        $pdo ??= \Source\Core\Connect::getInstance();
+        $stmt = $pdo->prepare('SELECT user_id FROM talk_staff_sessions WHERE key_hash = ? AND expires_at >= NOW()');
+        $stmt->execute([hash('sha256', $sessionKey)]);
+        $id = (int)$stmt->fetchColumn();
+        $user = $id > 0 ? (new User())->findById($id) : null;
+        return $this->allowed($user) ? $user : null;
     }
 
     private function openSession(int $userId): ?string
