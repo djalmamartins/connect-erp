@@ -49,6 +49,52 @@ final class TalkStaffLogin
     }
 
     /**
+     * Login direto na tela do Talk com o e-mail (ou CPF) e a senha do ERP (ADR 0747). Passa pelas mesmas regras do
+     * login do ERP: limite de tentativas por conta e por IP de quem digitou (o Talk manda o IP), mensagem genérica,
+     * 2FA (o código do autenticador ou de recuperação vem em otp; sem ele, 428) e talk.access. Quem ainda precisa
+     * configurar o 2FA configura no ERP. A resposta é a mesma de exchange().
+     *
+     * @return array<string, mixed>
+     */
+    public function passwordLogin(string $login, string $password, ?string $otp, ?string $clientIp, ?\Source\Services\TwoFactorService $twoFactor = null, ?\Source\Services\LoginThrottle $throttle = null): array
+    {
+        $ip = filter_var(trim((string)$clientIp), FILTER_VALIDATE_IP) ?: null;
+        $throttle ??= new \Source\Services\LoginThrottle();
+        $subjects = \Source\Services\LoginThrottle::subjects(\Source\Models\Auth::throttleAccount($login), $ip);
+        $release = $throttle->hold($subjects);
+        try {
+            if ($throttle->blocked(\Source\Services\LoginThrottle::LOGIN, $subjects)) {
+                throw new TicketError('login', 'Muitas tentativas. Espere alguns minutos e tente de novo.', 429);
+            }
+            $user = mb_strlen($password) <= 200 ? (new \Source\Models\Auth())->attempt(trim($login), $password) : null;
+            if ($user === null || !$this->allowed($user)) {
+                $throttle->fail(\Source\Services\LoginThrottle::LOGIN, $subjects);
+                AppLogger::log('notice', 'Login do Talk com senha recusado', ['event_type' => 'talk_password_login_rejected', 'code' => 'TALK_LOGIN_INVALID', 'status' => 'resolved', 'identity_hash' => hash('sha256', mb_strtolower(trim($login)))], 'authentication');
+                throw new TicketError('login', 'E-mail ou senha inválidos, ou sem acesso ao Talk.', 401);
+            }
+            $twoFactor ??= new \Source\Services\TwoFactorService();
+            if ($twoFactor->isEnabled((int)$user->id)) {
+                $code = trim((string)$otp);
+                if ($code === '') {
+                    throw new TicketError('otp', 'Informe o código do aplicativo autenticador.', 428);
+                }
+                $valid = preg_match('/^\d{6}$/', preg_replace('/\s/', '', $code) ?? '') ? $twoFactor->verify((int)$user->id, $code) : $twoFactor->verifyRecoveryCode((int)$user->id, $code);
+                if (!$valid) {
+                    $throttle->fail(\Source\Services\LoginThrottle::LOGIN, $subjects);
+                    throw new TicketError('otp', 'Código de verificação inválido.', 401);
+                }
+            } elseif (\Source\Services\Resident\ResidentTwoFactor::enforcedFor((int)$user->id)) {
+                throw new TicketError('two_factor', 'Ative a verificação em duas etapas no ERP e depois entre no Talk.', 403);
+            }
+            $throttle->clear(\Source\Services\LoginThrottle::LOGIN, $subjects);
+            Audit::record('login', 'users', (int)$user->id, [], ['origin' => 'talk', 'action' => 'staff_password_login']);
+            return $this->describe($user) + ['session_key' => $this->openSession((int)$user->id)];
+        } finally {
+            $release();
+        }
+    }
+
+    /**
      * Troca de ambiente a partir do Talk (ADR 0745): com a chave de sessão do login, o ERP emite o mesmo código de
      * uso único do alternador do ERP e devolve o endereço /ambiente/entrar do ambiente. O ambiente confere a
      * permissão de novo. Qualquer recusa é 404 genérico.

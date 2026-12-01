@@ -10321,6 +10321,25 @@ paths:
         '401': { description: Token ausente ou inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '403': { description: Token sem people.write, chave de sessão vencida ou atendente sem permissão de cadastro, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '422': { description: Dados inválidos (mesmas regras da tela), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /talk/staff/password-login:
+    post:
+      operationId: talkStaffPasswordLogin
+      tags: [Talk]
+      summary: Login na tela do Talk com e-mail/CPF e senha do ERP (ADR 0747, staff.login)
+      description: >-
+        Mesmas regras do login do ERP: limite de tentativas por conta e pelo IP de quem digitou (ip, mandado pelo Talk),
+        mensagem genérica, 2FA (otp com o código do autenticador ou de recuperação; sem ele, 428) e talk.access. Quem precisa
+        configurar o 2FA configura no ERP (403). A resposta é a mesma de /talk/staff/login, com session_key.
+      security: [{ talkIntegration: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [login, password], properties: { login: { type: string, description: e-mail ou CPF }, password: { type: string }, otp: { type: [string, 'null'] }, ip: { type: [string, 'null'] } } } } }
+      responses:
+        '200': { description: Funcionário (igual a /talk/staff/login), content: { application/json: { schema: { type: object } } } }
+        '401': { description: Credenciais inválidas ou sem talk.access (invalid_credentials), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Token sem staff.login, ou 2FA obrigatório ainda não configurado, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '428': { description: Falta o código do 2FA (otp_required), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429': { description: Muitas tentativas, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /talk/staff/handoff:
     post:
       operationId: talkStaffHandoff

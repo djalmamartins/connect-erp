@@ -130,6 +130,7 @@ final class TalkStaffLoginTest extends TestCase
         $index = (string)file_get_contents(dirname(__DIR__, 3) . '/index.php');
         self::assertStringContainsString('$route->post("/talk/staff/login", "Talk:staffLogin", null, \\Source\\Support\\Middleware\\TalkApiAuthenticated::class);', $index);
         self::assertStringContainsString('$route->get("/talk/staff/{id}", "Talk:staffStatus", null, \\Source\\Support\\Middleware\\TalkApiAuthenticated::class);', $index);
+        self::assertStringContainsString('$route->post("/talk/staff/password-login", "Talk:staffPasswordLogin", null, \\Source\\Support\\Middleware\\TalkApiAuthenticated::class);', $index);
         self::assertStringContainsString('$route->post("/talk/staff/handoff", "Talk:staffHandoff", null, \\Source\\Support\\Middleware\\TalkApiAuthenticated::class);', $index);
     }
 
@@ -226,6 +227,52 @@ final class TalkStaffLoginTest extends TestCase
         $this->pdo->prepare('UPDATE talk_staff_sessions SET expires_at = NOW() - INTERVAL 1 MINUTE WHERE user_id = ?')->execute([(int)$user->id]);
         $this->expectException(TicketError::class);
         $login->handoff($who['session_key'], 'erp', 'https://erp.connect.lab', $this->pdo);
+    }
+
+    public function testPasswordLoginOnTheTalkScreenFollowsTheErpRules(): void
+    {
+        $user = $this->staff(true);
+        $email = (string)$user->email;
+        $throttle = new \Source\Services\LoginThrottle($this->pdo);
+        $twoFactor = new \Source\Services\TwoFactorService($this->pdo);
+        $login = new TalkStaffLogin(new Environments($this->pdo));
+        $who = $login->passwordLogin($email, 'Senha@123', null, '10.0.0.5', $twoFactor, $throttle);
+        self::assertSame((int)$user->id, $who['id']);
+        self::assertMatchesRegularExpression('/^[a-f0-9]{64}$/', (string)$who['session_key']);
+
+        foreach (['senha errada' => [$email, 'Errada@123'], 'sem talk.access' => [(string)$this->staff(false)->email, 'Senha@123'], 'não existe' => ['ninguem@connect.test', 'Senha@123']] as $case => [$l, $p]) {
+            try {
+                $login->passwordLogin($l, $p, null, '10.0.0.6', $twoFactor, $throttle);
+                self::fail($case);
+            } catch (TicketError $error) {
+                self::assertSame(401, $error->status(), $case);
+                self::assertSame('E-mail ou senha inválidos, ou sem acesso ao Talk.', $error->getMessage(), 'Mensagem genérica: ' . $case);
+            }
+        }
+
+        // 2FA ativo: sem código, 428; código certo entra
+        $totp = new \Source\Support\Totp();
+        $secret = $twoFactor->beginSetup((int)$user->id);
+        self::assertIsArray($twoFactor->confirm((int)$user->id, $totp->code($secret, $totp->step())));
+        try {
+            $login->passwordLogin($email, 'Senha@123', null, '10.0.0.5', $twoFactor, $throttle);
+            self::fail('Sem código do 2FA.');
+        } catch (TicketError $error) {
+            self::assertSame(428, $error->status());
+        }
+        self::assertSame((int)$user->id, $login->passwordLogin($email, 'Senha@123', $totp->code($secret, $totp->step() + 1), '10.0.0.5', $twoFactor, $throttle)['id']);
+
+        // limite de tentativas do login do ERP
+        $this->expectException(TicketError::class);
+        for ($i = 0; $i < 30; $i++) {
+            try {
+                $login->passwordLogin($email, 'Errada@123', null, '10.0.0.7', $twoFactor, $throttle);
+            } catch (TicketError $error) {
+                if ($error->status() === 429) {
+                    throw $error;
+                }
+            }
+        }
     }
 
     private function noRole(): User
