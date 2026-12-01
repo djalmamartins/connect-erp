@@ -106,6 +106,12 @@ final class Environments
         return rtrim($value, '/') . '/';
     }
 
+    /** O ambiente tem login próprio (e por isso a troca passa pelo código de uso único)? */
+    public static function needsLogin(string $key): bool
+    {
+        return (bool)(self::ENVIRONMENTS[$key]['auth'] ?? false);
+    }
+
     public static function permission(string $key): ?string
     {
         return self::ENVIRONMENTS[$key]['permission'] ?? null;

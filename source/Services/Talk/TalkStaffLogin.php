@@ -27,6 +27,9 @@ final class TalkStaffLogin
     /** Papéis do ERP que entram no Talk como supervisor (vê todos os setores e cuida da equipe). */
     public const ADMIN_ROLES = ['developer', 'super_admin'];
 
+    /** Validade da chave de sessão que o Talk usa para trocar de ambiente (ADR 0744). */
+    public const SESSION_TTL_HOURS = 12;
+
     public function __construct(private ?Environments $environments = null)
     {
     }
@@ -42,7 +45,78 @@ final class TalkStaffLogin
             throw new TicketError('code', 'Código de acesso inválido ou expirado.', 404);
         }
         Audit::record('login', 'users', (int)$user->id, [], ['origin' => 'talk', 'action' => 'staff_login']);
-        return $this->describe($user);
+        return $this->describe($user) + ['session_key' => $this->openSession((int)$user->id)];
+    }
+
+    /**
+     * Troca de ambiente a partir do Talk (ADR 0744): com a chave de sessão do login, o ERP emite o mesmo código de
+     * uso único do alternador do ERP e devolve o endereço /ambiente/entrar do ambiente. O ambiente confere a
+     * permissão de novo. Qualquer recusa é 404 genérico.
+     *
+     * @return array{url:string}
+     */
+    public function handoff(string $sessionKey, string $key, string $erpWebUrl, ?\PDO $pdo = null): array
+    {
+        $pdo ??= \Source\Core\Connect::getInstance();
+        $sessionKey = strtolower(trim($sessionKey));
+        $userId = null;
+        if (preg_match('/^[a-f0-9]{64}$/', $sessionKey)) {
+            $stmt = $pdo->prepare('SELECT user_id FROM talk_staff_sessions WHERE key_hash = ? AND expires_at >= NOW()');
+            $stmt->execute([hash('sha256', $sessionKey)]);
+            $userId = (int)$stmt->fetchColumn() ?: null;
+        }
+        $user = $userId !== null ? (new User())->findById($userId) : null;
+        $origin = self::origin($erpWebUrl);
+        if (!$this->allowed($user) || $origin === null || $key === 'talk' || !Environments::exists($key) || !Environments::canAccess($user, $key)
+            || (($permission = Environments::permission($key)) !== null && !Access::can($permission, $user))) {
+            AppLogger::log('notice', 'Troca de ambiente pelo Talk recusada', ['event_type' => 'talk_handoff_rejected', 'code' => 'TALK_HANDOFF_INVALID', 'status' => 'resolved', 'users_id' => $userId], 'authentication');
+            throw new TicketError('environment', 'Não foi possível abrir este ambiente.', 404);
+        }
+        $target = Environments::target($key, $origin['host']);
+        $host = $target['host'];
+        if (!Environments::needsLogin($key)) {
+            return ['url' => $origin['scheme'] . '://' . $host . '/' . ltrim($target['path'], '/')];
+        }
+        $token = (new Environments($pdo))->issue($user, $key);
+        Audit::record('environment_handoff_issued', 'users', (int)$user->id, [], ['origin' => 'talk', 'environment' => $key]);
+        return ['url' => $origin['scheme'] . '://' . $host . '/ambiente/entrar/' . $key . '/' . $token];
+    }
+
+    /**
+     * Endereço do ERP que o navegador usa (o ERP_WEB_URL do Talk): só http(s) com host erp.<domínio> ou um host
+     * único sem prefixo de ambiente; nunca o endereço interno (host.docker.internal) pelo qual o Talk chama a API.
+     *
+     * @return array{scheme:string, host:string}|null
+     */
+    public static function origin(string $url): ?array
+    {
+        $parts = parse_url(trim($url));
+        if (!is_array($parts) || !in_array(strtolower((string)($parts['scheme'] ?? '')), ['http', 'https'], true)
+            || isset($parts['user']) || isset($parts['pass']) || isset($parts['query']) || trim((string)($parts['path'] ?? ''), '/') !== '') {
+            return null;
+        }
+        $host = strtolower((string)($parts['host'] ?? '')) . (isset($parts['port']) ? ':' . (int)$parts['port'] : '');
+        if (!preg_match('/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(:\d{1,5})?$/', $host)
+            || !in_array(Environments::hostRole($host), ['erp', 'main'], true) || preg_match('/\.internal(:\d+)?$/', $host)) {
+            return null;
+        }
+        return ['scheme' => strtolower((string)$parts['scheme']), 'host' => $host];
+    }
+
+    private function openSession(int $userId): ?string
+    {
+        try {
+            $pdo = \Source\Core\Connect::getInstance();
+            $pdo->exec('DELETE FROM talk_staff_sessions WHERE expires_at < NOW()');
+            $key = bin2hex(random_bytes(32));
+            $pdo->prepare('INSERT INTO talk_staff_sessions (user_id, key_hash, expires_at) VALUES (?, ?, NOW() + INTERVAL ' . self::SESSION_TTL_HOURS . ' HOUR)')
+                ->execute([$userId, hash('sha256', $key)]);
+            return $key;
+        } catch (\Throwable $error) {
+            // Sem a tabela (migração ainda não rodou): o login segue; o Talk usa o link direto do ERP.
+            AppLogger::exception($error, 'authentication', ['event_type' => 'talk_staff_session_failed', 'users_id' => $userId]);
+            return null;
+        }
     }
 
     /** @return array{id:int, name:string, email:string, active:bool} */

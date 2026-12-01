@@ -65,6 +65,22 @@ final class Talk
         $this->run('talk_staff_login_failed', fn (): array => [200, (new TalkStaffLogin())->exchange((string)($this->body()['code'] ?? ''))]);
     }
 
+    /** POST /talk/staff/handoff: código de uso único de outro ambiente para quem está no Talk (ADR 0744). */
+    public function staffHandoff(): void
+    {
+        if ($this->agent('staff.login') === null) {
+            return;
+        }
+        if (request_limit_ip('talk_staff_handoff', 60, 60)) {
+            JsonResponse::send(429, ['error' => ['code' => 'too_many_requests', 'message' => 'Muitas trocas de ambiente. Tente de novo em um minuto.']]);
+            return;
+        }
+        $this->run('talk_staff_handoff_failed', function (): array {
+            $body = $this->body();
+            return [200, (new TalkStaffLogin())->handoff((string)($body['session_key'] ?? ''), (string)($body['environment'] ?? ''), (string)($body['erp_web_url'] ?? ''))];
+        });
+    }
+
     /** GET /talk/staff: funcionários com talk.access, para a Equipe do Talk (escopo staff.login). */
     public function staffList(): void
     {
