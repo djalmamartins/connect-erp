@@ -264,7 +264,7 @@ final class OnboardingChecklist
     /** @return list<array{id:int,name:string}> usuários que podem ser responsáveis pelos itens */
     public function responsibleOptions(): array
     {
-        $stmt = $this->pdo->query("SELECT id, CONCAT_WS(' ', first_name, last_name) AS name FROM users WHERE status = 'confirmed' AND level >= 5 ORDER BY first_name, last_name");
+        $stmt = $this->pdo->query("SELECT id, CONCAT_WS(' ', first_name, last_name) AS name FROM users WHERE status = 'confirmed' AND " . \Source\Support\TeamMembers::sql() . " ORDER BY first_name, last_name");
         return array_map(static fn(array $row): array => ['id' => (int)$row['id'], 'name' => (string)$row['name']], $stmt->fetchAll(PDO::FETCH_ASSOC));
     }
 

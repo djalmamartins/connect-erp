@@ -91,7 +91,7 @@ final class MyDay
     public function team(): array
     {
         $rows = $this->pdo->query("SELECT id, NULLIF(TRIM(CONCAT(first_name, ' ', last_name)), '') AS name FROM users
-            WHERE status <> 'trash' AND level >= 5 ORDER BY first_name, last_name")->fetchAll(PDO::FETCH_ASSOC) ?: [];
+            WHERE status <> 'trash' AND " . \Source\Support\TeamMembers::sql() . " ORDER BY first_name, last_name")->fetchAll(PDO::FETCH_ASSOC) ?: [];
         return array_map(static fn(array $r): array => ['id' => (int)$r['id'], 'name' => (string)($r['name'] ?? ('#' . $r['id']))], $rows);
     }
 

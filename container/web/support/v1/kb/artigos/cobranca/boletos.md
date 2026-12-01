@@ -24,8 +24,17 @@ legenda: Tela Boletos
 1: menu | Boletos no menu lateral
 2: main :is(a,button):has-text("Emitir boleto") | Botão {{Emitir boleto}}
 3: main form[method=get] | Filtros: Buscar e Situação
-4: main table thead | Lista com Nosso número, Vencimento, Valor, Linha digitável e Situação
+4: main table thead | Lista com Quem paga, Nosso número, Vencimento, Valor, Linha digitável e Situação
 ```
+
+Cada linha mostra primeiro **quem paga** (nome em negrito e a unidade embaixo), o banco e o número do boleto, o vencimento, o valor e o **fim da linha digitável** (passe o mouse para ver a linha inteira). As ações ficam em ícones, com o nome ao passar o mouse:
+
+- **Copiar** a linha digitável inteira.
+- **Pix** copia o código Pix e **PDF** abre o boleto do banco (só no Banco Inter; o banco "Teste interno" não gera PDF nem Pix).
+- **Carta de cobrança** (ícone de código de barras) abre a carta para o Correio.
+- **Consultar** pergunta ao banco a situação do boleto. No Inter, o pagamento também chega sozinho pelo aviso do banco e pela conferência de hora em hora, e a conta recebe a baixa automática.
+- **Cancelar** cancela o boleto no banco.
+- **Emitir de novo** aparece no boleto cancelado ou recusado e emite outro boleto só para aquela conta.
 
 ## Emitir um boleto
 

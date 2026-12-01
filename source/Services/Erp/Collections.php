@@ -173,6 +173,9 @@ final class Collections
             $rows[] = [
                 'condominium_id' => $unit['condominium_id'], 'condominium_name' => $unit['condominium_name'], 'unit_id' => $unit['unit_id'], 'unit_label' => $unit['unit_label'],
                 'entries' => count($unit['entries']), 'amount_cents' => (int)$unit['amount_cents'], 'total_cents' => (int)$unit['total_cents'],
+                // Teste do manual 11.1 (01/12/2026): encargos calculados pela regra de cobrança, abertos em multa, juros e correção.
+                'charges_cents' => (int)$unit['charges_cents'], 'fine_cents' => (int)($unit['fine_cents'] ?? 0),
+                'interest_cents' => (int)($unit['interest_cents'] ?? 0), 'correction_cents' => (int)($unit['correction_cents'] ?? 0),
                 'max_days_late' => (int)$unit['max_days_late'],
                 'last_contact' => $last === null ? null : ['id' => (int)$last['id'], 'at' => (string)$last['created_at'], 'channel' => (string)$last['channel'],
                     'outcome' => (string)$last['outcome'], 'promise_on' => $last['promise_on'], 'next_action_on' => $last['next_action_on']],

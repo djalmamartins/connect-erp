@@ -90,6 +90,12 @@ Colunas: **Descrição**, **Condomínio**, **Competência**, **Valor**, **Vencim
 - Clique no nome (primeira coluna) para abrir o registro.
 - **Editar** abre o cadastro para alterar. Salve para gravar a mudança, que fica no histórico.
 
+## Dar baixa e estornar
+
+- **Dar baixa** (ícone de visto) na linha da conta em aberto registra o recebimento na data escolhida, na conta bancária do lançamento.
+- **Vencimento de** e **até** nos filtros mostram só as contas de um período.
+- Na conta já recebida, **Estornar a baixa** pede o motivo e devolve a conta para em aberto.
+
 ## Quem pode usar
 
 A tela aparece para quem tem acesso ao módulo **Financeiro**. O administrador libera o acesso no cadastro do usuário, em [[Studio > Usuários]]. Cada pessoa só vê os condomínios vinculados à própria conta, e toda gravação fica registrada no histórico (quem fez, quando e o que mudou).

@@ -62,6 +62,9 @@ final class Registry extends Controller
             // ADR 0310: Ocupação das unidades e itens por página (50 por padrão; 100, 200 ou 500).
             'flag' => $_GET[$definition['flag_filter']['param'] ?? 'ocupacao'] ?? null,
             'per_page' => \Source\Support\Erp\PerPage::current(),
+            // Vencimento de/até (teste do manual, 01/12/2026), só nas listas com date_filter.
+            'date_from' => isset($definition['date_filter']) ? RegistryService::isoDate($_GET['de'] ?? null) : null,
+            'date_to' => isset($definition['date_filter']) ? RegistryService::isoDate($_GET['ate'] ?? null) : null,
         ];
         // Download em PDF, Excel ou CSV com os mesmos filtros (revisão de 15/11 item 18, ADR 0314).
         $format = ListDocument::format($_GET['baixar'] ?? null);
@@ -199,8 +202,19 @@ final class Registry extends Controller
             redirect(erp_url($definition['route'] . '/' . $newId) . '?boas-vindas=whatsapp#boas-vindas');
             return;
         }
-        (new Message())->success(is_int($many) ? "{$many} lançamentos cadastrados, um para cada unidade escolhida."
-            : ($id === null ? "{$label} cadastrad{$definition['gender']} com sucesso." : "{$label} atualizad{$definition['gender']} com sucesso."))->flash();
+        $generated = '';
+        if ($slug === 'recurring_entries' && (int)(($saved ?? [])['condominium_id'] ?? 0) > 0) {
+            // Teste do manual 8.3: o lançamento fixo gera na hora a conta do mês (e do próximo, depois do dia 20), sem
+            // esperar a rotina da madrugada, e ela já aparece em Contas a pagar e no Meu Dia.
+            try {
+                $count = (new \Source\Services\Erp\RecurringEntries())->generateUpcoming($user, (int)$saved['condominium_id']);
+                $generated = $count > 0 ? ($count === 1 ? ' A conta deste mês já foi gerada.' : " {$count} contas já foram geradas.") : '';
+            } catch (\Throwable $error) {
+                \Source\Support\AppLogger::exception($error, 'erp', ['event_type' => 'recurring_generate_on_save_failed']);
+            }
+        }
+        (new Message())->success((is_int($many) ? "{$many} lançamentos cadastrados, um para cada unidade escolhida."
+            : ($id === null ? "{$label} cadastrad{$definition['gender']} com sucesso." : "{$label} atualizad{$definition['gender']} com sucesso.")) . $generated)->flash();
         $return = is_string($data['_return'] ?? null) ? $data['_return'] : '';
         if ($slug === 'recurring_entries' && preg_match('#^/condominios/(\d+)/checklist\?item=(\d+)\#ficha$#', $return, $m) === 1
             && (int)$m[1] === (int)(($saved ?? [])['condominium_id'] ?? 0)) {
@@ -282,6 +296,10 @@ final class Registry extends Controller
             'canManage' => $canManage && ($id === null || $service->canWrite($user, $definition['slug'], $values)),
             'registryAttachment' => self::attachmentData($user, $definition, $values),
             'entryAttachments' => EntryAttachmentScreens::cardData($user, $definition['slug'], $id),
+            // Teste do manual 9.9: conta paga mostra a baixa e o botão de estorno (ADR 0192) para quem grava lançamentos.
+            'entrySettlement' => $id !== null && in_array($definition['slug'], ['entries', 'payables', 'receivables'], true)
+                && !empty($values['paid_on']) && ($values['status'] ?? 'active') === 'active' && Access::can('erp.entries.manage', $user)
+                ? ['entry_id' => $id, 'condominium_id' => (int)($values['condominium_id'] ?? 0), 'paid_on' => (string)$values['paid_on']] : null,
             'occurrenceTicket' => $definition['slug'] === 'occurrences' && $id !== null ? self::ticketData($id, $values, $canManage) : null,
             'recordAction' => $id !== null && $canManage ? self::recordAction($definition['slug'], $id, $values) : null,
             'unitOccupants' => $definition['slug'] === 'units' && $id !== null ? self::occupantsData($user, $id) : null,
