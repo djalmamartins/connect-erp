@@ -290,7 +290,7 @@ final class TimeClock
             $this->assertTeam($user);
             $stmt = $this->pdo->query("SELECT 'team' AS type, u.id, TRIM(CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, ''))) AS name, NULL AS job, NULL AS shift, u.document
                 FROM users u WHERE u.id IN (SELECT DISTINCT ur.user_id FROM access_user_roles ur JOIN access_roles r ON r.id = ur.role_id
-                    WHERE r.slug IN ('super_admin','manager','financial','operator','attendant'))
+                    WHERE r.slug IN ('super_admin','manager','admin_assistant','financial','operator','attendant'))
                 ORDER BY name");
         }
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
