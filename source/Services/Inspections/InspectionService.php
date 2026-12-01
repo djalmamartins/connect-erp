@@ -270,7 +270,7 @@ final class InspectionService
     /** Responsável de plano: alguém da equipe (mesma régua do responsável de chamado, TicketDesk::agents). */
     private function isStaff(int $userId): bool
     {
-        $stmt = $this->pdo->prepare("SELECT 1 FROM users WHERE id = ? AND status <> 'trash' AND level >= 5");
+        $stmt = $this->pdo->prepare("SELECT 1 FROM users WHERE id = ? AND status <> 'trash' AND " . \Source\Support\TeamMembers::sql() . "");
         $stmt->execute([$userId]);
         return (bool)$stmt->fetchColumn();
     }
@@ -278,7 +278,7 @@ final class InspectionService
     /** Pode ser responsável de item do quadro: a mesma régua da lista da ficha (InspectionBoard::staffOptions). */
     private function isBoardStaff(int $userId): bool
     {
-        $stmt = $this->pdo->prepare("SELECT 1 FROM users WHERE id = ? AND status = 'confirmed' AND level >= 5");
+        $stmt = $this->pdo->prepare("SELECT 1 FROM users WHERE id = ? AND status = 'confirmed' AND " . \Source\Support\TeamMembers::sql() . "");
         $stmt->execute([$userId]);
         return (bool)$stmt->fetchColumn();
     }

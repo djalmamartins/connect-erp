@@ -390,6 +390,7 @@ p { margin: 0; }
 .erp-stack > :not(input):not(dialog) ~ :not(input):not(dialog) { margin-top: var(--erp-space-5); }
 .erp-charge-line code { font-size: 12px; word-break: break-all; }
 .erp-charge-line { max-width: 280px; }
+.erp-btn--danger-text { color: var(--erp-danger); }
 .erp-report-table .erp-report-group th { padding-top: 14px; background: none; color: var(--erp-brand-ink); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
 .erp-report-account { display: inline-block; padding-left: calc(var(--erp-level, 0) * 18px); }
 .erp-report-code { color: var(--erp-muted); font-variant-numeric: tabular-nums; margin-right: 4px; }
@@ -500,6 +501,10 @@ p { margin: 0; }
 .erp-table .is-actions { position: sticky; right: 0; z-index: 1; background: var(--erp-surface); box-shadow: -10px 0 10px -10px rgba(0, 0, 0, .18); }
 .erp-table thead th.is-actions { z-index: 2; background: var(--erp-surface-muted); }
 .erp-table tbody tr:hover .is-actions { background: var(--erp-surface-muted); }
+/* Teste do manual (01/12/2026): o mesmo vale para as outras listas com botões de ação na última coluna (boletos,
+   faturas, descontos...), senão o botão fica fora da área visível e só aparece o verde do passar o mouse. */
+.erp-table td:last-child:has(> .erp-table__actions) { position: sticky; right: 0; z-index: 1; background: var(--erp-surface); box-shadow: -10px 0 10px -10px rgba(0, 0, 0, .18); }
+.erp-table tbody tr:hover td:last-child:has(> .erp-table__actions) { background: var(--erp-surface-muted); }
 .erp-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--erp-space-3); padding: 12px 16px; color: var(--erp-muted); font-size: 13px; }
 .erp-pagination__pages { display: flex; gap: 4px; }
 .erp-pagination__pages button { min-width: 34px; height: 34px; padding: 0 8px; border: 1px solid var(--erp-border); border-radius: var(--erp-radius-sm); background: var(--erp-surface); }

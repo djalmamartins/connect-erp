@@ -76,7 +76,7 @@ final class SacDesk
     /** Entra na lista do balão agora (sem olhar o horário): autorizou, ativo, com nível de equipe e ativa nos últimos minutos. */
     public function isShown(User $user): bool
     {
-        $stmt = $this->pdo()->prepare("SELECT COUNT(*) FROM users WHERE id = ? AND sac_public = 1 AND status <> 'trash' AND level >= 5 AND sac_seen_at >= ?");
+        $stmt = $this->pdo()->prepare("SELECT COUNT(*) FROM users WHERE id = ? AND sac_public = 1 AND status <> 'trash' AND " . \Source\Support\TeamMembers::sql() . " AND sac_seen_at >= ?");
         $stmt->execute([(int)$user->id, (new DateTimeImmutable())->modify('-' . self::ONLINE_MINUTES . ' minutes')->format('Y-m-d H:i:s')]);
         return (int)$stmt->fetchColumn() > 0;
     }
@@ -121,7 +121,7 @@ final class SacDesk
         if ($open) {
             try {
                 $stmt = $this->pdo()->prepare("SELECT first_name, photo FROM users
-                    WHERE sac_public = 1 AND status <> 'trash' AND level >= 5 AND sac_seen_at >= ?
+                    WHERE sac_public = 1 AND status <> 'trash' AND " . \Source\Support\TeamMembers::sql() . " AND sac_seen_at >= ?
                     ORDER BY sac_seen_at DESC LIMIT " . self::MAX_AGENTS);
                 $stmt->execute([$now->modify('-' . self::ONLINE_MINUTES . ' minutes')->format('Y-m-d H:i:s')]);
                 foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {

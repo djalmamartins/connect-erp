@@ -282,8 +282,27 @@ final class BankCharges
         $stmt = $this->pdo->prepare("SELECT ch.*, (SELECT COUNT(*) FROM erp_bank_charge_entries ce WHERE ce.charge_id = ch.id) AS bundled_count
             FROM erp_bank_charges ch WHERE {$where} ORDER BY ch.due_on DESC, ch.id DESC LIMIT {$perPage} OFFSET {$offset}");
         $stmt->execute($params);
-        return ['data' => array_map(fn (array $r): array => $this->present($r), $stmt->fetchAll(PDO::FETCH_ASSOC)),
+        return ['data' => array_map(fn (array $r): array => $this->present($r) + $this->whoPays((int)$r['entry_id']), $stmt->fetchAll(PDO::FETCH_ASSOC)),
             'total' => $total, 'page' => $page, 'per_page' => $perPage, 'pages' => (int)ceil($total / $perPage)];
+    }
+
+    /**
+     * Para quem é o boleto (teste do manual 10.5 e 10.6, 01/12/2026): a unidade e o nome de quem paga, o mesmo pagador
+     * que vai para o banco (payer: responsável financeiro, inquilino quando a cobrança é dele, ou proprietário).
+     *
+     * @return array{unit_label: ?string, payer_name: ?string}
+     */
+    private function whoPays(int $entryId): array
+    {
+        $stmt = $this->pdo->prepare('SELECT e.id, e.unit_id, e.condominium_id, u.label AS unit_label FROM erp_entries e LEFT JOIN erp_units u ON u.id = e.unit_id WHERE e.id = :id');
+        $stmt->execute(['id' => $entryId]);
+        $entry = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($entry)) {
+            return ['unit_label' => null, 'payer_name' => null];
+        }
+        $payer = $this->payer($entry);
+        $name = is_array($payer) ? trim((string)($payer['name'] ?? '')) : '';
+        return ['unit_label' => $entry['unit_label'] !== null ? (string)$entry['unit_label'] : null, 'payer_name' => $name !== '' ? $name : null];
     }
 
     public function find(User $user, int $chargeId): array

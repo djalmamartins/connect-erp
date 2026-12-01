@@ -162,12 +162,17 @@ final class Agreements
             $charges = LateCharges::compute((int)$row['amount_cents'], (string)$row['due_on'], $asOf, $rule, $rates);
             $units[$key] ??= ['condominium_id' => (int)$row['condominium_id'], 'condominium_name' => (string)$row['condominium_name'],
                 'unit_id' => $row['unit_id'] !== null ? (int)$row['unit_id'] : null, 'unit_label' => $row['unit_label'] ?? 'Sem unidade',
-                'entries' => [], 'amount_cents' => 0, 'charges_cents' => 0, 'total_cents' => 0, 'oldest_due_on' => (string)$row['due_on'], 'max_days_late' => 0];
+                'entries' => [], 'amount_cents' => 0, 'fine_cents' => 0, 'interest_cents' => 0, 'correction_cents' => 0, 'charges_cents' => 0, 'total_cents' => 0, 'oldest_due_on' => (string)$row['due_on'], 'max_days_late' => 0];
             $units[$key]['entries'][] = ['id' => (int)$row['id'], 'description' => (string)$row['description'], 'competence' => (string)$row['competence'],
                 'due_on' => (string)$row['due_on'], 'amount_cents' => (int)$row['amount_cents'], 'days_late' => $days, 'bucket' => self::bucket($days),
                 'charges' => $charges];
             $units[$key]['amount_cents'] += (int)$row['amount_cents'];
             $units[$key]['charges_cents'] += $charges['charges_cents'];
+            // Teste do manual 11.1 e 11.3 (01/12/2026): encargos abertos em multa, juros e correção.
+            foreach (['fine_cents', 'interest_cents', 'correction_cents'] as $part) {
+                $units[$key][$part] += (int)($charges[$part] ?? 0);
+                $result['totals'][$part] = (int)($result['totals'][$part] ?? 0) + (int)($charges[$part] ?? 0);
+            }
             $units[$key]['total_cents'] += $charges['total_cents'];
             $units[$key]['max_days_late'] = max($units[$key]['max_days_late'], $days);
             $result['totals']['entries']++;

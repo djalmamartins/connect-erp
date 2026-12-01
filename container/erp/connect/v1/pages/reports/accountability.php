@@ -3,6 +3,7 @@
  * Prestação de contas mensal (AP-101; ADR 0146, sobre o ADR 0166) com dados reais do condomínio da barra
  * superior: resumo do mês, avisos, fechamento, DRE por competência, saldos bancários e inadimplência no fim do
  * mês. Somente leitura, para tela e impressão; o CSV de cada parte está no relatório de origem.
+ * @var ?array $accountabilityLink link público do mês (AccountabilityLinks::forPeriod) ou null
  * @var array $currentPage @var string $accountabilityMonth @var bool $accountabilityNeedsCondo @var ?string $accountabilityError @var ?array $accountability
  */
 use Source\Controllers\Erp\Connect\AccountabilityScreens as Screens;
@@ -83,6 +84,11 @@ $this->insert('components/layout/page-head', [
 <?php elseif ($p !== null): $s = $p['summary']; [$closingLabel, $closingTone] = $closingLabels[$p['closing']['status']] ?? [$p['closing']['status'], 'plain']; ?>
     <section class="erp-card" aria-labelledby="pc-title">
         <div class="erp-card__head"><div><h2 id="pc-title"><?= $this->e(Screens::monthLabel($p['competence'])) ?></h2><p><?= $this->e($condoName) ?> · de <?= $this->e(RS::brDate($p['from'])) ?> a <?= $this->e(RS::brDate($p['to'])) ?> · emitido em <?= date('d/m/Y') ?></p></div><span class="erp-badge erp-badge--<?= $closingTone ?>"><?= $this->e($closingLabel) ?></span></div>
+        <?php // Teste do manual 12.6: o link público para os moradores (ADR 0301), gerado ao fechar o mês; gerar, enviar e desativar ficam no livro caixa.
+        $moradores = $accountabilityLink ?? null; $bookHref = $link('CN-007', '/prestacao-de-contas/livro-caixa') . '?mes=' . $p['competence'] . '#link-moradores'; ?>
+        <p class="erp-field__hint erp-no-print"><strong>Link para os moradores:</strong>
+            <?php if ($moradores !== null && ($moradores['url'] ?? null) !== null): ?><a href="<?= $this->e((string)$moradores['url']) ?>" target="_blank" rel="noopener">abrir a página pública deste mês</a><?= $moradores['sent_version'] === $moradores['version'] ? ' · enviado aos moradores' : ' · ainda não enviado' ?> · <a href="<?= $this->e($bookHref) ?>">gerenciar no livro caixa</a>
+            <?php else: ?>ainda não gerado. Ele é gerado e enviado sozinho quando o mês é fechado; para gerar agora, <a href="<?= $this->e($bookHref) ?>">abra o livro caixa</a>.<?php endif; ?></p>
         <?php if ($p['closing']['closed_at'] !== null): ?><p class="erp-field__hint">Fechado em <?= $this->e(RS::brDate((string)$p['closing']['closed_at'], true)) ?>.<?= $p['closing']['reopen_reason'] ? ' Reaberto: ' . $this->e((string)$p['closing']['reopen_reason']) . '.' : '' ?></p><?php endif; ?>
         <?php foreach ($p['warnings'] as $w): ?>
             <div class="erp-alert erp-alert--warning" role="note"><?= $icon('alert') ?><div><?= $this->e($w['message']) ?></div></div>

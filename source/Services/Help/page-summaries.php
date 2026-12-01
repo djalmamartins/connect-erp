@@ -506,6 +506,10 @@ return [
                 'id' => 'acoes-de-cada-linha',
                 'title' => 'Ações de cada linha',
             ],
+            [
+                'id' => 'dar-baixa-e-estornar',
+                'title' => 'Dar baixa e estornar',
+            ],
         ],
     ],
     'AP-024' => [

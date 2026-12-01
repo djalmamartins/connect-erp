@@ -229,17 +229,19 @@ final class CollectionReports
             if ($view === 'general') {
                 $key = (int)$unit['condominium_id'];
                 $out[$key] ??= ['condominium_id' => $key, 'condominium_name' => $unit['condominium_name'], 'units' => 0, 'entries' => 0,
-                    'amount_cents' => 0, 'charges_cents' => 0, 'total_cents' => 0, 'max_days_late' => 0];
+                    'amount_cents' => 0, 'fine_cents' => 0, 'interest_cents' => 0, 'correction_cents' => 0, 'charges_cents' => 0, 'total_cents' => 0, 'max_days_late' => 0];
                 $out[$key]['units']++;
                 $out[$key]['entries'] += count($unit['entries']);
-                foreach (['amount_cents', 'charges_cents', 'total_cents'] as $field) {
-                    $out[$key][$field] += (int)$unit[$field];
+                foreach (['amount_cents', 'fine_cents', 'interest_cents', 'correction_cents', 'charges_cents', 'total_cents'] as $field) {
+                    $out[$key][$field] += (int)($unit[$field] ?? 0);
                 }
                 $out[$key]['max_days_late'] = max($out[$key]['max_days_late'], (int)$unit['max_days_late']);
                 continue;
             }
             if ($view === 'unit' || $view === 'resident') {
-                $row = $common + ['entries' => count($unit['entries']), 'amount_cents' => (int)$unit['amount_cents'], 'charges_cents' => (int)$unit['charges_cents'],
+                $row = $common + ['entries' => count($unit['entries']), 'amount_cents' => (int)$unit['amount_cents'],
+                    'fine_cents' => (int)($unit['fine_cents'] ?? 0), 'interest_cents' => (int)($unit['interest_cents'] ?? 0), 'correction_cents' => (int)($unit['correction_cents'] ?? 0),
+                    'charges_cents' => (int)$unit['charges_cents'],
                     'total_cents' => (int)$unit['total_cents'], 'oldest_due_on' => $unit['oldest_due_on'], 'max_days_late' => (int)$unit['max_days_late']];
                 if ($view === 'resident') {
                     $row['responsible'] = $unit['unit_id'] !== null ? ($people[(int)$unit['unit_id']] ?? null) : null;
@@ -249,19 +251,24 @@ final class CollectionReports
             }
             foreach ($unit['entries'] as $entry) {
                 $charges = (int)($entry['charges']['charges_cents'] ?? 0);
+                $parts = ['fine_cents' => (int)($entry['charges']['fine_cents'] ?? 0), 'interest_cents' => (int)($entry['charges']['interest_cents'] ?? 0),
+                    'correction_cents' => (int)($entry['charges']['correction_cents'] ?? 0)];
                 if ($view === 'detailed') {
                     $out[] = $common + ['entry_id' => $entry['id'], 'description' => $entry['description'], 'competence' => $entry['competence'],
                         'due_on' => $entry['due_on'], 'days_late' => $entry['days_late'], 'bucket' => $entry['bucket'],
-                        'amount_cents' => (int)$entry['amount_cents'], 'charges_cents' => $charges, 'total_cents' => (int)$entry['amount_cents'] + $charges];
+                        'amount_cents' => (int)$entry['amount_cents']] + $parts + ['charges_cents' => $charges, 'total_cents' => (int)$entry['amount_cents'] + $charges];
                     continue;
                 }
                 $account = $accounts[(int)$entry['id']] ?? 'Sem conta';   // visão "fee": por taxa (conta do plano)
                 $key = $unit['condominium_id'] . '|' . $account;
                 $out[$key] ??= ['condominium_id' => $unit['condominium_id'], 'condominium_name' => $unit['condominium_name'], 'account' => $account,
-                    'units' => [], 'entries' => 0, 'amount_cents' => 0, 'charges_cents' => 0, 'total_cents' => 0];
+                    'units' => [], 'entries' => 0, 'amount_cents' => 0, 'fine_cents' => 0, 'interest_cents' => 0, 'correction_cents' => 0, 'charges_cents' => 0, 'total_cents' => 0];
                 $out[$key]['units'][(string)$unit['unit_label']] = true;
                 $out[$key]['entries']++;
                 $out[$key]['amount_cents'] += (int)$entry['amount_cents'];
+                foreach ($parts as $part => $cents) {
+                    $out[$key][$part] += $cents;
+                }
                 $out[$key]['charges_cents'] += $charges;
                 $out[$key]['total_cents'] += (int)$entry['amount_cents'] + $charges;
             }
@@ -352,13 +359,13 @@ final class CollectionReports
             'agreement-fees' => ['Condomínio' => 'condominium_name', 'Acordos' => 'agreements', 'Cancelados' => 'cancelled', 'Dívida original' => ['original_cents', $money],
                 'Encargos' => ['fees_cents', $money], 'Descontos' => ['discount_cents', $money], 'Encargos líquidos' => ['net_fees_cents', $money], 'Total' => ['total_cents', $money]],
             'delinquents-general' => ['Condomínio' => 'condominium_name', 'Unidades' => 'units', 'Contas' => 'entries', 'Valor' => ['amount_cents', $money],
-                'Encargos' => ['charges_cents', $money], 'Total' => ['total_cents', $money], 'Maior atraso (dias)' => 'max_days_late'],
+                'Multa' => ['fine_cents', $money], 'Juros' => ['interest_cents', $money], 'Correção' => ['correction_cents', $money], 'Encargos' => ['charges_cents', $money], 'Total' => ['total_cents', $money], 'Maior atraso (dias)' => 'max_days_late'],
             'delinquents-unit' => ['Condomínio' => 'condominium_name', 'Unidade' => 'unit_label', 'Contas' => 'entries', 'Valor' => ['amount_cents', $money],
-                'Encargos' => ['charges_cents', $money], 'Total' => ['total_cents', $money], 'Mais antiga' => ['oldest_due_on', $date], 'Maior atraso (dias)' => 'max_days_late'],
+                'Multa' => ['fine_cents', $money], 'Juros' => ['interest_cents', $money], 'Correção' => ['correction_cents', $money], 'Encargos' => ['charges_cents', $money], 'Total' => ['total_cents', $money], 'Mais antiga' => ['oldest_due_on', $date], 'Maior atraso (dias)' => 'max_days_late'],
             'delinquents-detailed' => ['Condomínio' => 'condominium_name', 'Unidade' => 'unit_label', 'Descrição' => 'description', 'Competência' => 'competence',
-                'Vencimento' => ['due_on', $date], 'Dias de atraso' => 'days_late', 'Valor' => ['amount_cents', $money], 'Encargos' => ['charges_cents', $money], 'Total' => ['total_cents', $money]],
+                'Vencimento' => ['due_on', $date], 'Dias de atraso' => 'days_late', 'Valor' => ['amount_cents', $money], 'Multa' => ['fine_cents', $money], 'Juros' => ['interest_cents', $money], 'Correção' => ['correction_cents', $money], 'Encargos' => ['charges_cents', $money], 'Total' => ['total_cents', $money]],
             'delinquents-fee' => ['Condomínio' => 'condominium_name', 'Taxa (conta)' => 'account', 'Unidades' => 'units', 'Contas' => 'entries',
-                'Valor' => ['amount_cents', $money], 'Encargos' => ['charges_cents', $money], 'Total' => ['total_cents', $money]],
+                'Valor' => ['amount_cents', $money], 'Multa' => ['fine_cents', $money], 'Juros' => ['interest_cents', $money], 'Correção' => ['correction_cents', $money], 'Encargos' => ['charges_cents', $money], 'Total' => ['total_cents', $money]],
             'delinquents-resident' => ['Condomínio' => 'condominium_name', 'Unidade' => 'unit_label', 'Responsável' => 'responsible.name', 'Documento' => 'responsible.document',
                 'Telefone' => 'responsible.phone', 'E-mail' => 'responsible.email', 'Contas' => 'entries', 'Total' => ['total_cents', $money], 'Maior atraso (dias)' => 'max_days_late'],
             'receipts-entry' => ['Condomínio' => 'condominium_name', 'Unidade' => 'unit_label', 'Descrição' => 'description', 'Competência' => 'competence',

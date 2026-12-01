@@ -42,7 +42,7 @@ final class CollectionReportsTest extends TestCase
     {
         $base = $this->base();
         $general = CollectionReports::delinquentView($base, 'general');
-        self::assertSame([['condominium_id' => 1, 'condominium_name' => 'Alpha', 'units' => 2, 'entries' => 3, 'amount_cents' => 100000,
+        self::assertSame([['condominium_id' => 1, 'condominium_name' => 'Alpha', 'units' => 2, 'entries' => 3, 'amount_cents' => 100000, 'fine_cents' => 0, 'interest_cents' => 0, 'correction_cents' => 0,
             'charges_cents' => 2200, 'total_cents' => 102200, 'max_days_late' => 60]], $general, 'AP-057: por condomínio.');
         self::assertSame(['101', '102'], array_column(CollectionReports::delinquentView($base, 'unit'), 'unit_label'), 'AP-058: por unidade.');
         $detailed = CollectionReports::delinquentView($base, 'detailed');
@@ -91,8 +91,8 @@ final class CollectionReportsTest extends TestCase
         $base = $this->base();
         $base['units'][0]['unit_label'] = '=cmd|calc';
         $table = CollectionReports::csvTable('delinquents-unit', ['rows' => CollectionReports::delinquentView($base, 'unit')]);
-        self::assertSame(['Condomínio', 'Unidade', 'Contas', 'Valor', 'Encargos', 'Total', 'Mais antiga', 'Maior atraso (dias)'], $table['header']);
-        self::assertSame(['Alpha', "'=cmd|calc", '2', '800,00', '21,00', '821,00', '10/09/2026', '60'], $table['rows'][0]);
+        self::assertSame(['Condomínio', 'Unidade', 'Contas', 'Valor', 'Multa', 'Juros', 'Correção', 'Encargos', 'Total', 'Mais antiga', 'Maior atraso (dias)'], $table['header']);
+        self::assertSame(['Alpha', "'=cmd|calc", '2', '800,00', '0,00', '0,00', '0,00', '21,00', '821,00', '10/09/2026', '60'], $table['rows'][0]);
         $csv = CollectionReports::csv($table);
         self::assertStringStartsWith("\xEF\xBB\xBFCondomínio;Unidade;", $csv);
         self::assertStringContainsString("\r\nAlpha;'=cmd|calc;2;800,00;", $csv);

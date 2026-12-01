@@ -316,6 +316,12 @@ final class ManagementReports
             $labels[(int)$unit['id']] = (string)$unit['label'];
         }
         $expenses = $this->expenses($condominiumId, $competence);
+        if ($expenses === []) {
+            // Teste do manual 10.11 (01/12/2026): sem despesa na competência o rateio sai zerado e parecia erro.
+            $base['note'] = 'Não há despesas lançadas na competência ' . substr($competence, 5, 2) . '/' . substr($competence, 0, 4)
+                . ' para ratear, por isso os valores estão zerados. Este relatório divide as despesas pela fração ideal; '
+                . 'o valor da taxa de cada unidade está na fatura (Financeiro › Faturas).';
+        }
         $shares = self::shares($expenses, $fractions);
         // Despesas × unidades é a matriz em memória: o teto vale para ela, em toda visão (ADR 0068).
         self::assertMatrix(count($expenses), count($fractions));

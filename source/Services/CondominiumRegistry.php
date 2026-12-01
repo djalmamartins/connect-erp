@@ -155,7 +155,7 @@ final class CondominiumRegistry
         if ($userId === null) {
             return [];
         }
-        $stmt = $this->pdo->prepare("SELECT 1 FROM users WHERE id = :id AND status <> 'trash' AND level >= 5");
+        $stmt = $this->pdo->prepare("SELECT 1 FROM users WHERE id = :id AND status <> 'trash' AND " . \Source\Support\TeamMembers::sql() . "");
         $stmt->execute(['id' => (int)$userId]);
         return $stmt->fetchColumn() ? [] : ['finance_user_id' => 'Escolha alguém da equipe.'];
     }

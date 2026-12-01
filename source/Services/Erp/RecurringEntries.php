@@ -167,6 +167,31 @@ final class RecurringEntries
         return $result;
     }
 
+    /** Competências que a rotina diária gera em $today: o mês corrente e, a partir do dia 20, o seguinte. @return list<string> */
+    public static function upcomingCompetences(\DateTimeImmutable $today): array
+    {
+        $competences = [$today->format('Y-m')];
+        if ((int)$today->format('j') >= 20) {
+            $competences[] = $today->modify('first day of next month')->format('Y-m');
+        }
+        return $competences;
+    }
+
+    /**
+     * Ao gravar um lançamento fixo (teste do manual 8.3, 01/12/2026): gera na hora as mesmas competências da rotina diária
+     * para o condomínio, sem esperar a madrugada. Assim a conta já aparece em Contas a pagar e no Meu Dia de quem cuida do
+     * financeiro. Mesmas regras de generate() (sem duplicar, escopo e auditoria). Devolve quantos lançamentos nasceram.
+     */
+    public function generateUpcoming(User $user, int $condominiumId, ?\DateTimeImmutable $today = null): int
+    {
+        $today = ($today ?? new \DateTimeImmutable('today'))->setTime(0, 0);
+        $created = 0;
+        foreach (self::upcomingCompetences($today) as $competence) {
+            $created += count($this->generate($user, $competence, $condominiumId)['created']);
+        }
+        return $created;
+    }
+
     /**
      * Rotina diária (ADR 0706): gera o mês de $today e, a partir do dia 20, também o seguinte, para todos os condomínios
      * ativos com lançamento fixo ativo. Sem duplicar (generate pula o que já existe).
@@ -176,10 +201,7 @@ final class RecurringEntries
     public function generateScheduled(?\DateTimeImmutable $today = null): array
     {
         $today = ($today ?? new \DateTimeImmutable('today'))->setTime(0, 0);
-        $competences = [$today->format('Y-m')];
-        if ((int)$today->format('j') >= 20) {
-            $competences[] = $today->modify('first day of next month')->format('Y-m');
-        }
+        $competences = self::upcomingCompetences($today);
         $summary = ['competences' => $competences, 'created' => 0, 'skipped' => 0, 'failed' => 0, 'condominiums' => 0];
         $rows = $this->pdo->query("SELECT c.id, c.finance_user_id, MIN(r.created_by) AS creator
             FROM erp_recurring_entries r JOIN condominiums c ON c.id = r.condominium_id AND c.status = 'active'

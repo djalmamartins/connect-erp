@@ -45,7 +45,7 @@ final class MyDayAlerts
         $monday = $today->format('N') === '1';
         $bills = new MyDayBills($this->pdo);
         $category = (int)($this->pdo->query("SELECT id FROM notifications_categories WHERE uri = 'studio' ORDER BY id LIMIT 1")->fetchColumn() ?: 0);
-        $ids = $this->pdo->query("SELECT id FROM users WHERE status <> 'trash' AND level >= 5 ORDER BY id")->fetchAll(PDO::FETCH_COLUMN) ?: [];
+        $ids = $this->pdo->query("SELECT id FROM users WHERE status <> 'trash' AND " . \Source\Support\TeamMembers::sql() . " ORDER BY id")->fetchAll(PDO::FETCH_COLUMN) ?: [];
         $sent = $this->pdo->prepare('SELECT COUNT(*) FROM notifications WHERE users_id = :user AND title = :title AND created_at >= :day');
         $quiet = $this->pdo->prepare('UPDATE notifications SET view = 1, read_at = COALESCE(read_at, NOW()) WHERE users_id = :user AND title = :title AND view = 0');
         foreach ($ids as $id) {

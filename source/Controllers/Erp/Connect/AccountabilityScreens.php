@@ -57,6 +57,12 @@ final class AccountabilityScreens
                     // Lista dos meses com o documento no padrão do PDF de outubro (revisão de 15/11 item 21, ADR 0314).
                     $data['accountabilityMonths'] = (new AccountabilityDocument())->months($user, $context);
                     $data['accountability'] = (new Accountability())->build($user, $context, $month);
+                    // Teste do manual 12.6 (01/12/2026): o link dos moradores também aparece aqui, não só no livro caixa.
+                    try {
+                        $data['accountabilityLink'] = (new \Source\Services\Erp\AccountabilityLinks())->forPeriod($user, $context, 'monthly', $month);
+                    } catch (\Throwable) {
+                        $data['accountabilityLink'] = null;
+                    }
                 } catch (InvalidArgumentException $error) {
                     $data['accountabilityError'] = $error->getMessage();
                 } catch (CondominiumAccessDenied | RegistryNotFound) {

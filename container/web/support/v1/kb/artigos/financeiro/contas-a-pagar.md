@@ -90,7 +90,11 @@ Colunas: **Descrição**, **Condomínio**, **Competência**, **Valor**, **Vencim
 - Clique no nome (primeira coluna) para abrir o registro.
 - **Editar** abre o cadastro para alterar. Salve para gravar a mudança, que fica no histórico.
 
-> Para dar baixa, abra a conta e informe **Pago em** e a **Conta bancária** de onde saiu o dinheiro.
+- **Dar baixa** (ícone de visto) aparece nas contas em aberto: escolha a data do pagamento e confirme. A baixa vai para a conta bancária do lançamento. Se a conta não tiver conta bancária, o sistema abre a ficha para você escolher.
+
+Use **Vencimento de** e **até** nos filtros para ver só as contas de um período (ex.: as que vencem nesta semana).
+
+> Lançou a baixa errada (data, conta ou valor)? Abra a conta paga e clique em **Estornar a baixa**. Informe o motivo: a conta volta para em aberto e o motivo fica no histórico. O estorno é recusado se o mês já foi fechado, se há recibo emitido, se a baixa foi conciliada com o extrato ou se o boleto foi pago pelo banco.
 
 ## Quem pode usar
 
