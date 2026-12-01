@@ -93,6 +93,7 @@ $linked = array_slice($condos, 0, 2);
 $accounts = [
     ['admin', 'Alice', 'Administradora', 'super_admin', 10, $condos],
     ['gerente', 'Gustavo', 'Gerente', 'manager', 2, $linked],
+    ['auxiliar', 'Augusto', 'Auxiliar', 'admin_assistant', 2, $linked],
     ['financeiro', 'Fernanda', 'Financeiro', 'financial', 2, $linked],
     ['operador', 'Otávio', 'Operador', 'operator', 2, $linked],
     ['atendente', 'Amanda', 'Atendente', 'attendant', 2, $linked],

@@ -37,7 +37,7 @@ use Source\Support\MailTemplate;
 final class StaffAccounts
 {
     /** Papéis da equipe que se criam aqui, do maior para o menor. */
-    public const ROLES = ['super_admin', 'manager', 'financial', 'operator', 'attendant'];
+    public const ROLES = ['super_admin', 'manager', 'admin_assistant', 'financial', 'operator', 'attendant'];
 
     /** Acessos por pessoa: permissão => [rótulo, grupo, explicação]. */
     public const SYSTEMS = [
@@ -211,7 +211,7 @@ final class StaffAccounts
     /** Nível legado de users.level para o papel (o mesmo do Studio e da migration 20261127_2030). */
     public static function legacyLevel(string $role): int
     {
-        return in_array($role, ['developer', 'super_admin'], true) ? 10 : (in_array($role, ['manager', 'financial', 'operator', 'attendant'], true) ? 2 : 1);
+        return in_array($role, ['developer', 'super_admin'], true) ? 10 : (in_array($role, ['manager', 'admin_assistant', 'financial', 'operator', 'attendant'], true) ? 2 : 1);
     }
 
     /** Papéis da equipe que quem administra pode dar (a lista do formulário). @return list<array{slug:string, name:string, description:string}> */

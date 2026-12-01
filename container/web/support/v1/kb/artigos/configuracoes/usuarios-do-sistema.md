@@ -35,6 +35,7 @@ Todos os papéis da equipe entram no ERP, no SAC e no Talk. O Studio não vem pe
 
 - **Administrador global**: tudo, em todos os condomínios.
 - **Gerente**: todo o ERP dos condomínios ligados, sem mexer em usuários, permissões e configurações.
+- **Auxiliar administrativo**: o Financeiro e o Operador juntos, para quem faz as duas coisas.
 - **Financeiro**: lançamentos, faturas, boletos, cobrança, acordos e fechamento.
 - **Operador**: cadastros e rotina, vistorias e chamados, sem financeiro.
 - **Atendente**: chamados e atendimento aos moradores; consulta boletos sem alterar.

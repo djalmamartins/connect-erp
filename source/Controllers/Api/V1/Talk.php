@@ -65,7 +65,7 @@ final class Talk
         $this->run('talk_staff_login_failed', fn (): array => [200, (new TalkStaffLogin())->exchange((string)($this->body()['code'] ?? ''))]);
     }
 
-    /** POST /talk/staff/handoff: código de uso único de outro ambiente para quem está no Talk (ADR 0744). */
+    /** POST /talk/staff/handoff: código de uso único de outro ambiente para quem está no Talk (ADR 0745). */
     public function staffHandoff(): void
     {
         if ($this->agent('staff.login') === null) {
@@ -81,7 +81,7 @@ final class Talk
         });
     }
 
-    /** POST /talk/residents: cadastra o contato do WhatsApp no ERP em nome do atendente (ADR 0745, people.write). */
+    /** POST /talk/residents: cadastra o contato do WhatsApp no ERP em nome do atendente (ADR 0746, people.write). */
     public function registerResident(): void
     {
         if ($this->agent('people.write') === null) {

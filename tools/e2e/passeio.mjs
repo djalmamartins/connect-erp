@@ -57,6 +57,7 @@ mkdirSync(join(outDir, 'prints'), { recursive: true });
 const ROLES = [
   { key: 'admin', label: 'Administrador global', email: 'admin@connect.demo', expect: { erp: true, studio: true, helpdesk: true, app: null } },
   { key: 'gerente', label: 'Gerente', email: 'gerente@connect.demo', expect: { erp: true, studio: false, helpdesk: true, app: null } },
+  { key: 'auxiliar', label: 'Auxiliar administrativo', email: 'auxiliar@connect.demo', expect: { erp: true, studio: false, helpdesk: true, app: null } },
   { key: 'financeiro', label: 'Financeiro', email: 'financeiro@connect.demo', expect: { erp: true, studio: false, helpdesk: true, app: null } },
   { key: 'operador', label: 'Operador', email: 'operador@connect.demo', expect: { erp: true, studio: false, helpdesk: true, app: null } },
   { key: 'atendente', label: 'Atendente', email: 'atendente@connect.demo', expect: { erp: true, studio: false, helpdesk: true, app: null } },
@@ -604,7 +605,7 @@ async function apiFlows() {
   const team = {};
   for (const role of ROLES) {
     const s = await session('team', role.email);
-    const staff = ['admin', 'gerente', 'financeiro', 'operador', 'atendente'].includes(role.key);
+    const staff = ['admin', 'gerente', 'auxiliar', 'financeiro', 'operador', 'atendente'].includes(role.key);
     stats.calls++;
     if (staff && !s.token) { add('API recusou', 'alta', role.key, 'apps-equipe', '/api/v1/team/app-sessions', `${role.label} não entrou nos apps da equipe (${s.status})`); continue; }
     if (!staff && s.token) { add('acesso indevido', 'alta', role.key, 'apps-equipe', '/api/v1/team/app-sessions', `${role.label} entrou nos apps da equipe`); continue; }

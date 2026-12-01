@@ -10298,7 +10298,7 @@ paths:
         required: true
         content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string, pattern: '^[a-f0-9]{64}$' } } } } }
       responses:
-        '200': { description: Funcionário, content: { application/json: { schema: { type: object, properties: { data: { type: object, required: [id, name, email], properties: { id: { type: integer }, name: { type: string }, email: { type: string, description: minúsculas }, admin: { type: boolean, description: 'developer ou super_admin: entra no Talk como supervisor (ADR 0739)' }, environments: { type: array, description: 'Ambientes que a pessoa abre, cada um pela sua permissão (ADR 0739)', items: { type: object, properties: { key: { type: string }, label: { type: string }, description: { type: string } } } }, photo: { type: [string, 'null'] }, session_key: { type: [string, 'null'], description: 'Chave de sessão (12 h) para POST /talk/staff/handoff (ADR 0744); null se a migração não rodou' } } } } } } } }
+        '200': { description: Funcionário, content: { application/json: { schema: { type: object, properties: { data: { type: object, required: [id, name, email], properties: { id: { type: integer }, name: { type: string }, email: { type: string, description: minúsculas }, admin: { type: boolean, description: 'developer ou super_admin: entra no Talk como supervisor (ADR 0739)' }, environments: { type: array, description: 'Ambientes que a pessoa abre, cada um pela sua permissão (ADR 0739)', items: { type: object, properties: { key: { type: string }, label: { type: string }, description: { type: string } } } }, photo: { type: [string, 'null'] }, session_key: { type: [string, 'null'], description: 'Chave de sessão (12 h) para POST /talk/staff/handoff (ADR 0745); null se a migração não rodou' } } } } } } } }
         '401': { description: Token ausente ou inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '403': { description: Token sem o escopo staff.login (insufficient_scope), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '404': { description: Código inválido, vencido, já usado, de outro ambiente ou de quem não tem talk.access, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
@@ -10307,9 +10307,9 @@ paths:
     post:
       operationId: talkRegisterResident
       tags: [Talk]
-      summary: Cadastra o contato do WhatsApp como proprietário, inquilino ou morador, em nome do atendente (ADR 0745, people.write)
+      summary: Cadastra o contato do WhatsApp como proprietário, inquilino ou morador, em nome do atendente (ADR 0746, people.write)
       description: >-
-        session_key (do login do Talk, ADR 0744) diz quem cadastra. Valem as permissões dele (erp.access, erp.residents.view e
+        session_key (do login do Talk, ADR 0745) diz quem cadastra. Valem as permissões dele (erp.access, erp.residents.view e
         erp.residents.manage), o escopo de condomínio dele e as validações e a auditoria da tela Proprietários e inquilinos.
         O telefone entra marcado "É WhatsApp". A resposta tem o formato de GET /talk/people.
       security: [{ talkIntegration: [] }]
@@ -10325,7 +10325,7 @@ paths:
     post:
       operationId: talkStaffHandoff
       tags: [Talk]
-      summary: Troca de ambiente a partir do Talk (ADR 0744, staff.login)
+      summary: Troca de ambiente a partir do Talk (ADR 0745, staff.login)
       description: >-
         Com a session_key do login do Talk, o ERP emite o mesmo código de uso único (60 s) do alternador do ERP para o
         ambiente pedido e devolve o endereço /ambiente/entrar do ambiente no host certo. erp_web_url é o endereço do ERP

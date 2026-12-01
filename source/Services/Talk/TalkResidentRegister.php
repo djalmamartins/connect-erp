@@ -15,10 +15,10 @@ use Source\Services\Support\TicketError;
 use Source\Support\Access;
 
 /**
- * Cadastro de proprietário ou inquilino pelo Talk (ADR 0745): quem escreveu no WhatsApp e ainda não está no ERP se
+ * Cadastro de proprietário ou inquilino pelo Talk (ADR 0746): quem escreveu no WhatsApp e ainda não está no ERP se
  * identifica, e o atendente o cadastra sem sair do Talk.
  *
- * O cadastro é feito em nome do atendente (a chave de sessão do login do Talk, ADR 0744, diz quem é), com as mesmas
+ * O cadastro é feito em nome do atendente (a chave de sessão do login do Talk, ADR 0745, diz quem é), com as mesmas
  * permissões, escopo de condomínio, validações (CPF/CNPJ, duplicidade, unidade ativa) e auditoria da tela
  * Proprietários e inquilinos do ERP. O token de integração só abre a porta (escopo people.write); quem não pode
  * cadastrar pessoas no ERP também não cadastra pelo Talk. O telefone do WhatsApp entra marcado "É WhatsApp".

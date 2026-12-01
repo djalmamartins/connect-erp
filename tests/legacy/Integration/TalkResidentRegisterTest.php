@@ -14,7 +14,7 @@ use Source\Services\Talk\TalkTokens;
 use Source\Support\Access;
 
 /**
- * Cadastro de proprietário ou inquilino pelo Talk (ADR 0745): em nome do atendente, com as permissões, o escopo e as
+ * Cadastro de proprietário ou inquilino pelo Talk (ADR 0746): em nome do atendente, com as permissões, o escopo e as
  * validações da tela Proprietários e inquilinos.
  */
 final class TalkResidentRegisterTest extends TestCase

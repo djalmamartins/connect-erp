@@ -35,6 +35,8 @@ use Source\Support\Audit;
 final class MyDayBills
 {
     public const ROLE = 'financial';
+    /** Papéis que recebem as contas no Meu Dia: o Financeiro e o Auxiliar administrativo (ADR 0744). */
+    public const ROLES = [self::ROLE, 'admin_assistant'];
     public const MANAGE = 'erp.entries.manage';
     public const VARIATION_PCT = 30;
     public const DEBIT = 'debito_automatico';
@@ -278,8 +280,8 @@ final class MyDayBills
 
     private function hasRole(int $userId): bool
     {
-        $stmt = $this->pdo->prepare('SELECT 1 FROM access_user_roles ur JOIN access_roles r ON r.id = ur.role_id WHERE ur.user_id = ? AND r.slug = ? LIMIT 1');
-        $stmt->execute([$userId, self::ROLE]);
+        $stmt = $this->pdo->prepare('SELECT 1 FROM access_user_roles ur JOIN access_roles r ON r.id = ur.role_id WHERE ur.user_id = ? AND r.slug IN (?, ?) LIMIT 1');
+        $stmt->execute([$userId, ...self::ROLES]);
         return (bool)$stmt->fetchColumn();
     }
 

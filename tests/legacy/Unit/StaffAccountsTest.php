@@ -42,7 +42,8 @@ final class StaffAccountsTest extends TestCase
         }
         $this->pdo->exec("INSERT INTO access_roles (id, name, slug, level, description) VALUES (1, 'Desenvolvedor', 'developer', 100, ''),
             (2, 'Administrador global', 'super_admin', 90, 'Tudo'), (3, 'Gerente', 'manager', 50, 'Operação'), (4, 'Financeiro', 'financial', 40, 'Dinheiro'),
-            (5, 'Operador', 'operator', 30, 'Rotina'), (6, 'Atendente', 'attendant', 20, 'SAC'), (7, 'Morador', 'user', 10, '')");
+            (5, 'Operador', 'operator', 30, 'Rotina'), (6, 'Atendente', 'attendant', 20, 'SAC'), (7, 'Morador', 'user', 10, ''),
+            (8, 'Auxiliar administrativo', 'admin_assistant', 45, 'Financeiro e Operador')");
         $slugs = ['erp.access', 'erp.condominiums.all', 'erp.users.view', 'erp.users.manage', 'support.manage', 'talk.access', 'studio.access',
             'dashboard.view', 'pages.manage', 'articles.manage', 'media.manage', 'settings.manage', 'app.access'];
         $insert = $this->pdo->prepare("INSERT INTO access_permissions (id, name, slug, group_name) VALUES (?, ?, ?, 'T')");
@@ -77,7 +78,7 @@ final class StaffAccountsTest extends TestCase
                 self::addToAssertionCount(1);
             }
         }
-        self::assertSame([10, 2, 2, 1], [StaffAccounts::legacyLevel('super_admin'), StaffAccounts::legacyLevel('manager'), StaffAccounts::legacyLevel('attendant'), StaffAccounts::legacyLevel('user')]);
+        self::assertSame([10, 2, 2, 2, 1], [StaffAccounts::legacyLevel('super_admin'), StaffAccounts::legacyLevel('manager'), StaffAccounts::legacyLevel('admin_assistant'), StaffAccounts::legacyLevel('attendant'), StaffAccounts::legacyLevel('user')]);
         self::assertTrue(StaffAccounts::isStudioPart('pages.manage'));
         self::assertFalse(StaffAccounts::isStudioPart('studio.access'));
         self::assertFalse(StaffAccounts::isStudioPart('talk.access'));
@@ -107,7 +108,7 @@ final class StaffAccountsTest extends TestCase
     {
         $service = $this->service();
         $admin = $this->user(2);
-        self::assertSame(['manager', 'financial', 'operator', 'attendant'], array_column($service->roles($admin), 'slug'), 'Admin global não cria outro Admin global.');
+        self::assertSame(['manager', 'admin_assistant', 'financial', 'operator', 'attendant'], array_column($service->roles($admin), 'slug'), 'Admin global não cria outro Admin global.');
         self::assertSame('super_admin', $service->roles($this->user(1))[0]['slug'], 'O desenvolvedor dá todos.');
 
         $created = $service->create($admin, ['first_name' => 'Carla', 'last_name' => 'Nova', 'email' => 'Carla@X.test', 'document' => '12345678909', 'role' => 'attendant', 'condominium_ids' => ['2', 1]]);

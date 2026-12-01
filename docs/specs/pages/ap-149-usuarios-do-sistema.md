@@ -16,7 +16,7 @@ bloquear cada sistema (ERP, SAC, Talk e cada parte do Studio), mandar o link de 
 - Lista das contas com acesso a condomínios do escopo: nome, e-mail mascarado, papel, condomínios e se quem consulta pode mexer (`manageable`). Quem acessa todos os condomínios vê também a equipe sem condomínio.
 - Criar conta: nome, e-mail, CPF (obrigatório, porque é único), celular opcional, papel e condomínios. Ninguém digita senha: a pessoa recebe o e-mail "Crie a sua senha" com link de 72 horas.
 - Ficha da pessoa:
-  - dados e papel, entre Administrador global, Gerente, Financeiro, Operador e Atendente (ADR 0682);
+  - dados e papel, entre Administrador global, Gerente, Auxiliar administrativo (Financeiro + Operador, ADR 0744), Financeiro, Operador e Atendente (ADR 0682);
   - condomínios;
   - acessos por sistema, cada um com Segue o papel, Liberar ou Bloquear;
   - enviar o link de senha por e-mail ou pelo WhatsApp (endereço wa.me com o texto pronto; o servidor não manda nada, ADR 0710);

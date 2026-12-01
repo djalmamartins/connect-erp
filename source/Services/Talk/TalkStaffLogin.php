@@ -27,7 +27,7 @@ final class TalkStaffLogin
     /** Papéis do ERP que entram no Talk como supervisor (vê todos os setores e cuida da equipe). */
     public const ADMIN_ROLES = ['developer', 'super_admin'];
 
-    /** Validade da chave de sessão que o Talk usa para trocar de ambiente (ADR 0744). */
+    /** Validade da chave de sessão que o Talk usa para trocar de ambiente (ADR 0745). */
     public const SESSION_TTL_HOURS = 12;
 
     public function __construct(private ?Environments $environments = null)
@@ -49,7 +49,7 @@ final class TalkStaffLogin
     }
 
     /**
-     * Troca de ambiente a partir do Talk (ADR 0744): com a chave de sessão do login, o ERP emite o mesmo código de
+     * Troca de ambiente a partir do Talk (ADR 0745): com a chave de sessão do login, o ERP emite o mesmo código de
      * uso único do alternador do ERP e devolve o endereço /ambiente/entrar do ambiente. O ambiente confere a
      * permissão de novo. Qualquer recusa é 404 genérico.
      *
@@ -98,7 +98,7 @@ final class TalkStaffLogin
     }
 
     /**
-     * Funcionário dono da chave de sessão do login do Talk, se ela vale e ele ainda pode usar o Talk (ADR 0744).
+     * Funcionário dono da chave de sessão do login do Talk, se ela vale e ele ainda pode usar o Talk (ADR 0745).
      * É assim que o ERP sabe quem, no Talk, está pedindo (o token de integração é do Talk, não da pessoa).
      */
     public function sessionUser(string $sessionKey, ?\PDO $pdo = null): ?User
