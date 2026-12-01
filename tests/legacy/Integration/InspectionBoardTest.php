@@ -114,7 +114,8 @@ final class InspectionBoardTest extends TestCase
         $id = $this->start($inspector, "Portão\nCâmeras");
         $gate = $this->service->get($inspector, $id)['items'][0]['id'];
 
-        $this->board->update($inspector, $id, $gate, ['situation' => 'issue', 'note' => 'Motor do portão falhando',
+        // Tira o responsável que veio de quem abriu (ADR 0742): o item fica só com a equipe.
+        $this->board->update($inspector, $id, $gate, ['situation' => 'issue', 'note' => 'Motor do portão falhando', 'responsible_user_id' => 0,
             'team_present' => '1', 'team_user_ids' => [$helper->id], 'work_date' => '2026-12-03']);
         self::assertSame(1, $this->tasks('scheduled', '2026-12-03 08:00:00'));
         $this->board->update($inspector, $id, $gate, ['team_present' => '1', 'team_user_ids' => []]);
@@ -137,6 +138,27 @@ final class InspectionBoardTest extends TestCase
         $this->service->cancel($inspector, $id, 'Portaria não liberou a entrada');
         self::assertSame(0, $this->tasks('scheduled'));
         $this->expectStatus(409, fn() => $this->board->setSituation($inspector, $id, $gate, 'resolved'));
+    }
+
+    public function testWhoOpensIsResponsibleForEveryItemAndCanChangeIt(): void
+    {
+        $inspector = $this->user('Ana', [$this->condo]);
+        $helper = $this->user('Rafael', [$this->condo]);
+        $id = $this->start($inspector, "# Hidráulica\nCaixa d'água\nBombas\n# Elétrica\nQuadros");
+        $items = $this->service->get($inspector, $id)['items'];
+        self::assertSame([$inspector->id, $inspector->id, $inspector->id], array_map(static fn(array $i): ?int => $i['responsible']['id'] ?? null, $items));
+        self::assertSame(0, $this->tasks('scheduled'), 'A verificar sem dia escolhido não enche o Meu Dia.');
+
+        // Item a item, o responsável continua editável.
+        $this->board->update($inspector, $id, $items[1]['id'], ['responsible_user_id' => $helper->id]);
+        $this->board->update($inspector, $id, $items[2]['id'], ['responsible_user_id' => 0]);
+        self::assertSame($inspector->id, $this->item($inspector, $id, $items[0]['id'])['responsible']['id']);
+        self::assertSame($helper->id, $this->item($inspector, $id, $items[1]['id'])['responsible']['id']);
+        self::assertNull($this->item($inspector, $id, $items[2]['id'])['responsible']);
+
+        // Problema achado na visita já vai para o Meu Dia de quem abriu.
+        $this->board->update($inspector, $id, $items[0]['id'], ['situation' => 'issue', 'note' => 'Boia travada']);
+        self::assertSame(1, $this->tasks('scheduled', '2026-12-01 08:00:00'));
     }
 
     public function testOtherCondominiumIsInvisible(): void
