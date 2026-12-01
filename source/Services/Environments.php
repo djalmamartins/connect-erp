@@ -23,10 +23,11 @@ use Source\Models\User;
  * /ambiente/{ambiente} no host de origem, que emite um código de uso único (60 s), e o host de
  * destino troca o código pela sessão em /ambiente/entrar/{ambiente}/{código}.
  *
- * Permissão: hoje todo usuário logado troca para qualquer ambiente (pedido do proprietário,
- * 09/11/2026). A permissão por usuário entra em canAccess(), o único ponto de decisão. Dentro de
- * cada ambiente a rota continua validando a própria permissão (studio.access, erp.access,
- * support.manage).
+ * Permissão (ADR 0740, 30/11/2026): cada pessoa vê só os sistemas que abre (Studio studio.access, ERP
+ * erp.access, SAC support.manage, Moradores app.access, Talk talk.access). O Site e o Suporte (Central de
+ * Ajuda, no site) aparecem para todo usuário logado. canAccess() é o único ponto de decisão, usado pelo
+ * painel e pela troca em /ambiente/{ambiente}; dentro de cada ambiente a rota continua validando a própria
+ * permissão.
  */
 final class Environments
 {
@@ -34,7 +35,7 @@ final class Environments
 
     /**
      * host: 'erp' ou 'studio' quando o ambiente tem host próprio; 'site' para o host do site.
-     * permission: permissão que canAccess() vai exigir quando a regra por usuário entrar.
+     * permission: permissão que canAccess() exige (o Site e o Suporte são de todos).
      */
     private const ENVIRONMENTS = [
         'studio' => ['label' => 'Studio', 'description' => 'Gestão de conteúdo e operação', 'icon' => 'grid-outline', 'host' => 'studio', 'path' => '/studio/dash', 'permission' => 'studio.access', 'auth' => true],
@@ -43,6 +44,7 @@ final class Environments
         'residents' => ['label' => 'Moradores', 'description' => 'Aplicativo do morador', 'icon' => 'home-outline', 'host' => 'app', 'path' => '/', 'permission' => 'app.access', 'auth' => true],
         'talk' => ['label' => 'Talk', 'description' => 'Atendimento por WhatsApp', 'icon' => 'chatbubbles-outline', 'host' => 'talk', 'path' => '/', 'permission' => 'talk.access', 'auth' => true],
         'email' => ['label' => 'E-mail', 'description' => 'Webmail da Connect', 'icon' => 'mail-outline', 'host' => 'email', 'path' => '/', 'permission' => 'erp.access', 'auth' => false],
+        'support' => ['label' => 'Suporte', 'description' => 'Central de Ajuda e tutoriais', 'icon' => 'help-circle-outline', 'host' => 'site', 'path' => '/suporte', 'permission' => 'site.access', 'auth' => false],
         'site' => ['label' => 'Site', 'description' => 'Site institucional', 'icon' => 'globe-outline', 'host' => 'site', 'path' => '/', 'permission' => 'site.access', 'auth' => false],
     ];
 
@@ -64,21 +66,26 @@ final class Environments
         return isset(self::ENVIRONMENTS[$key]);
     }
 
+    /** Ambientes que todo usuário logado vê: o site e a Central de Ajuda (ADR 0740). */
+    public const OPEN_TO_ALL = ['site', 'support'];
+
     /**
-     * Gancho da permissão por ambiente. Hoje: todo usuário logado (pedido de 09/11/2026).
-     * Para a regra por usuário, troque o retorno por `$user->can(self::permission($key))`.
+     * Quem vê cada ambiente (ADR 0740): o Site e o Suporte, todo usuário logado; os demais, só quem tem a
+     * permissão do ambiente. Falha na checagem nega (Access::can).
      */
     public static function canAccess(?User $user, string $key): bool
     {
-        if ($key === 'talk') {
-            // Só quem atende pelo WhatsApp (ADR 0324).
-            return $user !== null && \Source\Support\Access::can('talk.access', $user);
+        if ($user === null || !self::exists($key)) {
+            return false;
         }
-        if ($key === 'email') {
-            // Só a equipe, e só com o webmail publicado (ADR 0720): sem WEBMAIL_URL, nenhum link morto.
-            return $user !== null && self::webmailUrl() !== null && \Source\Support\Access::can('erp.access', $user);
+        if (in_array($key, self::OPEN_TO_ALL, true)) {
+            return true;
         }
-        return $user !== null && self::exists($key);
+        if ($key === 'email' && self::webmailUrl() === null) {
+            // Só com o webmail publicado (ADR 0720): sem WEBMAIL_URL, nenhum link morto.
+            return false;
+        }
+        return \Source\Support\Access::can((string)self::ENVIRONMENTS[$key]['permission'], $user);
     }
 
     /**
