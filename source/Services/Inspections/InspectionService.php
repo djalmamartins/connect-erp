@@ -275,6 +275,14 @@ final class InspectionService
         return (bool)$stmt->fetchColumn();
     }
 
+    /** Pode ser responsável de item do quadro: a mesma régua da lista da ficha (InspectionBoard::staffOptions). */
+    private function isBoardStaff(int $userId): bool
+    {
+        $stmt = $this->pdo->prepare("SELECT 1 FROM users WHERE id = ? AND status = 'confirmed' AND level >= 5");
+        $stmt->execute([$userId]);
+        return (bool)$stmt->fetchColumn();
+    }
+
     /** @return array{latitude: float, longitude: float, radius_m: int}|null */
     public function geolocation(int $condominiumId): ?array
     {
@@ -374,16 +382,18 @@ final class InspectionService
                 ->execute([$condominiumId, $template['id'], $planId, (int)$user->id, $template['name'], $lat, $lng, $accuracy,
                     $checkin['distance'], $checkin['status'], $note !== '' ? $note : null]);
             $id = (int)$this->pdo->lastInsertId();
-            $insert = $this->pdo->prepare('INSERT INTO inspection_answers (inspection_id, position, section, label, requires_photo) VALUES (?, ?, ?, ?, ?)');
+            // Quem abre a vistoria fica responsável por todos os itens (ADR 0743); a ficha de cada item continua trocando.
+            $responsible = $this->isBoardStaff((int)$user->id) ? (int)$user->id : null;
+            $insert = $this->pdo->prepare('INSERT INTO inspection_answers (inspection_id, position, section, label, requires_photo, responsible_user_id) VALUES (?, ?, ?, ?, ?, ?)');
             foreach ($template['items'] as $item) {
-                $insert->execute([$id, $item['position'], $item['section'], $item['label'], (int)$item['requires_photo']]);
+                $insert->execute([$id, $item['position'], $item['section'], $item['label'], (int)$item['requires_photo'], $responsible]);
             }
             $this->pdo->commit();
         } catch (\Throwable $error) {
             $this->pdo->rollBack();
             throw $error;
         }
-        Audit::record('create', 'inspections', $id, null, ['condominium_id' => $condominiumId, 'template_id' => $template['id'], 'checkin_status' => $checkin['status']]);
+        Audit::record('create', 'inspections', $id, null, ['condominium_id' => $condominiumId, 'template_id' => $template['id'], 'checkin_status' => $checkin['status'], 'responsible_user_id' => $responsible]);
         return $id;
     }
 

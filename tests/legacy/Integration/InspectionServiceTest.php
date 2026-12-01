@@ -51,6 +51,7 @@ final class InspectionServiceTest extends TestCase
         self::assertSame('inside', $inspection['checkin']['status']);
         self::assertEqualsWithDelta(33, $inspection['checkin']['distance_m'], 2);
         self::assertSame(3, count($inspection['items']));
+        self::assertNull($inspection['items'][0]['responsible'], 'Quem não é da equipe da Connect não vira responsável do item.');
         self::assertTrue($inspection['editable']);
         [$gate, $cameras, $pool] = array_column($inspection['items'], 'id');
 

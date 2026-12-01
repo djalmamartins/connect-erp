@@ -47,6 +47,8 @@ Ao abrir uma vistoria, os itens aparecem em quadro, separados pelas seções do 
 4. Clique no nome do item para abrir a **ficha ao lado**: situação, observação, foto, **Responsável**, **Equipe do item**, **Resolver até** e **Fazer em (Meu Dia)**. Clique em {{Salvar}}.
 5. Na mesma ficha ficam as fotos do item e a **Conversa da equipe**, para combinar quem faz o quê.
 
+> Quem abre a vistoria já fica como **Responsável** de todos os itens. Para passar um item para outra pessoa, abra a ficha dele, troque o **Responsável** (ou deixe em branco) e clique em {{Salvar}}.
+
 > Com responsável ou equipe, o problema entra sozinho no [[Meu Dia]] de cada pessoa: no dia escolhido em **Fazer em** ou 3 dias antes do **Resolver até**. Se o dia passar sem resolver, volta em vermelho para hoje.
 
 > **Com problema** pede a descrição do que foi encontrado. Escolhido pelo menu sem descrição, a ficha abre para você escrever.
