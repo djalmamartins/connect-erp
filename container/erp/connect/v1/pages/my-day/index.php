@@ -106,6 +106,7 @@ $this->insert('components/layout/page-head', [
     <a class="md-week__nav" href="<?= $link(['data' => $date->modify('+1 day')->format('Y-m-d')]) ?>" aria-label="Próximo dia"><?= $icon('chevron-right', 'erp-icon--sm') ?></a>
 </nav>
 
+<div class="md-board">
 <div class="md-grid">
     <section class="erp-card md-col" aria-labelledby="md-agenda-title">
         <div class="md-col__head">
@@ -325,7 +326,7 @@ $this->insert('components/layout/page-head', [
         <?php endif; ?>
     </section>
 
-    <section class="erp-card md-col md-visit" aria-labelledby="md-visit-title">
+    <section class="erp-card md-col md-visit<?= $panel === null ? ' md-visit--empty' : '' ?>" aria-labelledby="md-visit-title">
         <?php if ($panel === null): ?>
             <div class="md-col__head"><h2 id="md-visit-title">Painel da visita</h2></div>
             <p class="erp-muted">Escolha uma vistoria em "Próximas vistorias" para ver o que acompanhar no condomínio: chamados abertos, documentos que vencem e as pendências da última visita.</p>
@@ -363,6 +364,7 @@ $this->insert('components/layout/page-head', [
             </div>
         <?php endif; ?>
     </section>
+</div>
 </div>
 
 <?php if ($self && isset($sacPublic)): ?>

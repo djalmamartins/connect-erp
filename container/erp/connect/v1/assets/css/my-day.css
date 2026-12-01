@@ -30,7 +30,25 @@
 .md-week__day.has-late.is-selected { box-shadow: 0 0 0 3px var(--erp-danger-soft, rgba(220, 38, 38, .18)), 0 8px 20px rgba(0, 0, 0, .12); }
 .md-week__dot--late { background: var(--erp-danger); color: #fff; }
 
-.md-grid { display: grid; gap: var(--erp-space-4); grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, .95fr); align-items: start; }
+/* Colunas pela largura do conteúdo (ADR 0742), não da janela: com o menu de 270 px, um notebook de 1366 px
+   deixa só ~1000 px para o quadro. Três colunas só a partir de 1240 px de conteúdo; abaixo disso, Agenda e
+   Para agendar dividem a tela e o Painel da visita fica em largura total: em cima quando há uma visita escolhida,
+   embaixo enquanto é só o aviso de como escolher. Até 720 px, uma coluna. */
+.md-board { container-type: inline-size; container-name: md-board; }
+.md-grid { display: grid; gap: var(--erp-space-4); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+.md-visit { grid-column: 1 / -1; order: -1; }
+.md-visit--empty { order: 1; }
+.md-visit .md-follow { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.md-visit .md-visit__actions { grid-template-columns: repeat(auto-fit, minmax(180px, max-content)); }
+@container md-board (min-width: 1240px) {
+    .md-grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, .95fr); }
+    .md-visit { grid-column: auto; order: 0; }
+    .md-visit .md-follow { grid-template-columns: minmax(0, 1fr); }
+    .md-visit .md-visit__actions { grid-template-columns: minmax(0, 1fr); }
+}
+@container md-board (max-width: 720px) {
+    .md-grid { grid-template-columns: minmax(0, 1fr); }
+}
 .md-col { display: grid; gap: var(--erp-space-3); align-content: start; }
 .md-col__head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--erp-space-3); flex-wrap: wrap; }
 .md-col__head h2 { margin: 0; font-size: 17px; display: flex; gap: 8px; align-items: center; }
@@ -105,12 +123,7 @@
 .md-sac__text > span { display: grid; gap: 2px; }
 .md-sac__text small { color: var(--erp-muted); }
 
-@media (max-width: 1180px) {
-    .md-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-    .md-visit { grid-column: 1 / -1; }
-}
 @media (max-width: 760px) {
-    .md-grid { grid-template-columns: minmax(0, 1fr); }
     /* No celular, 5 dias: 2 antes, o do meio e 2 depois. */
     .md-week { gap: 6px; padding: 14px 8px 10px; }
     .md-week__nav { width: 28px; height: 28px; }

@@ -382,7 +382,7 @@ final class InspectionService
                 ->execute([$condominiumId, $template['id'], $planId, (int)$user->id, $template['name'], $lat, $lng, $accuracy,
                     $checkin['distance'], $checkin['status'], $note !== '' ? $note : null]);
             $id = (int)$this->pdo->lastInsertId();
-            // Quem abre a vistoria fica responsável por todos os itens (ADR 0742); a ficha de cada item continua trocando.
+            // Quem abre a vistoria fica responsável por todos os itens (ADR 0743); a ficha de cada item continua trocando.
             $responsible = $this->isBoardStaff((int)$user->id) ? (int)$user->id : null;
             $insert = $this->pdo->prepare('INSERT INTO inspection_answers (inspection_id, position, section, label, requires_photo, responsible_user_id) VALUES (?, ?, ?, ?, ?, ?)');
             foreach ($template['items'] as $item) {

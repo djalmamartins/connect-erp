@@ -126,6 +126,9 @@ $assert(str_contains($html, 'data-erp-navsearch-toggle') && str_contains($html, 
 $css = (string)file_get_contents($theme . 'assets/css/erp.css');
 $assert(str_contains($css, '.erp-icon-button.erp-navbar__menu { display: none; }'), 'css: hambúrguer escondido no desktop');
 $assert(str_contains((string)file_get_contents($theme . 'assets/js/erp.js'), "Acordeão"), 'js: menu em acordeão');
+$erpJs = (string)file_get_contents($theme . 'assets/js/erp.js');
+$assert(str_contains($erpJs, 'Pesquisar condomínio') && str_contains($erpJs, "role=\"combobox\"") && str_contains($erpJs, "'role', 'option'"), 'js: seletor de condomínio com pesquisa (ADR 0741)');
+$assert(str_contains($css, '.erp-condo-picker {') && str_contains($css, '.erp-condo-picker__list'), 'css: lista do seletor de condomínio (ADR 0741)');
 $assert(str_contains($html, 'data-erp-dashboard-finance') && str_contains($html, 'erp-bars') && str_contains($html, 'erp-donut'), 'dashboard: gráficos reais');
 $assert(str_contains($html, 'R$ 8.000,00') && str_contains($html, '− R$ 1.000,00') && str_contains($html, 'R$ 2.500,00') && str_contains($html, '<dt>Acima de 90 dias</dt><dd>R$ 1.000,00</dd>'), 'dashboard: mês do balancete e inadimplência por atraso');
 $assert(str_contains($html, 'data-erp-table') && str_contains($html, 'Residencial &lt;Exemplo&gt;') && str_contains($html, 'erp-badge--danger">Crítico'), 'dashboard: quadro por condomínio escapado');

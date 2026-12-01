@@ -1,4 +1,4 @@
-# 0742 — Quem abre a vistoria fica responsável por todos os itens
+# 0743 — Quem abre a vistoria fica responsável por todos os itens
 
 - Status: Aceito
 - Data: 01/12/2026

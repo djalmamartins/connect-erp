@@ -114,7 +114,7 @@ final class InspectionBoardTest extends TestCase
         $id = $this->start($inspector, "Portão\nCâmeras");
         $gate = $this->service->get($inspector, $id)['items'][0]['id'];
 
-        // Tira o responsável que veio de quem abriu (ADR 0742): o item fica só com a equipe.
+        // Tira o responsável que veio de quem abriu (ADR 0743): o item fica só com a equipe.
         $this->board->update($inspector, $id, $gate, ['situation' => 'issue', 'note' => 'Motor do portão falhando', 'responsible_user_id' => 0,
             'team_present' => '1', 'team_user_ids' => [$helper->id], 'work_date' => '2026-12-03']);
         self::assertSame(1, $this->tasks('scheduled', '2026-12-03 08:00:00'));

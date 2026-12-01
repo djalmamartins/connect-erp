@@ -230,6 +230,14 @@ p { margin: 0; }
 
 /* 6. Breadcrumbs e cabeçalho de página -------------------------------------- */
 .erp-breadcrumbs ol { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; color: var(--erp-muted); font-size: 12.5px; }
+/* ADR 0742: no topo, o caminho fica numa linha só; os níveis do meio encolhem com reticências e a página atual
+   aparece inteira (no notebook, "Início / Cadastros / Síndico e conselho / Novo membro" quebrava em três linhas). */
+.erp-navbar .erp-breadcrumbs ol { flex-wrap: nowrap; min-width: 0; }
+.erp-navbar .erp-breadcrumbs li { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
+.erp-navbar .erp-breadcrumbs li:first-child, .erp-navbar .erp-breadcrumbs li:last-child { flex-shrink: 0; }
+/* O rótulo "Selecione o condomínio" some da vista abaixo de 1440 px de tela (fica o ícone e a lista; o leitor de tela
+   continua lendo o rótulo), para o caminho caber numa linha. */
+@media (max-width: 1440px) { .erp-condo-switch__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
 .erp-breadcrumbs li + li::before { content: "/"; margin-right: 6px; color: var(--erp-faint); }
 .erp-breadcrumbs a { color: var(--erp-muted); }
 .erp-breadcrumbs a:hover { color: var(--erp-brand-ink); }
@@ -367,7 +375,7 @@ p { margin: 0; }
 .erp-filters .erp-field.erp-field--actions { flex: 0 0 auto; }
 .erp-filters .erp-field.erp-field--compact { flex: 0 1 240px; }
 /* ADR 0716: filtro de um campo só + botão (Mês, Competência, Ano, Data) fica numa linha, inclusive no cabeçalho do quadro e no celular. */
-.erp-filters:has(> div.erp-field--actions:last-child):not(:has(> div:nth-of-type(3))) { display: flex; flex-wrap: nowrap; }
+.erp-filters:has(> div.erp-field--actions:last-child):not(:has(> div:nth-of-type(3))) { display: flex; flex-wrap: wrap; } /* ADR 0742: o botão desce quando não cabe (passava da caixa no App da portaria) */
 .erp-filters:has(> div.erp-field--actions:last-child):not(:has(> div:nth-of-type(3))) > .erp-field:not(.erp-field--actions) { flex: 0 1 240px; width: 240px; min-width: 160px; }
 .erp-muted { color: var(--erp-muted); }
 .erp-trace { margin-top: 8px; font-size: 12px; }
@@ -412,7 +420,7 @@ p { margin: 0; }
 .erp-steps-list { display: grid; gap: 6px; margin: 0 0 12px; padding-left: 20px; color: var(--erp-muted); }
 
 /* 11. Formulários e filtros ------------------------------------------------- */
-.erp-form { display: grid; gap: var(--erp-space-4); }
+.erp-form { display: grid; gap: var(--erp-space-4); align-content: start; } /* ADR 0742: ao lado de uma coluna mais alta, as linhas não esticam (Salvar com 120 px de altura) */
 /* Campos alinhados pelo topo: o texto de ajuda embaixo de um campo não empurra nem estica os vizinhos. */
 .erp-form__grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--erp-space-4); align-items: start; }
 .erp-col-2 { grid-column: span 2; } .erp-col-3 { grid-column: span 3; } .erp-col-4 { grid-column: span 4; } .erp-col-6 { grid-column: span 6; } .erp-col-8 { grid-column: span 8; } .erp-col-9 { grid-column: span 9; } .erp-col-10 { grid-column: span 10; } .erp-col-12 { grid-column: 1 / -1; }
@@ -427,6 +435,11 @@ p { margin: 0; }
 @container (max-width: 480px) {
   .erp-form__grid > .erp-col-3, .erp-form__grid > .erp-col-4 { grid-column: span 6; }
   .erp-form__grid > .erp-col-8, .erp-form__grid > .erp-col-9, .erp-form__grid > .erp-col-10 { grid-column: 1 / -1; }
+}
+/* ADR 0742: grade de coluna lateral (cerca de 300 px no notebook) põe um campo por linha; data com os botões
+   de limpar e calendário não cabia em meia linha ("dd/mm/aa" cortado). */
+@container (max-width: 360px) {
+  .erp-form__grid > [class*="erp-col-"], .erp-form__grid > :where(:not([class*="erp-col-"])) { grid-column: 1 / -1; }
 }
 /* Padrão de campo (ADR 0629): campo sem erp-col-* ocupa meia linha (antes ficava com 1/12 e o rótulo quebrava letra a letra). */
 .erp-form__grid > :where(:not([class*="erp-col-"])) { grid-column: span 6; }
@@ -999,6 +1012,30 @@ td.is-num .erp-inline-form + .erp-btn { margin-top: var(--erp-space-2, 8px); }
 /* Barra superior em "Todos": o rótulo vira "Selecione o condomínio" para indicar onde escolher. */
 .erp-condo-switch.is-unset { max-width: 460px; }
 .erp-condo-switch.is-unset .erp-condo-switch__label { color: var(--erp-brand); }
+/* Seletor com busca (ADR 0741): botão no lugar do <select> e lista com campo de pesquisa. */
+.erp-condo-switch.has-picker { position: relative; }
+.erp-condo-switch__button { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 240px; height: 32px; padding: 0 10px 0 12px; border: 0; border-radius: var(--erp-radius-pill); background: var(--erp-surface); color: var(--erp-text); font: inherit; font-weight: 650; cursor: pointer; }
+.erp-condo-switch__button:hover { box-shadow: inset 0 0 0 1px var(--erp-brand-line); }
+.erp-condo-switch__button:focus-visible { outline: 3px solid var(--erp-focus); outline-offset: 1px; }
+.erp-condo-switch__value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.erp-condo-switch__caret { flex: none; width: 16px; height: 16px; color: var(--erp-brand-ink); transition: transform .15s var(--erp-ease); }
+.erp-condo-switch.is-open .erp-condo-switch__caret { transform: rotate(180deg); }
+.erp-condo-switch.is-busy .erp-condo-switch__button { opacity: .6; cursor: progress; }
+.erp-condo-picker { position: absolute; left: 0; top: calc(100% + 8px); z-index: 60; width: 360px; max-width: calc(100vw - 32px); padding: 8px; border: 1px solid var(--erp-border); border-radius: var(--erp-radius-lg); background: var(--erp-surface); box-shadow: var(--erp-shadow-raised); }
+.erp-condo-picker__search { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border: 1px solid var(--erp-border); border-radius: var(--erp-radius-md); color: var(--erp-muted); }
+.erp-condo-picker__search:focus-within { border-color: var(--erp-brand); box-shadow: 0 0 0 3px rgba(7, 136, 76, .12); }
+.erp-condo-picker__search svg { flex: none; width: 17px; height: 17px; }
+.erp-condo-picker__search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--erp-text); font: inherit; }
+.erp-condo-picker__search input::-webkit-search-cancel-button { display: none; } /* Esc limpa a pesquisa */
+.erp-condo-picker__list { max-height: min(340px, 60vh); margin: 6px 0 0; padding: 0; overflow-y: auto; list-style: none; overscroll-behavior: contain; }
+.erp-condo-picker__list [role="option"] { position: relative; padding: 9px 34px 9px 12px; border-radius: var(--erp-radius-sm); color: var(--erp-text); cursor: pointer; line-height: 1.3; }
+.erp-condo-picker__list [role="option"].is-all { margin-bottom: 4px; color: var(--erp-muted); font-weight: 600; }
+.erp-condo-picker__list [role="option"].is-active { background: var(--erp-brand-soft); }
+.erp-condo-picker__list [aria-selected="true"] { color: var(--erp-brand-ink); font-weight: 700; }
+.erp-condo-picker__list [aria-selected="true"]::after { content: ""; position: absolute; right: 12px; top: 50%; width: 6px; height: 11px; margin-top: -7px; border: solid var(--erp-brand); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.erp-condo-picker__status { margin: 6px 4px 2px; color: var(--erp-muted); font-size: 12px; }
+@media (max-width: 900px) { .erp-condo-switch__button { max-width: 38vw; } }
+@media (max-width: 640px) { .erp-condo-picker { position: fixed; left: 16px; right: 16px; top: 72px; width: auto; max-width: none; } }
 /* Visão geral única (ADR 0154): identificação em blocos dentro de um cartão. */
 .erp-condo-blocks { display: grid; gap: var(--erp-space-4); }
 .erp-condo-blocks h3 { margin: 0 0 8px; color: var(--erp-muted); font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
@@ -1176,7 +1213,7 @@ td.is-num .erp-inline-form + .erp-btn { margin-top: var(--erp-space-2, 8px); }
 #unit-occupant-dialog .erp-check { display: flex; margin: 4px 0; }
 
 /* Síndico e conselho: escolher a pessoa e sugestões do nome (ADR 0686) */
-.erp-board-picker__tabs { margin-bottom: 12px; }
+.erp-board-picker__tabs { margin-bottom: 12px; flex-wrap: wrap; column-gap: var(--erp-space-4); overflow: visible; } /* ADR 0742: as abas quebram linha na coluna lateral em vez de cortar */
 .erp-board-picker__panel { display: grid; gap: 6px; }
 .erp-board-picker__status { margin: 4px 0 0; font-size: 13px; }
 .erp-board-picker__list { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow: auto; border: 1px solid var(--erp-border); border-radius: 8px; }
