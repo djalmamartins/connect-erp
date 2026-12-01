@@ -7,7 +7,7 @@ namespace MovesOSTests\Unit;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Telas de notebook (1366 e 1280 px) com o menu de 270 px, ADR 0741. Pedido do Djalma em 01/12/2026: a Agenda do
+ * Telas de notebook (1366 e 1280 px) com o menu de 270 px, ADR 0742. Pedido do Djalma em 01/12/2026: a Agenda do
  * Meu Dia ficava espremida em três colunas; o Painel da visita passa para largura total e a tela divide em duas.
  */
 final class NotebookLayoutTest extends TestCase

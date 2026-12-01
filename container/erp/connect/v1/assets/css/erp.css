@@ -230,7 +230,7 @@ p { margin: 0; }
 
 /* 6. Breadcrumbs e cabeçalho de página -------------------------------------- */
 .erp-breadcrumbs ol { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; color: var(--erp-muted); font-size: 12.5px; }
-/* ADR 0741: no topo, o caminho fica numa linha só; os níveis do meio encolhem com reticências e a página atual
+/* ADR 0742: no topo, o caminho fica numa linha só; os níveis do meio encolhem com reticências e a página atual
    aparece inteira (no notebook, "Início / Cadastros / Síndico e conselho / Novo membro" quebrava em três linhas). */
 .erp-navbar .erp-breadcrumbs ol { flex-wrap: nowrap; min-width: 0; }
 .erp-navbar .erp-breadcrumbs li { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
@@ -375,7 +375,7 @@ p { margin: 0; }
 .erp-filters .erp-field.erp-field--actions { flex: 0 0 auto; }
 .erp-filters .erp-field.erp-field--compact { flex: 0 1 240px; }
 /* ADR 0716: filtro de um campo só + botão (Mês, Competência, Ano, Data) fica numa linha, inclusive no cabeçalho do quadro e no celular. */
-.erp-filters:has(> div.erp-field--actions:last-child):not(:has(> div:nth-of-type(3))) { display: flex; flex-wrap: wrap; } /* ADR 0741: o botão desce quando não cabe (passava da caixa no App da portaria) */
+.erp-filters:has(> div.erp-field--actions:last-child):not(:has(> div:nth-of-type(3))) { display: flex; flex-wrap: wrap; } /* ADR 0742: o botão desce quando não cabe (passava da caixa no App da portaria) */
 .erp-filters:has(> div.erp-field--actions:last-child):not(:has(> div:nth-of-type(3))) > .erp-field:not(.erp-field--actions) { flex: 0 1 240px; width: 240px; min-width: 160px; }
 .erp-muted { color: var(--erp-muted); }
 .erp-trace { margin-top: 8px; font-size: 12px; }
@@ -420,7 +420,7 @@ p { margin: 0; }
 .erp-steps-list { display: grid; gap: 6px; margin: 0 0 12px; padding-left: 20px; color: var(--erp-muted); }
 
 /* 11. Formulários e filtros ------------------------------------------------- */
-.erp-form { display: grid; gap: var(--erp-space-4); align-content: start; } /* ADR 0741: ao lado de uma coluna mais alta, as linhas não esticam (Salvar com 120 px de altura) */
+.erp-form { display: grid; gap: var(--erp-space-4); align-content: start; } /* ADR 0742: ao lado de uma coluna mais alta, as linhas não esticam (Salvar com 120 px de altura) */
 /* Campos alinhados pelo topo: o texto de ajuda embaixo de um campo não empurra nem estica os vizinhos. */
 .erp-form__grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--erp-space-4); align-items: start; }
 .erp-col-2 { grid-column: span 2; } .erp-col-3 { grid-column: span 3; } .erp-col-4 { grid-column: span 4; } .erp-col-6 { grid-column: span 6; } .erp-col-8 { grid-column: span 8; } .erp-col-9 { grid-column: span 9; } .erp-col-10 { grid-column: span 10; } .erp-col-12 { grid-column: 1 / -1; }
@@ -436,7 +436,7 @@ p { margin: 0; }
   .erp-form__grid > .erp-col-3, .erp-form__grid > .erp-col-4 { grid-column: span 6; }
   .erp-form__grid > .erp-col-8, .erp-form__grid > .erp-col-9, .erp-form__grid > .erp-col-10 { grid-column: 1 / -1; }
 }
-/* ADR 0741: grade de coluna lateral (cerca de 300 px no notebook) põe um campo por linha; data com os botões
+/* ADR 0742: grade de coluna lateral (cerca de 300 px no notebook) põe um campo por linha; data com os botões
    de limpar e calendário não cabia em meia linha ("dd/mm/aa" cortado). */
 @container (max-width: 360px) {
   .erp-form__grid > [class*="erp-col-"], .erp-form__grid > :where(:not([class*="erp-col-"])) { grid-column: 1 / -1; }
@@ -1189,7 +1189,7 @@ td.is-num .erp-inline-form + .erp-btn { margin-top: var(--erp-space-2, 8px); }
 #unit-occupant-dialog .erp-check { display: flex; margin: 4px 0; }
 
 /* Síndico e conselho: escolher a pessoa e sugestões do nome (ADR 0686) */
-.erp-board-picker__tabs { margin-bottom: 12px; flex-wrap: wrap; column-gap: var(--erp-space-4); overflow: visible; } /* ADR 0741: as abas quebram linha na coluna lateral em vez de cortar */
+.erp-board-picker__tabs { margin-bottom: 12px; flex-wrap: wrap; column-gap: var(--erp-space-4); overflow: visible; } /* ADR 0742: as abas quebram linha na coluna lateral em vez de cortar */
 .erp-board-picker__panel { display: grid; gap: 6px; }
 .erp-board-picker__status { margin: 4px 0 0; font-size: 13px; }
 .erp-board-picker__list { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow: auto; border: 1px solid var(--erp-border); border-radius: 8px; }

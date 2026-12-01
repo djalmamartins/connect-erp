@@ -1,4 +1,4 @@
-# 0741 — Telas de notebook: colunas pela largura do conteúdo e Painel da visita em largura total
+# 0742 — Telas de notebook: colunas pela largura do conteúdo e Painel da visita em largura total
 
 - Status: Aceito
 - Data: 01/12/2026

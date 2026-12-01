@@ -30,7 +30,7 @@
 .md-week__day.has-late.is-selected { box-shadow: 0 0 0 3px var(--erp-danger-soft, rgba(220, 38, 38, .18)), 0 8px 20px rgba(0, 0, 0, .12); }
 .md-week__dot--late { background: var(--erp-danger); color: #fff; }
 
-/* Colunas pela largura do conteúdo (ADR 0741), não da janela: com o menu de 270 px, um notebook de 1366 px
+/* Colunas pela largura do conteúdo (ADR 0742), não da janela: com o menu de 270 px, um notebook de 1366 px
    deixa só ~1000 px para o quadro. Três colunas só a partir de 1240 px de conteúdo; abaixo disso, Agenda e
    Para agendar dividem a tela e o Painel da visita fica em largura total: em cima quando há uma visita escolhida,
    embaixo enquanto é só o aviso de como escolher. Até 720 px, uma coluna. */
