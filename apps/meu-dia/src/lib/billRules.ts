@@ -14,10 +14,16 @@ export function isCompanyBill(b: BillLike): boolean {
   return b.source === 'company';
 }
 
+/** Conta fixa de um mês ainda não gerado (ADR 0746): aparece no dia, sem baixa. */
+export function isForecastBill(b: BillLike): boolean {
+  return b.source === 'forecast';
+}
+
 /** Linha de baixo do cartão da conta. */
 export function billSubtitle(b: BillLike, today: string): string {
   const parts = [b.condominium, b.payment_label ?? null];
   if (b.paid_on) parts.push(`Pago em ${shortDay(b.paid_on)}`);
+  else if (isForecastBill(b)) parts.push('Conta fixa prevista');
   else if (b.amount_pending) parts.push('Falta o valor do mês');
   else if (b.debit_failed) parts.push('Débito não caiu');
   else if (b.due_on < today) parts.push(`Venceu em ${shortDay(b.due_on)}`);
@@ -35,7 +41,7 @@ export function billTone(b: BillLike, today: string): 'paid' | 'late' | 'auto' |
 
 /** O que o menu oferece (regra pura): débito só a partir do vencimento; Paguei só com conta bancária sugerida. */
 export function billOptions(b: BillLike, today: string): ('debit_ok' | 'debit_fail' | 'pay')[] {
-  if (b.paid_on || isCompanyBill(b)) return [];
+  if (b.paid_on || isCompanyBill(b) || isForecastBill(b)) return [];
   if (b.automatic) return b.due_on <= today ? ['debit_ok', 'debit_fail'] : [];
   return b.bank_account_id ? ['pay'] : [];
 }

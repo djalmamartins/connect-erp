@@ -71,7 +71,7 @@ recorte: main form:not([method=get])
 
 ## As contas do mês nascem sozinhas
 
-Todo dia, de madrugada, o sistema gera as contas do mês de cada lançamento fixo ativo e, a partir do dia 20, também as do mês seguinte. Não duplica: a conta de cada mês é gerada uma vez só. As despesas aparecem no **Meu Dia** de quem cuida do financeiro do condomínio, no dia do vencimento, para pagar ou, no débito automático, conferir se caiu.
+Todo dia, de madrugada, o sistema gera as contas do mês de cada lançamento fixo ativo e, a partir do dia 20, também as do mês seguinte. Não duplica: a conta de cada mês é gerada uma vez só. As despesas aparecem no **Meu Dia** de quem cuida do financeiro do condomínio (responsável financeiro, quem está no item Contas fixas do checklist, Financeiro e Auxiliar administrativo), no dia do vencimento, para pagar ou, no débito automático, conferir se caiu. Se a rotina da madrugada não rodou, o Meu Dia gera a conta do mês ao abrir; meses mais à frente aparecem como **Conta fixa prevista**.
 
 ## Pesquisar e filtrar
 
