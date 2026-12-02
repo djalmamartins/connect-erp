@@ -8,13 +8,13 @@ use Dompdf\Dompdf;
 use Dompdf\Options;
 use setasign\Fpdi\Fpdi;
 use setasign\Fpdi\PdfParser\StreamReader;
+use Source\Support\Letterhead;
 use Source\Support\RichText;
 
 /**
- * Folha em papel timbrado da Connect, em A4 retrato (ADR 0735), no modelo do PDF de comunicado que o Djalma mandou:
- * logo à esquerda e os dados da Connect (nome, CNPJ e endereço, os mesmos das listas, ListDocument::issuer) ao centro,
- * linha escura, data à direita, condomínio e título centralizados em negrito, o texto formatado e, no rodapé, o site e
- * o número da página.
+ * Folha em papel timbrado da Connect, em A4 retrato (ADR 0735; desde 02/12 no papel timbrado padrão, ADR 0746):
+ * cabeçalho e rodapé de Source\Support\Letterhead, data à direita, condomínio e título centralizados em negrito e o
+ * texto formatado.
  *
  * Usada pelo comunicado (com os anexos juntados no fim), pelo edital e pela ata da assembleia (com linhas de assinatura).
  * Anexo em PDF entra página por página (FPDI); imagem (JPG, PNG) entra numa página própria, ajustada à folha; outros
@@ -30,13 +30,9 @@ final class LetterheadDocument
     public static function html(array $doc): string
     {
         $e = static fn (string $t): string => htmlspecialchars($t, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        $issuer = ListDocument::issuer();
-        $logo = ListDocument::logo();
         $html = '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>'
-            . '@page{margin:40px 44px 56px}body{font-family:"DejaVu Sans",sans-serif;font-size:10.5px;line-height:1.55;color:#222}'
-            . '.top{width:100%;border-collapse:collapse;border-bottom:1px solid #222}.top td{border:0;padding:0 0 10px;vertical-align:middle}'
-            . '.top .brand{width:26%;text-align:center}.logo{height:38px}.issuer{text-align:center;font-size:9px;line-height:1.35}'
-            . '.issuer strong{display:block;font-size:14.5px;letter-spacing:.2px;margin-bottom:2px}'
+            . '@page{margin:34px 44px ' . Letterhead::BOTTOM_MARGIN_PX . 'px}body{font-family:"DejaVu Sans",sans-serif;font-size:10.5px;line-height:1.55;color:#222}'
+            . Letterhead::css()
             . '.date{text-align:right;margin:5px 0 0;font-size:9.5px}.head{text-align:center;margin:4px 0 22px;font-size:10.5px;font-weight:bold}'
             . '.body p{margin:0 0 9px}.body ul,.body ol{margin:0 0 9px 18px;padding:0}.body li{margin:0 0 4px}.body h1,.body h2,.body h3{font-size:12px;margin:12px 0 6px}'
             . '.body blockquote{margin:0 0 9px;padding-left:10px;border-left:2px solid #bbb;color:#444}.body a{color:#2a6ab3;font-weight:bold;text-decoration:none}'
@@ -45,8 +41,8 @@ final class LetterheadDocument
             . '.signs{width:100%;margin-top:42px;border-collapse:collapse}.signs td{width:50%;padding:28px 14px 0;text-align:center;font-size:9.5px;vertical-align:top}'
             . '.signs span{display:block;border-top:1px solid #222;padding-top:4px}.footnote{margin-top:18px;font-size:8px;color:#666;word-break:break-all}'
             . '</style></head><body>';
-        $html .= '<table class="top"><tr><td class="brand">' . ($logo !== '' ? '<img class="logo" src="' . $logo . '" alt="">' : '') . '</td>'
-            . '<td class="issuer"><strong>' . $e($issuer['name']) . '</strong>CNPJ: ' . $e($issuer['document']) . '<br>' . $e($issuer['address']) . '</td></tr></table>'
+        // Papel timbrado padrão (ADR 0746): cabeçalho com logo, razão social e CNPJ e a marca clarinha no fundo.
+        $html .= Letterhead::markHtml() . Letterhead::head()
             . '<div class="date">' . $e($doc['date'] ?? date('d/m/Y')) . '</div>'
             . '<div class="head">' . $e($doc['condominium']) . '<br>' . $e($doc['title']) . '</div>';
         // O texto já vem limpo pela lista curta do editor (RichText, ADR 0610); limpa de novo por segurança.

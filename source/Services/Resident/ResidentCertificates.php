@@ -16,6 +16,7 @@ use Source\Services\Erp\UnitDocuments;
 use Source\Services\Support\TicketDesk;
 use Source\Services\Support\TicketService;
 use Source\Support\Audit;
+use Source\Support\Letterhead;
 use Source\Support\QrCode;
 
 /**
@@ -157,6 +158,7 @@ final class ResidentCertificates
         $dompdf->loadHtml(self::html($this->document($link, $id), DocumentVerification::configuredBase()), 'UTF-8');
         $dompdf->setPaper('A4', 'portrait');
         $dompdf->render();
+        \Source\Support\Letterhead::footer($dompdf);   // rodapé do papel timbrado padrão (ADR 0746)
         return (string)$dompdf->output();
     }
 
@@ -213,8 +215,9 @@ final class ResidentCertificates
         $verify = $footer !== null ? '<p>Para conferir a autenticidade, acesse <b>' . $e($footer['address']) . '</b> e digite o código.</p>' : '';
         $qrImg = $qr !== null ? '<img class="qr" src="data:image/svg+xml;base64,' . base64_encode($qr) . '" alt="">' : '';
         return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>
-            body { font-family: "DejaVu Sans", sans-serif; font-size: 11px; color: #17221d; margin: 24px 28px; }
-            .issuer { color: #5b6b63; font-size: 10px; } h1 { font-size: 20px; margin: 2px 0 14px; color: #0d2e27; }
+            @page { margin: 30px 34px ' . Letterhead::BOTTOM_MARGIN_PX . 'px; }
+            body { font-family: "DejaVu Sans", sans-serif; font-size: 11px; color: #17221d; margin: 0; }
+            ' . Letterhead::css() . ' h1 { font-size: 20px; margin: 10px 0 14px; color: #0d2e27; }
             .meta { width: 100%; border-collapse: collapse; margin-bottom: 14px; } .meta td { padding: 6px 8px; border: 1px solid #dfe6e2; }
             .meta span { display: block; color: #5b6b63; font-size: 9px; } .clear { font-size: 16px; font-weight: bold; color: #078b4c; margin: 4px 0; }
             h3 { font-size: 12px; margin: 16px 0 6px; } table { width: 100%; border-collapse: collapse; }
@@ -222,8 +225,7 @@ final class ResidentCertificates
             .sign { margin-top: 36px; } .sign td { width: 50%; padding: 26px 12px 0; border: 0; } .line { border-top: 1px solid #17221d; padding-top: 4px; text-align: center; }
             .foot { margin-top: 26px; border-top: 1px solid #dfe6e2; padding-top: 10px; } .code { font-size: 14px; font-weight: bold; letter-spacing: 1px; }
             .qr { float: right; width: 84px; height: 84px; } .muted { color: #5b6b63; font-size: 9px; }
-        </style></head><body>
-            <div class="issuer">Connect · administradora de condomínios</div><h1>Certidão de Débitos</h1>
+        </style></head><body>' . Letterhead::markHtml() . Letterhead::head() . '<h1>Certidão de Débitos</h1>
             <table class="meta"><tr><td><span>Condomínio</span>' . $condo . '</td><td><span>Unidade</span>' . $unit . '</td><td><span>Data de referência</span>'
             . $date($doc['as_of']) . '</td><td><span>Nº</span>' . (int)$doc['id'] . '</td></tr></table>' . $text . $table . '
             <table class="sign"><tr><td><div class="line">Síndico(a)</div></td><td><div class="line">Connect · administradora de condomínios</div></td></tr></table>

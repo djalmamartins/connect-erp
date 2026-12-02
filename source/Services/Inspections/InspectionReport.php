@@ -65,6 +65,7 @@ final class InspectionReport
         $dompdf->loadHtml($html, 'UTF-8');
         $dompdf->setPaper('A4', 'portrait');
         $dompdf->render();
+        \Source\Support\Letterhead::footer($dompdf);   // rodapé do papel timbrado padrão (ADR 0746)
         return (string)$dompdf->output();
     }
 

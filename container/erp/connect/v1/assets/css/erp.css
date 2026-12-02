@@ -1259,11 +1259,17 @@ td.is-num .erp-inline-form + .erp-btn { margin-top: var(--erp-space-2, 8px); }
 .erp-report-sheet.erp-main { width: 210mm; max-width: calc(100% - 32px); min-height: 297mm; margin: 24px auto 40px; padding: 12mm 12mm 10mm; background: #fff; box-shadow: 0 10px 30px rgba(20, 44, 33, .16); font-size: 12.5px; display: flex; flex-direction: column; gap: 14px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .erp-report-sheet > * { min-width: 0; }
 .erp-report-head { display: grid; gap: 10px; }
-.erp-report-band { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 18px; background: var(--erp-sidebar); border-bottom: 4px solid var(--erp-accent); border-radius: 6px 6px 0 0; color: #fff; }
-.erp-report-band__logo { height: 38px; width: auto; }
-.erp-report-band__title { text-align: right; min-width: 0; }
-.erp-report-band__title span { display: block; color: var(--erp-sidebar-ink); font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
-.erp-report-band__title h1 { margin: 2px 0 0; color: #fff; font-size: 19px; line-height: 1.2; }
+.erp-report-sheet { position: relative; }
+.erp-report-letterhead { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 0 10px; border-bottom: 1px solid #c5a131; }
+.erp-report-letterhead__logo { height: 58px; width: auto; }
+.erp-report-letterhead__company { text-align: right; min-width: 0; line-height: 1.35; }
+.erp-report-letterhead__company strong { display: block; color: #0d2e27; font-size: 13px; letter-spacing: .02em; }
+.erp-report-letterhead__company span { display: block; color: #5f6663; font-size: 11px; }
+.erp-report-title { text-align: center; }
+.erp-report-title span { display: block; color: #8a6d1c; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.erp-report-title h1 { margin: 2px 0 0; color: #0d2e27; font-size: 19px; line-height: 1.2; }
+.erp-report-mark { position: absolute; right: 0; bottom: 64px; width: 200px; height: auto; pointer-events: none; z-index: 0; }
+.erp-report-sheet > :not(.erp-report-mark) { position: relative; z-index: 1; }
 .erp-report-meta { display: flex; flex-wrap: wrap; margin: 0; border: 1px solid var(--erp-border); border-radius: 6px; }
 .erp-report-meta > div { flex: 1 1 120px; padding: 6px 10px; border-left: 1px solid var(--erp-border); }
 .erp-report-meta > div:first-child { border-left: 0; }
@@ -1272,7 +1278,8 @@ td.is-num .erp-inline-form + .erp-btn { margin-top: var(--erp-space-2, 8px); }
 .erp-report-meta dd { margin: 1px 0 0; font-weight: 600; overflow-wrap: anywhere; }
 .erp-report-meta--params { background: var(--erp-surface-muted); }
 .erp-report-lead { margin: 0; color: var(--erp-muted); font-size: 12px; }
-.erp-report-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--erp-border); color: var(--erp-muted); font-size: 10.5px; }
+.erp-report-foot { display: flex; flex-direction: column; gap: 1px; margin-top: auto; padding-top: 8px; border-top: 1px solid #c5a131; color: #5f6663; font-size: 10px; }
+.erp-report-foot__note { margin-top: 4px; font-size: 9.5px; color: var(--erp-muted); }
 /* O que é da tela e não do relatório some: filtros (viram parâmetros), botões, abas, paginação e avisos de ajuda. */
 .erp-report-sheet .erp-filters, .erp-report-sheet .erp-btn, .erp-report-sheet .erp-page-intro, .erp-report-sheet .erp-no-print,
 .erp-report-sheet .erp-tabs, .erp-report-sheet .erp-pagination, .erp-report-sheet .erp-unit-doc__actions, .erp-report-sheet .erp-trace,
@@ -1291,8 +1298,8 @@ td.is-num .erp-inline-form + .erp-btn { margin-top: var(--erp-space-2, 8px); }
 @media screen and (max-width: 860px) {
   .erp-report-toolbar__hint { display: none; }
   .erp-report-sheet.erp-main { width: auto; min-height: 0; margin: 12px 8px 24px; max-width: none; padding: 16px 12px; }
-  .erp-report-band { flex-direction: column; align-items: flex-start; }
-  .erp-report-band__title { text-align: left; }
+  .erp-report-letterhead { flex-direction: column; align-items: flex-start; }
+  .erp-report-letterhead__company { text-align: left; }
 }
 @media print {
   @page { size: A4; margin: 12mm 11mm 14mm; @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 8pt Inter, Arial, sans-serif; color: #65746d; } }
@@ -1303,6 +1310,7 @@ td.is-num .erp-inline-form + .erp-btn { margin-top: var(--erp-space-2, 8px); }
   .erp-report-sheet .erp-card--flush, .erp-report-sheet .erp-card:has(.erp-table) { break-inside: auto; }
   .erp-report-sheet thead { display: table-header-group; }
   .erp-report-sheet tfoot { display: table-row-group; }
+  .erp-report-mark { position: fixed; right: -8mm; bottom: -6mm; width: 62mm; }
 }
 
 /* Boas-vindas do proprietário e do inquilino (ADR 0710): botões empilhados na ficha e na janela da lista. */

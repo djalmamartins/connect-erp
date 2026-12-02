@@ -103,11 +103,7 @@ final class AccountabilityBookDocument
         $dompdf->loadHtml($this->html($view, $base), 'UTF-8');
         $dompdf->setPaper('A4', 'portrait');
         $dompdf->render();
-        $canvas = $dompdf->getCanvas();
-        $font = $dompdf->getFontMetrics()->getFont('DejaVu Sans');
-        $label = sprintf('%s · %s', (string)($view['condominium']['name'] ?? ''),
-            $view['kind'] === 'annual' ? 'Livro anual de ' . $view['period'] : CashBookDocument::monthLabel((string)$view['period']));
-        $canvas->page_text(34, $canvas->get_height() - 28, $label . '   ·   Página {PAGE_NUM} de {PAGE_COUNT}', $font, 7, [0.40, 0.45, 0.43]);
+        \Source\Support\Letterhead::footer($dompdf);   // rodapé do papel timbrado padrão (ADR 0746)
         return (string)$dompdf->output();
     }
 

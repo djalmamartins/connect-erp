@@ -11,6 +11,7 @@ use setasign\Fpdi\PdfParser\StreamReader;
 use InvalidArgumentException;
 use PDO;
 use Source\Core\Connect;
+use Source\Support\Letterhead;
 use ZipArchive;
 
 /**
@@ -157,7 +158,6 @@ final class ListDocument
     public static function html(array $table, array $meta, ?int $cut = null): string
     {
         $e = static fn (string $t): string => htmlspecialchars($t, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        $issuer = self::issuer();
         $rows = array_slice($table['rows'], 0, self::MAX_PDF_ROWS);
         $cut ??= count($table['rows']) - count($rows);
         $numeric = [];
@@ -168,20 +168,16 @@ final class ListDocument
         // dados da Connect centralizados à direita, linha escura, data à direita, condomínio e título centralizados em
         // negrito, tabela com cabeçalho em negrito entre linhas cinza e rodapé com linha, site e página em negrito itálico.
         $html = '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>'
-            . '@page{margin:40px 30px 52px}body{font-family:"DejaVu Sans",sans-serif;font-size:9.5px;color:#333}'
-            . '.top{width:100%;border-collapse:collapse;border-bottom:1px solid #222}.top td{border:0;padding:0 0 10px;vertical-align:middle}'
-            . '.top .brand{width:26%;text-align:center}.logo{height:38px}.issuer{text-align:center;font-size:9px;line-height:1.35;color:#222}'
-            . '.issuer strong{display:block;font-size:14.5px;letter-spacing:.2px;color:#222;margin-bottom:2px}'
+            . '@page{margin:34px 30px ' . Letterhead::BOTTOM_MARGIN_PX . 'px}body{font-family:"DejaVu Sans",sans-serif;font-size:9.5px;color:#333}' . Letterhead::css()
             . '.date{text-align:right;margin:5px 0 0;font-size:9.5px;color:#222}.head{text-align:center;margin:2px 0 12px;color:#222}'
             . '.head .condo{font-size:11px;font-weight:bold}.head .title{font-size:11px;font-weight:bold;margin-top:6px}'
             . 'table.list{width:100%;border-collapse:collapse}table.next{page-break-before:always}thead{display:table-header-group}'
             . 'table.list th{text-align:left;font-weight:bold;color:#222;border-top:1px solid #d6d6d6;border-bottom:1px solid #d6d6d6;padding:6px 8px}'
             . 'table.list td{padding:7px 8px;border-bottom:1px solid #dedede;vertical-align:middle}tr{page-break-inside:avoid}'
-            . '.list td.sheet{padding:0;border:0}.num{text-align:right;white-space:nowrap}.empty,.cut{text-align:center;color:#666;padding:14px}</style></head><body>';
+            . '.list td.sheet{padding:0;border:0}.num{text-align:right;white-space:nowrap}.empty,.cut{text-align:center;color:#666;padding:14px}</style></head><body>' . Letterhead::markHtml();
         // O cabeçalho inteiro (Connect, data, condomínio e título) fica no thead para se repetir em cada página, como no modelo.
-        $logo = self::logo();
-        $sheetHead = '<table class="top"><tr><td class="brand">' . ($logo !== '' ? '<img class="logo" src="' . $logo . '" alt="">' : '') . '</td>'
-            . '<td class="issuer"><strong>' . $e($issuer['name']) . '</strong>CNPJ: ' . $e($issuer['document']) . '<br>' . $e($issuer['address']) . '</td></tr></table>';
+        // Papel timbrado padrão (ADR 0746): logo, razão social e CNPJ; endereço e contatos vão no rodapé.
+        $sheetHead = Letterhead::head();
         $sheetHead .= '<div class="date">' . $e($meta['date'] ?? date('d/m/Y')) . '</div><div class="head">'
             . '<div class="condo">' . $e((string)($meta['condominium'] ?? 'Todos os condomínios')) . '</div>'
             . '<div class="title">' . $e($meta['title']) . '</div></div>';
@@ -261,24 +257,12 @@ final class ListDocument
     }
 
     /**
-     * Rodapé em cada página: linha escura, o site à esquerda e o número da página à direita. Nas listas (modelo 3) em
-     * negrito itálico; na prestação de contas (PDF de outubro) em texto normal ($emphasis = false).
+     * Rodapé em cada página: o do papel timbrado padrão (ADR 0746), com fio dourado, razão social e CNPJ, endereço,
+     * telefone, e-mail e site, e o número da página. $emphasis fica só por compatibilidade com quem já chama.
      */
     public static function footer(Dompdf $dompdf, bool $emphasis = true, bool $pageNumber = true, int $pageOffset = 0): void
     {
-        $canvas = $dompdf->getCanvas();
-        $metrics = $dompdf->getFontMetrics();
-        $font = ($emphasis ? $metrics->getFont('DejaVu Sans', 'bold_italic') : null) ?? $metrics->getFont('DejaVu Sans');
-        [$width, $height] = [$canvas->get_width(), $canvas->get_height()];
-        $canvas->page_line(30, $height - 36, $width - 30, $height - 36, [0.13, 0.13, 0.13], 0.6);
-        $canvas->page_text(30, $height - 30, self::issuer()['site'], $font, 8, [0.07, 0.07, 0.07]);
-        if (!$pageNumber) {
-            return;   // a numeração vem depois, na junção com os comprovantes (AccountabilityDocument::merge)
-        }
-        $canvas->page_script(static function (int $page, int $pages, $canvas, $metrics) use ($font, $width, $height, $pageOffset): void {
-            $text = (string)($page + $pageOffset);
-            $canvas->text($width - 30 - $metrics->getTextWidth($text, $font, 8), $height - 30, $text, $font, 8, [0.07, 0.07, 0.07]);
-        });
+        Letterhead::footer($dompdf, $pageNumber, $pageOffset);
     }
 
     private static function xlsx(array $table, array $meta): string
