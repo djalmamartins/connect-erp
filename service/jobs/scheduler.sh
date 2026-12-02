@@ -17,6 +17,8 @@
 #   "Contas da semana" já conta com elas.
 # - De hora em hora: consulta dos boletos em aberto nos bancos reais (tools/bank-charges-sync.php, ADR 0156).
 #   Dá baixa do que foi pago sem depender do webhook (que precisa de endereço público).
+# - De hora em hora, a partir das 12h: contas de condomínio sem baixa ao meio-dia avisam a administração no sininho
+#   (tools/my-day-noon-bills.php, ADR 0746), uma vez por dia por pessoa.
 set -u
 cd "$(dirname "$0")/../.."
 last_daily=""
@@ -37,6 +39,7 @@ while true; do
     hour_key=$(date +%Y-%m-%dT%H)
     if [ "$hour_key" != "$last_hourly" ]; then
         php tools/bank-charges-sync.php 200 || echo "bank-charges-sync falhou com código $?" >&2
+        php tools/my-day-noon-bills.php >/dev/null || echo "my-day-noon-bills falhou com código $?" >&2
         last_hourly=$hour_key
     fi
     php tools/notifications-dispatch.php 50 || echo "notifications-dispatch falhou com código $?" >&2

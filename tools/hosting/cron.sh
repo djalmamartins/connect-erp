@@ -66,7 +66,8 @@ case "$group" in
     hora)
         # Consulta dos boletos em aberto nos bancos reais (ADR 0156): dá baixa mesmo sem webhook.
         # Vigia (ADR 0333): avisa por e-mail quando uma rotina parou, o backup atrasou ou a fila de avisos falhou.
-        jobs=("$php_bin tools/bank-charges-sync.php 200" "$php_bin tools/hosting/watchdog.php")
+        # Contas sem baixa ao meio-dia (ADR 0746): a partir das 12h avisa a administração, uma vez por dia por pessoa.
+        jobs=("$php_bin tools/bank-charges-sync.php 200" "$php_bin tools/my-day-noon-bills.php" "$php_bin tools/hosting/watchdog.php")
         ;;
     dia)
         # Avisos do checklist de chegada e lembretes do atendimento de cobrança (ADR 0315); PDFs de vistoria já

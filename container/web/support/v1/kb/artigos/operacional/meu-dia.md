@@ -92,7 +92,9 @@ Quando terminar, use o botão de concluir (✓) no compromisso. Para desmarcar, 
 
 Quem cuida do financeiro de um condomínio vê as contas a pagar do prédio no Meu Dia, no dia do vencimento: água, luz, telefone, salários, guias de impostos e qualquer outra conta lançada em [[Financeiro > Contas a pagar]].
 
-- **De quem é a conta**: do **Responsável financeiro** escolhido no cadastro do condomínio ([[Condomínios > Editar]], em Contrato de administração). Sem responsável, a conta aparece para todos do papel **Financeiro** que atendem o prédio.
+- **De quem é a conta**: aparece para o **Responsável financeiro** escolhido no cadastro do condomínio ([[Condomínios > Editar]], em Contrato de administração), para quem está marcado como responsável ou na equipe do item **Contas fixas do condomínio** do [[Checklist de chegada]] e para todos do **Financeiro** e do **Auxiliar administrativo** que atendem o prédio.
+- **Meses à frente**: ao andar para frente na faixa dos dias, as contas fixas de um mês que ainda não foi gerado aparecem no dia certo com a etiqueta **Conta fixa prevista**. Elas não têm baixa ainda; o botão **Ver conta fixa** abre o lançamento fixo. Quando o mês chega, a conta é gerada sozinha e ganha os botões de baixa.
+- **Ao meio-dia**: conta que vence hoje (ou já venceu) e continua sem baixa às 12h gera um aviso no sininho da administração (Gerente e Administrador global), **Contas sem baixa ao meio-dia**, com as contas e o total, para cobrar ou corrigir.
 - **Na segunda-feira às 7h**, o sininho avisa "Contas da semana" com quantas vencem de segunda a domingo, o total e quantas são débito automático. A visão **Semana** mostra cada conta no seu dia.
 - **Paguei hoje** dá a baixa na hora, com a data de hoje e a conta bancária sugerida da conta. É a mesma baixa de Contas a pagar. Sem conta bancária sugerida, use **Dar baixa**, que abre a conta.
 - **Débito automático**: no dia do vencimento aparece **Caiu, conferido** (confira no extrato; a conta é baixada na data do vencimento) e **Não caiu** (os gerentes recebem um aviso e a conta continua em vermelho até ser paga).

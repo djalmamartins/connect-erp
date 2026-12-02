@@ -1,4 +1,4 @@
-import { billOptions, billSubtitle, billTone, isCompanyBill, type BillLike } from '../src/lib/billRules';
+import { billOptions, billSubtitle, billTone, isCompanyBill, isForecastBill, type BillLike } from '../src/lib/billRules';
 
 function bill(over: Partial<BillLike> = {}): BillLike {
   return { id: 1, description: 'Água e esgoto · Copasa', condominium: 'Edifício Serra do Curral', amount_cents: 482000, due_on: '2026-12-01', automatic: false, bank_account_id: 7, ...over };
@@ -27,5 +27,12 @@ describe('contas da semana (ADR 0706)', () => {
     expect(billOptions({ ...cemig, bank_account_id: 7 }, '2026-12-10')).toEqual([]);
     expect(billSubtitle(cemig, '2026-11-30')).toBe('Connect (Minha empresa) · Falta o valor do mês');
     expect(isCompanyBill(bill())).toBe(false);
+  });
+  it('conta fixa prevista (ADR 0746): aparece no dia, sem ação', () => {
+    const salary = bill({ id: -2000001024, source: 'forecast', automatic: true, bank_account_id: null, due_on: '2027-01-08' });
+    expect(isForecastBill(salary)).toBe(true);
+    expect(billOptions(salary, '2027-01-08')).toEqual([]);
+    expect(billSubtitle(salary, '2026-12-02')).toBe('Edifício Serra do Curral · Conta fixa prevista');
+    expect(isForecastBill(bill())).toBe(false);
   });
 });
