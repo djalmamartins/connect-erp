@@ -127,7 +127,7 @@ final class AccountabilityLinksIntegrationTest extends TestCase
         self::assertSame(['2.01', 'Água e esgoto', 33500], [$water['code'], $water['name'], $water['total_cents']]);
         self::assertSame(['Copasa', 'Sem fornecedor informado'], array_column($water['groups'], 'name'));
         $copasa = $water['groups'][0]['items'][0];
-        self::assertSame(['comprovante', 'conta', 'nota_fiscal'], array_column($copasa['documents'], 'kind'), 'Pagamento, conta e nota fiscal em sequência.');
+        self::assertSame(['nota_fiscal', 'conta', 'comprovante'], array_column($copasa['documents'], 'kind'), 'Nota, conta e logo depois o comprovante (ADR 0749).');
         self::assertSame(['NF 778', true], [$copasa['document_number'], $copasa['proof']]);
         self::assertSame([], $water['groups'][1]['items'][0]['documents']);
         self::assertSame([3, 1], [$view['book']['documents'], $view['book']['missing_proof']]);
@@ -293,9 +293,9 @@ final class AccountabilityLinksIntegrationTest extends TestCase
             for ($i = 0; $i < $zip->numFiles; $i++) {
                 $names[] = $zip->getNameIndex($i);
             }
-            self::assertSame(['prestacao-de-contas-residencial-alpha-2026-10.pdf', 'documentos/001-comprovante-comprovante.pdf', 'documentos/002-nota-fiscal-nf-778.pdf'], $names,
-                'Comprovante antes da nota, como no link.');
-            self::assertSame($pdf . 'nf', $zip->getFromName('documentos/002-nota-fiscal-nf-778.pdf'));
+            self::assertSame(['prestacao-de-contas-residencial-alpha-2026-10.pdf', 'documentos/001-nota-fiscal-nf-778.pdf', 'documentos/002-comprovante-comprovante.pdf'], $names,
+                'Nota e logo depois o comprovante, como no link (ADR 0749).');
+            self::assertSame($pdf . 'nf', $zip->getFromName('documentos/001-nota-fiscal-nf-778.pdf'));
             $zip->close();
         } finally {
             @unlink($package['path']);

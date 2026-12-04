@@ -24,7 +24,8 @@ use Source\Services\CondominiumScope;
  * 4. demonstrativo: receitas e despesas pagas no mês por grupo (conta-pai do plano) e conta, com cada pagamento,
  *    o total do grupo e o total geral; resumo (receitas, despesas e resultado) e resumo das contas bancárias;
  * 5. relatório de lançamentos: as despesas pagas no mês e, para cada uma, a linha do lançamento seguida dos
- *    comprovantes (imagem dentro do PDF; anexo em PDF citado, porque o dompdf não junta PDFs).
+ *    anexos na ordem nota fiscal, conta, comprovante, recibo e outros (ADR 0749): foto dentro da folha e PDF nas
+ *    páginas logo depois; foto que vem depois de um PDF também vira página, para a ordem não inverter.
  *
  * "Ocultar unidade" (item 19) tira a unidade das receitas. O documento não altera nada: só lê.
  */
@@ -236,7 +237,7 @@ final class AccountabilityDocument
         foreach ($doc['expenses'] as $line) {
             foreach ($line['annexes'] as $annex) {
                 if (($annex['placement'] ?? null) === 'merge' && isset($anchors[(int)$line['seq']])) {
-                    $files[$anchors[(int)$line['seq']]][] = (string)$annex['absolute'];
+                    $files[$anchors[(int)$line['seq']]][] = (string)($annex['merge_path'] ?? $annex['absolute']);
                 }
             }
         }
@@ -245,29 +246,49 @@ final class AccountabilityDocument
         return $files === [] ? $pdf : self::merge($pdf, $files, ListDocument::issuer()['site']);
     }
 
-    /** Marca como 'merge' os comprovantes em PDF que o FPDI consegue ler (os outros continuam 'package', citados). */
+    /**
+     * Marca como 'merge' os anexos que entram como páginas depois da folha da despesa (ADR 0323 e 0749): todo PDF que o
+     * FPDI lê, direto ou pela cópia do PdfAnnexPages ('merge_path'), e toda foto que vem depois de um PDF juntado, para
+     * a ordem do lançamento (a conta e logo em seguida o comprovante) valer também em anexos mistos.
+     */
     public function mergeable(array $doc): array
     {
         foreach ($doc['expenses'] as $i => $line) {
-            foreach ($line['annexes'] as $j => $annex) {
-                if (($annex['placement'] ?? null) === 'package' && (string)($annex['mime'] ?? '') === 'application/pdf' && self::readablePdf((string)($annex['absolute'] ?? ''))) {
-                    $doc['expenses'][$i]['annexes'][$j]['placement'] = 'merge';
-                }
-            }
+            $doc['expenses'][$i]['annexes'] = self::arrange($line['annexes'], [PdfAnnexPages::class, 'readablePdf'], [PdfAnnexPages::class, 'jpeg']);
         }
         return $doc;
     }
 
+    /**
+     * Regra de montagem dos anexos de uma despesa (pura quando as funções são puras): PDF legível vira 'merge'; foto
+     * 'embed' depois do primeiro 'merge' vira 'merge' também (página própria), se o GD conseguir preparar a imagem.
+     * @param list<array> $annexes na ordem do lançamento
+     * @param callable(string):?string $pdf caminho legível do PDF ou null
+     * @param callable(string):?string $image caminho do JPEG da foto ou null
+     * @return list<array>
+     */
+    public static function arrange(array $annexes, callable $pdf, callable $image): array
+    {
+        $merged = false;
+        foreach ($annexes as $j => $annex) {
+            $placement = $annex['placement'] ?? null;
+            $path = (string)($annex['absolute'] ?? '');
+            if ($placement === 'package' && (string)($annex['mime'] ?? '') === 'application/pdf' && ($readable = $pdf($path)) !== null) {
+                $annexes[$j]['placement'] = 'merge';
+                $annexes[$j]['merge_path'] = $readable;
+                $merged = true;
+            } elseif ($placement === 'embed' && $merged && ($jpeg = $image($path)) !== null) {
+                $annexes[$j]['placement'] = 'merge';
+                $annexes[$j]['merge_path'] = $jpeg;
+                $annexes[$j]['merge_image'] = true;
+            }
+        }
+        return $annexes;
+    }
+
     public static function readablePdf(string $path): bool
     {
-        if ($path === '' || !is_file($path)) {
-            return false;
-        }
-        try {
-            return (new Fpdi())->setSourceFile($path) > 0;
-        } catch (\Throwable) {
-            return false;
-        }
+        return PdfAnnexPages::readable($path);
     }
 
     /**
@@ -303,6 +324,15 @@ final class AccountabilityDocument
             $fpdi->useTemplate($tpl);
             $stamp($fpdi, $size, false);
             foreach ($after[$p] ?? [] as $file) {
+                $photo = @getimagesize($file);
+                if (is_array($photo) && ($photo[2] ?? 0) === IMAGETYPE_JPEG) {
+                    // Foto depois de um PDF (ADR 0749): página A4 própria, com a foto inteira.
+                    $box = PdfAnnexPages::fit((int)$photo[0], (int)$photo[1]);
+                    $fpdi->AddPage('P', [210, 297]);
+                    $fpdi->Image($file, $box['x'], $box['y'], $box['w'], $box['h'], 'JPG');
+                    $stamp($fpdi, ['width' => 210.0, 'height' => 297.0], true);
+                    continue;
+                }
                 try {
                     $count = $fpdi->setSourceFile($file);
                     for ($q = 1; $q <= $count; $q++) {

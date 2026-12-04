@@ -465,6 +465,10 @@ return [
                 'title' => 'Como cadastrar',
             ],
             [
+                'id' => 'conta-e-comprovante-na-prestacao-de-contas',
+                'title' => 'Conta e comprovante na prestação de contas',
+            ],
+            [
                 'id' => 'lancar-para-varias-unidades-de-uma-vez',
                 'title' => 'Lançar para várias unidades de uma vez',
             ],
@@ -519,6 +523,10 @@ return [
             [
                 'id' => 'dados-da-conta-a-pagar',
                 'title' => 'Dados da conta a pagar',
+            ],
+            [
+                'id' => 'conta-e-comprovante',
+                'title' => 'Conta e comprovante',
             ],
         ],
     ],
