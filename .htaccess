@@ -3,7 +3,7 @@ Options -Indexes
 
 RewriteEngine On
 
-# http:// vai para https:// em produção já no servidor (ADR 0749), antes do PHP: vale também para imagens, CSS e JS.
+# http:// vai para https:// em produção já no servidor (ADR 0752), antes do PHP: vale também para imagens, CSS e JS.
 # Só nos endereços do domínio de produção (connectcondominios.com.br e subdomínios); o lab (*.connect.lab) e o docker
 # não entram. Respeita o HTTPS informado pela CDN/proxy da Hostinger (X-Forwarded-Proto) e deixa o .well-known do SSL
 # passar. POST e demais métodos seguem para o PHP, que responde 308 e mantém o corpo (ADR 0364).

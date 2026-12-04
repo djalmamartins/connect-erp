@@ -465,6 +465,10 @@ return [
                 'title' => 'Como cadastrar',
             ],
             [
+                'id' => 'conta-e-comprovante-na-prestacao-de-contas',
+                'title' => 'Conta e comprovante na prestação de contas',
+            ],
+            [
                 'id' => 'lancar-para-varias-unidades-de-uma-vez',
                 'title' => 'Lançar para várias unidades de uma vez',
             ],
@@ -519,6 +523,10 @@ return [
             [
                 'id' => 'dados-da-conta-a-pagar',
                 'title' => 'Dados da conta a pagar',
+            ],
+            [
+                'id' => 'conta-e-comprovante',
+                'title' => 'Conta e comprovante',
             ],
         ],
     ],
@@ -889,12 +897,16 @@ return [
         ],
     ],
     'AP-046' => [
-        'faz' => 'Consumo de cada unidade por tipo de medidor nas competências escolhidas.',
+        'faz' => 'Consumo de cada unidade mês a mês, por relógio, com a leitura anterior, a atual, o consumo e o valor.',
         'artigo' => 'consumo-unidade',
         'topicos' => [
             [
                 'id' => 'escolher-o-periodo-e-os-filtros',
                 'title' => 'Escolher o período e os filtros',
+            ],
+            [
+                'id' => 'o-que-o-relatorio-mostra',
+                'title' => 'O que o relatório mostra',
             ],
             [
                 'id' => 'imprimir-ou-exportar',
@@ -1559,12 +1571,16 @@ return [
         ],
     ],
     'AP-086' => [
-        'faz' => 'As unidades ativas com tipo, andar, fração ideal, área privativa e quantas pessoas, medidores e contas vencidas cada uma tem.',
+        'faz' => 'As unidades ativas com bloco, tipo, fração ideal, proprietário e inquilino, e quantas pessoas, medidores e contas vencidas cada uma tem. Mostra também só as salas vazias.',
         'artigo' => 'relatorio-de-unidades',
         'topicos' => [
             [
                 'id' => 'o-que-o-relatorio-mostra',
                 'title' => 'O que o relatório mostra',
+            ],
+            [
+                'id' => 'salas-e-lojas-vazias',
+                'title' => 'Salas e lojas vazias',
             ],
             [
                 'id' => 'imprimir-ou-exportar',
@@ -3445,6 +3461,48 @@ return [
             [
                 'id' => 'imprimir',
                 'title' => 'Imprimir',
+            ],
+        ],
+    ],
+    'CN-020' => [
+        'faz' => 'A regra de cobrança de todos os condomínios lado a lado: dia de vencimento, multa, juros ao mês, correção e quando o acordo quebra.',
+        'artigo' => 'configuracoes-de-cobranca',
+        'topicos' => [
+            [
+                'id' => 'o-que-o-relatorio-mostra',
+                'title' => 'O que o relatório mostra',
+            ],
+            [
+                'id' => 'imprimir-ou-exportar',
+                'title' => 'Imprimir ou exportar',
+            ],
+        ],
+    ],
+    'CN-021' => [
+        'faz' => 'Lista das pessoas de cada unidade com espaço para assinatura e data, para imprimir e colher o recebido de uma entrega ou convocação.',
+        'artigo' => 'lista-de-protocolo',
+        'topicos' => [
+            [
+                'id' => 'montar-a-lista',
+                'title' => 'Montar a lista',
+            ],
+            [
+                'id' => 'imprimir-ou-exportar',
+                'title' => 'Imprimir ou exportar',
+            ],
+        ],
+    ],
+    'CN-022' => [
+        'faz' => 'Os avisos de atraso que o sistema mandou sozinho ao morador com 10, 15, 30, 45 e 60 dias: a unidade, a conta, os dias de atraso e para quem foi.',
+        'artigo' => 'avisos-de-atraso-enviados',
+        'topicos' => [
+            [
+                'id' => 'o-que-o-relatorio-mostra',
+                'title' => 'O que o relatório mostra',
+            ],
+            [
+                'id' => 'imprimir-ou-exportar',
+                'title' => 'Imprimir ou exportar',
             ],
         ],
     ],

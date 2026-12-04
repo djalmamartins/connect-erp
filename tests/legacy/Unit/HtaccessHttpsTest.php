@@ -7,7 +7,7 @@ namespace MovesOSTests\Unit;
 use PHPUnit\Framework\TestCase;
 
 /**
- * http:// para https:// no .htaccess da raiz (ADR 0749). Confere que a regra vem antes de qualquer outra, que só pega o
+ * http:// para https:// no .htaccess da raiz (ADR 0752). Confere que a regra vem antes de qualquer outra, que só pega o
  * domínio de produção (nunca o lab *.connect.lab nem um host de fora), que respeita o HTTPS da CDN (X-Forwarded-Proto),
  * deixa o .well-known do SSL passar, só redireciona GET/HEAD da requisição original e devolve 301 sem a porta.
  * Conferido também num Apache 2.4 real em 04/12/2026 (301 em produção, 200 no lab, no POST e com X-Forwarded-Proto).

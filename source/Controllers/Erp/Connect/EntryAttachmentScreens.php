@@ -54,6 +54,62 @@ final class EntryAttachmentScreens
         return $data;
     }
 
+    /** Tipos do campo "Documento" no lançamento novo (ADR 0749): o comprovante tem campo próprio. */
+    public const DOCUMENT_KINDS = ['conta', 'nota_fiscal', 'recibo', 'outro'];
+
+    /**
+     * Arquivos escolhidos no lançamento novo (regra pura, ADR 0749), na ordem em que entram: o documento (conta, nota
+     * fiscal, recibo ou outro, como escolhido) e logo em seguida o comprovante de pagamento. Campo vazio é ignorado.
+     * @param array<string, mixed> $files $_FILES
+     * @param array<string, mixed> $data POST
+     * @return list<array{kind:string, upload:array}>
+     */
+    public static function newEntryUploads(array $files, array $data): array
+    {
+        $kind = in_array($data['attach_doc_kind'] ?? null, self::DOCUMENT_KINDS, true) ? (string)$data['attach_doc_kind'] : 'conta';
+        $out = [];
+        foreach (['attach_doc' => $kind, 'attach_proof' => 'comprovante'] as $field => $fieldKind) {
+            $upload = $files[$field] ?? null;
+            if (is_array($upload) && !is_array($upload['error'] ?? null) && (int)($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                $out[] = ['kind' => $fieldKind, 'upload' => $upload];
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Anexa ao(s) lançamento(s) recém-gravado(s) o que veio no formulário (ADR 0749). O lançamento já está salvo: um
+     * anexo que falhar não desfaz nada, só volta como aviso (o texto diz qual ficou de fora e o motivo).
+     * @param list<int> $entryIds um lançamento, ou um por unidade (ADR 0313), que recebem o mesmo arquivo
+     * @return array{attached:int, problems:list<string>}
+     */
+    public static function attachOnCreate(User $user, array $entryIds, array $files, array $data, ?EntryAttachments $service = null): array
+    {
+        $uploads = self::newEntryUploads($files, $data);
+        $result = ['attached' => 0, 'problems' => []];
+        if ($uploads === [] || $entryIds === []) {
+            return $result;
+        }
+        $service ??= new EntryAttachments();
+        foreach ($uploads as $item) {
+            $label = EntryAttachments::KINDS[$item['kind']];
+            try {
+                if (count($entryIds) === 1) {
+                    $service->attach($user, (int)$entryIds[0], $item['upload'], $item['kind']);
+                } else {
+                    $service->attachMany($user, $entryIds, $item['upload'], $item['kind']);
+                }
+                $result['attached']++;
+            } catch (InvalidArgumentException | DomainException | UploadScanUnavailable $error) {
+                $result['problems'][] = $label . ': ' . $error->getMessage();
+            } catch (\Throwable $error) {
+                AppLogger::exception($error, 'erp', ['event_type' => 'entry_attachment_on_create_failed']);
+                $result['problems'][] = $label . ': não foi possível guardar o arquivo.';
+            }
+        }
+        return $result;
+    }
+
     /** Tela de retorno (regra pura): uma das rotas de SLUGS, com o id; qualquer outra coisa volta para Lançamentos. */
     public static function back(mixed $value, int $entryId): string
     {

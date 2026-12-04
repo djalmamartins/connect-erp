@@ -1,4 +1,4 @@
-# ADR 0749 — http:// para https:// também no .htaccess
+# ADR 0752 — http:// para https:// também no .htaccess
 
 - Status: Aceito
 - Data: 04/12/2026

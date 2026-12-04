@@ -113,7 +113,7 @@ final class ManagementReports
         return $out;
     }
 
-    /** AP-045 (geral, por tipo) e AP-046 (por unidade e tipo): consumo e valor das leituras na faixa. */
+    /** AP-045 (geral, por tipo) e AP-046 (por unidade, relógio e mês, com as leituras): consumo e valor das leituras na faixa. */
     public function consumption(User $user, ?int $condominiumId, string $from, string $to, bool $byUnit): array
     {
         [$from, $to] = self::competences($from, $to);
@@ -122,16 +122,39 @@ final class ManagementReports
         if ($ids === []) {
             return $result;
         }
-        $group = $byUnit ? 'r.condominium_id, m.unit_id, u.label, m.kind' : 'r.condominium_id, m.kind';
-        $stmt = $this->pdo->prepare("SELECT r.condominium_id, c.name AS condominium_name, m.kind" . ($byUnit ? ', m.unit_id, u.label AS unit_label' : '') . ",
+        if ($byUnit) {
+            // AP-046 mês a mês (ADR 0751): uma linha por relógio e competência, com a leitura anterior e a atual.
+            $stmt = $this->pdo->prepare("SELECT r.condominium_id, c.name AS condominium_name, m.kind, m.unit_id, u.label AS unit_label, u.block, m.number AS meter_number, r.competence,
+                    COUNT(*) AS readings, MIN(r.previous_reading) AS previous_reading, MAX(r.reading) AS reading, SUM(r.consumption) AS consumption,
+                    SUM(r.amount_cents) AS amount_cents, SUM(r.entry_id IS NOT NULL) AS billed
+                FROM erp_meter_readings r JOIN erp_meters m ON m.id = r.meter_id JOIN erp_units u ON u.id = m.unit_id JOIN condominiums c ON c.id = r.condominium_id
+                WHERE r.condominium_id IN (" . implode(',', $ids) . ") AND r.competence BETWEEN :f AND :t
+                GROUP BY r.condominium_id, c.name, m.id, m.kind, m.unit_id, u.label, u.block, m.number, r.competence
+                ORDER BY c.name, u.block, u.label, m.kind, m.id, r.competence LIMIT " . (self::MAX_ROWS + 1));
+            $stmt->execute(['f' => $from, 't' => $to]);
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            if (count($rows) > self::MAX_ROWS) {
+                throw new InvalidArgumentException(sprintf('Mais de %d linhas: reduza as competências ou escolha um condomínio.', self::MAX_ROWS));
+            }
+            $result['rows'] = array_map(static fn (array $r): array => [
+                'condominium_id' => (int)$r['condominium_id'], 'condominium_name' => (string)$r['condominium_name'], 'kind' => (string)$r['kind'],
+                'unit_id' => (int)$r['unit_id'], 'unit_label' => (string)$r['unit_label'], 'block' => $r['block'], 'meter_number' => $r['meter_number'], 'competence' => (string)$r['competence'],
+                'readings' => (int)$r['readings'], 'previous_reading' => $r['previous_reading'] !== null ? round((float)$r['previous_reading'], 3) : null,
+                'reading' => $r['reading'] !== null ? round((float)$r['reading'], 3) : null,
+                'consumption' => round((float)$r['consumption'], 3), 'amount_cents' => (int)$r['amount_cents'], 'billed' => (int)$r['billed'],
+            ], $rows);
+            $result['totals'] = ['amount_cents' => array_sum(array_column($result['rows'], 'amount_cents'))];
+            return $result;
+        }
+        $stmt = $this->pdo->prepare("SELECT r.condominium_id, c.name AS condominium_name, m.kind,
                 COUNT(*) AS readings, SUM(r.consumption) AS consumption, SUM(r.amount_cents) AS amount_cents, SUM(r.entry_id IS NOT NULL) AS billed
             FROM erp_meter_readings r JOIN erp_meters m ON m.id = r.meter_id JOIN erp_units u ON u.id = m.unit_id JOIN condominiums c ON c.id = r.condominium_id
             WHERE r.condominium_id IN (" . implode(',', $ids) . ") AND r.competence BETWEEN :f AND :t
-            GROUP BY {$group}, c.name ORDER BY c.name" . ($byUnit ? ', u.label' : '') . ', m.kind');
+            GROUP BY r.condominium_id, m.kind, c.name ORDER BY c.name, m.kind");
         $stmt->execute(['f' => $from, 't' => $to]);
         $result['rows'] = array_map(static fn (array $r): array => [
             'condominium_id' => (int)$r['condominium_id'], 'condominium_name' => (string)$r['condominium_name'], 'kind' => (string)$r['kind'],
-            'unit_id' => isset($r['unit_id']) ? (int)$r['unit_id'] : null, 'unit_label' => $r['unit_label'] ?? null,
+            'unit_id' => null, 'unit_label' => null,
             'readings' => (int)$r['readings'], 'consumption' => round((float)$r['consumption'], 3), 'amount_cents' => (int)$r['amount_cents'], 'billed' => (int)$r['billed'],
         ], $stmt->fetchAll(PDO::FETCH_ASSOC));
         return $result;
@@ -453,7 +476,7 @@ final class ManagementReports
             $params['s'] = $status;
         }
         $stmt = $this->pdo->prepare("SELECT ch.id, ch.condominium_id, c.name AS condominium_name, ch.our_number, ch.status, ch.amount_cents, ch.due_on, ch.paid_cents, ch.paid_on,
-                b.name AS bank_account, u.label AS unit_label, e.description
+                ch.created_at, e.competence, b.name AS bank_account, u.label AS unit_label, e.description
             FROM erp_bank_charges ch JOIN condominiums c ON c.id = ch.condominium_id JOIN erp_bank_accounts b ON b.id = ch.bank_account_id
             JOIN erp_entries e ON e.id = ch.entry_id LEFT JOIN erp_units u ON u.id = e.unit_id
             WHERE {$where} ORDER BY c.name, ch.due_on, ch.id LIMIT " . (self::MAX_ROWS + 1));
@@ -465,7 +488,8 @@ final class ManagementReports
         foreach ($rows as $r) {
             $result['rows'][] = ['charge_id' => (int)$r['id'], 'condominium_name' => (string)$r['condominium_name'], 'our_number' => (string)$r['our_number'],
                 'status' => (string)$r['status'], 'unit_label' => $r['unit_label'], 'description' => (string)$r['description'], 'bank_account' => (string)$r['bank_account'],
-                'due_on' => (string)$r['due_on'], 'amount_cents' => (int)$r['amount_cents'], 'paid_on' => $r['paid_on'], 'paid_cents' => $r['paid_cents'] !== null ? (int)$r['paid_cents'] : null];
+                'due_on' => (string)$r['due_on'], 'amount_cents' => (int)$r['amount_cents'], 'paid_on' => $r['paid_on'], 'paid_cents' => $r['paid_cents'] !== null ? (int)$r['paid_cents'] : null,
+                'competence' => $r['competence'], 'created_on' => substr((string)$r['created_at'], 0, 10)];
             $result['totals']['charges']++;
             $result['totals']['amount_cents'] += (int)$r['amount_cents'];
             $result['totals']['paid_cents'] += (int)($r['paid_cents'] ?? 0);
@@ -485,8 +509,12 @@ final class ManagementReports
         $date = static fn (mixed $d): string => is_string($d) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $d, $m) ? "{$m[3]}/{$m[2]}/{$m[1]}" : (string)($d ?? '');
         $number = static fn (mixed $n): string => str_replace('.', ',', (string)($n ?? ''));
         $columns = match ($kind) {
-            'consumption' => ['Condomínio' => 'condominium_name', 'Unidade' => 'unit_label', 'Tipo' => 'kind', 'Leituras' => 'readings', 'Consumo' => ['consumption', $number],
-                'Valor' => ['amount_cents', $money], 'Cobradas' => 'billed'],
+            'consumption' => !empty($report['by_unit'])
+                ? ['Condomínio' => 'condominium_name', 'Bloco' => 'block', 'Unidade' => 'unit_label', 'Tipo' => 'kind', 'Relógio' => 'meter_number', 'Competência' => 'competence',
+                    'Leitura anterior' => ['previous_reading', $number], 'Leitura atual' => ['reading', $number], 'Consumo' => ['consumption', $number],
+                    'Valor' => ['amount_cents', $money], 'Cobrada' => 'billed']
+                : ['Condomínio' => 'condominium_name', 'Tipo' => 'kind', 'Leituras' => 'readings', 'Consumo' => ['consumption', $number],
+                    'Valor' => ['amount_cents', $money], 'Cobradas' => 'billed'],
             'cost-centers' => ['Condomínio' => 'condominium_name', 'Natureza' => 'nature', 'Código' => 'code', 'Centro de custo' => 'cost_center',
                 'Previsto' => ['planned_cents', $money], 'Realizado' => ['realized_cents', $money], 'Em aberto' => ['open_cents', $money]],
             'comparison' => ['Código' => 'code', 'Conta' => 'name', 'Natureza' => 'nature', 'Período A' => ['a_cents', $money], 'Período B' => ['b_cents', $money],
@@ -510,8 +538,8 @@ final class ManagementReports
             'entries-detailed' => ['Condomínio' => 'condominium_name', 'Natureza' => 'nature', 'Descrição' => 'description', 'Código' => 'code', 'Unidade' => 'unit_label',
                 'Fornecedor' => 'supplier', 'Centro de custo' => 'cost_center', 'Conta bancária' => 'bank_account', 'Documento' => 'document_number', 'Origem' => 'origin',
                 'Competência' => 'competence', 'Vencimento' => ['due_on', $date], 'Pagamento' => ['paid_on', $date], 'Situação' => 'situation', 'Valor' => ['amount_cents', $money]],
-            'bank-charges' => ['Condomínio' => 'condominium_name', 'Nosso número' => 'our_number', 'Situação' => 'status', 'Unidade' => 'unit_label', 'Descrição' => 'description',
-                'Conta bancária' => 'bank_account', 'Vencimento' => ['due_on', $date], 'Valor' => ['amount_cents', $money], 'Pagamento' => ['paid_on', $date], 'Valor pago' => ['paid_cents', $money]],
+            'bank-charges' => ['Condomínio' => 'condominium_name', 'Gerado em' => ['created_on', $date], 'Nosso número' => 'our_number', 'Situação' => 'status', 'Unidade' => 'unit_label',
+                'Competência' => 'competence', 'Descrição' => 'description', 'Conta bancária' => 'bank_account', 'Vencimento' => ['due_on', $date], 'Valor' => ['amount_cents', $money], 'Pagamento' => ['paid_on', $date], 'Valor pago' => ['paid_cents', $money]],
             default => throw new InvalidArgumentException('Relatório sem exportação.'),
         };
         $rows = [];
