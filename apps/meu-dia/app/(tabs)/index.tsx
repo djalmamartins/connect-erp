@@ -3,8 +3,9 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiError } from '../../src/api/client';
-import type { Bill, Day, DayEvent, OverdueItem, Ticket } from '../../src/api/team';
+import type { Bill, Day, DayEvent, OverdueItem, Routine, Ticket } from '../../src/api/team';
 import { billActions, billSubtitle, billTone } from '../../src/lib/bills';
+import { routineActions } from '../../src/lib/routines';
 import { money } from '../../src/lib/format';
 import { useAuth } from '../../src/auth/AuthContext';
 import { usePerson } from '../../src/auth/PersonContext';
@@ -67,7 +68,16 @@ export default function Today() {
     await billActions(api, bill, d?.today ?? bill.due_on, day.reload);
   }
 
+  /** Rotina automática (ADR 0758): Feito quando é da pessoa e o sistema não vê sozinho. */
+  async function openRoutine(routine: Routine) {
+    await routineActions(api, routine, day.reload);
+  }
+
   async function openLate(item: OverdueItem) {
+    if (item.kind === 'routine') {
+      await routineActions(api, { ...item, mode: 'own' }, day.reload);
+      return;
+    }
     if (item.kind === 'bill') {
       await billActions(
         api,
@@ -143,7 +153,7 @@ export default function Today() {
     >
       {day.error && !d ? <ErrorBox error={day.error} onRetry={day.reload} /> : null}
       {staleAt && d ? <OfflineBanner savedAt={staleAt} /> : null}
-      {d ? <DayBody d={d} isToday={isToday} onPick={setDate} onEvent={changeStatus} onLate={openLate} onSchedule={openTicket} onBill={openBill} /> : null}
+      {d ? <DayBody d={d} isToday={isToday} onPick={setDate} onEvent={changeStatus} onLate={openLate} onSchedule={openTicket} onBill={openBill} onRoutine={openRoutine} /> : null}
     </Screen>
   );
 }
@@ -156,6 +166,7 @@ function DayBody({
   onLate,
   onBill,
   onSchedule,
+  onRoutine,
 }: {
   d: Day;
   isToday: boolean;
@@ -164,6 +175,7 @@ function DayBody({
   onLate(i: OverdueItem): void;
   onBill(b: Bill): void;
   onSchedule(t: Ticket): void;
+  onRoutine(r: Routine): void;
 }) {
   const late = overdueItems(d);
   const events = d.events.filter((e) => e.status !== 'cancelled');
@@ -200,7 +212,7 @@ function DayBody({
           </View>
           <Body style={styles.lateHint}>Ficaram para trás e continuam aqui todo dia até serem fechadas.</Body>
           {late.map((item) => (
-            <Pressable key={`${item.kind}-${item.id}`} onPress={() => onLate(item)} style={({ pressed }) => [styles.lateRow, pressed && { opacity: 0.7 }]} accessibilityRole="button">
+            <Pressable key={item.key ?? `${item.kind}-${item.id}`} onPress={() => onLate(item)} style={({ pressed }) => [styles.lateRow, pressed && { opacity: 0.7 }]} accessibilityRole="button">
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={styles.lateItem} numberOfLines={2}>
                   {item.title}
@@ -231,6 +243,41 @@ function DayBody({
       ))}
 
       <Bills d={d} onBill={onBill} />
+
+      {d.day_routines && d.day_routines.length > 0 ? (
+        <>
+          <SectionTitle>Rotinas {isToday ? 'de hoje' : 'do dia'}</SectionTitle>
+          {d.day_routines.map((r) => (
+            <IconRow
+              key={`routine-${r.key}`}
+              icon={r.done ? 'checkmark-circle-outline' : r.mode === 'own' ? 'list-outline' : 'eye-outline'}
+              tint={r.done ? colors.success : r.overdue ? colors.danger : r.mode === 'own' ? colors.brand : colors.info}
+              bg={r.done ? colors.surfaceMuted : r.overdue ? colors.dangerSoft : r.mode === 'own' ? colors.brandSoft : colors.infoSoft}
+              title={r.condominium ? `${r.title} · ${r.condominium}` : r.title}
+              subtitle={[r.mode !== 'own' ? 'Acompanhar' : r.area_label, r.detail, r.done ? 'Feito' : r.overdue ? `Atrasada desde ${shortDay(r.due_on)}` : `Prazo ${shortDay(r.due_on)}`].filter(Boolean).join(' · ')}
+              onPress={() => onRoutine(r)}
+              accessibilityLabel={`Rotina ${r.title}${r.condominium ? ` em ${r.condominium}` : ''}${r.mode !== 'own' ? ', para acompanhar' : ''}`}
+            />
+          ))}
+        </>
+      ) : null}
+
+      {isToday && d.team_late && d.team_late.length > 0 ? (
+        <>
+          <SectionTitle>Ficou para trás na equipe</SectionTitle>
+          {d.team_late.map((p) => (
+            <IconRow
+              key={`team-late-${p.person_id}`}
+              icon="people-outline"
+              tint={colors.danger}
+              bg={colors.dangerSoft}
+              title={`${p.name} · ${p.count === 1 ? '1 atrasada' : `${p.count} atrasadas`}`}
+              subtitle={p.items.map((i) => i.title).join(' · ')}
+              accessibilityLabel={`${p.name}, ${p.count} tarefas atrasadas desde ${shortDay(p.oldest)}`}
+            />
+          ))}
+        </>
+      ) : null}
 
       {d.day_deadlines.length > 0 ? (
         <>

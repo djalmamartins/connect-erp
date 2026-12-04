@@ -73,6 +73,7 @@ export const KIND_LABEL: Record<OverdueKind, string> = {
   deadline: 'Vencimento',
   bill: 'Conta a pagar',
   maintenance: 'Manutenção',
+  routine: 'Rotina',
 };
 
 /**
@@ -80,7 +81,7 @@ export const KIND_LABEL: Record<OverdueKind, string> = {
  */
 export function overdueItems(day: Day): OverdueItem[] {
   if (Array.isArray(day.overdue)) {
-    return [...day.overdue].sort((a, b) => a.due_on.localeCompare(b.due_on) || a.id - b.id);
+    return [...day.overdue].sort((a, b) => a.due_on.localeCompare(b.due_on) || a.id - b.id || (a.key ?? '').localeCompare(b.key ?? ''));
   }
   const today = day.today;
   const items: OverdueItem[] = [];

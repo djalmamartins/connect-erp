@@ -130,6 +130,10 @@ $this->insert('components/layout/page-head', [
                                 $this->insert('pages/my-day/partials/bill', ['bill' => $late + ['description' => $late['title']], 'base' => $base, 'back' => $back, 'today' => $day['today'], 'late' => true, 'icon' => $icon]);
                                 continue;
                             }
+                            if ($late['kind'] === 'routine') {   // rotina automática que passou do prazo (ADR 0758)
+                                $this->insert('pages/my-day/partials/routine', ['routine' => $late + ['mode' => 'own', 'overdue' => true], 'base' => $base, 'back' => $back, 'late' => true, 'icon' => $icon]);
+                                continue;
+                            }
                             $since = 'desde ' . $fmt($late['due_on']) . ' (' . $late['days_late'] . ($late['days_late'] === 1 ? ' dia' : ' dias') . ')';
                             $href = match ($late['kind']) {
                                 'event' => $late['ticket_id'] ? erp_url('/operacional/chamados/' . $late['ticket_id']) : null,
@@ -151,6 +155,50 @@ $this->insert('components/layout/page-head', [
                                         <form method="post" action="<?= erp_url($base . '/compromissos/' . $late['id'] . '/situacao') ?>"><?= $back() ?><input type="hidden" name="status" value="cancelled"><button class="erp-btn erp-btn--sm erp-btn--ghost" type="submit" aria-label="Cancelar <?= $this->e($late['title']) ?>"><?= $icon('close', 'erp-icon--sm') ?></button></form>
                                     </div>
                                 <?php endif; ?>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                </div>
+            <?php endif; ?>
+            <?php // Rotinas automáticas por papel (ADR 0758): as da pessoa primeiro, depois as que ela acompanha.
+            $dayRoutines = $day['day_routines'] ?? [];
+            if ($dayRoutines !== []):
+                $own = array_values(array_filter($dayRoutines, static fn (array $r): bool => $r['mode'] === 'own'));
+                $follow = array_values(array_filter($dayRoutines, static fn (array $r): bool => $r['mode'] !== 'own')); ?>
+                <div class="md-routines" role="region" aria-labelledby="md-routines-title">
+                    <h3 id="md-routines-title"><?= $icon('clipboard', 'erp-icon--sm') ?>Rotinas <?= $day['date'] === $day['today'] ? 'de hoje' : 'do dia' ?></h3>
+                    <p>O sistema monta sozinho. Sai daqui quando o trabalho é feito no ERP ou com o Feito.</p>
+                    <?php if ($own !== []): ?>
+                        <ul class="md-routine-list">
+                            <?php foreach ($own as $routine): $this->insert('pages/my-day/partials/routine', ['routine' => $routine, 'base' => $base, 'back' => $back, 'icon' => $icon]); endforeach; ?>
+                        </ul>
+                    <?php endif; ?>
+                    <?php if ($follow !== []): ?>
+                        <h4>Acompanhar <small class="erp-muted">(sai quando quem cuida fechar)</small></h4>
+                        <ul class="md-routine-list">
+                            <?php foreach ($follow as $routine): $this->insert('pages/my-day/partials/routine', ['routine' => $routine, 'base' => $base, 'back' => $back, 'icon' => $icon]); endforeach; ?>
+                        </ul>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
+            <?php // Ficou para trás da equipe (ADR 0758): só Gerente e Administrador global, no dia de hoje.
+            if (($day['team_late'] ?? []) !== []): ?>
+                <div class="md-team-late" role="region" aria-labelledby="md-team-late-title">
+                    <h3 id="md-team-late-title"><?= $icon('users', 'erp-icon--sm') ?>Ficou para trás na equipe</h3>
+                    <ul class="md-team-late__list">
+                        <?php foreach ($day['team_late'] as $member): ?>
+                            <li>
+                                <div class="md-team-late__head">
+                                    <?php if ($team !== []): ?><a href="<?= erp_url($base . '?' . http_build_query(['pessoa' => $member['person_id']])) ?>"><strong><?= $this->e($member['name']) ?></strong></a><?php else: ?><strong><?= $this->e($member['name']) ?></strong><?php endif; ?>
+                                    <span class="erp-badge erp-badge--danger"><?= (int)$member['count'] ?> <?= (int)$member['count'] === 1 ? 'atrasada' : 'atrasadas' ?></span>
+                                    <small>a mais antiga desde <?= $fmt((string)$member['oldest']) ?></small>
+                                </div>
+                                <ul>
+                                    <?php foreach ($member['items'] as $item): ?>
+                                        <li><?= $this->e((string)$item['title']) ?><?= !empty($item['condominium']) ? ' · <small>' . $this->e((string)$item['condominium']) . '</small>' : '' ?> <small class="md-late">desde <?= $fmt((string)$item['due_on']) ?></small></li>
+                                    <?php endforeach; ?>
+                                    <?php if ((int)$member['count'] > count($member['items'])): ?><li><small class="erp-muted">e mais <?= (int)$member['count'] - count($member['items']) ?></small></li><?php endif; ?>
+                                </ul>
                             </li>
                         <?php endforeach; ?>
                     </ul>

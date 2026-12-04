@@ -139,6 +139,7 @@ foreach ($erpBases as $erpIndex => $erpBase) {
     $route->post("/meu-dia/compromissos/{id}/situacao", "MyDayScreens:status");
     $route->post("/meu-dia/sac", "MyDayScreens:sac");
     $route->post("/meu-dia/contas/{id}/paguei", "MyDayScreens:payBill");
+    $route->post("/meu-dia/rotinas/feito", "MyDayScreens:checkRoutine");   // ADR 0758: Feito das rotinas automáticas
     $route->post("/meu-dia/contas/{id}/debito", "MyDayScreens:debitBill");
     // Tarefas que se repetem e visitas da quinzena (ADR 0689).
     $route->post("/meu-dia/repeticoes/{id}/parar", "MyDayScreens:stopRecurrence");
