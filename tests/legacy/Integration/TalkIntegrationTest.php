@@ -23,6 +23,10 @@ final class TalkIntegrationTest extends TestCase
 {
     private int $alpha;
     private int $beta;
+    /** @var array<int,int> */
+    private array $chargeCharts = [];
+    /** @var array<int,int> */
+    private array $chargeBanks = [];
     private int $unit;
     private int $resident;
     private int $betaResident;
@@ -206,7 +210,9 @@ final class TalkIntegrationTest extends TestCase
     /** Boleto registrado de uma conta a receber (ADR 0386). */
     private function charge(int $condominium, ?int $unit, string $due, string $status = 'registered', ?string $paidOn = null, string $competence = '2026-11'): int
     {
-        static $chart = [], $bank = [];
+        // por teste (cada teste desfaz o banco): cache na instância, não em static
+        $chart = &$this->chargeCharts;
+        $bank = &$this->chargeBanks;
         if (!isset($chart[$condominium])) {
             $this->pdo->prepare("INSERT INTO erp_chart_accounts (code, name, nature, kind) VALUES (?, 'Taxa', 'receita', 'analitica')")->execute(['1.' . $condominium . '.' . random_int(100, 999)]);
             $chart[$condominium] = (int)$this->pdo->lastInsertId();
@@ -274,9 +280,40 @@ final class TalkIntegrationTest extends TestCase
         self::assertSame([], (new TalkCharges($this->pdo))->open($this->agent, $this->resident, '31999998888', '2026-11-18'));
     }
 
+    /** PDF da 2ª via (ADR 0757): só de boleto da lista do mesmo morador e telefone; banco sem PDF = DomainException. */
+    public function testSecondCopyPdfOnlyForAChargeInTheResidentsList(): void
+    {
+        $talk = new TalkCharges($this->pdo);
+        $open = $this->charge($this->alpha, $this->unit, '2026-11-10');
+        $paid = $this->charge($this->alpha, $this->unit, '2026-11-05', 'registered', '2026-11-05');
+        $other = $this->charge($this->beta, null, '2026-11-10');
+        $calls = [];
+        $fake = function (int $id, int $condominium, int $unit) use (&$calls): string {
+            $calls[] = [$id, $condominium, $unit];
+            return '%PDF-1.4 fake';
+        };
+        self::assertFalse($talk->open($this->agent, $this->resident, '31999998888', '2026-11-18')[0]['pdf_available'], 'Sandbox não tem PDF.');
+        self::assertSame('%PDF-1.4 fake', $talk->pdf($this->agent, $open, $this->resident, '5531999998888', '2026-11-18', $fake));
+        self::assertSame([[$open, $this->alpha, $this->unit]], $calls, 'Baixa pelo condomínio e unidade do morador.');
+
+        foreach ([[$paid, '31999998888'], [$other, '31999998888'], [$open, '31988887777'], [0, '31999998888']] as [$id, $phone]) {
+            try {
+                $talk->pdf($this->agent, $id, $this->resident, $phone, '2026-11-18', $fake);
+                self::fail('Devia ser 404.');
+            } catch (TicketError $error) {
+                self::assertSame(404, $error->status());
+            }
+        }
+        self::assertCount(1, $calls, 'Nenhum outro boleto foi baixado.');
+
+        $this->expectException(\DomainException::class);
+        $talk->pdf($this->agent, $open, $this->resident, '31999998888', '2026-11-18');   // sandbox: o banco não fornece PDF
+    }
+
     public function testChargesRouteIsBehindTheTalkToken(): void
     {
         $index = (string)file_get_contents(dirname(__DIR__, 3) . '/index.php');
         self::assertStringContainsString('$route->get("/talk/charges", "Talk:charges", null, \\Source\\Support\\Middleware\\TalkApiAuthenticated::class);', $index);
+        self::assertStringContainsString('$route->get("/talk/charges/{id}/pdf", "Talk:chargePdf", null, \\Source\\Support\\Middleware\\TalkApiAuthenticated::class);', $index);
     }
 }
