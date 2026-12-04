@@ -146,4 +146,25 @@ final class EntryFilesAccountabilityTest extends TestCase
         self::assertStringContainsString('qpdf', $this->file('docker/app/Dockerfile'));
         self::assertStringContainsString('ghostscript', $this->file('docker/app/Dockerfile'));
     }
+
+    /** ADR 0756: extrato da conta no fim da prestação de contas (regra pura). */
+    public function testBankStatementPrefersBankLinesAndShowsDifference(): void
+    {
+        $bank = ['id' => 3, 'name' => 'Inter conta corrente', 'opening_cents' => 10000, 'closing_cents' => 8000,
+            'account' => ['bank_code' => '077', 'branch' => '0001', 'account_number' => '998877-1']];
+        $fromBank = AccountabilityDocument::statement($bank, [
+            ['on_date' => '2026-10-10', 'description' => 'PAGAMENTO COPASA', 'amount_cents' => -2000],
+            ['on_date' => '2026-10-31', 'description' => 'TARIFA', 'amount_cents' => -500],
+        ], [['on_date' => '2026-10-10', 'description' => 'Copasa', 'amount_cents' => -2000]]);
+        self::assertSame(['bank', 'Banco 077 · Agência 0001 · Conta 998877-1', [8000, 7500], 0, 2500, 7500, -500],
+            [$fromBank['source'], $fromBank['number'], array_column($fromBank['rows'], 'balance_cents'), $fromBank['in_cents'], $fromBank['out_cents'], $fromBank['closing_cents'], $fromBank['difference_cents']]);
+
+        $fromLedger = AccountabilityDocument::statement($bank, [], [['on_date' => '2026-10-10', 'description' => 'Copasa', 'amount_cents' => -2000]]);
+        self::assertSame(['ledger', [8000], 0], [$fromLedger['source'], array_column($fromLedger['rows'], 'balance_cents'), $fromLedger['difference_cents']]);
+        $empty = AccountabilityDocument::statement(['opening_cents' => 10000], [], []);
+        self::assertSame(['ledger', [], 10000, ''], [$empty['source'], $empty['rows'], $empty['closing_cents'], $empty['number']]);
+        $template = $this->file('container/erp/connect/v1/pages/reports/accountability-document.php');
+        self::assertStringContainsString("'Extrato bancário de '", $template);
+        self::assertStringContainsString('Extrato do banco não importado para este mês', $template);
+    }
 }
