@@ -30,7 +30,9 @@ legenda: Tela Relatório de condomínios
 
 ## O que o relatório mostra
 
-Colunas: **Condomínio**, **Cnpj**, **Cidade**, **UF**, **Situação**, **Unidades**, **Pessoas** e **Contas bancárias**.
+Colunas: **Condomínio**, **CNPJ**, **Endereço**, **Bairro**, **Cidade**, **UF**, **Síndico**, **Telefone do síndico** (só os 4 últimos números), **Mandato até**, **Situação**, **Unidades**, **Pessoas** e **Contas bancárias**.
+
+O síndico vem de [[Cadastros > Síndico e conselho]]: o síndico ativo com o mandato mais recente. Para a regra de cobrança de cada condomínio (vencimento, multa e juros), veja [Configurações de cobrança](artigo:configuracoes-de-cobranca).
 Os totais aparecem no rodapé da tabela.
 
 ## Imprimir ou exportar

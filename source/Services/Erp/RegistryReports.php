@@ -76,14 +76,27 @@ final class RegistryReports
             'fee_cents' => array_sum(array_map(static fn (array $r): int => $r['status'] !== 'inactive' ? (int)$r['fee_cents'] : 0, $data))]];
     }
 
-    /** AP-086: unidades ativas com tipo, fração, área privativa e quantas pessoas, relógios e contas vencidas têm. */
-    public function units(User $user, ?int $condominiumId): array
+    /**
+     * AP-086: unidades ativas com bloco, tipo, fração, área privativa, proprietário e inquilino, e quantas pessoas, relógios e
+     * contas vencidas têm. $tenant 'sem' = só as unidades sem inquilino (salas e lojas vazias), 'com' = só as alugadas.
+     */
+    public function units(User $user, ?int $condominiumId, ?string $tenant = null): array
     {
         [$where, $params] = $this->scoped($user, $condominiumId, 'u');
         if ($where === null) {
             return $this->empty();
         }
+        // Proprietário e inquilino da unidade (ADR 0751): o primeiro ativo de cada vínculo, como no cadastro.
+        $person = static fn (string $rel): string => "(SELECT r.name FROM erp_residents r WHERE r.unit_id = u.id AND r.relationship = '{$rel}'
+            AND r.deleted_at IS NULL AND r.status = 'active' ORDER BY r.starts_on IS NULL, r.starts_on, r.id LIMIT 1)";
+        $tenantExists = "EXISTS (SELECT 1 FROM erp_residents t WHERE t.unit_id = u.id AND t.relationship = 'tenant' AND t.deleted_at IS NULL AND t.status = 'active')";
+        if ($tenant === 'sem') {
+            $where .= " AND NOT {$tenantExists}";
+        } elseif ($tenant === 'com') {
+            $where .= " AND {$tenantExists}";
+        }
         $rows = $this->fetch("SELECT u.id, c.name AS condominium_name, u.block, u.number, u.label, u.type, u.floor, u.ideal_fraction, u.private_area,
+                {$person('owner')} AS owner_name, {$person('tenant')} AS tenant_name,
                 (SELECT COUNT(*) FROM erp_residents r WHERE r.unit_id = u.id AND r.deleted_at IS NULL AND r.status = 'active') AS people,
                 (SELECT COUNT(*) FROM erp_meters m WHERE m.unit_id = u.id AND m.deleted_at IS NULL AND m.status = 'active') AS meters,
                 (SELECT COUNT(*) FROM erp_entries e WHERE e.unit_id = u.id AND e.nature = 'receita' AND e.status = 'active' AND e.deleted_at IS NULL
@@ -93,7 +106,10 @@ final class RegistryReports
         $data = array_map(static fn (array $r): array => ['id' => (int)$r['id'], 'condominium_name' => (string)$r['condominium_name'], 'block' => $r['block'],
             'number' => (string)$r['number'], 'unit_label' => (string)$r['label'], 'type' => (string)$r['type'], 'floor' => $r['floor'],
             'ideal_fraction' => $r['ideal_fraction'], 'private_area' => $r['private_area'], 'people' => (int)$r['people'], 'meters' => (int)$r['meters'],
-            'overdue_entries' => (int)$r['overdue']], $rows);
+            'overdue_entries' => (int)$r['overdue'], 'owner_name' => $r['owner_name'], 'tenant_name' => $r['tenant_name']], $rows);
+        if (!\Source\Support\Access::can('erp.residents.view', $user)) {   // nome de pessoa só para quem vê o cadastro de moradores
+            $data = array_map(static fn (array $r): array => ['owner_name' => null, 'tenant_name' => null] + $r, $data);
+        }
         $sum = array_sum(array_map(static fn (array $r): float => (float)($r['ideal_fraction'] ?? 0), $data));
         return ['rows' => $data, 'totals' => ['units' => count($data), 'without_fraction' => count(array_filter($data, static fn (array $r): bool => $r['ideal_fraction'] === null)),
             'fraction_sum' => round($sum, 6), 'with_overdue' => count(array_filter($data, static fn (array $r): bool => $r['overdue_entries'] > 0))]];
@@ -122,20 +138,25 @@ final class RegistryReports
         return ['rows' => $data, 'totals' => ['people' => count($data)]];
     }
 
-    /** AP-089: condomínios do escopo com o endereço, as unidades ativas, as pessoas e as contas bancárias. */
+    /** AP-089: condomínios do escopo com o endereço, o síndico e o mandato (ADR 0751), as unidades ativas, as pessoas e as contas bancárias. */
     public function condominiums(User $user): array
     {
         $ids = $this->ids($user, null);
         if ($ids === []) {
             return $this->empty();
         }
-        $rows = $this->fetch("SELECT c.id, c.name, c.document, c.status, c.city, c.state,
+        $syndic = static fn (string $field): string => "(SELECT s.{$field} FROM erp_board_members s WHERE s.condominium_id = c.id AND s.role = 'sindico'
+            AND s.deleted_at IS NULL AND s.status = 'active' ORDER BY s.term_ends_on IS NULL, s.term_ends_on DESC, s.id DESC LIMIT 1)";
+        $rows = $this->fetch("SELECT c.id, c.name, c.document, c.status, c.street, c.number, c.district, c.city, c.state,
+                {$syndic('name')} AS syndic_name, {$syndic('phone')} AS syndic_phone, {$syndic('term_starts_on')} AS term_starts_on, {$syndic('term_ends_on')} AS term_ends_on,
                 (SELECT COUNT(*) FROM erp_units u WHERE u.condominium_id = c.id AND u.deleted_at IS NULL AND u.status = 'active') AS units,
                 (SELECT COUNT(*) FROM erp_residents r WHERE r.condominium_id = c.id AND r.deleted_at IS NULL AND r.status = 'active') AS people,
                 (SELECT COUNT(*) FROM erp_bank_accounts b WHERE b.condominium_id = c.id AND b.deleted_at IS NULL AND b.status = 'active') AS banks
             FROM condominiums c WHERE c.id IN (" . implode(',', $ids) . ') ORDER BY c.name', []);
         $data = array_map(static fn (array $r): array => ['id' => (int)$r['id'], 'name' => (string)$r['name'], 'document' => (string)($r['document'] ?? ''),
-            'status' => (string)$r['status'], 'city' => $r['city'], 'state' => $r['state'], 'units' => (int)$r['units'], 'people' => (int)$r['people'], 'bank_accounts' => (int)$r['banks']], $rows);
+            'status' => (string)$r['status'], 'city' => $r['city'], 'state' => $r['state'], 'units' => (int)$r['units'], 'people' => (int)$r['people'], 'bank_accounts' => (int)$r['banks'],
+            'address' => self::street($r['street'], $r['number']), 'district' => $r['district'], 'syndic_name' => $r['syndic_name'], 'syndic_phone' => self::maskPhone($r['syndic_phone']),
+            'term_starts_on' => $r['term_starts_on'], 'term_ends_on' => $r['term_ends_on']], $rows);
         return ['rows' => $data, 'totals' => ['condominiums' => count($data), 'units' => array_sum(array_column($data, 'units'))]];
     }
 
@@ -153,12 +174,15 @@ final class RegistryReports
             $where .= ' AND o.status = :s';
             $params['s'] = $status;
         }
-        $rows = $this->fetch("SELECT o.id, c.name AS condominium_name, u.label AS unit_label, o.subject, o.priority, o.occurred_on, o.status, o.ticket_id
-            FROM erp_occurrences o JOIN condominiums c ON c.id = o.condominium_id LEFT JOIN erp_units u ON u.id = o.unit_id WHERE {$where}
+        $rows = $this->fetch("SELECT o.id, c.name AS condominium_name, u.label AS unit_label, o.subject, o.priority, o.occurred_on, o.status, o.ticket_id, o.created_at,
+                CONCAT_WS(' ', cu.first_name, cu.last_name) AS created_by_name
+            FROM erp_occurrences o JOIN condominiums c ON c.id = o.condominium_id LEFT JOIN erp_units u ON u.id = o.unit_id
+            LEFT JOIN users cu ON cu.id = o.created_by WHERE {$where}
             ORDER BY o.occurred_on DESC, o.id DESC", $params);
         $data = array_map(static fn (array $r): array => ['id' => (int)$r['id'], 'condominium_name' => (string)$r['condominium_name'], 'unit_label' => $r['unit_label'],
             'subject' => (string)$r['subject'], 'priority' => (string)$r['priority'], 'occurred_on' => (string)$r['occurred_on'], 'status' => (string)$r['status'],
-            'ticket_id' => $r['ticket_id'] !== null ? (int)$r['ticket_id'] : null], $rows);
+            'ticket_id' => $r['ticket_id'] !== null ? (int)$r['ticket_id'] : null, 'number' => (int)$r['id'], 'created_at' => (string)$r['created_at'],
+            'created_by_name' => trim((string)$r['created_by_name']) !== '' ? trim((string)$r['created_by_name']) : 'Sistema'], $rows);
         $byStatus = [];
         foreach ($data as $row) {
             $byStatus[$row['status']] = ($byStatus[$row['status']] ?? 0) + 1;
@@ -325,6 +349,111 @@ final class RegistryReports
     }
 
     /**
+     * CN-020: regra de cobrança de cada condomínio do escopo (ADR 0751): dia de vencimento da taxa, multa, juros ao mês,
+     * índice de correção e quando o acordo quebra. Condomínio sem regra própria usa a regra padrão da Connect
+     * (a linha sem condomínio de erp_billing_rules) e sai marcado como "Padrão".
+     */
+    public function billingSettings(User $user): array
+    {
+        $ids = $this->ids($user, null);
+        if ($ids === []) {
+            return $this->empty();
+        }
+        $rows = $this->fetch('SELECT c.id, c.name, c.district, c.city, c.state, c.status,
+                COALESCE(r.fine_bp, d.fine_bp, 200) AS fine_bp, COALESCE(r.monthly_interest_bp, d.monthly_interest_bp, 100) AS interest_bp,
+                COALESCE(r.price_index, d.price_index, \'IPCA\') AS price_index, COALESCE(r.breach_days_late, d.breach_days_late, 30) AS breach_days_late,
+                COALESCE(r.breach_open_installments, d.breach_open_installments, 2) AS breach_installments, r.id IS NOT NULL AS own_rule
+            FROM condominiums c LEFT JOIN erp_billing_rules r ON r.condominium_id = c.id LEFT JOIN erp_billing_rules d ON d.condominium_id IS NULL
+            WHERE c.id IN (' . implode(',', $ids) . ') ORDER BY c.name', []);
+        $pdo = $this->pdo;
+        $data = array_map(static fn (array $r): array => ['id' => (int)$r['id'], 'name' => (string)$r['name'], 'district' => $r['district'],
+            'city' => self::place($r['city'], $r['state']), 'status' => (string)$r['status'],
+            'due_day' => (int)ErpSettings::value($pdo, (int)$r['id'], 'finance.default_due_day'),
+            'fine_percent' => (int)$r['fine_bp'] / 100, 'interest_percent' => (int)$r['interest_bp'] / 100, 'price_index' => self::indexLabel((string)$r['price_index']),
+            'breach_days_late' => (int)$r['breach_days_late'], 'breach_installments' => (int)$r['breach_installments'],
+            'rule' => (bool)$r['own_rule'] ? 'Própria' : 'Padrão'], $rows);
+        return ['rows' => $data, 'totals' => ['condominiums' => count($data), 'own_rule' => count(array_filter($data, static fn (array $r): bool => $r['rule'] === 'Própria'))],
+            'note' => 'Multa, juros e correção vêm de Configurações › Financeiro de cada condomínio; sem regra própria vale a regra padrão da Connect. O dia de vencimento é o padrão das faturas, também em Configurações › Financeiro.'];
+    }
+
+    /**
+     * CN-021: lista de protocolo para assinatura (ADR 0751): uma linha por pessoa ativa do condomínio com o vínculo
+     * escolhido, com o documento mascarado e os espaços em branco para a assinatura e a data. Exige um condomínio.
+     */
+    public function protocol(User $user, int $condominiumId, ?string $relationship = null): array
+    {
+        [$where, $params] = $this->scoped($user, $condominiumId, 'r');
+        if ($where === null) {
+            return $this->empty();
+        }
+        $where .= " AND r.deleted_at IS NULL AND r.status = 'active' AND r.unit_id IS NOT NULL";
+        if ($relationship === 'owner_tenant') {
+            $where .= " AND r.relationship IN ('owner', 'tenant')";
+        } elseif (in_array($relationship, ['owner', 'tenant', 'resident', 'financial'], true)) {
+            $where .= ' AND r.relationship = :rel';
+            $params['rel'] = $relationship;
+        }
+        $rows = $this->fetch("SELECT r.id, u.block, u.label AS unit_label, r.relationship, r.name, r.document FROM erp_residents r JOIN erp_units u ON u.id = r.unit_id
+            WHERE {$where} AND u.deleted_at IS NULL ORDER BY u.block, u.label, r.relationship = 'owner' DESC, r.name", $params);
+        $labels = ['owner' => 'Proprietário', 'tenant' => 'Inquilino', 'resident' => 'Morador', 'financial' => 'Responsável financeiro'];
+        $data = array_map(static fn (array $r): array => ['id' => (int)$r['id'], 'block' => $r['block'], 'unit_label' => (string)$r['unit_label'],
+            'relationship_label' => $labels[$r['relationship']] ?? (string)$r['relationship'], 'name' => (string)$r['name'],
+            'document' => CollectionReports::maskDocument($r['document']), 'signature' => '', 'signed_on' => ''], $rows);
+        return ['rows' => $data, 'totals' => ['people' => count($data), 'units' => count(array_unique(array_column($data, 'unit_label')))]];
+    }
+
+    /**
+     * CN-022: avisos de atraso que o sistema mandou ao morador (10, 15, 30, 45 e 60 dias, ADR 0601), pela data do aviso:
+     * a unidade, a conta, o vencimento, o valor, os dias de atraso, a situação do envio na fila e para quem foi
+     * (e-mail mascarado, como a fila guarda). Sem rastrear abertura do e-mail (LGPD: nenhum rastreador).
+     */
+    public function overdueNotices(User $user, ?int $condominiumId, string $from, string $to): array
+    {
+        [$from, $to] = CollectionReports::period($from, $to);
+        [$where, $params] = $this->scoped($user, $condominiumId, 'n');
+        if ($where === null) {
+            return $this->empty(['from' => $from, 'to' => $to]);
+        }
+        $rows = $this->fetch("SELECT n.id, n.notified_on, n.milestone, n.item_type, n.item_id, c.name AS condominium_name, u.label AS unit_label,
+                COALESCE(ch.amount_cents, e.amount_cents) AS amount_cents, COALESCE(ch.due_on, e.due_on) AS due_on, COALESCE(ce.description, e.description) AS description,
+                ch.our_number, o.status, o.processed_at,
+                (SELECT GROUP_CONCAT(d.recipient_masked ORDER BY d.id SEPARATOR ', ') FROM erp_notification_deliveries d WHERE d.outbox_id = o.id) AS recipients
+            FROM erp_resident_charge_notices n JOIN condominiums c ON c.id = n.condominium_id JOIN erp_units u ON u.id = n.unit_id
+            LEFT JOIN erp_bank_charges ch ON n.item_type = 'charge' AND ch.id = n.item_id LEFT JOIN erp_entries ce ON ce.id = ch.entry_id
+            LEFT JOIN erp_entries e ON n.item_type = 'entry' AND e.id = n.item_id
+            LEFT JOIN erp_notification_outbox o ON o.event_key = n.event_key
+            WHERE {$where} AND n.milestone > 0 AND n.notified_on BETWEEN :f AND :t ORDER BY n.notified_on DESC, c.name, u.label, n.id", $params + ['f' => $from, 't' => $to]);
+        $data = array_map(static fn (array $r): array => ['id' => (int)$r['id'], 'notified_on' => (string)$r['notified_on'], 'condominium_name' => (string)$r['condominium_name'],
+            'unit_label' => (string)$r['unit_label'], 'charge' => $r['our_number'] !== null && $r['our_number'] !== '' ? (string)$r['our_number'] : ($r['item_type'] === 'charge' ? 'Boleto ' : 'Conta ') . $r['item_id'],
+            'description' => $r['description'], 'due_on' => $r['due_on'], 'amount_cents' => $r['amount_cents'] !== null ? (int)$r['amount_cents'] : null,
+            'days_late' => (int)$r['milestone'], 'status' => $r['status'] !== null ? (string)$r['status'] : 'pending', 'processed_at' => $r['processed_at'],
+            'recipients' => (string)($r['recipients'] ?? '')], $rows);
+        return ['from' => $from, 'to' => $to, 'rows' => $data, 'totals' => ['notices' => count($data), 'units' => count(array_unique(array_map(
+            static fn (array $r): string => $r['condominium_name'] . '|' . $r['unit_label'], $data))), 'amount_cents' => array_sum(array_map(static fn (array $r): int => (int)$r['amount_cents'], $data))]];
+    }
+
+    /** Rua e número numa linha só (regra pura). */
+    public static function street(?string $street, ?string $number): ?string
+    {
+        $street = trim((string)$street);
+        $number = trim((string)$number);
+        return $street === '' ? null : $street . ($number !== '' ? ', ' . $number : '');
+    }
+
+    /** Cidade/UF (regra pura). */
+    public static function place(?string $city, ?string $state): ?string
+    {
+        $city = trim((string)$city);
+        return $city === '' ? null : $city . (trim((string)$state) !== '' ? '/' . strtoupper(trim((string)$state)) : '');
+    }
+
+    /** Índice de correção como aparece no relatório (regra pura). */
+    public static function indexLabel(string $index): string
+    {
+        return strtoupper($index) === 'NONE' ? 'Sem correção' : strtoupper($index);
+    }
+
+    /**
      * Tabela para exportar (regra pura), com as células saneadas por CollectionReports::csvCell.
      *
      * @return array{header:list<string>, rows:list<list<string>>}
@@ -334,17 +463,28 @@ final class RegistryReports
         $money = static fn (mixed $c): string => number_format(((int)$c) / 100, 2, ',', '');
         $date = static fn (mixed $d): string => is_string($d) && preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $d, $m) ? "{$m[3]}/{$m[2]}/{$m[1]}" . (strlen($d) > 10 ? substr($d, 10, 6) : '') : (string)($d ?? '');
         $bool = static fn (mixed $b): string => $b ? 'sim' : 'não';
+        $pct = static fn (mixed $p): string => number_format((float)$p, 2, ',', '');
         $columns = match ($kind) {
             'reservations' => ['Condomínio' => 'condominium_name', 'Área' => 'area', 'Unidade' => 'unit_label', 'Morador' => 'resident_name', 'Data' => ['reserved_on', $date],
                 'Das' => 'starts_time', 'Até' => 'ends_time', 'Taxa' => ['fee_cents', $money], 'Situação' => 'status_label'],
-            'units' => ['Condomínio' => 'condominium_name', 'Unidade' => 'unit_label', 'Tipo' => 'type', 'Andar' => 'floor', 'Fração ideal' => 'ideal_fraction',
-                'Área privativa' => 'private_area', 'Pessoas' => 'people', 'Relógios' => 'meters', 'Contas vencidas' => 'overdue_entries'],
+            'units' => ['Condomínio' => 'condominium_name', 'Bloco' => 'block', 'Unidade' => 'unit_label', 'Tipo' => 'type', 'Andar' => 'floor', 'Fração ideal' => 'ideal_fraction',
+                'Área privativa' => 'private_area', 'Proprietário' => 'owner_name', 'Inquilino' => 'tenant_name', 'Pessoas' => 'people', 'Relógios' => 'meters',
+                'Contas vencidas' => 'overdue_entries'],
             'people' => ['Condomínio' => 'condominium_name', 'Unidade' => 'unit_label', 'Vínculo' => 'relationship_label', 'Nome' => 'name', 'Documento' => 'document',
                 'E-mail' => 'email', 'Telefone' => 'phone', 'Cobrança por e-mail' => ['billing_by_email', $bool], 'Comunicados' => ['notices', $bool]],
-            'condominiums' => ['Condomínio' => 'name', 'CNPJ' => 'document', 'Cidade' => 'city', 'UF' => 'state', 'Situação' => 'status', 'Unidades' => 'units',
+            'condominiums' => ['Condomínio' => 'name', 'CNPJ' => 'document', 'Endereço' => 'address', 'Bairro' => 'district', 'Cidade' => 'city', 'UF' => 'state',
+                'Síndico' => 'syndic_name', 'Telefone do síndico' => 'syndic_phone', 'Mandato até' => ['term_ends_on', $date], 'Situação' => 'status', 'Unidades' => 'units',
                 'Pessoas' => 'people', 'Contas bancárias' => 'bank_accounts'],
-            'occurrences' => ['Condomínio' => 'condominium_name', 'Unidade' => 'unit_label', 'Assunto' => 'subject', 'Prioridade' => 'priority', 'Data' => ['occurred_on', $date],
-                'Situação' => 'status', 'Chamado' => 'ticket_id'],
+            'occurrences' => ['Número' => 'number', 'Condomínio' => 'condominium_name', 'Unidade' => 'unit_label', 'Assunto' => 'subject', 'Prioridade' => 'priority',
+                'Data' => ['occurred_on', $date], 'Registrada em' => ['created_at', $date], 'Registrada por' => 'created_by_name', 'Situação' => 'status', 'Chamado' => 'ticket_id'],
+            'billing-settings' => ['Condomínio' => 'name', 'Bairro' => 'district', 'Cidade' => 'city', 'Situação' => 'status', 'Dia de vencimento' => 'due_day', 'Multa (%)' => ['fine_percent', $pct],
+                'Juros ao mês (%)' => ['interest_percent', $pct], 'Correção' => 'price_index', 'Quebra do acordo (dias de atraso)' => 'breach_days_late',
+                'Quebra do acordo (parcelas em aberto)' => 'breach_installments', 'Regra' => 'rule'],
+            'protocol' => ['Bloco' => 'block', 'Unidade' => 'unit_label', 'Vínculo' => 'relationship_label', 'Nome' => 'name', 'Documento' => 'document',
+                'Assinatura' => 'signature', 'Data' => 'signed_on'],
+            'overdue-notices' => ['Data do aviso' => ['notified_on', $date], 'Condomínio' => 'condominium_name', 'Unidade' => 'unit_label', 'Cobrança' => 'charge',
+                'Descrição' => 'description', 'Vencimento' => ['due_on', $date], 'Valor' => ['amount_cents', $money], 'Dias de atraso' => 'days_late', 'Envio' => 'status',
+                'Enviado em' => ['processed_at', $date], 'Para' => 'recipients'],
             'pending-payments' => ['Condomínio' => 'condominium_name', 'Descrição' => 'description', 'Fornecedor' => 'supplier', 'Conta' => 'account', 'Documento' => 'document_number',
                 'Vencimento' => ['due_on', $date], 'Vencida' => ['overdue', $bool], 'Valor' => ['amount_cents', $money]],
             'closings' => ['Condomínio' => 'condominium_name', 'Competência' => 'competence', 'Situação' => 'status', 'Receitas' => ['revenue_cents', $money],
