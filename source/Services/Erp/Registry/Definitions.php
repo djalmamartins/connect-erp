@@ -652,6 +652,8 @@ final class Definitions
                 'requires' => [['field' => 'bank_account_id', 'when' => 'paid_on', 'message' => 'Informe a conta bancária do pagamento.']],
                 // Filtro de datas (teste do manual, 01/12/2026): vencimento de/até na lista.
                 'date_filter' => ['field' => 'due_on', 'label' => 'Vencimento'],
+                // Situação do pagamento (pedido do Djalma, 04/12/2026, ADR 0753): ?pagamento=pagas|em-aberto.
+                'flag_filter' => ['field' => 'paid_on', 'param' => 'pagamento', 'label' => 'Pagamento', 'options' => ['pagas' => ['Pagas', 'filled'], 'em-aberto' => ['Em aberto', 'empty']]],
                 // Competência fechada no fechamento mensal trava criação, alteração e exclusão (ADR 0031).
                 'closing_lock' => 'competence',
                 'origin_lock' => self::INVOICE_LOCK,
