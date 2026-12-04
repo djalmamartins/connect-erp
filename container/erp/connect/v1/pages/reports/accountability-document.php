@@ -58,6 +58,8 @@ $head = function (string $title, ?string $subtitle = null, bool $first = false) 
         .grid thead th { border-bottom: 1px solid #9aa59f; font-weight: bold; }
         .grid td { border-bottom: 1px solid #edf0ee; }
         .grid .n { text-align: right; white-space: nowrap; }
+        .statement { margin-bottom: 18px; page-break-inside: auto; }
+        .statement__name { margin: 0 0 4px; font-size: 9.5pt; }
         .grid .sec td { font-weight: bold; background: #f3f6f5; }
         .grid .grp td { font-weight: bold; padding-left: 14px; }
         .grid .acc td { padding-left: 26px; }
@@ -219,5 +221,34 @@ $head = function (string $title, ?string $subtitle = null, bool $first = false) 
     <?php if ($forPdf): ?><div data-annex-anchor="<?= (int)$line['seq'] ?>" style="height:1px"></div><?php endif; ?>
 </div>
 <?php endforeach; ?>
+
+<?php // ADR 0756: extrato bancário do mês no fim (pedido do Djalma, 04/12/2026), uma tabela por conta. ?>
+<?php if (($doc['bank_statements'] ?? []) !== []): ?>
+<?= $head('Extrato bancário de ' . $range) ?>
+    <?php foreach ($doc['bank_statements'] as $statement): ?>
+        <div class="statement">
+            <p class="statement__name"><strong><?= $this->e((string)$statement['name']) ?></strong><?= $statement['number'] !== '' ? ' · ' . $this->e((string)$statement['number']) : '' ?></p>
+            <?php if ($statement['source'] === 'ledger'): ?>
+                <p class="note">Extrato do banco não importado para este mês: abaixo, os movimentos lançados nesta conta.</p>
+            <?php endif; ?>
+            <table class="grid grid--lines">
+                <thead><tr><th>Data</th><th>Histórico</th><th class="n">Crédito</th><th class="n">Débito</th><th class="n">Saldo</th></tr></thead>
+                <tbody>
+                    <tr><td></td><td>Saldo anterior</td><td class="n"></td><td class="n"></td><td class="n"><?= $num((int)$statement['opening_cents']) ?></td></tr>
+                    <?php foreach ($statement['rows'] as $k => $row): $amount = (int)$row['amount_cents']; ?>
+                        <tr<?= $k % 2 === 0 ? ' class="z"' : '' ?>><td class="nw"><?= $date((string)$row['on_date']) ?></td><td><?= $this->e((string)$row['description']) ?></td>
+                            <td class="n"><?= $amount > 0 ? $num($amount) : '' ?></td><td class="n"><?= $amount < 0 ? $num(-$amount) : '' ?></td><td class="n"><?= $num((int)$row['balance_cents']) ?></td></tr>
+                    <?php endforeach; ?>
+                    <?php if ($statement['rows'] === []): ?><tr><td colspan="5" class="note">Sem movimento no mês.</td></tr><?php endif; ?>
+                    <tr class="tot tot--all"><td colspan="2">Saldo final</td><td class="n"><?= $num((int)$statement['in_cents']) ?></td><td class="n"><?= $num((int)$statement['out_cents']) ?></td><td class="n"><?= $num((int)$statement['closing_cents']) ?></td></tr>
+                </tbody>
+            </table>
+            <?php if ((int)$statement['difference_cents'] !== 0): ?>
+                <p class="note">Diferença de R$ <?= $num((int)$statement['difference_cents']) ?> entre o saldo final do extrato e o saldo do livro caixa: confira a conciliação desta conta.</p>
+            <?php endif; ?>
+        </div>
+    <?php endforeach; ?>
+</div>
+<?php endif; ?>
 </body>
 </html>
