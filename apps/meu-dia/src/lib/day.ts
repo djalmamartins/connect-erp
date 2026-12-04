@@ -72,6 +72,7 @@ export const KIND_LABEL: Record<OverdueKind, string> = {
   visit: 'Vistoria',
   deadline: 'Vencimento',
   bill: 'Conta a pagar',
+  maintenance: 'Manutenção',
 };
 
 /**

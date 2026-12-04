@@ -9234,7 +9234,7 @@ paths:
         - { name: date, in: query, schema: { type: string, format: date } }
         - { name: person_id, in: query, schema: { type: integer } }
       responses:
-        '200': { description: 'O dia (summary, week, strip, events, to_schedule, waiting, visits, deadlines, overdue, unassigned). ADR 0658: overdue é a lista do que ficou para trás (mesmo formato de MyDayOverdueItem), levada para hoje até fechar; cada evento tem overdue (bool); cada dia de week/strip tem overdue (int) e carried (int, só hoje); summary ganha overdue_oldest e unassigned; unassigned são os chamados do SAC sem responsável, só para quem tem support.manage. ADR 0706: bills (contas da semana, MyDayBill), day_bills (as do dia), summary.week_bills (count, open, total_cents, open_cents, automatic, failed); conta vencida e não paga entra em overdue com kind bill, amount_cents, payment_method, payment_label, automatic e bank_account_id.' }
+        '200': { description: 'O dia (summary, week, strip, events, to_schedule, waiting, visits, deadlines, overdue, unassigned). ADR 0658: overdue é a lista do que ficou para trás (mesmo formato de MyDayOverdueItem), levada para hoje até fechar; cada evento tem overdue (bool); cada dia de week/strip tem overdue (int) e carried (int, só hoje); summary ganha overdue_oldest e unassigned; unassigned são os chamados do SAC sem responsável, só para quem tem support.manage. ADR 0706: bills (contas da semana, MyDayBill), day_bills (as do dia), summary.week_bills (count, open, total_cents, open_cents, automatic, failed); conta vencida e não paga entra em overdue com kind bill, amount_cents, payment_method, payment_label, automatic e bank_account_id. ADR 0750: maintenances (manutenções agendadas da semana dos condomínios do acesso, para toda a equipe: id, condominium_id, condominium, service, supplier, planned_on, frequency, frequency_label, status, status_label, done, overdue, days_late, link), day_maintenances (as do dia), summary.week_maintenances (count, open, overdue); manutenção agendada ou em execução com a data passada entra em overdue com kind maintenance, supplier, frequency_label e link.' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -9391,7 +9391,7 @@ paths:
                           title: MyDayOverdueItem
                           required: [kind, id, title, due_on, days_late, status]
                           properties:
-                            kind: { type: string, enum: [event, ticket, visit, deadline], description: 'event = compromisso/tarefa (id do compromisso; conclua em POST /my-day/events/{id}/status); ticket = chamado do SAC (id do chamado); visit = plano de vistoria (id do plano); deadline = item do checklist de chegada' }
+                            kind: { type: string, enum: [event, ticket, visit, deadline, bill, maintenance], description: 'event = compromisso/tarefa (id do compromisso; conclua em POST /my-day/events/{id}/status); ticket = chamado do SAC (id do chamado); visit = plano de vistoria (id do plano); deadline = item do checklist de chegada; bill = conta a pagar (ADR 0706); maintenance = manutenção agendada que passou da data (ADR 0750, id da manutenção; conclua em Manutenções)' }
                             id: { type: integer }
                             title: { type: string }
                             due_on: { type: string, format: date, description: Dia original }

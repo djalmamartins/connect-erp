@@ -1,14 +1,14 @@
 ---
 codigo: CN-010
 titulo: Meu Dia: a sua agenda e as suas tarefas
-resumo: Veja num lugar só os compromissos do dia e da semana, os chamados que estão com você, as vistorias que vencem, as tarefas que se repetem e as visitas da quinzena em todos os prédios.
+resumo: Veja num lugar só os compromissos do dia e da semana, os chamados que estão com você, as vistorias que vencem, as manutenções agendadas dos prédios, as tarefas que se repetem e as visitas da quinzena em todos os prédios.
 categoria: operacional
 rota: /meu-dia
 menu: Meu Dia
 icone: time-outline
 situacao: funciona
 relacionados: vistorias, chamados
-palavras: meu dia, agenda, calendário, tarefas, compromisso, agendar, semana, hoje, atrasada, atrasado, ficou para trás, vermelho, SAC, sem responsável, repetir, recorrente, todo mês, todo dia 28, boletos, leitura de água, gás, visitas, quinzena, 15 dias, de 15 em 15, de 30 em 30, a partir do dia, dia de início, fechamento, CN-010
+palavras: meu dia, agenda, calendário, tarefas, compromisso, agendar, semana, hoje, atrasada, atrasado, ficou para trás, vermelho, SAC, sem responsável, repetir, recorrente, todo mês, todo dia 28, boletos, leitura de água, gás, visitas, quinzena, 15 dias, de 15 em 15, de 30 em 30, a partir do dia, dia de início, fechamento, manutenção, manutenções, manutenção agendada, elevador, caixa d'água, bombas, extintores, para-raios, CN-010
 rascunho: nao
 ---
 
@@ -30,7 +30,7 @@ No menu lateral, clique em [[Meu Dia]], logo abaixo do Dashboard. A tela abre se
 
 - **Cartões do topo:** quantos compromissos você tem no dia (e quanto tempo somam), quantos chamados esperam uma data, quantos aguardam o cliente, o que está atrasado e quantas vistorias caem na semana.
 - **Faixa dos dias:** o dia que você está vendo fica sempre no meio, em verde e maior, com 3 dias antes e 3 depois (no celular, 2 e 2). Abrindo a tela, o do meio é hoje; os dias que já passaram ficam mais claros. O número dourado em cada dia diz quantos itens ele tem. Dia com algo que ficou para trás fica com a borda e o número em **vermelho**. Clique num dia para ele ir para o meio, ou use as setas das pontas para andar um dia de cada vez (para frente, ver o que vem; para trás, ver se ficou algo pendente).
-- **Agenda:** na aba **Dia**, os compromissos por horário e, no alto, o que vale para o dia todo (vistoria marcada, prazo de chamado). Na aba **Semana**, a lista de cada dia.
+- **Agenda:** na aba **Dia**, os compromissos por horário e, no alto, o que vale para o dia todo (vistoria marcada, manutenção agendada, prazo de chamado). Na aba **Semana**, a lista de cada dia.
 - **Para agendar:** os chamados atribuídos a você que ainda não têm horário, com a etiqueta Urgente, Importante ou Rotina e o prazo.
 - **Sem responsável no SAC:** para quem atende chamados, os chamados abertos que ainda não têm ninguém, com o botão {{Atender}}.
 - **Aguardando cliente**, **Próximas vistorias** e **Documentos e vencimentos**.
@@ -88,6 +88,17 @@ Use as setas para ver as quinzenas anteriores: é o **fechamento**, com quais pr
 
 Quando terminar, use o botão de concluir (✓) no compromisso. Para desmarcar, use o de cancelar (×).
 
+## Manutenções agendadas
+
+Toda manutenção cadastrada em [[Agenda > Atendimento > Manutenções]] aparece no Meu Dia de **toda a equipe**, no dia da data prevista, para ninguém esquecer: revisão do elevador, limpeza da caixa d'água, bombas, extintores, para-raios.
+
+- Cada pessoa vê as manutenções dos condomínios do seu acesso. Quem acessa todos os condomínios vê todas.
+- No alto do dia aparece **Manutenção:** com o serviço e o condomínio, a periodicidade e o fornecedor. Clique para abrir a manutenção.
+- Na visão **Semana**, cada manutenção aparece no seu dia. A concluída aparece como **Feita**.
+- Manutenção que passou da data sem ser concluída entra em **Ficou para trás**, em vermelho, para todo mundo, até alguém concluir na tela de Manutenções. Se ela não vai mais acontecer, cancele a manutenção, e ela sai do Meu Dia.
+
+Exemplo: a revisão mensal do elevador do Edifício Serra do Curral, em Belo Horizonte, marcada para sexta, aparece na sexta no Meu Dia do operador, do financeiro e do gerente que atendem o prédio. Se ninguém concluir, na segunda ela está em vermelho para todos.
+
 ## Contas a pagar da semana
 
 Quem cuida do financeiro de um condomínio vê as contas a pagar do prédio no Meu Dia, no dia do vencimento: água, luz, telefone, salários, guias de impostos e qualquer outra conta lançada em [[Financeiro > Contas a pagar]].
@@ -109,7 +120,8 @@ Entram no quadro:
 - compromisso ou tarefa de um dia anterior que não foi concluído nem cancelado (até 30 dias para trás);
 - chamado do SAC atribuído a você com o prazo vencido (o que está aguardando o cliente não entra);
 - vistoria atrasada;
-- item do checklist de chegada vencido.
+- item do checklist de chegada vencido;
+- manutenção agendada que passou da data sem ser concluída (para toda a equipe).
 
 Para fechar, use {{Concluir}} na tarefa, ou resolva o chamado, faça a vistoria ou regularize o item. Aí ele sai do quadro e o dia volta ao normal.
 
@@ -136,6 +148,7 @@ Quando você usa esta tela, o sistema faz o seguinte:
 - Os chamados sem responsável aparecem só para quem tem a permissão de atender chamados e só dos condomínios do seu acesso.
 - Tarefa que se repete: a regra fica guardada e cada data vira um compromisso comum, criado dois meses à frente ao salvar, ao abrir o Meu Dia e pela rotina de todo dia. A mesma data nunca entra duas vezes, e uma data adiada não volta para o dia original. Parar de repetir entra no histórico.
 - Visitas da quinzena: a tela só lê as vistorias e as visitas marcadas dos condomínios do seu acesso. "Agendar os que faltam" cria as visitas de uma vez e entra no histórico.
+- Manutenções agendadas: a tela só lê o cadastro de Manutenções dos condomínios do seu acesso. Nada muda na manutenção quando ela aparece no Meu Dia; a conclusão é feita na tela de Manutenções.
 - Cada pessoa vê o próprio dia. Ver o dia de outra pessoa ou marcar compromisso para ela exige a permissão "Ver o Meu Dia da equipe". Toda marcação, conclusão e cancelamento entra no histórico.
 
 Um exemplo: a gerente abre o chamado "Portão quebrado" e atribui a você. Ele aparece em **Para agendar** com a etiqueta Urgente. Clique em {{Agendar}}, escolha o horário, e ele entra na sua agenda do dia.

@@ -1962,6 +1962,10 @@ return [
                 'id' => 'acoes-de-cada-linha',
                 'title' => 'Ações de cada linha',
             ],
+            [
+                'id' => 'lembrete-no-meu-dia',
+                'title' => 'Lembrete no Meu Dia',
+            ],
         ],
     ],
     'AP-111' => [
@@ -3217,7 +3221,7 @@ return [
         ],
     ],
     'CN-010' => [
-        'faz' => 'Veja num lugar só os compromissos do dia e da semana, os chamados que estão com você, as vistorias que vencem, as tarefas que se repetem e as visitas da quinzena em todos os prédios.',
+        'faz' => 'Veja num lugar só os compromissos do dia e da semana, os chamados que estão com você, as vistorias que vencem, as manutenções agendadas dos prédios, as tarefas que se repetem e as visitas da quinzena em todos os prédios.',
         'artigo' => 'meu-dia',
         'topicos' => [
             [
@@ -3241,8 +3245,8 @@ return [
                 'title' => 'Como agendar um chamado',
             ],
             [
-                'id' => 'contas-a-pagar-da-semana',
-                'title' => 'Contas a pagar da semana',
+                'id' => 'manutencoes-agendadas',
+                'title' => 'Manutenções agendadas',
             ],
         ],
     ],

@@ -139,7 +139,7 @@ export type Deadline = { id: number; title: string; date: string; days: number; 
 
 export type StripDay = { date: string; weekday: string; day: number; count: number; today: boolean; selected: boolean; overdue?: number };
 
-export type OverdueKind = 'event' | 'ticket' | 'visit' | 'deadline' | 'bill';
+export type OverdueKind = 'event' | 'ticket' | 'visit' | 'deadline' | 'bill' | 'maintenance';
 
 /** Conta a pagar no Meu Dia de quem cuida do financeiro do condomínio (ADR 0706). */
 export type Bill = {
@@ -167,6 +167,24 @@ export type Bill = {
   overdue: boolean;
   days_late: number;
   status: 'open' | 'due_today' | 'overdue' | 'debit_failed' | 'paid';
+};
+
+/** Manutenção agendada de um condomínio, para toda a equipe (ADR 0750). */
+export type Maintenance = {
+  id: number;
+  condominium_id: number;
+  condominium: string;
+  service: string;
+  supplier: string | null;
+  planned_on: string;
+  frequency: string;
+  frequency_label: string;
+  status: 'active' | 'running' | 'done';
+  status_label: string;
+  done: boolean;
+  overdue: boolean;
+  days_late: number;
+  link: string;
 };
 
 export type WeekBills = { count: number; open: number; total_cents: number; open_cents: number; automatic: number; failed: number };
@@ -206,6 +224,7 @@ export type Day = {
     week_visits: number;
     week_condominiums: number;
     week_bills?: WeekBills;
+    week_maintenances?: { count: number; open: number; overdue: number };
   };
   week: StripDay[];
   strip: StripDay[];
@@ -223,6 +242,9 @@ export type Day = {
   /** Contas a pagar da semana e do dia (ADR 0706). */
   bills?: Bill[];
   day_bills?: Bill[];
+  /** Manutenções agendadas da semana e do dia (ADR 0750). */
+  maintenances?: Maintenance[];
+  day_maintenances?: Maintenance[];
 };
 
 /** Painel da visita (GET /my-day/visit/{condominium_id}): o que acompanhar no prédio antes de entrar. */

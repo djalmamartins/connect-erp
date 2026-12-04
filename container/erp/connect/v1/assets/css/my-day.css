@@ -61,6 +61,7 @@
 .md-allday { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .md-allday__item { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; border-radius: var(--erp-radius-md); background: var(--erp-surface-muted); }
 .md-allday__item--visit { background: var(--erp-accent-soft); }
+.md-allday__item--maintenance { background: var(--erp-warning-soft); }
 
 .md-timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .md-event { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: var(--erp-space-3); align-items: center; padding: 10px 12px; border: 1px solid var(--erp-border); border-left: 4px solid var(--erp-info); border-radius: var(--erp-radius-md); background: var(--erp-surface); }
