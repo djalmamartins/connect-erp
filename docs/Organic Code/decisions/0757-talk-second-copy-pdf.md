@@ -1,0 +1,28 @@
+# 0757 — PDF da 2ª via do boleto para o Connect Talk
+
+- Status: Aceito
+- Data: 04/12/2026
+- Origem: Djalma pediu um botão no Talk para, durante o atendimento, buscar no ERP a 2ª via do boleto e mandar ao cliente (04/12/2026).
+- Relacionadas: ADR 0386 (2ª via para o Talk, `GET /talk/charges`), ADR 0302 (PDF do boleto no aplicativo do morador), ADR 0308 (API do Talk).
+
+## Contexto
+
+O `GET /api/v1/talk/charges` já devolvia a linha digitável e o Pix copia e cola dos boletos em aberto do morador, e o Talk
+mandava esse texto. Não havia como o Talk pegar o PDF do boleto, que é o que o morador costuma pedir.
+
+## Decisão
+
+- Nova rota `GET /api/v1/talk/charges/{id}/pdf?resident_id=&phone=` (escopo `charges.read`, mesmo limite de 60 por minuto).
+- `TalkCharges::pdf()` refaz a conferência do `open()` (morador ativo, vínculo proprietário ou responsável financeiro,
+  telefone do cadastro, escopo de condomínios do token) e só entrega o PDF se o boleto estiver na lista que o morador
+  receberia agora (registrado, em aberto, vencido há no máximo 60 dias, entre os 3 primeiros). Qualquer dúvida = 404.
+- O arquivo vem de `BankCharges::residentPdf()` com o condomínio e a unidade do morador, a mesma regra do aplicativo do
+  morador; a auditoria registra `channel: talk`.
+- A lista ganha `pdf_available` (banco real e título com `external_id`), igual ao aplicativo do morador. Banco sem PDF
+  (sandbox) = 409 `pdf_unavailable`; falha do banco = 502.
+- Sem tabela nova e sem migration; não muda o número de versão do ERP (entra na próxima).
+
+## Consequências
+
+- O Talk manda o texto e, quando `pdf_available`, o PDF como documento no WhatsApp.
+- Teste em `TalkIntegrationTest::testSecondCopyPdfOnlyForAChargeInTheResidentsList`. Contrato em `docs/api/openapi.yaml`.
