@@ -50,7 +50,7 @@ final class ErpReportScreensTest extends TestCase
                 $definition['api'] === 'annual-balance' => AnnualBalance::csvTable(['rows' => [], 'totals' => ['revenue_months_cents' => [], 'expense_months_cents' => [], 'result_months_cents' => [], 'revenue_cents' => 0, 'expense_cents' => 0, 'result_cents' => 0]])['header'],
                 in_array($definition['api'], ['payments', 'calculation', 'transfers'], true) => PaymentReports::csvTable($kind, ['rows' => []])['header'],
                 $definition['api'] === 'financial-statement' => ManagementReports::csvTable('statement-' . $definition['query']['view'], ['rows' => []])['header'],
-                in_array($definition['api'], ['consumption', 'cost-centers', 'comparison', 'account-statement', 'apportionment', 'entries', 'bank-charges'], true) => ManagementReports::csvTable($kind, ['rows' => []])['header'],
+                in_array($definition['api'], ['consumption', 'cost-centers', 'comparison', 'account-statement', 'apportionment', 'entries', 'bank-charges'], true) => ManagementReports::csvTable($kind, ['rows' => [], 'by_unit' => ($definition['query']['by'] ?? '') === 'unit'])['header'],
                 default => RegistryReports::csvTable($kind, ['rows' => []])['header'],
             };
             self::assertLessThanOrEqual(count($header), count($definition['columns']), "{$page}: a tela não mostra mais colunas que o CSV");
