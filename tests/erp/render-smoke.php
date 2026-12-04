@@ -1430,7 +1430,7 @@ $rsData = static function (string $id, array $rows, array $over = []) use ($RS):
         'report' => ['rows' => $rows, 'totals' => ['amount_cents' => -123456]], 'reportRows' => $rows, 'reportCsv' => $RS::csvUrl($id, $filters, 1), 'reportNeedsCondo' => false,
         'reportOptions' => ['bank_account' => [['id' => 3, 'label' => 'Corrente <Itaú>']], 'unit' => [['id' => 5, 'label' => 'Apto 101']]]];
 };
-$assert(count($RS::PAGES) === 40, 'relatórios: 40 páginas na tela única (ADR 0751: CN-020 a CN-022)');
+$assert(count($RS::PAGES) === 41, 'relatórios: 41 páginas na tela única (ADR 0751: CN-020 a CN-022; ADR 0755: CN-023)');
 foreach ($RS::PAGES as $rsPage => $rsDef) {
     $assert(isset($catalog['pages'][$rsPage]), "{$rsPage}: está no catálogo");
     $assert(Source\Controllers\Erp\Connect\Panel::ownTemplate($rsPage, ['reportReady' => false]) === null && Source\Controllers\Erp\Connect\Panel::ownTemplate($rsPage, ['reportReady' => true]) === 'pages/reports/report', "{$rsPage}: tela própria só com dados");
@@ -1470,6 +1470,14 @@ $assert(str_contains($html, 'name="assunto"') && str_contains($html, 'Assunto: C
     && str_contains($html, '<option value="tenant" selected>Só inquilinos</option>') && str_contains($html, 'relationship=tenant'), 'CN-021: assunto, quem assina e espaços em branco');
 $html = $agreementPage('CN-021', 'pages/reports/report', $rsData('CN-021', [], ['reportNeedsCondo' => true]));
 $assert(str_contains($html, 'Escolha um condomínio'), 'CN-021: pede o condomínio');
+// Comparativo mês a mês (ADR 0755): uma coluna por mês da faixa, Total e Média; título do bloco sem valores.
+$cmpCols = $RS::monthlyColumns(['2026-01', '2026-02', '2026-03']);
+$cmpRows = Source\Services\Erp\ManagementReports::monthlyRows(['2026-01', '2026-02', '2026-03'], [['code' => '2.10', 'name' => 'Copasa <água>', 'nature' => 'despesa', 'month' => '2026-02', 'cents' => 45000]],
+    ['3' => ['name' => 'Inter conta corrente', 'opening' => [100000, 100000, 55000], 'closing' => [100000, 55000, 55000]]]);
+$html = $agreementPage('CN-023', 'pages/reports/report', $rsData('CN-023', $cmpRows, ['reportPage' => ['columns' => $cmpCols] + $RS::PAGES['CN-023']]));
+$assert(substr_count($html, '<th scope="col"') === 6 && str_contains($html, '<th scope="col" class="is-num">02/26</th>') && str_contains($html, '<th scope="col" class="is-num">Média</th>')
+    && str_contains($html, 'Copasa &lt;água&gt;') && str_contains($html, 'R$ 450,00') && str_contains($html, 'R$ 150,00') && str_contains($html, '(=) Saldo atual') && str_contains($html, 'erp-report-synthetic'),
+    'CN-023: meses da faixa, total, média e blocos');
 $html = $agreementPage('AP-086', 'pages/reports/report', $rsData('AP-086', [$rsSample($RS::PAGES['AP-086']['columns'])], ['reportFilters' => $RS::filters('AP-086', ['inquilino' => 'sem'], '2026-11-10')]));
 $assert(str_contains($html, '<option value="sem" selected>Sem inquilino (vazias)</option>') && str_contains($html, '<th scope="col">Proprietário</th>'), 'AP-086: proprietário, inquilino e salas vazias');
 
