@@ -1,14 +1,14 @@
 ---
 codigo:
 titulo: A semana e as contas a pagar no Meu Dia
-resumo: Como ver a semana inteira na aba Semana do app Meu Dia, dia por dia, e como quem cuida do financeiro acompanha as contas a pagar dos condomínios, como Copasa e Cemig, e marca como paga.
+resumo: Como ver a semana inteira na aba Semana do app Meu Dia, dia por dia, com as manutenções agendadas dos prédios, e como quem cuida do financeiro acompanha as contas a pagar dos condomínios, como Copasa e Cemig, e marca como paga.
 categoria: app-meu-dia
 rota:
 menu: App Meu Dia > Semana
 icone: calendar-outline
 situacao: guia
 relacionados: o-meu-dia-no-celular, criar-uma-tarefa-no-meu-dia
-palavras: semana, contas a pagar, Copasa, Cemig, boleto, débito automático, pagar, financeiro, vencimento
+palavras: semana, manutenção, manutenções, elevador, caixa d'água, contas a pagar, Copasa, Cemig, boleto, débito automático, pagar, financeiro, vencimento
 rascunho: nao
 ---
 
@@ -26,6 +26,10 @@ legenda: Aba Semana
 1. Toque na aba **Semana**. Use as setas para ir para a próxima semana ou voltar.
 2. Cada dia mostra os compromissos com o horário. O que já foi feito aparece riscado.
 3. Toque num compromisso para abrir o mesmo menu da tela Hoje (concluir, cancelar ou adiar).
+
+## Manutenções agendadas
+
+As manutenções dos condomínios do seu acesso (revisão do elevador, limpeza da caixa d'água, extintores) aparecem para toda a equipe no dia da data prevista: em **Hoje**, na seção **Manutenções**, e em **Semana**, no dia. A atrasada fica em vermelho e vai para o quadro de **tarefas atrasadas** até alguém concluir a manutenção no ERP.
 
 ## Contas a pagar
 
