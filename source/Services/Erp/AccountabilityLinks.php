@@ -19,8 +19,9 @@ use Source\Support\Audit;
  * Link público da prestação de contas para os moradores (ADR 0301).
  *
  * O livro caixa do mês (CN-007, CashBook) é agrupado por categoria (conta do plano) e por fornecedor, e cada
- * pagamento vem seguido dos documentos anexados, na ordem: comprovante, conta ou fatura, nota fiscal, recibo e outros
- * (pedido do Djalma, 14/11/2026: "pagamento da Copasa, conta da Copasa, nota fiscal"). O livro anual junta os doze
+ * pagamento vem seguido dos documentos anexados, na ordem: nota fiscal, conta ou fatura, comprovante, recibo e outros
+ * (ADR 0749, Djalma 04/12/2026: "a conta da Copasa e em seguida o comprovante de pagamento do banco"; antes, de
+ * 14/11, o comprovante vinha primeiro). O livro anual junta os doze
  * meses do ano com o resumo por categoria.
  *
  * - generate(): só com o mês fechado (no anual, os doze meses). Grava o livro agrupado em JSON canônico com sha256 e
@@ -43,7 +44,8 @@ final class AccountabilityLinks
     public const EVENT = 'accountability.published';
     public const PATH = '/prestacao';
     /** Ordem dos documentos de cada lançamento no link. */
-    public const DOCUMENT_ORDER = ['comprovante', 'conta', 'nota_fiscal', 'recibo', 'outro'];
+    /** ADR 0749: a mesma ordem do lançamento e da prestação de contas (documento e logo depois o comprovante). */
+    public const DOCUMENT_ORDER = EntryAttachments::ORDER;
 
     private PDO $pdo;
     private CondominiumScope $scope;

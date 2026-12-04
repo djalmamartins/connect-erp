@@ -1,4 +1,4 @@
-# 0750 — Manutenções agendadas no Meu Dia de toda a equipe (ERP 1.9.8)
+# 0750 — Manutenções agendadas no Meu Dia de toda a equipe (ERP 1.9.10)
 
 - Status: Aceito
 - Data: 04/12/2026
@@ -28,7 +28,7 @@ agendada caia no Meu Dia de todo mundo da administração, para ninguém esquece
    manutenção (na ficha ou na conclusão em lote, que já agenda a próxima das periódicas).
 4. **API**: `GET /api/v1/my-day` ganha `maintenances`, `day_maintenances` e `summary.week_maintenances`
    (`count`, `open`, `overdue`); `overdue` aceita `kind: maintenance`. Sem rota nova.
-5. **Só leitura**: o Meu Dia não muda a manutenção; não há tabela nem migration de dados. Só a linha da versão 1.9.8 em
+5. **Só leitura**: o Meu Dia não muda a manutenção; não há tabela nem migration de dados. Só a linha da versão 1.9.10 em
    Studio › Versões.
 
 ## Consequências

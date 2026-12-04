@@ -6046,10 +6046,11 @@ paths:
   /reports/units:
     get:
       operationId: reportUnits
-      summary: Relatório de unidades (AP-086), com fração, pessoas, relógios e contas vencidas (erp.units.view)
+      summary: Relatório de unidades (AP-086), com bloco, fração, proprietário e inquilino (nomes só com erp.residents.view), pessoas, relógios e contas vencidas (erp.units.view)
       security: [{ session: [] }]
       parameters:
         - { name: condominium_id, in: query, schema: { type: integer } }
+        - { name: tenant, in: query, schema: { type: string, enum: [sem, com] }, description: "sem = só unidades sem inquilino (salas e lojas vazias); com = só as alugadas (ADR 0751)" }
         - { name: format, in: query, schema: { type: string, enum: [json, csv, pdf, xlsx] }, description: "Download (ADR 0314): csv, pdf no padrão do modelo 3 ou xlsx" }
         - { name: title, in: query, schema: { type: string, maxLength: 120 }, description: "Título no PDF e no Excel (texto simples)" }
         - { name: hide_unit, in: query, schema: { type: integer, enum: [1] }, description: "Download sem a coluna Unidade (ADR 0314, Ocultar unidade)" }
@@ -6260,6 +6261,50 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+  /reports/billing-settings:
+    get:
+      operationId: reportBillingSettings
+      summary: Configurações de cobrança dos condomínios (CN-020), dia de vencimento, multa, juros, correção e quebra de acordo de cada condomínio do escopo (erp.condominiums.view e erp.settings.view, ADR 0751)
+      security: [{ session: [] }]
+      parameters:
+        - { name: format, in: query, schema: { type: string, enum: [json, csv, pdf, xlsx] }, description: "Download (ADR 0314)" }
+        - { name: title, in: query, schema: { type: string, maxLength: 120 } }
+      responses:
+        '200': { description: '{ data: { rows[], totals{condominiums, own_rule}, note } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /reports/protocol:
+    get:
+      operationId: reportProtocol
+      summary: Lista de protocolo para assinatura (CN-021), pessoas ativas por unidade com o documento mascarado e espaços para assinatura e data (erp.residents.view, ADR 0751)
+      security: [{ session: [] }]
+      parameters:
+        - { name: condominium_id, in: query, required: true, schema: { type: integer } }
+        - { name: relationship, in: query, schema: { type: string, enum: [owner_tenant, owner, tenant, resident, financial] } }
+        - { name: format, in: query, schema: { type: string, enum: [json, csv, pdf, xlsx] }, description: "Download (ADR 0314)" }
+        - { name: title, in: query, schema: { type: string, maxLength: 120 } }
+      responses:
+        '200': { description: '{ data: { rows[], totals{people, units} } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { description: Sem condomínio }
+  /reports/overdue-notices:
+    get:
+      operationId: reportOverdueNotices
+      summary: Avisos de atraso enviados (CN-022), os avisos automáticos de 10, 15, 30, 45 e 60 dias por unidade e conta, com a situação do envio e o e-mail mascarado (erp.notifications.view e erp.entries.view, ADR 0751)
+      security: [{ session: [] }]
+      parameters:
+        - { name: condominium_id, in: query, schema: { type: integer } }
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+        - { name: format, in: query, schema: { type: string, enum: [json, csv, pdf, xlsx] }, description: "Download (ADR 0314)" }
+        - { name: title, in: query, schema: { type: string, maxLength: 120 } }
+      responses:
+        '200': { description: '{ data: { rows[], totals{notices, units, amount_cents} } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /settings:
     get:
       operationId: listErpSettings
