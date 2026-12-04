@@ -168,7 +168,8 @@ final class Registry extends Controller
         try {
             if ($many) {
                 // Várias unidades num único cadastro (ADR 0313): um lançamento por unidade, tudo ou nada.
-                $many = count((new \Source\Services\Erp\EntryUnits(null, null, $service))->create($user, $slug, $data));
+                $createdMany = (new \Source\Services\Erp\EntryUnits(null, null, $service))->create($user, $slug, $data);
+                $many = count($createdMany);
             } else {
                 $saved = $service->save($user, $slug, $data, $id);
             }
@@ -213,8 +214,21 @@ final class Registry extends Controller
                 \Source\Support\AppLogger::exception($error, 'erp', ['event_type' => 'recurring_generate_on_save_failed']);
             }
         }
-        (new Message())->success((is_int($many) ? "{$many} lançamentos cadastrados, um para cada unidade escolhida."
-            : ($id === null ? "{$label} cadastrad{$definition['gender']} com sucesso." : "{$label} atualizad{$definition['gender']} com sucesso.")) . $generated)->flash();
+        // ADR 0749: documento (conta ou nota fiscal) e comprovante escolhidos já no lançamento novo.
+        $files = ['attached' => 0, 'problems' => []];
+        if ($id === null && isset(EntryAttachmentScreens::SLUGS[$slug]) && Access::can('erp.entries.manage', $user)) {
+            $created = is_int($many) ? array_map(static fn (array $r): int => (int)$r['id'], $createdMany ?? []) : ($newId > 0 ? [$newId] : []);
+            $files = EntryAttachmentScreens::attachOnCreate($user, $created, $_FILES, $data);
+            if ($files['problems'] !== [] && count($created) === 1) {
+                (new Message())->warning("{$label} cadastrad{$definition['gender']}, mas faltou anexar: " . implode(' ', $files['problems']) . ' Anexe de novo aqui.')->flash();
+                redirect(erp_url($definition['route'] . '/' . $created[0]) . '#anexos');
+                return;
+            }
+        }
+        $attachedText = $files['attached'] === 0 ? '' : ($files['attached'] === 1 ? ' O anexo já está no lançamento.' : ' Os anexos já estão no lançamento.');
+        $attachedText .= $files['problems'] !== [] ? ' Faltou anexar: ' . implode(' ', $files['problems']) : '';
+        (new Message())->{$files['problems'] !== [] ? 'warning' : 'success'}((is_int($many) ? "{$many} lançamentos cadastrados, um para cada unidade escolhida."
+            : ($id === null ? "{$label} cadastrad{$definition['gender']} com sucesso." : "{$label} atualizad{$definition['gender']} com sucesso.")) . $generated . $attachedText)->flash();
         $return = is_string($data['_return'] ?? null) ? $data['_return'] : '';
         if ($slug === 'recurring_entries' && preg_match('#^/condominios/(\d+)/checklist\?item=(\d+)\#ficha$#', $return, $m) === 1
             && (int)$m[1] === (int)(($saved ?? [])['condominium_id'] ?? 0)) {
@@ -312,6 +326,9 @@ final class Registry extends Controller
             'residentWelcome' => $definition['slug'] === 'residents' && $id !== null && $canManage ? self::welcomeCard($user, $id) : null,
             'welcomeOnSave' => $definition['slug'] === 'residents' && $id === null && $canManage,
             'entryUnits' => $id === null && $canManage && in_array($definition['slug'], \Source\Services\Erp\EntryUnits::SLUGS, true),
+            // ADR 0749: conta ou nota fiscal e comprovante já no lançamento novo (o cartão de anexos só existe depois de salvo).
+            'entryFiles' => $id === null && $canManage && isset(EntryAttachmentScreens::SLUGS[$definition['slug']]) && Access::can('erp.entries.manage', $user)
+                ? ['docKind' => $definition['slug'] === 'receivables' ? 'outro' : 'conta'] : null,
         ]));
     }
 

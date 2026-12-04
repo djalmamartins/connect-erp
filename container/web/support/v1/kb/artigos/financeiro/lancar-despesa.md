@@ -8,7 +8,7 @@ menu: Financeiro > Lançamentos > Lançar Despesa
 icone: create-outline
 situacao: funciona
 relacionados: contas-a-pagar, importacao-nf-e-xml, lancar-receita, lancar-desconto
-palavras: lançar despesa, financeiro, AP-024
+palavras: lançar despesa, financeiro, AP-024, anexar conta, comprovante de pagamento, nota fiscal, boleto
 rascunho: nao
 ---
 
@@ -29,7 +29,8 @@ legenda: Tela Lançar Despesa
 ## Dados da conta a pagar
 
 1. Preencha **Condomínio**, **Competência**, **Descrição**, **Valor**, **Conta do plano de contas**, **Vencimento** e **Situação**.
-2. Clique em {{Salvar}}.
+2. Em **Conta e comprovante**, anexe o documento (boleto, conta ou nota fiscal) e, se já pagou, o comprovante do banco.
+3. Clique em {{Salvar}}.
 
 ```tela lancar-despesa-form
 rota: /financeiro/lancar-despesa
@@ -61,7 +62,13 @@ recorte: main form:not([method=get])
 - **Observações**.
 - **Situação** (obrigatório): Opções: Válido e Cancelado.
 
-> Já pagou? Preencha **Pago em** e a **Conta bancária** no mesmo formulário, e a despesa entra paga.
+- **Tipo do documento**, **Documento** e **Comprovante de pagamento**: opcionais, PDF ou foto até 20 MB cada.
+
+> Já pagou? Preencha **Pago em** e a **Conta bancária** no mesmo formulário, anexe o comprovante, e a despesa entra paga.
+
+## Conta e comprovante
+
+Ex.: pagou a conta de água da Copasa. Anexe a **conta da Copasa** em **Documento** e o **comprovante do banco** em **Comprovante de pagamento**. Na prestação de contas, a despesa sai com a conta e logo em seguida o comprovante. Se ainda não pagou, anexe o comprovante depois, no **Dar baixa** de [Contas a pagar](artigo:contas-a-pagar).
 
 ## Quem pode usar
 
