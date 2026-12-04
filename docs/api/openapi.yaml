@@ -5753,6 +5753,23 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+  /reports/monthly-comparison:
+    get:
+      operationId: reportMonthlyComparison
+      summary: Comparativo mês a mês pelo caixa (CN-023, ADR 0755) — saldo anterior por conta bancária, receitas e despesas por conta do plano com total e média, saldo atual; até 12 meses (erp.entries.view, erp.chart.view e erp.bank_accounts.view)
+      security: [{ session: [] }]
+      parameters:
+        - { name: condominium_id, in: query, schema: { type: integer } }
+        - { name: from, in: query, required: true, schema: { type: string, pattern: '^\d{4}-\d{2}$' } }
+        - { name: to, in: query, required: true, schema: { type: string, pattern: '^\d{4}-\d{2}$' } }
+        - { name: format, in: query, schema: { type: string, enum: [json, csv, pdf, xlsx] }, description: "Download (ADR 0314): csv, pdf no padrão do modelo 3 ou xlsx" }
+        - { name: title, in: query, schema: { type: string, maxLength: 120 }, description: "Título no PDF e no Excel (texto simples)" }
+      responses:
+        '200': { description: '{ data: { from, to, months[], rows[{ section, code, name, analytic, months_cents[], total_cents, average_cents }] } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
   /reports/financial-statement:
     get:
       operationId: reportFinancialStatement

@@ -3510,4 +3510,18 @@ return [
             ],
         ],
     ],
+    'CN-023' => [
+        'faz' => 'Mês a mês, pelo pagamento: o saldo anterior de cada conta bancária, as receitas e as despesas por conta do plano (com o total e a média do período) e o saldo atual. Até 12 meses.',
+        'artigo' => 'comparativo-mes-a-mes',
+        'topicos' => [
+            [
+                'id' => 'o-que-o-relatorio-mostra',
+                'title' => 'O que o relatório mostra',
+            ],
+            [
+                'id' => 'imprimir-ou-exportar',
+                'title' => 'Imprimir ou exportar',
+            ],
+        ],
+    ],
 ];
