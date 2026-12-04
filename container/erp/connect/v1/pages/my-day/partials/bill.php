@@ -45,7 +45,7 @@ $pending = !empty($bill['amount_pending']);
             <?php elseif (empty($bill['automatic']) && $hasBank): ?>
                 <form method="post" action="<?= erp_url($base . '/contas/' . (int)$bill['id'] . '/paguei') ?>"><?= $back() ?><button class="erp-btn erp-btn--sm" type="submit"><?= $icon('check', 'erp-icon--sm') ?>Paguei hoje</button></form>
             <?php endif; ?>
-            <a class="erp-btn erp-btn--sm erp-btn--ghost" href="<?= erp_url('/financeiro/contas-a-pagar/' . (int)$bill['id']) ?>"><?= $hasBank || !empty($bill['automatic']) ? 'Abrir' : 'Dar baixa' ?></a>
+            <a class="erp-btn erp-btn--sm erp-btn--ghost" href="<?= erp_url('/financeiro/contas-a-pagar/' . (int)$bill['id']) . ($hasBank || !empty($bill['automatic']) ? '' : '#f-paid_on') ?>"><?= $hasBank || !empty($bill['automatic']) ? 'Abrir' : 'Dar baixa' ?></a>
         </div>
     <?php endif; ?>
 </li>

@@ -30,6 +30,7 @@ $query = static function (array $changes) use ($filters, $flagParam): string {
         'condominio' => $filters['condominium_id'] ?? null, 'situacao' => $filters['status'] ?? null,
         'tipo' => $filters['filter'] ?? null, 'q' => $filters['q'] ?? null,
         $flagParam => $filters['flag'] ?? null,
+        'de' => $filters['date_from'] ?? null, 'ate' => $filters['date_to'] ?? null,
         'por_pagina' => ($filters['per_page'] ?? PerPage::DEFAULT) !== PerPage::DEFAULT ? $filters['per_page'] : null,
     ], static fn ($v): bool => $v !== null && $v !== '');
     $params = array_filter(array_merge($params, $changes), static fn ($v): bool => $v !== null && $v !== '');
@@ -40,9 +41,13 @@ $bulkCondominium = ($definition['page'] ?? '') === 'AP-006' && $canManage ? (int
 // Atalhos e seleção na lista de lançamentos (ADR 0313, modelo 7): copiar e excluir só com um condomínio escolhido.
 $entryShortcuts = ($definition['page'] ?? '') === 'AP-020' && $canManage;
 $entryCondominium = $entryShortcuts ? (int)($filters['condominium_id'] ?? 0) : 0;
+// Contas a pagar e a receber (pedido do Djalma no teste do manual, 01/12/2026): "Dar baixa" na própria linha, hoje e na
+// conta bancária do lançamento, pela baixa em lote (POST /api/v1/entries/settle, ADR 0191). Sem conta: abre a ficha.
+$quickSettle = in_array($definition['page'] ?? '', ['AP-022', 'AP-023'], true) && $canManage;
 // Boas-vindas (ADR 0710): na lista de Proprietários e inquilinos, a situação do acesso ao app e o botão, para quem cadastra.
 $welcomeStates = $welcomeStates ?? null;
-$filtered = array_filter([$filters['status'] ?? null, $filters['filter'] ?? null, $filters['q'] ?? null, isset($flagFilter['options'][(string)($filters['flag'] ?? '')]) ? $filters['flag'] : null], static fn ($v): bool => $v !== null && $v !== '') !== [];
+$dateFilter = $definition['date_filter'] ?? null;
+$filtered = array_filter([$filters['status'] ?? null, $filters['filter'] ?? null, $filters['q'] ?? null, $filters['date_from'] ?? null, $filters['date_to'] ?? null, isset($flagFilter['options'][(string)($filters['flag'] ?? '')]) ? $filters['flag'] : null], static fn ($v): bool => $v !== null && $v !== '') !== [];
 ob_start(); ?>
     <?php // AP-006: cadastro rápido e fração ideal/área em grade (ADR 0140).
     if (($definition['page'] ?? '') === 'AP-006'): ?>
@@ -92,6 +97,10 @@ $this->insert('components/layout/page-head', [
                 <?php foreach ($flagFilter['options'] as $key => [$label]): ?><option value="<?= $this->e($key) ?>"<?= $key === (string)($filters['flag'] ?? '') ? ' selected' : '' ?>><?= $this->e($label) ?></option><?php endforeach; ?>
             </select></div>
         <?php endif; ?>
+        <?php if ($dateFilter !== null): ?>
+            <div class="erp-field erp-field--compact"><label for="reg-from"><?= $this->e($dateFilter['label']) ?> de</label><input class="erp-input" type="date" id="reg-from" name="de" value="<?= $this->e((string)($filters['date_from'] ?? '')) ?>"></div>
+            <div class="erp-field erp-field--compact"><label for="reg-to">até</label><input class="erp-input" type="date" id="reg-to" name="ate" value="<?= $this->e((string)($filters['date_to'] ?? '')) ?>"></div>
+        <?php endif; ?>
         <?php if (($filters['per_page'] ?? PerPage::DEFAULT) !== PerPage::DEFAULT): ?><input type="hidden" name="por_pagina" value="<?= (int)$filters['per_page'] ?>"><?php endif; ?>
         <div class="erp-field"><label for="reg-status">Situação</label><select class="erp-select" id="reg-status" name="situacao"><option value="">Todas</option>
             <?php foreach ($definition['status'] as $key => $label): ?><option value="<?= $this->e($key) ?>"<?= $key === ($filters['status'] ?? '') ? ' selected' : '' ?>><?= $this->e($label) ?></option><?php endforeach; ?>
@@ -120,6 +129,7 @@ $this->insert('components/layout/page-head', [
                 </div>
             <?php endif; ?>
             <?php if ($welcomeStates !== null): ?><div data-erp-welcome-list data-api="<?= $this->e(url('/api/v1/resident-welcome')) ?>"><?= csrf_input() ?><?php endif; ?>
+            <?php if ($quickSettle): ?><div data-erp-entry-actions data-settle-api="<?= $this->e(url('/api/v1/entries/settle')) ?>"<?= \Source\Support\Access::can('erp.entries.manage') ? ' data-attach-api="' . $this->e(url('/api/v1/entries/__ID__/attachments')) . '"' : '' ?> data-unsettle-api="<?= $this->e(url('/api/v1/entries/unsettle')) ?>"><?= csrf_input() ?><?php endif; ?>
             <div class="erp-table-wrap" role="region" aria-label="<?= $this->e($definition['label']) ?>" tabindex="0">
                 <table class="erp-table">
                     <caption class="erp-sr-only"><?= $this->e($definition['label']) ?> (<?= (int)$result['total'] ?>)</caption>
@@ -149,13 +159,15 @@ $this->insert('components/layout/page-head', [
                             <td><span class="erp-badge erp-badge--<?= $row['status'] === 'active' ? 'success' : 'danger' ?>"><?= $this->e($definition['status'][$row['status']] ?? $row['status']) ?></span></td>
                             <td class="is-num is-actions"><?php if (($w ?? null) !== null && $row['status'] === 'active' && $w['state'] !== 'active'): ?><button type="button" class="erp-btn erp-btn--ghost erp-btn--sm erp-welcome-open" data-welcome-open data-id="<?= (int)$row['id'] ?>"
                                 data-name="<?= $this->e((string)$row['name']) ?>" data-label="<?= $this->e($w['label']) ?>" data-missing="<?= $this->e((string)$w['missing']) ?>" data-wa-missing="<?= $this->e((string)$w['whatsapp_missing']) ?>"
-                                aria-label="Enviar boas-vindas para <?= $this->e((string)$row['name']) ?>" title="Enviar boas-vindas"><?= $icon('chat', 'erp-icon--sm') ?>Boas-vindas</button><?php endif; ?><a class="erp-btn erp-btn--ghost erp-btn--sm" href="<?= $href ?>" aria-label="<?= $canManage ? 'Editar' : 'Ver' ?> registro <?= (int)$row['id'] ?>"><?= $icon($canManage ? 'edit' : 'eye', 'erp-icon--sm') ?></a></td>
+                                aria-label="Enviar boas-vindas para <?= $this->e((string)$row['name']) ?>" title="Enviar boas-vindas"><?= $icon('chat', 'erp-icon--sm') ?>Boas-vindas</button><?php endif; ?><?php if ($quickSettle && $row['status'] === 'active' && empty($row['paid_on'])): ?><button type="button" class="erp-btn erp-btn--ghost erp-btn--sm" data-entry-settle="<?= (int)$row['id'] ?>" data-condominium="<?= (int)$row['condominium_id'] ?>" data-account="<?= (int)($row['bank_account_id'] ?? 0) ?>" data-href="<?= $href ?>#f-paid_on"
+                                data-label="<?= $this->e((string)($row['description'] ?? '')) ?>" data-amount="<?= $this->e(RegistryFormat::display(['type' => 'money'], $row['amount_cents'] ?? 0)) ?>" title="Dar baixa: <?= ($definition['page'] ?? '') === 'AP-022' ? 'paguei' : 'recebi' ?>" aria-label="Dar baixa em <?= $this->e((string)($row['description'] ?? '')) ?>"><?= $icon('check', 'erp-icon--sm') ?></button><?php endif; ?><a class="erp-btn erp-btn--ghost erp-btn--sm" href="<?= $href ?>" aria-label="<?= $canManage ? 'Editar' : 'Ver' ?> registro <?= (int)$row['id'] ?>"><?= $icon($canManage ? 'edit' : 'eye', 'erp-icon--sm') ?></a></td>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>
                 </table>
             </div>
             <?php if ($welcomeStates !== null): $this->insert('components/modals/resident-welcome'); ?></div><?php endif; ?>
+            <?php if ($quickSettle): ?></div><?php endif; ?>
             <?php // Paginação padrão (ADR 0310): moves/pager e itens por página 50/100/200/500.
             parse_str(ltrim($query([]), '?'), $currentQuery);
             $this->insert('components/tables/pagination', ['pagination' => $result, 'paginationBase' => erp_url($route), 'paginationQuery' => $currentQuery]); ?>

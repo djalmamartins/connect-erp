@@ -241,6 +241,24 @@ function DayBody({
         </>
       ) : null}
 
+      {d.day_maintenances && d.day_maintenances.length > 0 ? (
+        <>
+          <SectionTitle>Manutenções</SectionTitle>
+          {d.day_maintenances.map((m) => (
+            <IconRow
+              key={`maintenance-${m.id}`}
+              icon={m.done ? 'checkmark-circle-outline' : 'construct-outline'}
+              tint={m.done ? colors.success : m.overdue ? colors.danger : colors.warning}
+              bg={m.done ? colors.surfaceMuted : m.overdue ? colors.dangerSoft : colors.warningSoft}
+              title={`${m.service} · ${m.condominium}`}
+              subtitle={[m.status_label, m.frequency_label, m.supplier].filter(Boolean).join(' · ')}
+              onPress={() => void dialog.notice({ title: m.service, message: `${m.condominium} · ${m.status_label}. A manutenção é concluída no ERP, em Manutenções; quando concluir, sai daqui sozinha.` })}
+              accessibilityLabel={`Manutenção ${m.service} em ${m.condominium}, ${m.status_label}`}
+            />
+          ))}
+        </>
+      ) : null}
+
       {d.day_visits.length > 0 ? (
         <>
           <SectionTitle>Vistorias</SectionTitle>

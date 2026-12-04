@@ -36,7 +36,7 @@ Depois clique em {{Gerar}}. O relatório mostra só o que os filtros pedem, e a 
 
 ## O que o relatório mostra
 
-Colunas: **Condomínio**, **Nosso número**, **Situação**, **Unidade**, **Descrição**, **Conta bancária**, **Vencimento**, **Valor**, **Pagamento** e **Valor pago**.
+Colunas: **Condomínio**, **Gerado em** (o dia em que o boleto foi gerado), **Nosso número**, **Situação**, **Unidade**, **Competência**, **Descrição**, **Conta bancária**, **Vencimento**, **Valor**, **Pagamento** e **Valor pago**.
 Os totais aparecem no rodapé da tabela.
 
 ## Imprimir ou exportar

@@ -34,10 +34,12 @@ $this->insert('components/layout/page-head', [
         <div class="erp-alert erp-alert--warning" role="alert"><?= $icon('alert') ?><div><strong><?= $this->e($collError) ?></strong><a href="<?= $this->e($route) ?>">Voltar à fila</a></div></div>
     <?php endif; ?>
     <section class="erp-card" aria-labelledby="desk-totals-title">
-        <div class="erp-card__head"><div><h2 id="desk-totals-title">Hoje</h2><p>Situação em <?= $this->e($date($desk['as_of'])) ?><?= $collContext === null ? ', em todos os condomínios' : '' ?>. Valores sem multa e juros.</p></div></div>
+        <div class="erp-card__head"><div><h2 id="desk-totals-title">Hoje</h2><p>Situação em <?= $this->e($date($desk['as_of'])) ?><?= $collContext === null ? ', em todos os condomínios' : '' ?>. Encargos pela regra de cobrança de cada condomínio.</p></div></div>
         <dl class="erp-import-facts">
             <div><dt>Unidades em atraso</dt><dd><?= (int)($totals['units'] ?? count($rows)) ?></dd></div>
             <div><dt>Em aberto</dt><dd><?= $this->e($brl((int)($totals['amount_cents'] ?? 0))) ?></dd></div>
+            <div><dt>Encargos</dt><dd title="Multa <?= $this->e($brl((int)($totals['fine_cents'] ?? 0))) ?> · juros <?= $this->e($brl((int)($totals['interest_cents'] ?? 0))) ?> · correção <?= $this->e($brl((int)($totals['correction_cents'] ?? 0))) ?>"><?= $this->e($brl((int)($totals['charges_cents'] ?? 0))) ?></dd></div>
+            <div><dt>Total com encargos</dt><dd><?= $this->e($brl((int)($totals['total_cents'] ?? 0))) ?></dd></div>
             <div><dt>Promessas quebradas</dt><dd<?= ($totals['promise_broken'] ?? 0) > 0 ? ' class="erp-panel-negative"' : '' ?>><?= (int)($totals['promise_broken'] ?? 0) ?></dd></div>
             <div><dt>Próxima ação vencida</dt><dd><?= (int)($totals['action_due'] ?? 0) ?></dd></div>
             <div><dt>Sem contato</dt><dd><?= (int)($totals['without_contact'] ?? 0) ?></dd></div>
@@ -51,12 +53,14 @@ $this->insert('components/layout/page-head', [
                 <div class="erp-empty"><span class="erp-empty__icon"><?= $icon('check') ?></span><strong>Nenhuma unidade em atraso</strong><p>As unidades com conta a receber vencida e em aberto aparecem aqui.</p></div>
             <?php else: ?>
                 <div class="erp-table-wrap" role="region" aria-labelledby="desk-title" tabindex="0"><table class="erp-table">
-                    <thead><tr><th scope="col">Unidade</th><th scope="col" class="is-num">Em aberto</th><th scope="col">Último contato</th><th scope="col">Próxima ação</th><th scope="col" class="is-num">Ações</th></tr></thead>
+                    <thead><tr><th scope="col">Unidade</th><th scope="col" class="is-num">Em aberto</th><th scope="col" class="is-num">Encargos</th><th scope="col" class="is-num">Total</th><th scope="col">Último contato</th><th scope="col">Próxima ação</th><th scope="col" class="is-num">Ações</th></tr></thead>
                     <tbody><?php foreach ($rows as $r): $uid = $r['unit_id']; $selected = $deskUnit !== null && $deskUnit['unit_id'] === $uid; $last = $r['last_contact']; ?><tr<?= $selected ? ' class="is-selected"' : '' ?>>
                         <td><strong><?= $this->e((string)$r['unit_label']) ?></strong><?= $collContext === null ? '<br><span class="erp-muted">' . $this->e((string)$r['condominium_name']) . '</span>' : '' ?>
                             <?php if ($r['promise_broken']): ?><br><span class="erp-badge erp-badge--danger">Promessa quebrada</span><?php endif; ?>
                             <?php if ($r['legal_case'] !== null): ?><br><a class="erp-badge erp-badge--warning" href="<?= $this->e(erp_url($caseRoute . '?caso=' . (int)$r['legal_case']['id'])) ?>">Caso judicial: <?= $this->e(Collections::CASE_STATUSES[$r['legal_case']['status']] ?? $r['legal_case']['status']) ?></a><?php endif; ?></td>
                         <td class="is-num erp-nowrap"><?= $this->e($brl((int)$r['amount_cents'])) ?><br><span class="erp-muted"><?= (int)$r['entries'] ?> conta(s) · <?= (int)$r['max_days_late'] ?> dia(s)</span></td>
+                        <td class="is-num erp-nowrap"><?= $this->e($brl((int)($r['charges_cents'] ?? 0))) ?><br><span class="erp-muted">multa <?= $this->e($brl((int)($r['fine_cents'] ?? 0))) ?> · juros <?= $this->e($brl((int)($r['interest_cents'] ?? 0))) ?> · correção <?= $this->e($brl((int)($r['correction_cents'] ?? 0))) ?></span></td>
+                        <td class="is-num erp-nowrap"><strong><?= $this->e($brl((int)($r['total_cents'] ?? 0))) ?></strong></td>
                         <td<?= $selected ? ' data-row-last' : '' ?>><?php if ($last === null): ?><span class="erp-muted">Sem contato</span><?php else: ?><?= $this->e($date($last['at'])) ?> · <?= $this->e(Collections::CHANNELS[$last['channel']] ?? $last['channel']) ?><br><span class="erp-muted"><?= $this->e(Collections::OUTCOMES[$last['outcome']] ?? $last['outcome']) ?><?= $last['promise_on'] ? ' para ' . $this->e($date($last['promise_on'])) : '' ?></span><?php endif; ?></td>
                         <td class="erp-nowrap"<?= $selected ? ' data-row-next' : '' ?>><?php if ($last !== null && $last['next_action_on']): ?><span<?= $r['action_due'] ? ' class="erp-panel-negative"' : '' ?>><?= $this->e($date($last['next_action_on'])) ?><?= $r['action_due'] ? ' (vencida)' : '' ?></span><?php else: ?><span class="erp-muted">—</span><?php endif; ?></td>
                         <td class="is-num"><?php if ($uid !== null): ?><a class="erp-btn erp-btn--sm<?= $selected ? '' : ' erp-btn--primary' ?>" href="<?= $this->e($route . '?unidade=' . (int)$uid) ?>#atender" aria-label="Atender a unidade <?= $this->e((string)$r['unit_label']) ?>"<?= $selected ? ' aria-current="true"' : '' ?>>Atender</a><?php else: ?><span class="erp-muted">Sem unidade</span><?php endif; ?></td>

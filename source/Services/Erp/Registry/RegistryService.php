@@ -67,6 +67,16 @@ final class RegistryService
         return $definition;
     }
 
+    /** Data AAAA-MM-DD válida do filtro, ou null (regra pura). */
+    public static function isoDate(mixed $value): ?string
+    {
+        if (!is_string($value) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+            return null;
+        }
+        [$y, $m, $d] = array_map('intval', explode('-', $value));
+        return checkdate($m, $d, $y) ? $value : null;
+    }
+
     /**
      * @param array{condominium_id?: mixed, include_standard?: bool, prefer_condominium?: bool, status?: mixed, q?: mixed, page?: mixed, filter?: mixed} $filters
      * @return array{data: list<array<string, mixed>>, total: int, page: int, per_page: int, pages: int}
@@ -110,8 +120,25 @@ final class RegistryService
         $flag = $definition['flag_filter'] ?? null;
         $flagValue = (string)($filters['flag'] ?? '');
         if (is_array($flag) && isset($flag['options'][$flagValue])) {
-            $where[] = "t.`{$flag['field']}` = :f_flag";
-            $params['f_flag'] = (int)$flag['options'][$flagValue][1];
+            $match = $flag['options'][$flagValue][1];
+            // Pagas / Em aberto em Lançamentos (pedido do Djalma, 04/12/2026, ADR 0753): 'filled' e 'empty' testam se o campo tem valor.
+            if ($match === 'filled' || $match === 'empty') {
+                $where[] = "t.`{$flag['field']}` IS " . ($match === 'filled' ? 'NOT NULL' : 'NULL');
+            } else {
+                $where[] = "t.`{$flag['field']}` = :f_flag";
+                $params['f_flag'] = (int)$match;
+            }
+        }
+        // Filtro de datas da definição (teste do manual, 01/12/2026): vencimento de/até em Lançamentos e contas a pagar/receber.
+        $dateFilter = $definition['date_filter'] ?? null;
+        if (is_array($dateFilter)) {
+            foreach (['date_from' => '>=', 'date_to' => '<='] as $key => $operator) {
+                $value = self::isoDate($filters[$key] ?? null);
+                if ($value !== null) {
+                    $where[] = "t.`{$dateFilter['field']}` {$operator} :f_{$key}";
+                    $params['f_' . $key] = $value;
+                }
+            }
         }
         $q = trim(mb_substr((string)($filters['q'] ?? ''), 0, 100));
         if ($q !== '') {

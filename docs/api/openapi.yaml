@@ -5753,6 +5753,23 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+  /reports/monthly-comparison:
+    get:
+      operationId: reportMonthlyComparison
+      summary: Comparativo mês a mês pelo caixa (CN-023, ADR 0755) — saldo anterior por conta bancária, receitas e despesas por conta do plano com total e média, saldo atual; até 12 meses (erp.entries.view, erp.chart.view e erp.bank_accounts.view)
+      security: [{ session: [] }]
+      parameters:
+        - { name: condominium_id, in: query, schema: { type: integer } }
+        - { name: from, in: query, required: true, schema: { type: string, pattern: '^\d{4}-\d{2}$' } }
+        - { name: to, in: query, required: true, schema: { type: string, pattern: '^\d{4}-\d{2}$' } }
+        - { name: format, in: query, schema: { type: string, enum: [json, csv, pdf, xlsx] }, description: "Download (ADR 0314): csv, pdf no padrão do modelo 3 ou xlsx" }
+        - { name: title, in: query, schema: { type: string, maxLength: 120 }, description: "Título no PDF e no Excel (texto simples)" }
+      responses:
+        '200': { description: '{ data: { from, to, months[], rows[{ section, code, name, analytic, months_cents[], total_cents, average_cents }] } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
   /reports/financial-statement:
     get:
       operationId: reportFinancialStatement
@@ -6046,10 +6063,11 @@ paths:
   /reports/units:
     get:
       operationId: reportUnits
-      summary: Relatório de unidades (AP-086), com fração, pessoas, relógios e contas vencidas (erp.units.view)
+      summary: Relatório de unidades (AP-086), com bloco, fração, proprietário e inquilino (nomes só com erp.residents.view), pessoas, relógios e contas vencidas (erp.units.view)
       security: [{ session: [] }]
       parameters:
         - { name: condominium_id, in: query, schema: { type: integer } }
+        - { name: tenant, in: query, schema: { type: string, enum: [sem, com] }, description: "sem = só unidades sem inquilino (salas e lojas vazias); com = só as alugadas (ADR 0751)" }
         - { name: format, in: query, schema: { type: string, enum: [json, csv, pdf, xlsx] }, description: "Download (ADR 0314): csv, pdf no padrão do modelo 3 ou xlsx" }
         - { name: title, in: query, schema: { type: string, maxLength: 120 }, description: "Título no PDF e no Excel (texto simples)" }
         - { name: hide_unit, in: query, schema: { type: integer, enum: [1] }, description: "Download sem a coluna Unidade (ADR 0314, Ocultar unidade)" }
@@ -6260,6 +6278,50 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+  /reports/billing-settings:
+    get:
+      operationId: reportBillingSettings
+      summary: Configurações de cobrança dos condomínios (CN-020), dia de vencimento, multa, juros, correção e quebra de acordo de cada condomínio do escopo (erp.condominiums.view e erp.settings.view, ADR 0751)
+      security: [{ session: [] }]
+      parameters:
+        - { name: format, in: query, schema: { type: string, enum: [json, csv, pdf, xlsx] }, description: "Download (ADR 0314)" }
+        - { name: title, in: query, schema: { type: string, maxLength: 120 } }
+      responses:
+        '200': { description: '{ data: { rows[], totals{condominiums, own_rule}, note } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /reports/protocol:
+    get:
+      operationId: reportProtocol
+      summary: Lista de protocolo para assinatura (CN-021), pessoas ativas por unidade com o documento mascarado e espaços para assinatura e data (erp.residents.view, ADR 0751)
+      security: [{ session: [] }]
+      parameters:
+        - { name: condominium_id, in: query, required: true, schema: { type: integer } }
+        - { name: relationship, in: query, schema: { type: string, enum: [owner_tenant, owner, tenant, resident, financial] } }
+        - { name: format, in: query, schema: { type: string, enum: [json, csv, pdf, xlsx] }, description: "Download (ADR 0314)" }
+        - { name: title, in: query, schema: { type: string, maxLength: 120 } }
+      responses:
+        '200': { description: '{ data: { rows[], totals{people, units} } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { description: Sem condomínio }
+  /reports/overdue-notices:
+    get:
+      operationId: reportOverdueNotices
+      summary: Avisos de atraso enviados (CN-022), os avisos automáticos de 10, 15, 30, 45 e 60 dias por unidade e conta, com a situação do envio e o e-mail mascarado (erp.notifications.view e erp.entries.view, ADR 0751)
+      security: [{ session: [] }]
+      parameters:
+        - { name: condominium_id, in: query, schema: { type: integer } }
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+        - { name: format, in: query, schema: { type: string, enum: [json, csv, pdf, xlsx] }, description: "Download (ADR 0314)" }
+        - { name: title, in: query, schema: { type: string, maxLength: 120 } }
+      responses:
+        '200': { description: '{ data: { rows[], totals{notices, units, amount_cents} } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /settings:
     get:
       operationId: listErpSettings
@@ -9234,7 +9296,7 @@ paths:
         - { name: date, in: query, schema: { type: string, format: date } }
         - { name: person_id, in: query, schema: { type: integer } }
       responses:
-        '200': { description: 'O dia (summary, week, strip, events, to_schedule, waiting, visits, deadlines, overdue, unassigned). ADR 0658: overdue é a lista do que ficou para trás (mesmo formato de MyDayOverdueItem), levada para hoje até fechar; cada evento tem overdue (bool); cada dia de week/strip tem overdue (int) e carried (int, só hoje); summary ganha overdue_oldest e unassigned; unassigned são os chamados do SAC sem responsável, só para quem tem support.manage. ADR 0706: bills (contas da semana, MyDayBill), day_bills (as do dia), summary.week_bills (count, open, total_cents, open_cents, automatic, failed); conta vencida e não paga entra em overdue com kind bill, amount_cents, payment_method, payment_label, automatic e bank_account_id.' }
+        '200': { description: 'O dia (summary, week, strip, events, to_schedule, waiting, visits, deadlines, overdue, unassigned). ADR 0658: overdue é a lista do que ficou para trás (mesmo formato de MyDayOverdueItem), levada para hoje até fechar; cada evento tem overdue (bool); cada dia de week/strip tem overdue (int) e carried (int, só hoje); summary ganha overdue_oldest e unassigned; unassigned são os chamados do SAC sem responsável, só para quem tem support.manage. ADR 0706: bills (contas da semana, MyDayBill), day_bills (as do dia), summary.week_bills (count, open, total_cents, open_cents, automatic, failed); conta vencida e não paga entra em overdue com kind bill, amount_cents, payment_method, payment_label, automatic e bank_account_id. ADR 0750: maintenances (manutenções agendadas da semana dos condomínios do acesso, para toda a equipe: id, condominium_id, condominium, service, supplier, planned_on, frequency, frequency_label, status, status_label, done, overdue, days_late, link), day_maintenances (as do dia), summary.week_maintenances (count, open, overdue); manutenção agendada ou em execução com a data passada entra em overdue com kind maintenance, supplier, frequency_label e link.' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -9391,7 +9453,7 @@ paths:
                           title: MyDayOverdueItem
                           required: [kind, id, title, due_on, days_late, status]
                           properties:
-                            kind: { type: string, enum: [event, ticket, visit, deadline], description: 'event = compromisso/tarefa (id do compromisso; conclua em POST /my-day/events/{id}/status); ticket = chamado do SAC (id do chamado); visit = plano de vistoria (id do plano); deadline = item do checklist de chegada' }
+                            kind: { type: string, enum: [event, ticket, visit, deadline, bill, maintenance], description: 'event = compromisso/tarefa (id do compromisso; conclua em POST /my-day/events/{id}/status); ticket = chamado do SAC (id do chamado); visit = plano de vistoria (id do plano); deadline = item do checklist de chegada; bill = conta a pagar (ADR 0706); maintenance = manutenção agendada que passou da data (ADR 0750, id da manutenção; conclua em Manutenções)' }
                             id: { type: integer }
                             title: { type: string }
                             due_on: { type: string, format: date, description: Dia original }
@@ -10298,7 +10360,7 @@ paths:
         required: true
         content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string, pattern: '^[a-f0-9]{64}$' } } } } }
       responses:
-        '200': { description: Funcionário, content: { application/json: { schema: { type: object, properties: { data: { type: object, required: [id, name, email], properties: { id: { type: integer }, name: { type: string }, email: { type: string, description: minúsculas }, admin: { type: boolean, description: 'developer ou super_admin: entra no Talk como supervisor (ADR 0739)' }, environments: { type: array, description: 'Ambientes que a pessoa abre, cada um pela sua permissão (ADR 0739)', items: { type: object, properties: { key: { type: string }, label: { type: string }, description: { type: string } } } }, photo: { type: [string, 'null'] }, session_key: { type: [string, 'null'], description: 'Chave de sessão (12 h) para POST /talk/staff/handoff (ADR 0745); null se a migração não rodou' } } } } } } } }
+        '200': { description: Funcionário, content: { application/json: { schema: { type: object, properties: { data: { type: object, required: [id, name, email], properties: { id: { type: integer }, name: { type: string }, email: { type: string, description: minúsculas }, admin: { type: boolean, description: 'developer ou super_admin: entra no Talk como supervisor (ADR 0739)' }, environments: { type: array, description: 'Ambientes que a pessoa abre, cada um pela sua permissão (ADR 0739)', items: { type: object, properties: { key: { type: string }, label: { type: string }, description: { type: string } } } }, photo: { type: [string, 'null'] }, session_key: { type: [string, 'null'], description: 'Chave de sessão (12 h) para POST /talk/staff/handoff (ADR 0759); null se a migração não rodou' } } } } } } } }
         '401': { description: Token ausente ou inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '403': { description: Token sem o escopo staff.login (insufficient_scope), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '404': { description: Código inválido, vencido, já usado, de outro ambiente ou de quem não tem talk.access, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
@@ -10307,9 +10369,9 @@ paths:
     post:
       operationId: talkRegisterResident
       tags: [Talk]
-      summary: Cadastra o contato do WhatsApp como proprietário, inquilino ou morador, em nome do atendente (ADR 0746, people.write)
+      summary: Cadastra o contato do WhatsApp como proprietário, inquilino ou morador, em nome do atendente (ADR 0760, people.write)
       description: >-
-        session_key (do login do Talk, ADR 0745) diz quem cadastra. Valem as permissões dele (erp.access, erp.residents.view e
+        session_key (do login do Talk, ADR 0759) diz quem cadastra. Valem as permissões dele (erp.access, erp.residents.view e
         erp.residents.manage), o escopo de condomínio dele e as validações e a auditoria da tela Proprietários e inquilinos.
         O telefone entra marcado "É WhatsApp". A resposta tem o formato de GET /talk/people.
       security: [{ talkIntegration: [] }]
@@ -10325,7 +10387,7 @@ paths:
     post:
       operationId: talkStaffPasswordLogin
       tags: [Talk]
-      summary: Login na tela do Talk com e-mail/CPF e senha do ERP (ADR 0747, staff.login)
+      summary: Login na tela do Talk com e-mail/CPF e senha do ERP (ADR 0761, staff.login)
       description: >-
         Mesmas regras do login do ERP: limite de tentativas por conta e pelo IP de quem digitou (ip, mandado pelo Talk),
         mensagem genérica, 2FA (otp com o código do autenticador ou de recuperação; sem ele, 428) e talk.access. Quem precisa
@@ -10344,7 +10406,7 @@ paths:
     post:
       operationId: talkStaffHandoff
       tags: [Talk]
-      summary: Troca de ambiente a partir do Talk (ADR 0745, staff.login)
+      summary: Troca de ambiente a partir do Talk (ADR 0759, staff.login)
       description: >-
         Com a session_key do login do Talk, o ERP emite o mesmo código de uso único (60 s) do alternador do ERP para o
         ambiente pedido e devolve o endereço /ambiente/entrar do ambiente no host certo. erp_web_url é o endereço do ERP

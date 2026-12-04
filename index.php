@@ -290,6 +290,7 @@ $route->get("/reports/receipts", "CollectionReports:receipts", null, \Source\Sup
 $route->get("/reports/consumption", "ManagementReports:consumption", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/reports/cost-centers", "ManagementReports:costCenters", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/reports/comparison", "ManagementReports:comparison", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/reports/monthly-comparison", "ManagementReports:monthlyComparison", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/reports/financial-statement", "ManagementReports:statement", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/reports/account-statement", "ManagementReports:accountStatement", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/reports/apportionment", "ManagementReports:apportionment", null, \Source\Support\Middleware\ApiAuthenticated::class);
@@ -321,6 +322,9 @@ $route->get("/reports/addresses", "RegistryReports:addresses", null, \Source\Sup
 $route->get("/reports/logs", "RegistryReports:logs", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/reports/access-people", "RegistryReports:accessPeople", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/reports/sent-boletos", "RegistryReports:sentBoletos", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/reports/billing-settings", "RegistryReports:billingSettings", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/reports/protocol", "RegistryReports:protocol", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/reports/overdue-notices", "RegistryReports:overdueNotices", null, \Source\Support\Middleware\ApiAuthenticated::class);
 // Configurações do ERP (ADR 0085): parâmetros, saldo inicial por centro de custo, previsão orçamentária e frações em lote.
 $route->get("/settings", "ErpSettings:index", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/settings", "ErpSettings:store", null, \Source\Support\Middleware\ApiAuthenticated::class);

@@ -43,9 +43,10 @@ final class ReportScreens
             'columns' => [['Condomínio', 'condominium_name', 'text'], ['Tipo', 'kind', 'label:meter'], ['Leituras', 'readings', 'int'], ['Consumo', 'consumption', 'number'],
                 ['Valor', 'amount_cents', 'money'], ['Cobradas', 'billed', 'int']]],
         'AP-046' => ['api' => 'consumption', 'query' => ['by' => 'unit'], 'filters' => ['competences'], 'perms' => ['erp.meter_readings.view'],
-            'lead' => 'Consumo de cada unidade por tipo de medidor nas competências escolhidas.',
-            'columns' => [['Condomínio', 'condominium_name', 'text'], ['Unidade', 'unit_label', 'text'], ['Tipo', 'kind', 'label:meter'], ['Leituras', 'readings', 'int'],
-                ['Consumo', 'consumption', 'number'], ['Valor', 'amount_cents', 'money'], ['Cobradas', 'billed', 'int']]],
+            'lead' => 'Consumo de cada unidade mês a mês, por relógio: a leitura anterior, a atual, o consumo e o valor. Para o consumo geral de um mês, escolha a mesma competência no início e no fim.',
+            'columns' => [['Condomínio', 'condominium_name', 'text'], ['Bloco', 'block', 'text'], ['Unidade', 'unit_label', 'text'], ['Tipo', 'kind', 'label:meter'], ['Relógio', 'meter_number', 'text'],
+                ['Competência', 'competence', 'text'], ['Leitura anterior', 'previous_reading', 'number'], ['Leitura atual', 'reading', 'number'],
+                ['Consumo', 'consumption', 'number'], ['Valor', 'amount_cents', 'money'], ['Cobrada', 'billed', 'bool']]],
         'AP-049' => ['api' => 'cost-centers', 'filters' => ['competences'], 'perms' => ['erp.entries.view', 'erp.cost_centers.view'],
             'lead' => 'Previsto (pela competência), realizado (pago) e em aberto de cada centro de custo.',
             'columns' => [['Condomínio', 'condominium_name', 'text'], ['Natureza', 'nature', 'label:nature'], ['Código', 'code', 'text'], ['Centro de custo', 'cost_center', 'text'],
@@ -103,9 +104,9 @@ final class ReportScreens
                 ['Documento', 'document_number', 'text'], ['Origem', 'origin', 'text'], ['Competência', 'competence', 'text'], ['Vencimento', 'due_on', 'date'],
                 ['Pagamento', 'paid_on', 'date'], ['Situação', 'situation', 'label:situation'], ['Valor', 'amount_cents', 'money']]],
         'AP-070' => ['api' => 'bank-charges', 'filters' => ['period', 'boleto'], 'perms' => ['erp.bank_charges.view'],
-            'lead' => 'Boletos com vencimento no período, com o valor emitido e o pago.',
-            'columns' => [['Condomínio', 'condominium_name', 'text'], ['Nosso número', 'our_number', 'text'], ['Situação', 'status', 'label:boleto'], ['Unidade', 'unit_label', 'text'],
-                ['Descrição', 'description', 'text'], ['Conta bancária', 'bank_account', 'text'], ['Vencimento', 'due_on', 'date'], ['Valor', 'amount_cents', 'money'],
+            'lead' => 'Boletos com vencimento no período, com o dia em que foram gerados, a competência, o valor emitido e o pago.',
+            'columns' => [['Condomínio', 'condominium_name', 'text'], ['Gerado em', 'created_on', 'date'], ['Nosso número', 'our_number', 'text'], ['Situação', 'status', 'label:boleto'], ['Unidade', 'unit_label', 'text'],
+                ['Competência', 'competence', 'text'], ['Descrição', 'description', 'text'], ['Conta bancária', 'bank_account', 'text'], ['Vencimento', 'due_on', 'date'], ['Valor', 'amount_cents', 'money'],
                 ['Pagamento', 'paid_on', 'date'], ['Valor pago', 'paid_cents', 'money']]],
         'AP-073' => ['api' => 'account-balances', 'filters' => ['as_of'], 'perms' => ['erp.entries.view', 'erp.chart.view'],
             'totalLabels' => ['opening_cents' => 'Saldo anterior', 'received_cents' => 'Entradas', 'paid_cents' => 'Saídas', 'closing_cents' => 'Saldo final'],
@@ -148,24 +149,25 @@ final class ReportScreens
             'lead' => 'Reservas das áreas comuns no período, com a taxa e a situação.',
             'columns' => [['Condomínio', 'condominium_name', 'text'], ['Área', 'area', 'text'], ['Unidade', 'unit_label', 'text'], ['Morador', 'resident_name', 'text'],
                 ['Data', 'reserved_on', 'date'], ['Das', 'starts_time', 'text'], ['Até', 'ends_time', 'text'], ['Taxa', 'fee_cents', 'money'], ['Situação', 'status_label', 'text']]],
-        'AP-086' => ['api' => 'units', 'filters' => [], 'perms' => ['erp.units.view'],
-            'lead' => 'Unidades ativas com tipo, fração ideal, área privativa e quantas pessoas, medidores e contas vencidas têm.',
-            'columns' => [['Condomínio', 'condominium_name', 'text'], ['Unidade', 'unit_label', 'text'], ['Tipo', 'type', 'text'], ['Andar', 'floor', 'text'],
-                ['Fração ideal', 'ideal_fraction', 'number'], ['Área privativa', 'private_area', 'number'], ['Pessoas', 'people', 'int'], ['Medidores', 'meters', 'int'],
-                ['Contas vencidas', 'overdue_entries', 'int']]],
+        'AP-086' => ['api' => 'units', 'filters' => ['inquilino'], 'perms' => ['erp.units.view'],
+            'lead' => 'Unidades ativas com bloco, tipo, fração ideal, proprietário e inquilino, e quantas pessoas, medidores e contas vencidas têm. Para as salas e lojas vazias, escolha "Sem inquilino".',
+            'columns' => [['Condomínio', 'condominium_name', 'text'], ['Bloco', 'block', 'text'], ['Unidade', 'unit_label', 'text'], ['Tipo', 'type', 'text'], ['Andar', 'floor', 'text'],
+                ['Fração ideal', 'ideal_fraction', 'number'], ['Área privativa', 'private_area', 'number'], ['Proprietário', 'owner_name', 'text'], ['Inquilino', 'tenant_name', 'text'],
+                ['Pessoas', 'people', 'int'], ['Medidores', 'meters', 'int'], ['Contas vencidas', 'overdue_entries', 'int']]],
         'AP-087' => ['api' => 'people', 'filters' => ['vinculo'], 'perms' => ['erp.residents.view'], 'personal' => true,
             'lead' => 'Pessoas ativas por unidade e vínculo.',
             'columns' => [['Condomínio', 'condominium_name', 'text'], ['Unidade', 'unit_label', 'text'], ['Vínculo', 'relationship_label', 'text'], ['Nome', 'name', 'text'],
                 ['Documento', 'document', 'text'], ['E-mail', 'email', 'text'], ['Telefone', 'phone', 'text'], ['Cobrança por e-mail', 'billing_by_email', 'bool'],
                 ['Comunicados', 'notices', 'bool']]],
         'AP-089' => ['api' => 'condominiums', 'filters' => [], 'scope' => 'all', 'perms' => ['erp.condominiums.view'],
-            'lead' => 'Condomínios do seu escopo com unidades ativas, pessoas e contas bancárias.',
-            'columns' => [['Condomínio', 'name', 'text'], ['CNPJ', 'document', 'text'], ['Cidade', 'city', 'text'], ['UF', 'state', 'text'], ['Situação', 'status', 'label:active'],
+            'lead' => 'Condomínios do seu escopo com o endereço, o síndico e o fim do mandato, as unidades ativas, as pessoas e as contas bancárias.',
+            'columns' => [['Condomínio', 'name', 'text'], ['CNPJ', 'document', 'text'], ['Endereço', 'address', 'text'], ['Bairro', 'district', 'text'], ['Cidade', 'city', 'text'], ['UF', 'state', 'text'],
+                ['Síndico', 'syndic_name', 'text'], ['Telefone do síndico', 'syndic_phone', 'text'], ['Mandato até', 'term_ends_on', 'date'], ['Situação', 'status', 'label:active'],
                 ['Unidades', 'units', 'int'], ['Pessoas', 'people', 'int'], ['Contas bancárias', 'bank_accounts', 'int']]],
         'AP-090' => ['api' => 'occurrences', 'filters' => ['period', 'ocorrencia'], 'perms' => ['erp.occurrences.view'],
-            'lead' => 'Ocorrências registradas no período, com a prioridade, a situação e o chamado.',
-            'columns' => [['Condomínio', 'condominium_name', 'text'], ['Unidade', 'unit_label', 'text'], ['Assunto', 'subject', 'text'], ['Prioridade', 'priority', 'label:priority'],
-                ['Data', 'occurred_on', 'date'], ['Situação', 'status', 'label:occurrence'], ['Chamado', 'ticket_id', 'text']]],
+            'lead' => 'Ocorrências registradas no período, com o número, quem registrou, a prioridade, a situação e o chamado.',
+            'columns' => [['Nº', 'number', 'int'], ['Condomínio', 'condominium_name', 'text'], ['Unidade', 'unit_label', 'text'], ['Assunto', 'subject', 'text'], ['Prioridade', 'priority', 'label:priority'],
+                ['Data', 'occurred_on', 'date'], ['Registrada por', 'created_by_name', 'text'], ['Situação', 'status', 'label:occurrence'], ['Chamado', 'ticket_id', 'text']]],
         'AP-093' => ['api' => 'pending-payments', 'filters' => ['until'], 'perms' => ['erp.entries.view'],
             'lead' => 'Contas a pagar em aberto até a data limite. As vencidas ficam marcadas.',
             'columns' => [['Condomínio', 'condominium_name', 'text'], ['Descrição', 'description', 'text'], ['Fornecedor', 'supplier', 'text'], ['Conta', 'account', 'text'],
@@ -195,6 +197,29 @@ final class ReportScreens
             'columns' => [['Condomínio', 'condominium_name', 'text'], ['Unidade', 'unit_label', 'text'], ['Nosso número', 'our_number', 'text'], ['Valor', 'amount_cents', 'money'],
                 ['Vencimento', 'due_on', 'date'], ['Situação', 'status', 'label:outbox'], ['Entrega', 'delivery_mode', 'text'], ['Destinatários', 'recipients', 'int'],
                 ['Processado em', 'processed_at', 'datetime']]],
+        // Relatórios que faltavam na conferência de 04/12/2026 (ADR 0751).
+        'CN-020' => ['api' => 'billing-settings', 'filters' => [], 'scope' => 'all', 'perms' => ['erp.condominiums.view', 'erp.settings.view'],
+            'lead' => 'A regra de cobrança de cada condomínio lado a lado: dia de vencimento, multa, juros ao mês, correção e quando o acordo quebra.',
+            'columns' => [['Condomínio', 'name', 'text'], ['Bairro', 'district', 'text'], ['Cidade', 'city', 'text'], ['Situação', 'status', 'label:active'], ['Vencimento (dia)', 'due_day', 'int'],
+                ['Multa', 'fine_percent', 'percent'], ['Juros ao mês', 'interest_percent', 'percent'], ['Correção', 'price_index', 'text'],
+                ['Quebra do acordo (dias)', 'breach_days_late', 'days'], ['Quebra (parcelas)', 'breach_installments', 'int'], ['Regra', 'rule', 'text']]],
+        'CN-021' => ['api' => 'protocol', 'filters' => ['protocolo', 'subject'], 'condo' => true, 'perms' => ['erp.residents.view'], 'personal' => true,
+            'lead' => 'Lista para imprimir e colher a assinatura e a data de cada pessoa da unidade: entrega de documento, convocação ou recebimento.',
+            'columns' => [['Bloco', 'block', 'text'], ['Unidade', 'unit_label', 'text'], ['Vínculo', 'relationship_label', 'text'], ['Nome', 'name', 'text'], ['Documento', 'document', 'text'],
+                ['Assinatura', 'signature', 'signature'], ['Data', 'signed_on', 'blankdate']]],
+        'CN-022' => ['api' => 'overdue-notices', 'filters' => ['period'], 'perms' => ['erp.notifications.view', 'erp.entries.view'], 'personal' => true,
+            'lead' => 'Os avisos de atraso que o sistema mandou sozinho ao morador com 10, 15, 30, 45 e 60 dias: a unidade, a conta, os dias de atraso e para quem foi.',
+            'columns' => [['Data do aviso', 'notified_on', 'date'], ['Condomínio', 'condominium_name', 'text'], ['Unidade', 'unit_label', 'text'], ['Cobrança', 'charge', 'text'],
+                ['Descrição', 'description', 'text'], ['Vencimento', 'due_on', 'date'], ['Valor', 'amount_cents', 'money'], ['Atraso', 'days_late', 'days'],
+                ['Envio', 'status', 'label:outbox'], ['Enviado em', 'processed_at', 'datetime'], ['Para', 'recipients', 'text']]],
+        // Comparativo mês a mês (ADR 0755): as colunas dos meses saem da faixa escolhida (monthlyColumns), até 12.
+        'CN-023' => ['api' => 'monthly-comparison', 'filters' => ['competences'], 'perms' => ['erp.entries.view', 'erp.chart.view', 'erp.bank_accounts.view'], 'wide' => true,
+            'lead' => 'Mês a mês, pelo pagamento: o saldo anterior de cada conta bancária, as receitas e as despesas por conta do plano (com o total e a média do período) e o saldo atual. Até 12 meses.',
+            'columns' => [['Conta', 'name', 'text'],
+                ['Mês 1', 'months_cents.0', 'money'], ['Mês 2', 'months_cents.1', 'money'], ['Mês 3', 'months_cents.2', 'money'], ['Mês 4', 'months_cents.3', 'money'],
+                ['Mês 5', 'months_cents.4', 'money'], ['Mês 6', 'months_cents.5', 'money'], ['Mês 7', 'months_cents.6', 'money'], ['Mês 8', 'months_cents.7', 'money'],
+                ['Mês 9', 'months_cents.8', 'money'], ['Mês 10', 'months_cents.9', 'money'], ['Mês 11', 'months_cents.10', 'money'], ['Mês 12', 'months_cents.11', 'money'],
+                ['Total', 'total_cents', 'money'], ['Média', 'average_cents', 'money']]],
     ];
 
     /** Selects dos filtros: nome do parâmetro na tela => [rótulo, parâmetro da API, opções (vazio = todas)]. */
@@ -215,6 +240,9 @@ final class ReportScreens
         'ocorrencia' => ['Situação', 'status', ['' => 'Todas', 'active' => 'Aberta', 'running' => 'Em andamento', 'done' => 'Concluída']],
         'base' => ['Base', 'basis', ['competence' => 'Competência', 'cash' => 'Caixa (pagamento)']],
         'acao' => ['Ação', 'action', ['' => 'Todas', 'create' => 'Criação', 'update' => 'Alteração', 'delete' => 'Exclusão', 'export' => 'Exportação']],
+        'inquilino' => ['Inquilino', 'tenant', ['' => 'Todas as unidades', 'sem' => 'Sem inquilino (vazias)', 'com' => 'Com inquilino']],
+        'protocolo' => ['Quem assina', 'relationship', ['owner_tenant' => 'Proprietários e inquilinos', 'owner' => 'Só proprietários', 'tenant' => 'Só inquilinos',
+            'resident' => 'Moradores', 'financial' => 'Responsáveis financeiros', '' => 'Todas as pessoas']],
     ];
 
     /** Rótulos dos códigos (tipo label:NOME); código sem rótulo aparece como veio. */
@@ -286,6 +314,9 @@ final class ReportScreens
             }
             $report = $this->run($user, $id, $context, $filters);
             $data['report'] = $report;
+            if ($id === 'CN-023') {   // uma coluna por mês da faixa escolhida
+                $data['reportPage']['columns'] = self::monthlyColumns($report['months'] ?? []);
+            }
             $data['reportRows'] = $id === 'AP-083' ? self::ledgerRows($report['accounts'] ?? []) : ($report['rows'] ?? $report['accounts'] ?? []);
             if (($report['truncated'] ?? false) === true) {
                 $data['reportNotice'] = 'O relatório passou do limite de linhas e foi cortado. Reduza o período ou escolha um condomínio.';
@@ -355,7 +386,7 @@ final class ReportScreens
             'AP-080' => (new AnnualBalance())->report($user, $c, $f['ano'], $f['base']),
             'AP-084' => (new ErpSettings())->budget($user, (int)$c, $f['ano']),
             'AP-085' => $r()->reservations($user, $c, $f['de'], $f['ate'], $f['reserva'] ?: null),
-            'AP-086' => $r()->units($user, $c),
+            'AP-086' => $r()->units($user, $c, $f['inquilino'] ?: null),
             'AP-087' => $r()->people($user, $c, $f['vinculo'] ?: null),
             'AP-089' => $r()->condominiums($user),
             'AP-090' => $r()->occurrences($user, $c, $f['de'], $f['ate'], $f['ocorrencia'] ?: null),
@@ -366,6 +397,10 @@ final class ReportScreens
             'AP-097' => $r()->logs($user, $f['de'], $f['ate'], null, $f['acao'] ?: null),
             'AP-098' => $r()->accessPeople($user, $c),
             'AP-099' => $r()->sentBoletos($user, $c, $f['de'], $f['ate']),
+            'CN-020' => $r()->billingSettings($user),
+            'CN-021' => $r()->protocol($user, (int)$c, $f['protocolo'] ?: null),
+            'CN-022' => $r()->overdueNotices($user, $c, $f['de'], $f['ate']),
+            'CN-023' => $m()->monthlyComparison($user, $c, $f['de'], $f['ate']),
         };
     }
 
@@ -420,6 +455,7 @@ final class ReportScreens
             'codigo' => is_string($query['codigo'] ?? null) && preg_match('/^\d+(\.\d+)*$/', trim($query['codigo'])) ? trim($query['codigo']) : '',
             'ano' => preg_match('/^20\d{2}$/', (string)(is_string($query['ano'] ?? null) ? $query['ano'] : '')) ? (int)$query['ano'] : (int)$year,
             'ocultar_unidade' => in_array($id, self::HIDE_UNIT_PAGES, true) && ($query['ocultar_unidade'] ?? '') === '1',
+            'assunto' => self::subject($query['assunto'] ?? null),
         ];
         foreach (self::SELECTS as $name => [, , $options]) {
             $value = $query[$name] ?? '';
@@ -449,6 +485,7 @@ final class ReportScreens
                 'account_code' => $f['codigo'] !== '' ? ['account_code' => $f['codigo']] : [],
                 'bank_account' => $f['conta'] !== null ? ['bank_account_id' => $f['conta']] : [],
                 'unit' => $f['unidade'] !== null ? ['unit_id' => $f['unidade']] : [],
+                'subject' => [],   // o assunto só vai no título do arquivo
                 default => isset(self::SELECTS[$filter]) && $f[$filter] !== '' ? [self::SELECTS[$filter][1] => $f[$filter]] : [],
             };
         }
@@ -456,6 +493,21 @@ final class ReportScreens
             $query['hide_unit'] = 1;
         }
         return '/api/v1/reports/' . $page['api'] . '?' . http_build_query($query);
+    }
+
+    /**
+     * Colunas do comparativo mês a mês (regra pura, CN-023): Conta, um mês por coluna (MM/AA), Total e Média.
+     *
+     * @param list<string> $months competências AAAA-MM
+     * @return list<array{0:string,1:string,2:string}>
+     */
+    public static function monthlyColumns(array $months): array
+    {
+        $columns = [['Conta', 'name', 'text']];
+        foreach (array_values($months) as $i => $month) {
+            $columns[] = [substr($month, 5, 2) . '/' . substr($month, 2, 2), 'months_cents.' . $i, 'money'];
+        }
+        return array_merge($columns, [['Total', 'total_cents', 'money'], ['Média', 'average_cents', 'money']]);
     }
 
     /** Colunas da tela (regra pura): sem a Unidade quando "Ocultar unidade" está marcado. */
@@ -490,6 +542,9 @@ final class ReportScreens
         [, $field, $type] = $column;
         $value = self::value($row, $field);
         $e = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
+        if ($type === 'signature' || $type === 'blankdate') {   // espaço em branco para preencher à mão (CN-021)
+            return $type === 'signature' ? '<span aria-label="Assinatura">________________________________________</span>' : '<span aria-label="Data">____/____/______</span>';
+        }
         if ($value === null || $value === '' || (is_array($value) && $value === [])) {
             return '<span class="erp-muted">—</span>';
         }
@@ -573,6 +628,13 @@ final class ReportScreens
     public static function date(mixed $value): ?string
     {
         return CollectionReportScreens::date($value);
+    }
+
+    /** Assunto da lista de protocolo (regra pura): texto simples, até 120 caracteres. */
+    public static function subject(mixed $value): string
+    {
+        $text = is_string($value) ? trim((string)preg_replace('/[\p{Cc}<>]+/u', ' ', strip_tags($value))) : '';
+        return mb_substr((string)preg_replace('/\s+/u', ' ', $text), 0, 120);
     }
 
     /** Mês AAAA-MM válido ou null (regra pura). */

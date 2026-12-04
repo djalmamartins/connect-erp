@@ -1,18 +1,18 @@
 ---
 codigo: AP-086
 titulo: Relatório de unidades
-resumo: As unidades ativas com tipo, andar, fração ideal, área privativa e quantas pessoas, medidores e contas vencidas cada uma tem.
+resumo: As unidades ativas com bloco, tipo, fração ideal, proprietário e inquilino, e quantas pessoas, medidores e contas vencidas cada uma tem. Mostra também só as salas vazias.
 categoria: relatorios
 rota: /relatorios/relatorio-de-unidades
 menu: Relatórios > Gerais > Relatório de unidades
 icone: document-text-outline
 situacao: funciona
 relacionados: relatorio-de-reservas, listagem-de-pessoas, listagem-de-presencas, relatorio-de-condominios
-palavras: relatório de unidades, relatórios, AP-086
+palavras: relatório de unidades, relatórios, fração ideal, proprietário, inquilino, salas vazias, lojas vazias, unidades simples, AP-086
 rascunho: nao
 ---
 
-As unidades ativas com tipo, andar, fração ideal, área privativa e quantas pessoas, medidores e contas vencidas cada uma tem.
+As unidades ativas com bloco, tipo, andar, fração ideal, área privativa, proprietário e inquilino, e quantas pessoas, medidores e contas vencidas cada uma tem.
 
 ## Onde fica
 
@@ -30,7 +30,13 @@ legenda: Tela Relatório de unidades
 
 ## O que o relatório mostra
 
-Colunas: **Condomínio**, **Unidade**, **Tipo**, **Andar**, **Fração ideal**, **Área privativa**, **Pessoas**, **Medidores** e **Contas vencidas**.
+Colunas: **Condomínio**, **Bloco**, **Unidade**, **Tipo**, **Andar**, **Fração ideal**, **Área privativa**, **Proprietário**, **Inquilino**, **Pessoas**, **Medidores** e **Contas vencidas**.
+
+Os nomes do proprietário e do inquilino só aparecem para quem também vê o cadastro de moradores.
+
+## Salas e lojas vazias
+
+No filtro **Inquilino**, escolha **Sem inquilino (vazias)** e clique em {{Gerar}}: a lista mostra só as unidades sem inquilino, como as salas e lojas vazias de um prédio comercial no Centro de Belo Horizonte. **Com inquilino** mostra só as alugadas.
 Os totais aparecem no rodapé da tabela.
 
 ## Imprimir ou exportar

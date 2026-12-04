@@ -26,16 +26,14 @@ $embedded = array_values(array_filter($annexes, static fn (array $a): bool => $a
     <meta name="robots" content="noindex, nofollow">
     <title>Livro caixa · <?= $this->e($condo['name']) ?> · <?= $this->e($month) ?></title>
     <style>
-        @page { margin: 14mm 12mm 18mm; }
+        @page { margin: 14mm 12mm <?= \Source\Support\Letterhead::BOTTOM_MARGIN_PX ?>px; }
         * { box-sizing: border-box; }
         body { margin: 0; font-family: "DejaVu Sans", Arial, sans-serif; color: #1f2a28; font-size: 8.5pt; line-height: 1.4; background: #fff; }
         .wrap { max-width: 1000px; margin: 0 auto; padding: <?= $forPdf ? '0' : '24px 16px' ?>; }
-        .top { width: 100%; border-collapse: collapse; background: #0b3d2e; border-bottom: 4px solid #c5a131; }
-        .top td { padding: 12px 14px; color: #fff; vertical-align: middle; }
-        .top img { height: 42px; }
-        .top .title { text-align: right; }
-        .top .title strong { display: block; font-size: 16pt; letter-spacing: .5px; }
-        .top .title span { color: #d6e4de; font-size: 9pt; }
+        <?= \Source\Support\Letterhead::css() ?>
+        .doc-title { margin: 8px 0 2px; text-align: center; color: #0d2e27; }
+        .doc-title strong { display: block; font-size: 13pt; letter-spacing: .5px; }
+        .doc-title span { color: #5f6663; font-size: 9pt; }
         .opening { width: 100%; border-collapse: collapse; margin: 10px 0 4px; }
         .opening td { padding: 5px 8px; border: 1px solid #e2e8e5; vertical-align: top; }
         .opening small { display: block; color: #6b7a75; font-size: 6.5pt; text-transform: uppercase; letter-spacing: .3px; }
@@ -82,10 +80,8 @@ $embedded = array_values(array_filter($annexes, static fn (array $a): bool => $a
         <div class="print"><button type="button" onclick="window.print()">Imprimir</button><?php if ($printBack !== null): ?><a class="ghost" href="<?= $this->e($printBack) ?>">Voltar</a><?php endif; ?></div>
     <?php endif; ?>
 
-    <table class="top" role="presentation"><tr>
-        <td><?php if ($logo !== ''): ?><img src="<?= $logo ?>" alt="<?= $this->e($siteName) ?>"><?php else: ?><strong><?= $this->e($siteName) ?></strong><?php endif; ?></td>
-        <td class="title"><strong>LIVRO CAIXA</strong><span><?= $this->e(mb_strtoupper(mb_substr($month, 0, 1)) . mb_substr($month, 1)) ?></span></td>
-    </tr></table>
+    <?= \Source\Support\Letterhead::head() ?>
+    <div class="doc-title"><strong>LIVRO CAIXA</strong><span><?= $this->e(mb_strtoupper(mb_substr($month, 0, 1)) . mb_substr($month, 1)) ?></span></div>
 
     <table class="opening" role="presentation"><tr>
         <td style="width:46%"><small>Condomínio</small><strong><?= $this->e($condo['legal_name'] ?? $condo['name']) ?></strong><?php if (($condo['legal_name'] ?? null) !== null && $condo['legal_name'] !== $condo['name']): ?><span class="sub"><?= $this->e($condo['name']) ?></span><?php endif; ?></td>

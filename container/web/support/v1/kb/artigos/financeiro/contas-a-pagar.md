@@ -8,7 +8,7 @@ menu: Financeiro > Contas e pagamentos > Contas a Pagar
 icone: list-outline
 situacao: funciona
 relacionados: lancar-despesa, pagamentos-pendentes, contas-a-receber, pagamentos-bancos
-palavras: contas a pagar, financeiro, AP-022, despesa, pagar, vencimento, baixa, competência, erro ao salvar
+palavras: contas a pagar, financeiro, AP-022, despesa, pagar, vencimento, baixa, competência, erro ao salvar, anexar conta, comprovante de pagamento, boleto, nota fiscal, Copasa
 rascunho: nao
 ---
 
@@ -32,8 +32,9 @@ legenda: Tela Contas a Pagar
 
 1. Clique em {{Nova conta a pagar}}, no alto da lista.
 2. Preencha os campos obrigatórios: **Condomínio**, **Competência**, **Descrição**, **Valor**, **Conta do plano de contas**, **Vencimento** e **Situação**. Os outros podem ficar para depois.
-3. Clique em {{Salvar}}.
-4. O registro aparece na lista. Se faltar algo, o alto do formulário lista os campos com problema e cada um fica marcado em vermelho com a explicação.
+3. Em **Conta e comprovante**, anexe o documento (boleto, conta ou nota fiscal) e, se já pagou, o comprovante do banco. Os dois são opcionais.
+4. Clique em {{Salvar}}.
+5. O registro aparece na lista. Se faltar algo, o alto do formulário lista os campos com problema e cada um fica marcado em vermelho com a explicação.
 
 ```tela contas-a-pagar-nova-conta-a-pagar
 rota: /financeiro/contas-a-pagar/novo
@@ -64,6 +65,28 @@ recorte: main form:not([method=get])
 - **Nº do documento**: Nota fiscal, recibo ou boleto.
 - **Observações**.
 - **Situação** (obrigatório): Opções: Válido e Cancelado.
+- **Tipo do documento**: Conta ou fatura, Nota fiscal, Recibo ou Outro documento.
+- **Documento (boleto, conta ou nota fiscal)**: PDF ou foto, até 20 MB. Ex.: a conta da Copasa de novembro.
+- **Comprovante de pagamento**: PDF ou foto do comprovante do banco (Pix, TED ou boleto pago), até 20 MB.
+
+## Conta e comprovante na prestação de contas
+
+Na prestação de contas, cada despesa paga sai com o **documento e logo em seguida o comprovante**. Exemplo: Copasa › conta da Copasa de novembro › comprovante do Pix no Banco Inter.
+
+```tela contas-a-pagar-conta-e-comprovante
+rota: /financeiro/contas-a-pagar/novo
+condominio: residencial-jardim-das-acacias
+legenda: Conta e comprovante na nova conta a pagar
+recorte: #f-entry-files
+1: #f-entry-files [name="attach_doc_kind"] | Tipo do documento
+2: #f-entry-files label[for="f-attach_doc"] | Documento: boleto, conta ou nota fiscal
+3: #f-entry-files label[for="f-attach_proof"] | Comprovante de pagamento
+```
+
+- Ainda não pagou? Salve só com a conta e anexe o comprovante depois: no **Dar baixa** da lista ou na ficha, em **Notas e comprovantes**.
+- Se o formulário voltar com erro, escolha os arquivos de novo: o navegador não guarda o arquivo.
+- Os arquivos ficam no Disco Virtual do condomínio (nota fiscal em Notas fiscais; conta e comprovante em Comprovantes). O mesmo arquivo enviado de novo não ocupa espaço duas vezes.
+- Com várias unidades no mesmo cadastro, os anexos vão para todos os lançamentos criados.
 
 ## Lançar para várias unidades de uma vez
 
@@ -90,7 +113,11 @@ Colunas: **Descrição**, **Condomínio**, **Competência**, **Valor**, **Vencim
 - Clique no nome (primeira coluna) para abrir o registro.
 - **Editar** abre o cadastro para alterar. Salve para gravar a mudança, que fica no histórico.
 
-> Para dar baixa, abra a conta e informe **Pago em** e a **Conta bancária** de onde saiu o dinheiro.
+- **Dar baixa** (ícone de visto) aparece nas contas em aberto: escolha a data do pagamento, anexe o **comprovante de pagamento** se quiser (PDF ou foto) e confirme. A baixa vai para a conta bancária do lançamento. Se a conta não tiver conta bancária, o sistema abre a ficha para você escolher.
+
+Use **Vencimento de** e **até** nos filtros para ver só as contas de um período (ex.: as que vencem nesta semana).
+
+> Lançou a baixa errada (data, conta ou valor)? Abra a conta paga e clique em **Estornar a baixa**. Informe o motivo: a conta volta para em aberto e o motivo fica no histórico. O estorno é recusado se o mês já foi fechado, se há recibo emitido, se a baixa foi conciliada com o extrato ou se o boleto foi pago pelo banco.
 
 ## Quem pode usar
 

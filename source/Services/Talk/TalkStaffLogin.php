@@ -27,7 +27,7 @@ final class TalkStaffLogin
     /** Papéis do ERP que entram no Talk como supervisor (vê todos os setores e cuida da equipe). */
     public const ADMIN_ROLES = ['developer', 'super_admin'];
 
-    /** Validade da chave de sessão que o Talk usa para trocar de ambiente (ADR 0745). */
+    /** Validade da chave de sessão que o Talk usa para trocar de ambiente (ADR 0759). */
     public const SESSION_TTL_HOURS = 12;
 
     public function __construct(private ?Environments $environments = null)
@@ -49,7 +49,7 @@ final class TalkStaffLogin
     }
 
     /**
-     * Login direto na tela do Talk com o e-mail (ou CPF) e a senha do ERP (ADR 0747). Passa pelas mesmas regras do
+     * Login direto na tela do Talk com o e-mail (ou CPF) e a senha do ERP (ADR 0761). Passa pelas mesmas regras do
      * login do ERP: limite de tentativas por conta e por IP de quem digitou (o Talk manda o IP), mensagem genérica,
      * 2FA (o código do autenticador ou de recuperação vem em otp; sem ele, 428) e talk.access. Quem ainda precisa
      * configurar o 2FA configura no ERP. A resposta é a mesma de exchange().
@@ -95,7 +95,7 @@ final class TalkStaffLogin
     }
 
     /**
-     * Troca de ambiente a partir do Talk (ADR 0745): com a chave de sessão do login, o ERP emite o mesmo código de
+     * Troca de ambiente a partir do Talk (ADR 0759): com a chave de sessão do login, o ERP emite o mesmo código de
      * uso único do alternador do ERP e devolve o endereço /ambiente/entrar do ambiente. O ambiente confere a
      * permissão de novo. Qualquer recusa é 404 genérico.
      *
@@ -144,7 +144,7 @@ final class TalkStaffLogin
     }
 
     /**
-     * Funcionário dono da chave de sessão do login do Talk, se ela vale e ele ainda pode usar o Talk (ADR 0745).
+     * Funcionário dono da chave de sessão do login do Talk, se ela vale e ele ainda pode usar o Talk (ADR 0759).
      * É assim que o ERP sabe quem, no Talk, está pedindo (o token de integração é do Talk, não da pessoa).
      */
     public function sessionUser(string $sessionKey, ?\PDO $pdo = null): ?User

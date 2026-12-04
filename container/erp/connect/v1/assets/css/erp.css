@@ -390,6 +390,7 @@ p { margin: 0; }
 .erp-stack > :not(input):not(dialog) ~ :not(input):not(dialog) { margin-top: var(--erp-space-5); }
 .erp-charge-line code { font-size: 12px; word-break: break-all; }
 .erp-charge-line { max-width: 280px; }
+.erp-btn--danger-text { color: var(--erp-danger); }
 .erp-report-table .erp-report-group th { padding-top: 14px; background: none; color: var(--erp-brand-ink); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
 .erp-report-account { display: inline-block; padding-left: calc(var(--erp-level, 0) * 18px); }
 .erp-report-code { color: var(--erp-muted); font-variant-numeric: tabular-nums; margin-right: 4px; }
@@ -500,6 +501,10 @@ p { margin: 0; }
 .erp-table .is-actions { position: sticky; right: 0; z-index: 1; background: var(--erp-surface); box-shadow: -10px 0 10px -10px rgba(0, 0, 0, .18); }
 .erp-table thead th.is-actions { z-index: 2; background: var(--erp-surface-muted); }
 .erp-table tbody tr:hover .is-actions { background: var(--erp-surface-muted); }
+/* Teste do manual (01/12/2026): o mesmo vale para as outras listas com botões de ação na última coluna (boletos,
+   faturas, descontos...), senão o botão fica fora da área visível e só aparece o verde do passar o mouse. */
+.erp-table td:last-child:has(> .erp-table__actions) { position: sticky; right: 0; z-index: 1; background: var(--erp-surface); box-shadow: -10px 0 10px -10px rgba(0, 0, 0, .18); }
+.erp-table tbody tr:hover td:last-child:has(> .erp-table__actions) { background: var(--erp-surface-muted); }
 .erp-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--erp-space-3); padding: 12px 16px; color: var(--erp-muted); font-size: 13px; }
 .erp-pagination__pages { display: flex; gap: 4px; }
 .erp-pagination__pages button { min-width: 34px; height: 34px; padding: 0 8px; border: 1px solid var(--erp-border); border-radius: var(--erp-radius-sm); background: var(--erp-surface); }
@@ -1254,11 +1259,15 @@ td.is-num .erp-inline-form + .erp-btn { margin-top: var(--erp-space-2, 8px); }
 .erp-report-sheet.erp-main { width: 210mm; max-width: calc(100% - 32px); min-height: 297mm; margin: 24px auto 40px; padding: 12mm 12mm 10mm; background: #fff; box-shadow: 0 10px 30px rgba(20, 44, 33, .16); font-size: 12.5px; display: flex; flex-direction: column; gap: 14px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .erp-report-sheet > * { min-width: 0; }
 .erp-report-head { display: grid; gap: 10px; }
-.erp-report-band { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 18px; background: var(--erp-sidebar); border-bottom: 4px solid var(--erp-accent); border-radius: 6px 6px 0 0; color: #fff; }
-.erp-report-band__logo { height: 38px; width: auto; }
-.erp-report-band__title { text-align: right; min-width: 0; }
-.erp-report-band__title span { display: block; color: var(--erp-sidebar-ink); font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
-.erp-report-band__title h1 { margin: 2px 0 0; color: #fff; font-size: 19px; line-height: 1.2; }
+.erp-report-sheet { position: relative; }
+.erp-report-letterhead { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 0 10px; border-bottom: 1px solid #c5a131; }
+.erp-report-letterhead__logo { height: 58px; width: auto; }
+.erp-report-letterhead__company { text-align: right; min-width: 0; line-height: 1.35; }
+.erp-report-letterhead__company strong { display: block; color: #0d2e27; font-size: 13px; letter-spacing: .02em; }
+.erp-report-letterhead__company span { display: block; color: #5f6663; font-size: 11px; }
+.erp-report-title { text-align: center; }
+.erp-report-title span { display: block; color: #8a6d1c; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.erp-report-title h1 { margin: 2px 0 0; color: #0d2e27; font-size: 19px; line-height: 1.2; }
 .erp-report-meta { display: flex; flex-wrap: wrap; margin: 0; border: 1px solid var(--erp-border); border-radius: 6px; }
 .erp-report-meta > div { flex: 1 1 120px; padding: 6px 10px; border-left: 1px solid var(--erp-border); }
 .erp-report-meta > div:first-child { border-left: 0; }
@@ -1267,7 +1276,8 @@ td.is-num .erp-inline-form + .erp-btn { margin-top: var(--erp-space-2, 8px); }
 .erp-report-meta dd { margin: 1px 0 0; font-weight: 600; overflow-wrap: anywhere; }
 .erp-report-meta--params { background: var(--erp-surface-muted); }
 .erp-report-lead { margin: 0; color: var(--erp-muted); font-size: 12px; }
-.erp-report-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--erp-border); color: var(--erp-muted); font-size: 10.5px; }
+.erp-report-foot { display: flex; flex-direction: column; gap: 1px; margin-top: auto; padding-top: 8px; border-top: 1px solid #c5a131; color: #5f6663; font-size: 10px; }
+.erp-report-foot__note { margin-top: 4px; font-size: 9.5px; color: var(--erp-muted); }
 /* O que é da tela e não do relatório some: filtros (viram parâmetros), botões, abas, paginação e avisos de ajuda. */
 .erp-report-sheet .erp-filters, .erp-report-sheet .erp-btn, .erp-report-sheet .erp-page-intro, .erp-report-sheet .erp-no-print,
 .erp-report-sheet .erp-tabs, .erp-report-sheet .erp-pagination, .erp-report-sheet .erp-unit-doc__actions, .erp-report-sheet .erp-trace,
@@ -1286,8 +1296,8 @@ td.is-num .erp-inline-form + .erp-btn { margin-top: var(--erp-space-2, 8px); }
 @media screen and (max-width: 860px) {
   .erp-report-toolbar__hint { display: none; }
   .erp-report-sheet.erp-main { width: auto; min-height: 0; margin: 12px 8px 24px; max-width: none; padding: 16px 12px; }
-  .erp-report-band { flex-direction: column; align-items: flex-start; }
-  .erp-report-band__title { text-align: left; }
+  .erp-report-letterhead { flex-direction: column; align-items: flex-start; }
+  .erp-report-letterhead__company { text-align: left; }
 }
 @media print {
   @page { size: A4; margin: 12mm 11mm 14mm; @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 8pt Inter, Arial, sans-serif; color: #65746d; } }

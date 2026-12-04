@@ -588,7 +588,7 @@ final class Definitions
                     'account_number' => ['label' => 'Conta', 'type' => 'text', 'required' => true, 'max' => 20, 'span' => 3, 'list' => true, 'search' => true, 'hide_if' => 'is_pocket',
                         'pattern' => '/^\d{1,15}-[\dXx]$/', 'pattern_message' => 'Conta com dígito (ex.: 123456-7).'],
                     'wallet' => ['label' => 'Carteira de cobrança', 'type' => 'text', 'max' => 20, 'span' => 2, 'hint' => 'Quando houver'],
-                    'opening_balance_cents' => ['label' => 'Saldo inicial', 'type' => 'money', 'span' => 3],
+                    'opening_balance_cents' => ['label' => 'Saldo inicial', 'type' => 'money', 'span' => 3, 'list' => true],
                     'opened_on' => ['label' => 'Data do saldo inicial', 'type' => 'date', 'span' => 3],
                     'is_main' => ['label' => 'Conta principal', 'type' => 'bool', 'span' => 3, 'list' => true],
                     'cost_center_id' => ['label' => 'Centro de custo padrão', 'type' => 'ref', 'span' => 6,
@@ -650,6 +650,10 @@ final class Definitions
                     'notes' => ['label' => 'Observações', 'type' => 'longtext', 'max' => 2000, 'span' => 12],
                 ],
                 'requires' => [['field' => 'bank_account_id', 'when' => 'paid_on', 'message' => 'Informe a conta bancária do pagamento.']],
+                // Filtro de datas (teste do manual, 01/12/2026): vencimento de/até na lista.
+                'date_filter' => ['field' => 'due_on', 'label' => 'Vencimento'],
+                // Situação do pagamento (pedido do Djalma, 04/12/2026, ADR 0753): ?pagamento=pagas|em-aberto.
+                'flag_filter' => ['field' => 'paid_on', 'param' => 'pagamento', 'label' => 'Pagamento', 'options' => ['pagas' => ['Pagas', 'filled'], 'em-aberto' => ['Em aberto', 'empty']]],
                 // Competência fechada no fechamento mensal trava criação, alteração e exclusão (ADR 0031).
                 'closing_lock' => 'competence',
                 'origin_lock' => self::INVOICE_LOCK,
@@ -705,6 +709,7 @@ final class Definitions
                 'status' => $definitions['entries']['status'],
                 'fields' => $fields,
                 'base_where' => ['nature' => $nature, 'paid_on' => null],
+                'date_filter' => ['field' => 'due_on', 'label' => 'Vencimento'],
                 'fixed' => ['nature' => $nature],
                 'requires' => $definitions['entries']['requires'],
                 'closing_lock' => 'competence',

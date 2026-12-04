@@ -20,7 +20,7 @@ use Source\Support\Audit;
 /**
  * Relatórios cadastrais e administrativos (ADR 0084), somente leitura; ?format=csv com o CSV seguro do ADR 0081:
  *  GET /api/v1/reports/reservations?from=&to=&status=      AP-085 (erp.reservations.view)
- *  GET /api/v1/reports/units                               AP-086 (erp.units.view)
+ *  GET /api/v1/reports/units?tenant=sem|com                AP-086 (erp.units.view; nomes só com erp.residents.view)
  *  GET /api/v1/reports/people?relationship=                AP-087 (erp.residents.view; documento, e-mail e telefone mascarados)
  *  GET /api/v1/reports/condominiums                        AP-089 (erp.condominiums.view)
  *  GET /api/v1/reports/occurrences?from=&to=&status=       AP-090 (erp.occurrences.view)
@@ -31,6 +31,9 @@ use Source\Support\Audit;
  *  GET /api/v1/reports/logs?from=&to=&entity=&action=      AP-097 (erp.audit.view e acesso a todos os condomínios)
  *  GET /api/v1/reports/access-people                       AP-098 (erp.audit.view)
  *  GET /api/v1/reports/sent-boletos?from=&to=              AP-099 (erp.notifications.view e erp.bank_charges.view)
+ *  GET /api/v1/reports/billing-settings                    CN-020 (erp.condominiums.view e erp.settings.view, ADR 0751)
+ *  GET /api/v1/reports/protocol?condominium_id=&relationship=  CN-021 (erp.residents.view; documento mascarado)
+ *  GET /api/v1/reports/overdue-notices?from=&to=           CN-022 (erp.notifications.view e erp.entries.view)
  */
 final class RegistryReports
 {
@@ -41,7 +44,7 @@ final class RegistryReports
 
     public function units(): void
     {
-        $this->run('units', ['erp.units.view'], fn (Reports $r, User $u, ?int $c): array => $r->units($u, $c));
+        $this->run('units', ['erp.units.view'], fn (Reports $r, User $u, ?int $c): array => $r->units($u, $c, $this->text('tenant') ?: null));
     }
 
     public function people(): void
@@ -93,6 +96,23 @@ final class RegistryReports
     public function sentBoletos(): void
     {
         $this->run('sent-boletos', ['erp.notifications.view', 'erp.bank_charges.view'], fn (Reports $r, User $u, ?int $c): array => $r->sentBoletos($u, $c, $this->text('from'), $this->text('to')));
+    }
+
+    public function billingSettings(): void
+    {
+        $this->run('billing-settings', ['erp.condominiums.view', 'erp.settings.view'], fn (Reports $r, User $u, ?int $c): array => $r->billingSettings($u));
+    }
+
+    public function protocol(): void
+    {
+        $this->run('protocol', ['erp.residents.view'], fn (Reports $r, User $u, ?int $c): array => $c === null
+            ? throw new InvalidArgumentException('Informe o condomínio (condominium_id).')
+            : $r->protocol($u, $c, $this->text('relationship') ?: null));
+    }
+
+    public function overdueNotices(): void
+    {
+        $this->run('overdue-notices', ['erp.notifications.view', 'erp.entries.view'], fn (Reports $r, User $u, ?int $c): array => $r->overdueNotices($u, $c, $this->text('from'), $this->text('to')));
     }
 
     /** @param list<string> $permissions */
