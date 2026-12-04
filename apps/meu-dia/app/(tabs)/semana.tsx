@@ -67,6 +67,7 @@ export default function Week() {
           {d.week.map((day) => {
             const events = d.week_events.filter((e) => e.starts_at.slice(0, 10) === day.date && e.status !== 'cancelled');
             const bills = (d.bills ?? []).filter((b) => b.due_on === day.date);
+            const maintenances = (d.maintenances ?? []).filter((m) => m.planned_on === day.date);
             const tone = stripTone(day, d.today, late);
             return (
               <Card
@@ -82,7 +83,7 @@ export default function Week() {
                   </Text>
                   {day.count > 0 ? <Text style={styles.count}>{day.count}</Text> : null}
                 </View>
-                {events.length === 0 && bills.length === 0 ? <Text style={styles.free}>Livre</Text> : null}
+                {events.length === 0 && bills.length === 0 && maintenances.length === 0 ? <Text style={styles.free}>Livre</Text> : null}
                 {events.map((e) => {
                   const tone = eventTone(e, d.today);
                   const t = EVENT_TONE[tone];
@@ -102,6 +103,18 @@ export default function Week() {
                       </Text>
                       {done ? <Ionicons name="checkmark-circle" size={16} color={colors.success} /> : tone === 'late' ? <Ionicons name="alert-circle" size={16} color={colors.danger} /> : null}
                     </Pressable>
+                  );
+                })}
+                {maintenances.map((m) => {
+                  const color = m.done ? colors.success : m.overdue ? colors.danger : colors.warning;
+                  return (
+                    <View key={`maintenance-${m.id}`} style={[styles.event, { borderLeftColor: color }]} accessible accessibilityLabel={`Manutenção ${m.service} em ${m.condominium}, ${m.status_label}`}>
+                      <Ionicons name="construct-outline" size={16} color={color} style={{ width: 44 }} />
+                      <Text style={[styles.eventTitle, m.done && styles.done, m.overdue && { color: colors.danger }]} numberOfLines={1}>
+                        {m.service} · {m.condominium}
+                      </Text>
+                      {m.done ? <Ionicons name="checkmark-circle" size={16} color={colors.success} /> : null}
+                    </View>
                   );
                 })}
                 {bills.map((b) => {
