@@ -68,7 +68,6 @@ $statusLabel = ['in_progress' => 'Em andamento (rascunho)', 'completed' => 'Conc
             <button type="button" onclick="window.print()">Imprimir</button>
         </div>
     <?php endif; ?>
-    <?php if ($forPdf): ?><?= \Source\Support\Letterhead::markHtml() ?><?php endif; ?>
     <?= \Source\Support\Letterhead::head() ?>
     <p class="tag">Relatório de vistoria presencial</p>
     <h1><?= $this->e($inspection['condominium']) ?></h1>

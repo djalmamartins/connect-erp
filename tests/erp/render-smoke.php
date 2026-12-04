@@ -1013,7 +1013,7 @@ $_GET['imprimir'] = '1';
 $html = $agreementPage('AP-104', 'pages/reports/chart', $chData('AP-104', $chCharts['AP-104']));
 $save('report-mode-ap-104', $html);
 $assert(str_contains($html, ' erp-report-mode">') && !str_contains($html, '<aside class="erp-sidebar"') && !str_contains($html, 'class="erp-navbar"') && substr_count($html, '<main') === 1, 'relatório: sem menu e sem barra superior, um <main>');
-$assert(str_contains($html, 'class="erp-report-letterhead"') && str_contains($html, 'CNPJ 43.346.552/0001-69') && str_contains($html, 'class="erp-report-mark"') && str_contains($html, '<h1>Gráfico de consumo (unidade)</h1>') && str_contains($html, 'data-erp-report-params') && str_contains($html, 'Emitido em') && str_contains($html, 'class="erp-report-foot"') && str_contains($html, 'sac@connectcondominios.com.br'), 'relatório: papel timbrado (ADR 0746), título, parâmetros, emissão e rodapé com contatos');
+$assert(str_contains($html, 'class="erp-report-letterhead"') && str_contains($html, 'CNPJ 43.346.552/0001-69') && !str_contains($html, 'erp-report-mark') && str_contains($html, '<h1>Gráfico de consumo (unidade)</h1>') && str_contains($html, 'data-erp-report-params') && str_contains($html, 'Emitido em') && str_contains($html, 'class="erp-report-foot"') && str_contains($html, 'sac@connectcondominios.com.br'), 'relatório: papel timbrado (ADR 0748), título, parâmetros, emissão e rodapé com contatos');
 $assert(str_contains($html, 'data-erp-report-print') && str_contains($html, 'data-erp-report-close') && !str_contains($html, 'class="erp-page-head"') && !str_contains($html, 'erp-page-intro'), 'relatório: barra de imprimir, sem cabeçalho de tela e sem Sobre esta tela');
 $assert(substr_count($html, 'erp-vchart-card') === 2 && str_contains($html, '12,500') && str_contains($html, 'name="unidade"'), 'relatório: mesmo conteúdo da tela (filtros escondidos pelo CSS, lidos pelo erp.js)');
 unset($_GET['imprimir']);
@@ -1430,7 +1430,7 @@ $rsData = static function (string $id, array $rows, array $over = []) use ($RS):
         'report' => ['rows' => $rows, 'totals' => ['amount_cents' => -123456]], 'reportRows' => $rows, 'reportCsv' => $RS::csvUrl($id, $filters, 1), 'reportNeedsCondo' => false,
         'reportOptions' => ['bank_account' => [['id' => 3, 'label' => 'Corrente <Itaú>']], 'unit' => [['id' => 5, 'label' => 'Apto 101']]]];
 };
-$assert(count($RS::PAGES) === 37, 'relatórios: 37 páginas na tela única');
+$assert(count($RS::PAGES) === 40, 'relatórios: 40 páginas na tela única (ADR 0751: CN-020 a CN-022)');
 foreach ($RS::PAGES as $rsPage => $rsDef) {
     $assert(isset($catalog['pages'][$rsPage]), "{$rsPage}: está no catálogo");
     $assert(Source\Controllers\Erp\Connect\Panel::ownTemplate($rsPage, ['reportReady' => false]) === null && Source\Controllers\Erp\Connect\Panel::ownTemplate($rsPage, ['reportReady' => true]) === 'pages/reports/report', "{$rsPage}: tela própria só com dados");
@@ -1463,6 +1463,15 @@ $f = $RS::filters('AP-068', ['de' => '2026-13', 'ate' => '2026-05', 'natureza' =
 $assert($f['de'] === '2026-01' && $f['ate'] === '2026-05' && $f['natureza'] === '' && $f['situacao'] === 'overdue', 'relatórios: filtros inválidos voltam ao padrão');
 $assert($RS::csvUrl('AP-063', $RS::filters('AP-063', [], '2026-01-15'), 4) === '/api/v1/reports/apportionment?format=csv&condominium_id=4&view=compare&competence=2026-01&compare_with=2025-12', 'relatórios: CSV do rateio comparativo');
 $assert($RS::csvUrl('AP-089', $RS::filters('AP-089', [], '2026-11-10'), null) === '/api/v1/reports/condominiums?format=csv', 'relatórios: CSV sem filtros');
+// Relatórios que faltavam (ADR 0751): protocolo com assunto e espaços para assinar; unidades com filtro de vazias.
+$protF = $RS::filters('CN-021', ['assunto' => 'Convite da <b>assembleia</b>', 'protocolo' => 'tenant'], '2026-11-10');
+$html = $agreementPage('CN-021', 'pages/reports/report', $rsData('CN-021', [$rsSample($RS::PAGES['CN-021']['columns'])], ['reportFilters' => $protF, 'reportCsv' => $RS::csvUrl('CN-021', $protF, 1)]));
+$assert(str_contains($html, 'name="assunto"') && str_contains($html, 'Assunto: Convite da assembleia') && str_contains($html, '____/____/______')
+    && str_contains($html, '<option value="tenant" selected>Só inquilinos</option>') && str_contains($html, 'relationship=tenant'), 'CN-021: assunto, quem assina e espaços em branco');
+$html = $agreementPage('CN-021', 'pages/reports/report', $rsData('CN-021', [], ['reportNeedsCondo' => true]));
+$assert(str_contains($html, 'Escolha um condomínio'), 'CN-021: pede o condomínio');
+$html = $agreementPage('AP-086', 'pages/reports/report', $rsData('AP-086', [$rsSample($RS::PAGES['AP-086']['columns'])], ['reportFilters' => $RS::filters('AP-086', ['inquilino' => 'sem'], '2026-11-10')]));
+$assert(str_contains($html, '<option value="sem" selected>Sem inquilino (vazias)</option>') && str_contains($html, '<th scope="col">Proprietário</th>'), 'AP-086: proprietário, inquilino e salas vazias');
 
 // Configurações com serviço e API (ADR 0144): parâmetros por página, saldo inicial e previsão orçamentária.
 $SS = Source\Controllers\Erp\Connect\SettingsScreens::class;

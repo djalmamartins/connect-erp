@@ -101,7 +101,6 @@ $renderMonth = function (array $month) use ($brl, $date, $docUrl): void { ?>
     </style>
 </head>
 <body>
-<?= \Source\Support\Letterhead::markHtml() ?>
 <?= \Source\Support\Letterhead::head() ?>
 <p class="tag">Prestação de contas</p>
 <h1><?= $this->e($title) ?></h1>

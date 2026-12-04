@@ -10,9 +10,9 @@ use Source\Services\Erp\ListDocument;
 
 /**
  * Papel timbrado padrão da Connect (ADR 0746, aprovado pelo Djalma em 02/12/2026), usado em tudo que o sistema
- * imprime: fundo branco, logo dourada à esquerda, razão social e CNPJ à direita, fio dourado fino embaixo; a marca da
- * Connect bem clarinha no canto de baixo da folha; no rodapé, fio dourado fino, razão social e CNPJ, endereço, e
- * telefone, e-mail e site, tudo em cinza, com o número da página à direita.
+ * imprime: fundo branco, logo dourada à esquerda, razão social e CNPJ à direita, fio dourado fino embaixo; no rodapé,
+ * fio dourado fino, razão social e CNPJ, endereço, e telefone, e-mail e site, tudo em cinza, com o número da página à
+ * direita. Sem marca de fundo (o Djalma pediu para tirar o símbolo grande em 04/12/2026).
  *
  * Os dados vêm de ListDocument::issuer() (Studio > Configurações, com a reserva do código); telefone e e-mail são os
  * que o Djalma passou em 02/12 (o telefone do Studio vale quando estiver preenchido).
@@ -55,25 +55,14 @@ final class Letterhead
         return ListDocument::logo();
     }
 
-    /** Marca da Connect (o "pino" da logo) bem clarinha, para o fundo da folha. */
-    public static function mark(): string
-    {
-        $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 105.8 136" width="105.8" height="136">'
-            . '<path fill="#C5A131" fill-opacity="0.09" d="M42.6,10.8C18.9,15.6,1.1,36.6,1.1,61.7c0,14,5.5,26.7,14.5,36l37.5,37.6l37.5-37.6c9-9.3,14.5-22,14.5-36'
-            . 'c0-27.5-21.4-50.1-48.5-51.9v20.4c0,0,0,0,0.1,0h-0.1v10.5l6.1-9.2c12.5,4,21.5,15.8,21.5,29.6c0,8.4-3.3,16-8.7,21.6l0,0'
-            . 'l-22.5,22.5L30.6,82.7l0,0C25.3,77.1,22,69.5,22,61.1c0-16,12.1-29.2,27.6-30.9V9.8c0,0,0,0,0,0V0.3L42.6,10.8L42.6,10.8z"/></svg>';
-        return 'data:image/svg+xml;base64,' . base64_encode($svg);
-    }
-
-    /** CSS do cabeçalho e da marca de fundo (dompdf: tabelas, sem flex). Logo com 54 px: maior, a lista em PDF não cabe 17 linhas por folha. */
+    /** CSS do cabeçalho (dompdf: tabelas, sem flex). Logo com 54 px: maior, a lista em PDF não cabe 17 linhas por folha. */
     public static function css(): string
     {
         return '.lh-top{width:100%;border-collapse:collapse;border-bottom:.6pt solid ' . self::GOLD . ';margin:0 0 6px}'
             . '.lh-top td{border:0;padding:0 0 9px;vertical-align:middle;background:none}.lh-top .lh-logo{height:54px;width:auto}'
             . '.lh-top .lh-co{text-align:right;font-family:"DejaVu Sans",sans-serif;line-height:1.35}'
             . '.lh-top .lh-co strong{display:block;font-size:10.5px;color:' . self::INK . ';letter-spacing:.2px}'
-            . '.lh-top .lh-co span{display:block;font-size:9px;color:' . self::GRAY . '}'
-            . '.lh-mark{position:fixed;right:-46px;bottom:-30px;width:250px;height:auto;z-index:-1}';
+            . '.lh-top .lh-co span{display:block;font-size:9px;color:' . self::GRAY . '}';
     }
 
     /** Cabeçalho: logo à esquerda, razão social e CNPJ à direita, fio dourado fino embaixo. */
@@ -85,12 +74,6 @@ final class Letterhead
         return '<table class="lh-top" role="presentation"><tr><td>'
             . ($logo !== '' ? '<img class="lh-logo" src="' . $logo . '" alt="' . $e($c['name']) . '">' : '<strong>' . $e($c['name']) . '</strong>')
             . '</td><td class="lh-co"><strong>' . $e($c['name']) . '</strong><span>CNPJ ' . $e($c['document']) . '</span></td></tr></table>';
-    }
-
-    /** Marca clarinha no canto de baixo; position:fixed repete em todas as páginas do dompdf. */
-    public static function markHtml(): string
-    {
-        return '<img class="lh-mark" src="' . self::mark() . '" alt="">';
     }
 
     /** Rodapé em cada página do dompdf: fio dourado, três linhas cinza e o número da página à direita. */

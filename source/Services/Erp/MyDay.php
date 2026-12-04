@@ -35,6 +35,8 @@ use Source\Support\Audit;
  * - Visitas da quinzena (ADR 0689): o tipo Visita, marcado à mão ou em lote pelo VisitCycle.
  * - Contas da semana (ADR 0706): contas a pagar dos condomínios de que a pessoa cuida do financeiro, no dia do
  *   vencimento (MyDayBills); a vencida e não paga entra no que ficou para trás.
+ * - Manutenções agendadas (ADR 0750): as do cadastro de Manutenções, para toda a equipe, no dia da data prevista
+ *   (MyDayMaintenances); a que passou da data sem conclusão entra no que ficou para trás de todos.
  *
  * Cada pessoa vê o próprio dia; ver o de outra pessoa ou marcar compromisso para ela exige erp.myday.team.
  * Nada aqui muda chamado, vistoria ou checklist: cada linha leva à tela que resolve.
@@ -126,6 +128,9 @@ final class MyDay
         $billService = new MyDayBills($this->pdo, $this->scope);
         $allBills = $billService->between($owner, min($weekStart, $stripStart), max($weekEnd, $stripEnd), $today);
         $overdue = $this->withBills($overdue, $billService->overdue($owner, $today));
+        $maintenanceService = new MyDayMaintenances($this->pdo, $this->scope);
+        $allMaintenances = $maintenanceService->between($owner, min($weekStart, $stripStart), max($weekEnd, $stripEnd), $today);
+        $overdue = $this->withMaintenances($overdue, $maintenanceService->overdue($owner, $today));
 
         $dayKey = $date->format('Y-m-d');
         $dayEvents = array_values(array_filter($events, static fn(array $e): bool => substr($e['starts_at'], 0, 10) === $dayKey));
@@ -133,13 +138,14 @@ final class MyDay
         $dayDeadlines = array_values(array_filter($tickets, static fn(array $t): bool => $t['due_on'] === $dayKey && in_array($t['status'], self::OPEN, true)));
 
         $lateByDay = array_count_values(array_column($overdue, 'due_on'));
-        $dayInfo = static function (DateTimeImmutable $d) use ($allEvents, $visits, $tickets, $today, $dayKey, $lateByDay, $overdue, $allBills): array {
+        $dayInfo = static function (DateTimeImmutable $d) use ($allEvents, $visits, $tickets, $today, $dayKey, $lateByDay, $overdue, $allBills, $allMaintenances): array {
             $key = $d->format('Y-m-d');
             $isToday = $key === $today->format('Y-m-d');
             $count = count(array_filter($allEvents, static fn(array $e): bool => substr($e['starts_at'], 0, 10) === $key && $e['status'] !== 'cancelled'))
                 + count(array_filter($visits, static fn(array $v): bool => $v['due_on'] === $key))
                 + count(array_filter($tickets, static fn(array $t): bool => $t['due_on'] === $key && in_array($t['status'], self::OPEN, true)))
-                + count(array_filter($allBills, static fn(array $b): bool => $b['due_on'] === $key && $b['paid_on'] === null));
+                + count(array_filter($allBills, static fn(array $b): bool => $b['due_on'] === $key && $b['paid_on'] === null))
+                + count(array_filter($allMaintenances, static fn(array $m): bool => $m['planned_on'] === $key && !$m['done']));
             return ['date' => $key, 'weekday' => self::weekday($d), 'day' => (int)$d->format('j'), 'count' => $count,
                 'today' => $isToday, 'selected' => $key === $dayKey,
                 // Vermelho no círculo: o que daquele dia ficou para trás; hoje mostra quantos foram levados para ele.
@@ -155,6 +161,7 @@ final class MyDay
         $scheduled = array_filter($dayEvents, static fn(array $e): bool => $e['status'] !== 'cancelled');
         $minutes = array_sum(array_map(static fn(array $e): int => $e['minutes'], $scheduled));
         $weekBills = array_values(array_filter($allBills, static fn(array $b): bool => $b['due_on'] >= $weekStart->format('Y-m-d') && $b['due_on'] <= $weekEnd->format('Y-m-d')));
+        $weekMaintenances = array_values(array_filter($allMaintenances, static fn(array $m): bool => $m['planned_on'] >= $weekStart->format('Y-m-d') && $m['planned_on'] <= $weekEnd->format('Y-m-d')));
         $weekVisits = array_values(array_filter($visits, static fn(array $v): bool => $v['due_on'] >= $weekStart->format('Y-m-d') && $v['due_on'] <= $weekEnd->format('Y-m-d') || $v['overdue']));
 
         return [
@@ -173,6 +180,7 @@ final class MyDay
                 'week_visits' => count($weekVisits),
                 'week_condominiums' => count(array_unique(array_column($weekVisits, 'condominium_id'))),
                 'week_bills' => MyDayBills::summary($weekBills),
+                'week_maintenances' => MyDayMaintenances::summary($weekMaintenances),
             ],
             'week' => $week,
             'strip' => $strip,
@@ -182,6 +190,8 @@ final class MyDay
             'day_deadlines' => $dayDeadlines,
             'day_bills' => array_values(array_filter($allBills, static fn(array $b): bool => $b['due_on'] === $dayKey)),
             'bills' => $weekBills,
+            'day_maintenances' => array_values(array_filter($allMaintenances, static fn(array $m): bool => $m['planned_on'] === $dayKey)),
+            'maintenances' => $weekMaintenances,
             'to_schedule' => $toSchedule,
             'waiting' => $waiting,
             'visits' => $visits,
@@ -204,6 +214,7 @@ final class MyDay
         $items = $this->overdueItems($userId, $today, $this->tickets($userId, $today),
             $this->visits($userId, $today, $today), $this->deadlines($userId, $today));
         $items = $this->withBills($items, (new MyDayBills($this->pdo, $this->scope))->overdue($owner, $today));
+        $items = $this->withMaintenances($items, (new MyDayMaintenances($this->pdo, $this->scope))->overdue($owner, $today));
         return ['count' => count($items), 'oldest' => $items[0]['due_on'] ?? null, 'items' => $items];
     }
 
@@ -551,6 +562,26 @@ final class MyDay
                 'status' => $b['status'], 'amount_cents' => $b['amount_cents'], 'payment_method' => $b['payment_method'], 'payment_label' => $b['payment_label'],
                 'automatic' => $b['automatic'], 'bank_account_id' => $b['bank_account_id'], 'source' => $b['source'], 'link' => $b['link'],
                 'amount_pending' => $b['amount_pending']];
+        }
+        usort($items, static fn(array $a, array $b): int => [$a['due_on'], (string)$a['time'], $a['kind'], $a['id']] <=> [$b['due_on'], (string)$b['time'], $b['kind'], $b['id']]);
+        return $items;
+    }
+
+    /**
+     * Junta as manutenções que passaram da data sem conclusão (ADR 0750) ao que ficou para trás, na mesma ordem.
+     *
+     * @param list<array<string, mixed>> $items @param list<array<string, mixed>> $maintenances
+     * @return list<array<string, mixed>>
+     */
+    private function withMaintenances(array $items, array $maintenances): array
+    {
+        if ($maintenances === []) {
+            return $items;
+        }
+        foreach ($maintenances as $m) {
+            $items[] = ['kind' => 'maintenance', 'id' => $m['id'], 'title' => $m['service'], 'due_on' => $m['planned_on'], 'days_late' => max(1, $m['days_late']),
+                'time' => null, 'condominium_id' => $m['condominium_id'], 'condominium' => $m['condominium'], 'ticket_id' => null, 'protocol' => null,
+                'status' => $m['status'], 'supplier' => $m['supplier'], 'frequency_label' => $m['frequency_label'], 'link' => $m['link']];
         }
         usort($items, static fn(array $a, array $b): int => [$a['due_on'], (string)$a['time'], $a['kind'], $a['id']] <=> [$b['due_on'], (string)$b['time'], $b['kind'], $b['id']]);
         return $items;

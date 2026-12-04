@@ -35,11 +35,11 @@ final class LetterheadTest extends TestCase
         self::assertSame('Tel. (31) 97147-2258  ·  sac@connectcondominios.com.br  ·  www.connectcondominios.com.br', $third);
     }
 
-    public function testMarkIsAVeryLightGoldSvg(): void
+    /** Sem o símbolo grande no fundo (pedido de 04/12/2026). */
+    public function testNoBackgroundMark(): void
     {
-        $svg = base64_decode(substr(Letterhead::mark(), strlen('data:image/svg+xml;base64,')));
-        self::assertStringContainsString('fill="#C5A131" fill-opacity="0.09"', $svg);
-        self::assertStringContainsString('class="lh-mark"', Letterhead::markHtml());
+        self::assertFalse(method_exists(Letterhead::class, 'mark'));
+        self::assertStringNotContainsString('lh-mark', Letterhead::css());
     }
 
     public function testDompdfFooterAndFpdiStampRender(): void
@@ -47,7 +47,7 @@ final class LetterheadTest extends TestCase
         $options = new Options();
         $options->set('isRemoteEnabled', false);
         $dompdf = new Dompdf($options);
-        $dompdf->loadHtml('<html><head><style>' . Letterhead::css() . '</style></head><body>' . Letterhead::markHtml() . Letterhead::head() . '<p>Texto</p></body></html>');
+        $dompdf->loadHtml('<html><head><style>' . Letterhead::css() . '</style></head><body>' . Letterhead::head() . '<p>Texto</p></body></html>');
         $dompdf->setPaper('A4', 'portrait');
         $dompdf->render();
         Letterhead::footer($dompdf);
@@ -63,7 +63,7 @@ final class LetterheadTest extends TestCase
     {
         $html = LetterheadDocument::html(['condominium' => 'Residencial Belas Artes', 'title' => 'Comunicado', 'body_html' => '<p>Oi</p>']);
         self::assertStringContainsString('class="lh-top"', $html);
-        self::assertStringContainsString('class="lh-mark"', $html);
+        self::assertStringNotContainsString('lh-mark', $html);
     }
 
     /** Nenhum documento impresso volta à faixa verde-escura antiga. */
@@ -76,7 +76,8 @@ final class LetterheadTest extends TestCase
             'container/erp/connect/v1/pages/inspections/report-document.php',
             'container/erp/connect/v1/pages/reports/accountability-document.php',
             'container/erp/connect/v1/components/report/head.php',
-            'container/app/connect/v1/print.php',
+            'container/app/connect/v1/pages/receipt.php',
+            'container/app/connect/v1/pages/notice.php',
             'source/Services/Resident/ResidentCertificates.php',
             'source/Services/Erp/ListDocument.php',
             'source/Services/Erp/LetterheadDocument.php',
@@ -89,5 +90,7 @@ final class LetterheadTest extends TestCase
             self::assertStringNotContainsString('erp-report-band', $source, $file);
             self::assertStringNotContainsString('border-bottom: 4px solid', $source, $file);
         }
+        $print = (string)file_get_contents($root . '/container/app/connect/v1/print.php');
+        self::assertDoesNotMatchRegularExpression('~\\.doc-head\\s*\\{[^}]*background:~', $print);
     }
 }

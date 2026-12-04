@@ -80,7 +80,6 @@ $embedded = array_values(array_filter($annexes, static fn (array $a): bool => $a
         <div class="print"><button type="button" onclick="window.print()">Imprimir</button><?php if ($printBack !== null): ?><a class="ghost" href="<?= $this->e($printBack) ?>">Voltar</a><?php endif; ?></div>
     <?php endif; ?>
 
-    <?php if ($forPdf): ?><?= \Source\Support\Letterhead::markHtml() ?><?php endif; ?>
     <?= \Source\Support\Letterhead::head() ?>
     <div class="doc-title"><strong>LIVRO CAIXA</strong><span><?= $this->e(mb_strtoupper(mb_substr($month, 0, 1)) . mb_substr($month, 1)) ?></span></div>
 

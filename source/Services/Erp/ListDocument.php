@@ -174,7 +174,7 @@ final class ListDocument
             . 'table.list{width:100%;border-collapse:collapse}table.next{page-break-before:always}thead{display:table-header-group}'
             . 'table.list th{text-align:left;font-weight:bold;color:#222;border-top:1px solid #d6d6d6;border-bottom:1px solid #d6d6d6;padding:6px 8px}'
             . 'table.list td{padding:7px 8px;border-bottom:1px solid #dedede;vertical-align:middle}tr{page-break-inside:avoid}'
-            . '.list td.sheet{padding:0;border:0}.num{text-align:right;white-space:nowrap}.empty,.cut{text-align:center;color:#666;padding:14px}</style></head><body>' . Letterhead::markHtml();
+            . '.list td.sheet{padding:0;border:0}.num{text-align:right;white-space:nowrap}.empty,.cut{text-align:center;color:#666;padding:14px}</style></head><body>';
         // O cabeçalho inteiro (Connect, data, condomínio e título) fica no thead para se repetir em cada página, como no modelo.
         // Papel timbrado padrão (ADR 0746): logo, razão social e CNPJ; endereço e contatos vão no rodapé.
         $sheetHead = Letterhead::head();

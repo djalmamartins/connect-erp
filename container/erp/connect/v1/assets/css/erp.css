@@ -1268,8 +1268,6 @@ td.is-num .erp-inline-form + .erp-btn { margin-top: var(--erp-space-2, 8px); }
 .erp-report-title { text-align: center; }
 .erp-report-title span { display: block; color: #8a6d1c; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
 .erp-report-title h1 { margin: 2px 0 0; color: #0d2e27; font-size: 19px; line-height: 1.2; }
-.erp-report-mark { position: absolute; right: 0; bottom: 64px; width: 200px; height: auto; pointer-events: none; z-index: 0; }
-.erp-report-sheet > :not(.erp-report-mark) { position: relative; z-index: 1; }
 .erp-report-meta { display: flex; flex-wrap: wrap; margin: 0; border: 1px solid var(--erp-border); border-radius: 6px; }
 .erp-report-meta > div { flex: 1 1 120px; padding: 6px 10px; border-left: 1px solid var(--erp-border); }
 .erp-report-meta > div:first-child { border-left: 0; }
@@ -1310,7 +1308,6 @@ td.is-num .erp-inline-form + .erp-btn { margin-top: var(--erp-space-2, 8px); }
   .erp-report-sheet .erp-card--flush, .erp-report-sheet .erp-card:has(.erp-table) { break-inside: auto; }
   .erp-report-sheet thead { display: table-header-group; }
   .erp-report-sheet tfoot { display: table-row-group; }
-  .erp-report-mark { position: fixed; right: -8mm; bottom: -6mm; width: 62mm; }
 }
 
 /* Boas-vindas do proprietário e do inquilino (ADR 0710): botões empilhados na ficha e na janela da lista. */

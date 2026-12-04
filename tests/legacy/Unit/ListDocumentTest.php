@@ -34,7 +34,7 @@ final class ListDocumentTest extends TestCase
     public function testPdfHasConnectHeaderEscapedCellsAndPages(): void
     {
         $html = ListDocument::html(self::TABLE, ['title' => 'Unidades', 'condominium' => 'Alpha (Lafaiete / CENTRO)', 'date' => '16/11/2026']);
-        foreach (['CONNECT CONDOMÍNIOS LTDA', 'CNPJ 43.346.552/0001-69', 'class="lh-mark"', '16/11/2026', 'Alpha (Lafaiete / CENTRO)', '>Unidades<', '&lt;b&gt;Ana &amp; Cia&lt;/b&gt;',
+        foreach (['CONNECT CONDOMÍNIOS LTDA', 'CNPJ 43.346.552/0001-69', '16/11/2026', 'Alpha (Lafaiete / CENTRO)', '>Unidades<', '&lt;b&gt;Ana &amp; Cia&lt;/b&gt;',
             '<td class="num">-10,50</td>', '<th class="num">Saldo</th>', 'display:table-header-group'] as $needle) {
             self::assertStringContainsString($needle, $html);
         }

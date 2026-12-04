@@ -21,7 +21,7 @@
         .doc-actions a, .doc-actions button { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; border-radius: 12px;
             border: 1px solid var(--line); background: #fff; color: var(--ink); font: 600 14px inherit; text-decoration: none; cursor: pointer; }
         .doc-actions button { background: var(--brand); border-color: var(--brand); color: #fff; }
-        .doc { position: relative; max-width: 210mm; margin: 0 auto 32px; background: #fff url("<?= \Source\Support\Letterhead::mark() ?>") no-repeat right -6mm bottom 18mm / 56mm auto; padding: 12mm; border-radius: 4px; box-shadow: 0 10px 30px #142c2129; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .doc { position: relative; max-width: 210mm; margin: 0 auto 32px; background: #fff; padding: 12mm; border-radius: 4px; box-shadow: 0 10px 30px #142c2129; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         .doc-head { display: flex; justify-content: space-between; gap: 16px; align-items: center; padding: 0 0 10px; margin-bottom: 22px; border-bottom: 1px solid var(--gold); }
         .doc-head img { height: 48px; }
         .doc-head small { display: block; color: #5f6663; text-align: right; font-size: 12px; line-height: 1.4; }

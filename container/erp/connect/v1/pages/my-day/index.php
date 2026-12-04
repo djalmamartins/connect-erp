@@ -135,9 +135,10 @@ $this->insert('components/layout/page-head', [
                                 'event' => $late['ticket_id'] ? erp_url('/operacional/chamados/' . $late['ticket_id']) : null,
                                 'ticket' => erp_url('/operacional/chamados/' . $late['id']),
                                 'visit' => $link(['visita' => $late['condominium_id']]),
+                                'maintenance' => erp_url($late['link']),   // manutenção que passou da data (ADR 0750)
                                 default => erp_url('/condominios/' . $late['condominium_id'] . '/checklist'),
                             };
-                            $kindLabel = ['event' => 'Tarefa', 'ticket' => 'Chamado', 'visit' => 'Vistoria', 'deadline' => 'Vencimento'][$late['kind']] ?? ''; ?>
+                            $kindLabel = ['event' => 'Tarefa', 'ticket' => 'Chamado', 'visit' => 'Vistoria', 'deadline' => 'Vencimento', 'maintenance' => 'Manutenção'][$late['kind']] ?? ''; ?>
                             <li class="md-late-item">
                                 <div>
                                     <?php if ($href !== null): ?><a href="<?= $href ?>"><strong><?= $this->e($late['title']) ?></strong></a><?php else: ?><strong><?= $this->e($late['title']) ?></strong><?php endif; ?>
@@ -155,13 +156,22 @@ $this->insert('components/layout/page-head', [
                     </ul>
                 </div>
             <?php endif; ?>
-            <?php if ($day['day_visits'] !== [] || $day['day_deadlines'] !== []): ?>
+            <?php if ($day['day_visits'] !== [] || $day['day_deadlines'] !== [] || ($day['day_maintenances'] ?? []) !== []): ?>
                 <ul class="md-allday" aria-label="O dia todo">
                     <?php foreach ($day['day_visits'] as $visit): ?>
                         <li class="md-allday__item md-allday__item--visit">
                             <?= $icon('building', 'erp-icon--sm') ?>
                             <a href="<?= $link(['visita' => $visit['condominium_id']]) ?>"><strong>Vistoria <?= $this->e(mb_strtolower($visit['frequency_label'])) ?> – <?= $this->e($visit['condominium']) ?></strong></a>
                             <?php if ($visit['overdue']): ?><span class="erp-badge erp-badge--danger">Atrasada desde <?= $fmt($visit['due_on']) ?></span><?php endif; ?>
+                        </li>
+                    <?php endforeach; ?>
+                    <?php // Manutenções agendadas (ADR 0750): para toda a equipe, no dia da data prevista.
+                    foreach ($day['day_maintenances'] ?? [] as $maintenance): ?>
+                        <li class="md-allday__item md-allday__item--maintenance">
+                            <?= $icon('settings', 'erp-icon--sm') ?>
+                            <a href="<?= erp_url($maintenance['link']) ?>"><strong>Manutenção: <?= $this->e($maintenance['service']) ?> – <?= $this->e($maintenance['condominium']) ?></strong></a>
+                            <small><?= $this->e($maintenance['frequency_label']) ?><?= $maintenance['supplier'] ? ' · ' . $this->e($maintenance['supplier']) : '' ?></small>
+                            <?php if ($maintenance['done']): ?><span class="erp-badge erp-badge--success">Concluída</span><?php elseif ($maintenance['overdue']): ?><span class="erp-badge erp-badge--danger">Atrasada</span><?php elseif ($maintenance['status'] === 'running'): ?><span class="erp-badge erp-badge--info">Em execução</span><?php endif; ?>
                         </li>
                     <?php endforeach; ?>
                     <?php foreach ($day['day_deadlines'] as $ticket): ?>

@@ -77,7 +77,6 @@ $head = function (string $title, ?string $subtitle = null, bool $first = false) 
     </style>
 </head>
 <body>
-<?php if ($forPdf): ?><?= \Source\Support\Letterhead::markHtml() ?><?php endif; ?>
 <?php if (!$forPdf): ?>
     <div class="toolbar"><?php if ($back !== null): ?><a href="<?= $this->e($back) ?>">Voltar</a><?php endif; ?><button type="button" onclick="window.print()">Imprimir</button></div>
 <?php endif; ?>
@@ -206,7 +205,7 @@ $head = function (string $title, ?string $subtitle = null, bool $first = false) 
                 <img src="<?= $src ?>" alt="<?= $this->e((string)$annex['original_name']) ?>">
                 <p><?= $this->e((string)$annex['kind_label']) ?> · <?= $this->e((string)$annex['original_name']) ?></p>
             <?php elseif ($forPdf): ?>
-                <p><?= $this->e((string)$annex['kind_label']) ?> · <?= $this->e((string)$annex['original_name']) ?>: <?= $placement === 'blocked' ? 'bloqueado pelo antivírus' : ($placement === 'missing' ? 'arquivo não encontrado' : ($placement === 'merge' ? 'em PDF, nas páginas a seguir' : 'em PDF, no pacote do livro caixa')) ?>.</p>
+                <p><?= $this->e((string)$annex['kind_label']) ?> · <?= $this->e((string)$annex['original_name']) ?>: <?= $placement === 'blocked' ? 'bloqueado pelo antivírus' : ($placement === 'missing' ? 'arquivo não encontrado' : ($placement === 'merge' ? 'nas páginas a seguir' : 'em PDF, no pacote do livro caixa')) ?>.</p>
             <?php else: ?>
                 <p><a href="<?= $this->e(erp_url('/financeiro/lancamentos/' . (int)$line['entry_id'] . '/anexos/' . (int)$annex['id'])) ?>" target="_blank" rel="noopener"><?= $this->e((string)$annex['kind_label']) ?> · <?= $this->e((string)$annex['original_name']) ?></a></p>
             <?php endif; ?>

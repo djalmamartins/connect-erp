@@ -41,8 +41,8 @@ final class LetterheadDocument
             . '.signs{width:100%;margin-top:42px;border-collapse:collapse}.signs td{width:50%;padding:28px 14px 0;text-align:center;font-size:9.5px;vertical-align:top}'
             . '.signs span{display:block;border-top:1px solid #222;padding-top:4px}.footnote{margin-top:18px;font-size:8px;color:#666;word-break:break-all}'
             . '</style></head><body>';
-        // Papel timbrado padrão (ADR 0746): cabeçalho com logo, razão social e CNPJ e a marca clarinha no fundo.
-        $html .= Letterhead::markHtml() . Letterhead::head()
+        // Papel timbrado padrão (ADR 0746): cabeçalho com logo, razão social e CNPJ.
+        $html .= Letterhead::head()
             . '<div class="date">' . $e($doc['date'] ?? date('d/m/Y')) . '</div>'
             . '<div class="head">' . $e($doc['condominium']) . '<br>' . $e($doc['title']) . '</div>';
         // O texto já vem limpo pela lista curta do editor (RichText, ADR 0610); limpa de novo por segurança.

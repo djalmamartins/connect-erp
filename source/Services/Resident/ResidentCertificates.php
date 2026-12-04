@@ -225,7 +225,7 @@ final class ResidentCertificates
             .sign { margin-top: 36px; } .sign td { width: 50%; padding: 26px 12px 0; border: 0; } .line { border-top: 1px solid #17221d; padding-top: 4px; text-align: center; }
             .foot { margin-top: 26px; border-top: 1px solid #dfe6e2; padding-top: 10px; } .code { font-size: 14px; font-weight: bold; letter-spacing: 1px; }
             .qr { float: right; width: 84px; height: 84px; } .muted { color: #5b6b63; font-size: 9px; }
-        </style></head><body>' . Letterhead::markHtml() . Letterhead::head() . '<h1>Certidão de Débitos</h1>
+        </style></head><body>' . Letterhead::head() . '<h1>Certidão de Débitos</h1>
             <table class="meta"><tr><td><span>Condomínio</span>' . $condo . '</td><td><span>Unidade</span>' . $unit . '</td><td><span>Data de referência</span>'
             . $date($doc['as_of']) . '</td><td><span>Nº</span>' . (int)$doc['id'] . '</td></tr></table>' . $text . $table . '
             <table class="sign"><tr><td><div class="line">Síndico(a)</div></td><td><div class="line">Connect · administradora de condomínios</div></td></tr></table>

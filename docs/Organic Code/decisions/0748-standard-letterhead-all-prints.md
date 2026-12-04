@@ -1,9 +1,9 @@
-# 0748 — Papel timbrado padrão da Connect em tudo que o sistema imprime (ERP 1.9.6)
+# 0748 — Papel timbrado padrão da Connect em tudo que o sistema imprime (ERP 1.9.12)
 
 - Status: Aceito
 - Data: 02/12/2026
 - Origem: pedido do Djalma (02/12/2026) na conversa "Criar papel timbrado da Connect": escolheu o modelo B sem a faixa
-  verde, com fio dourado mais fino, só razão social e CNPJ no alto, a marca clarinha no fundo, telefone e e-mail no
+  verde, com fio dourado mais fino, só razão social e CNPJ no alto, telefone e e-mail no
   rodapé e o nome no rodapé na cor padrão, e pediu que esse seja "o padrão de todo o sistema", inclusive relatórios e
   checklist. Aprovou a prévia antes da mudança no sistema.
 - Relacionadas: ADR 0174 (Livro caixa), ADR 0314 (modelo 3 das listas), ADR 0635 (base única de relatório), ADR 0652
@@ -23,8 +23,8 @@ página, ou o nome do documento e a página. O Djalma aprovou um papel timbrado 
 1. `Source\Support\Letterhead` é a fonte única do papel timbrado:
    - **Cabeçalho** (`head()` + `css()`): logo dourada à esquerda; à direita só a razão social (verde-escuro, negrito) e o
      CNPJ (cinza); fio dourado fino (#c5a131, 0,6 pt) embaixo.
-   - **Marca** (`mark()`/`markHtml()`): o "pino" da logo em SVG dourado com 9% de opacidade, no canto de baixo à direita,
-     repetido em cada página (position: fixed no dompdf e na impressão do navegador).
+   - **Sem marca de fundo**: a primeira versão tinha o "pino" da logo bem clarinho no canto da folha; o Djalma pediu
+     para tirar o símbolo grande em 04/12/2026.
    - **Rodapé** (`footer()` no dompdf, `stamp()` no FPDI, `footerLines()` no HTML): fio dourado fino e três linhas em
      cinza: razão social · CNPJ; endereço; telefone · e-mail · site; "Página N" à direita.
    - Dados: razão social, CNPJ, endereço e site de `ListDocument::issuer()` (Studio > Configurações, com a reserva do
@@ -44,4 +44,4 @@ página, ou o nome do documento e a página. O Djalma aprovou um papel timbrado 
 
 - Uma mudança de telefone, e-mail ou desenho do papel timbrado se faz em um lugar só.
 - Os prints da Central de Ajuda que mostram a folha de impressão precisam ser regerados no Mac.
-- Sem migration de dados; só a linha da versão 1.9.6 em Studio > Versões.
+- Sem migration de dados; só a linha da versão 1.9.12 em Studio > Versões.

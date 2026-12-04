@@ -8,7 +8,7 @@ menu: Agenda > Atendimento > Manutenções
 icone: list-outline
 situacao: funciona
 relacionados: chamados, ocorrencias, vistorias, reservas-areas-comuns
-palavras: manutenções, operacional, AP-110
+palavras: manutenções, operacional, Meu Dia, lembrete, AP-110
 rascunho: nao
 ---
 
@@ -74,6 +74,10 @@ Colunas: **Serviço**, **Condomínio**, **Fornecedor**, **Data prevista**, **Per
 - **Editar** abre o cadastro para alterar. Salve para gravar a mudança, que fica no histórico.
 
 > As manutenções atrasadas aparecem no Dashboard e nos alertas.
+
+## Lembrete no Meu Dia
+
+Toda manutenção agendada aparece no [[Meu Dia]] de toda a equipe que atende o condomínio, no dia da data prevista. Se passar da data sem ser concluída, fica em vermelho em **Ficou para trás** até alguém concluir aqui. Cancelada não aparece. Veja [Meu Dia](artigo:meu-dia).
 
 ## Quem pode usar
 

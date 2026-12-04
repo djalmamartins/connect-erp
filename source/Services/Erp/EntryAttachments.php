@@ -30,6 +30,11 @@ final class EntryAttachments
     public const KINDS = ['nota_fiscal' => 'Nota fiscal', 'conta' => 'Conta ou fatura', 'comprovante' => 'Comprovante de pagamento', 'recibo' => 'Recibo', 'outro' => 'Outro documento'];
     /** Pasta do Disco Virtual de cada tipo. */
     public const FOLDER = ['nota_fiscal' => 'notas_fiscais', 'conta' => 'comprovantes', 'comprovante' => 'comprovantes', 'recibo' => 'comprovantes', 'outro' => 'outros'];
+    /**
+     * Ordem dos anexos em todo lugar (ADR 0749, Djalma 04/12/2026): o documento (nota fiscal ou conta) e logo em seguida
+     * o comprovante de pagamento; recibo e outros no fim.
+     */
+    public const ORDER = ['nota_fiscal', 'conta', 'comprovante', 'recibo', 'outro'];
     public const MAX_PER_ENTRY = 20;
     /** Lançamentos de uma vez no attachMany (24 meses x cobrança e fundo para um condomínio grande). */
     public const MAX_BATCH = 2000;
@@ -55,6 +60,12 @@ final class EntryAttachments
     }
 
     /** @return list<array<string, mixed>> anexos válidos do lançamento, na ordem de envio */
+    /** ORDER para o FIELD() do SQL (regra pura; só valores da constante, nunca da requisição). */
+    public static function orderSql(): string
+    {
+        return implode(', ', array_map(static fn (string $k): string => "'" . $k . "'", self::ORDER));
+    }
+
     public function list(User $user, int $entryId): array
     {
         $entry = $this->entry($user, $entryId);
@@ -80,7 +91,7 @@ final class EntryAttachments
                     d.scan_status, d.path
                 FROM erp_entry_attachments a JOIN erp_documents d ON d.id = a.document_id
                 WHERE a.condominium_id = :c AND a.deleted_at IS NULL AND d.deleted_at IS NULL AND a.entry_id IN (' . implode(',', $chunk) . ')
-                ORDER BY a.entry_id, FIELD(a.kind, \'nota_fiscal\', \'conta\', \'comprovante\', \'recibo\', \'outro\'), a.id');
+                ORDER BY a.entry_id, FIELD(a.kind, ' . self::orderSql() . '), a.id');
             $stmt->execute(['c' => $condominiumId]);
             foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
                 $out[(int)$row['entry_id']][] = self::present($row, $withPath);

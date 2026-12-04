@@ -39,7 +39,6 @@ legenda: O relatório como folha A4, pronto para imprimir
 - **Parâmetros**: os filtros que estavam na tela, como o período e a unidade. Os campos de filtro em si não aparecem.
 - **O conteúdo da tela**: gráficos, tabelas e totais, com os mesmos números que você estava vendo.
 - **Rodapé**: fio dourado fino, razão social e CNPJ, endereço, telefone, e-mail e site da Connect, e o aviso de que o relatório mostra os dados do momento da emissão.
-- **Marca da Connect**: o símbolo da logo bem clarinho no canto de baixo da folha, por trás do texto.
 
 Botões, abas, paginação e o quadro "Sobre esta tela" ficam de fora, porque são da tela e não do relatório.
 
@@ -47,7 +46,7 @@ Botões, abas, paginação e o quadro "Sobre esta tela" ficam de fora, porque s�
 
 ## Documentos com modelo próprio
 
-Alguns documentos já saem num arquivo próprio, no mesmo papel timbrado (cabeçalho com logo, razão social e CNPJ, rodapé com endereço e contatos e a marca clarinha no fundo): as **listas em PDF** (botão PDF das tabelas), o **Livro caixa**, o **PDF da prestação de contas**, o **relatório de vistoria**, o **comunicado**, o **edital** e a **ata**, a **certidão de débitos** e, no aplicativo do morador, o **recibo** e o **edital de convocação**. Neles, o botão de imprimir fica no próprio documento.
+Alguns documentos já saem num arquivo próprio, no mesmo papel timbrado (cabeçalho com logo, razão social e CNPJ, rodapé com endereço e contatos): as **listas em PDF** (botão PDF das tabelas), o **Livro caixa**, o **PDF da prestação de contas**, o **relatório de vistoria**, o **comunicado**, o **edital** e a **ata**, a **certidão de débitos** e, no aplicativo do morador, o **recibo** e o **edital de convocação**. Neles, o botão de imprimir fica no próprio documento.
 
 > A carta de cobrança enviada pelo Correio continua no modelo próprio dela, com o fundo floral e a janela do envelope.
 

@@ -129,7 +129,7 @@ $this->insert('components/layout/page-head', [
                 </div>
             <?php endif; ?>
             <?php if ($welcomeStates !== null): ?><div data-erp-welcome-list data-api="<?= $this->e(url('/api/v1/resident-welcome')) ?>"><?= csrf_input() ?><?php endif; ?>
-            <?php if ($quickSettle): ?><div data-erp-entry-actions data-settle-api="<?= $this->e(url('/api/v1/entries/settle')) ?>" data-unsettle-api="<?= $this->e(url('/api/v1/entries/unsettle')) ?>"><?= csrf_input() ?><?php endif; ?>
+            <?php if ($quickSettle): ?><div data-erp-entry-actions data-settle-api="<?= $this->e(url('/api/v1/entries/settle')) ?>"<?= \Source\Support\Access::can('erp.entries.manage') ? ' data-attach-api="' . $this->e(url('/api/v1/entries/__ID__/attachments')) . '"' : '' ?> data-unsettle-api="<?= $this->e(url('/api/v1/entries/unsettle')) ?>"><?= csrf_input() ?><?php endif; ?>
             <div class="erp-table-wrap" role="region" aria-label="<?= $this->e($definition['label']) ?>" tabindex="0">
                 <table class="erp-table">
                     <caption class="erp-sr-only"><?= $this->e($definition['label']) ?> (<?= (int)$result['total'] ?>)</caption>
