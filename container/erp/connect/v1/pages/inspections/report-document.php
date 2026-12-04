@@ -29,13 +29,12 @@ $statusLabel = ['in_progress' => 'Em andamento (rascunho)', 'completed' => 'Conc
     <meta name="robots" content="noindex, nofollow">
     <title>Relatório de vistoria #<?= (int)$inspection['id'] ?> · <?= $this->e($inspection['condominium']) ?></title>
     <style>
-        @page { margin: 16mm 14mm 18mm; }
+        @page { margin: 16mm 14mm <?= \Source\Support\Letterhead::BOTTOM_MARGIN_PX ?>px; }
         * { box-sizing: border-box; }
         body { margin: 0; font-family: "DejaVu Sans", Arial, sans-serif; color: #1f2a28; font-size: 10pt; line-height: 1.45; background: #fff; }
         .wrap { max-width: 900px; margin: 0 auto; padding: <?= $forPdf ? '0' : '24px 16px' ?>; }
-        .top { padding: 14px 16px; background: #0b3d2e; color: #fff; border-bottom: 4px solid #c99a22; }
-        .top strong { font-size: 15pt; }
-        .top small { display: block; color: #d6e4de; }
+        <?= \Source\Support\Letterhead::css() ?>
+        .tag { margin: 6px 0 0; color: #8a6d1c; font-size: 8pt; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; }
         h1 { font-size: 16pt; margin: 16px 0 4px; color: #0b3d2e; }
         h2 { font-size: 11pt; margin: 18px 0 6px; padding-bottom: 4px; border-bottom: 2px solid #e2e8e5; color: #0b3d2e; }
         .meta { width: 100%; border-collapse: collapse; margin: 10px 0; }
@@ -69,7 +68,8 @@ $statusLabel = ['in_progress' => 'Em andamento (rascunho)', 'completed' => 'Conc
             <button type="button" onclick="window.print()">Imprimir</button>
         </div>
     <?php endif; ?>
-    <div class="top"><strong><?= $this->e($siteName) ?></strong><small>Relatório de vistoria presencial</small></div>
+    <?= \Source\Support\Letterhead::head() ?>
+    <p class="tag">Relatório de vistoria presencial</p>
     <h1><?= $this->e($inspection['condominium']) ?></h1>
     <div><?= $this->e($inspection['template']) ?> · Vistoria nº <?= (int)$inspection['id'] ?> · <?= $this->e($statusLabel) ?></div>
 
