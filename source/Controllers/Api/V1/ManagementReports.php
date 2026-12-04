@@ -22,6 +22,7 @@ use Source\Support\Audit;
  *  GET /api/v1/reports/consumption?from=&to=&by=unit                 consumo geral (AP-045) e por unidade (AP-046)
  *  GET /api/v1/reports/cost-centers?from=&to=                        centros de custo (AP-049)
  *  GET /api/v1/reports/comparison?from_a=&to_a=&from_b=&to_b=        comparativo (AP-050)
+ *  GET /api/v1/reports/monthly-comparison?from=&to=                  comparativo mês a mês pelo caixa (CN-023, ADR 0755)
  *  GET /api/v1/reports/financial-statement?from=&to=&view=           demonstrativos (AP-052 a AP-054)
  *  GET /api/v1/reports/account-statement?bank_account_id=&from=&to=  extrato da conta (AP-056)
  *  GET /api/v1/reports/apportionment?condominium_id=&competence=&view=&compare_with=&unit_id=   rateio (AP-062 a AP-067)
@@ -46,6 +47,12 @@ final class ManagementReports
     {
         $this->run('comparison', ['erp.entries.view', 'erp.chart.view'], fn (Reports $r, User $u, ?int $c): array => $r->comparison($u, $c,
             $this->text('from_a'), $this->text('to_a'), $this->text('from_b'), $this->text('to_b')));
+    }
+
+    public function monthlyComparison(): void
+    {
+        $this->run('monthly-comparison', ['erp.entries.view', 'erp.chart.view', 'erp.bank_accounts.view'], fn (Reports $r, User $u, ?int $c): array => $r->monthlyComparison($u, $c,
+            $this->text('from'), $this->text('to')));
     }
 
     public function statement(): void

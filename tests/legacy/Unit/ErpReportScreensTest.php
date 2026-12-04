@@ -50,6 +50,7 @@ final class ErpReportScreensTest extends TestCase
                 $definition['api'] === 'annual-balance' => AnnualBalance::csvTable(['rows' => [], 'totals' => ['revenue_months_cents' => [], 'expense_months_cents' => [], 'result_months_cents' => [], 'revenue_cents' => 0, 'expense_cents' => 0, 'result_cents' => 0]])['header'],
                 in_array($definition['api'], ['payments', 'calculation', 'transfers'], true) => PaymentReports::csvTable($kind, ['rows' => []])['header'],
                 $definition['api'] === 'financial-statement' => ManagementReports::csvTable('statement-' . $definition['query']['view'], ['rows' => []])['header'],
+                $definition['api'] === 'monthly-comparison' => ManagementReports::csvTable('monthly-comparison', ['rows' => [], 'months' => ManagementReports::monthList('2026-01', '2026-12')])['header'],
                 in_array($definition['api'], ['consumption', 'cost-centers', 'comparison', 'account-statement', 'apportionment', 'entries', 'bank-charges'], true) => ManagementReports::csvTable($kind, ['rows' => [], 'by_unit' => ($definition['query']['by'] ?? '') === 'unit'])['header'],
                 default => RegistryReports::csvTable($kind, ['rows' => []])['header'],
             };

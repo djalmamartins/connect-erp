@@ -212,6 +212,14 @@ final class ReportScreens
             'columns' => [['Data do aviso', 'notified_on', 'date'], ['Condomínio', 'condominium_name', 'text'], ['Unidade', 'unit_label', 'text'], ['Cobrança', 'charge', 'text'],
                 ['Descrição', 'description', 'text'], ['Vencimento', 'due_on', 'date'], ['Valor', 'amount_cents', 'money'], ['Atraso', 'days_late', 'days'],
                 ['Envio', 'status', 'label:outbox'], ['Enviado em', 'processed_at', 'datetime'], ['Para', 'recipients', 'text']]],
+        // Comparativo mês a mês (ADR 0755): as colunas dos meses saem da faixa escolhida (monthlyColumns), até 12.
+        'CN-023' => ['api' => 'monthly-comparison', 'filters' => ['competences'], 'perms' => ['erp.entries.view', 'erp.chart.view', 'erp.bank_accounts.view'], 'wide' => true,
+            'lead' => 'Mês a mês, pelo pagamento: o saldo anterior de cada conta bancária, as receitas e as despesas por conta do plano (com o total e a média do período) e o saldo atual. Até 12 meses.',
+            'columns' => [['Conta', 'name', 'text'],
+                ['Mês 1', 'months_cents.0', 'money'], ['Mês 2', 'months_cents.1', 'money'], ['Mês 3', 'months_cents.2', 'money'], ['Mês 4', 'months_cents.3', 'money'],
+                ['Mês 5', 'months_cents.4', 'money'], ['Mês 6', 'months_cents.5', 'money'], ['Mês 7', 'months_cents.6', 'money'], ['Mês 8', 'months_cents.7', 'money'],
+                ['Mês 9', 'months_cents.8', 'money'], ['Mês 10', 'months_cents.9', 'money'], ['Mês 11', 'months_cents.10', 'money'], ['Mês 12', 'months_cents.11', 'money'],
+                ['Total', 'total_cents', 'money'], ['Média', 'average_cents', 'money']]],
     ];
 
     /** Selects dos filtros: nome do parâmetro na tela => [rótulo, parâmetro da API, opções (vazio = todas)]. */
@@ -306,6 +314,9 @@ final class ReportScreens
             }
             $report = $this->run($user, $id, $context, $filters);
             $data['report'] = $report;
+            if ($id === 'CN-023') {   // uma coluna por mês da faixa escolhida
+                $data['reportPage']['columns'] = self::monthlyColumns($report['months'] ?? []);
+            }
             $data['reportRows'] = $id === 'AP-083' ? self::ledgerRows($report['accounts'] ?? []) : ($report['rows'] ?? $report['accounts'] ?? []);
             if (($report['truncated'] ?? false) === true) {
                 $data['reportNotice'] = 'O relatório passou do limite de linhas e foi cortado. Reduza o período ou escolha um condomínio.';
@@ -389,6 +400,7 @@ final class ReportScreens
             'CN-020' => $r()->billingSettings($user),
             'CN-021' => $r()->protocol($user, (int)$c, $f['protocolo'] ?: null),
             'CN-022' => $r()->overdueNotices($user, $c, $f['de'], $f['ate']),
+            'CN-023' => $m()->monthlyComparison($user, $c, $f['de'], $f['ate']),
         };
     }
 
@@ -481,6 +493,21 @@ final class ReportScreens
             $query['hide_unit'] = 1;
         }
         return '/api/v1/reports/' . $page['api'] . '?' . http_build_query($query);
+    }
+
+    /**
+     * Colunas do comparativo mês a mês (regra pura, CN-023): Conta, um mês por coluna (MM/AA), Total e Média.
+     *
+     * @param list<string> $months competências AAAA-MM
+     * @return list<array{0:string,1:string,2:string}>
+     */
+    public static function monthlyColumns(array $months): array
+    {
+        $columns = [['Conta', 'name', 'text']];
+        foreach (array_values($months) as $i => $month) {
+            $columns[] = [substr($month, 5, 2) . '/' . substr($month, 2, 2), 'months_cents.' . $i, 'money'];
+        }
+        return array_merge($columns, [['Total', 'total_cents', 'money'], ['Média', 'average_cents', 'money']]);
     }
 
     /** Colunas da tela (regra pura): sem a Unidade quando "Ocultar unidade" está marcado. */
