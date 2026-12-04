@@ -1,7 +1,7 @@
 <?php
 /**
  * Moldura para imprimir ou salvar em PDF (recibo e edital, ADR 0302): sem menu, folha branca, botão de imprimir
- * que some na impressão. Cabeçalho e rodapé no papel timbrado padrão da Connect (ADR 0746): fundo branco, logo dourada,
+ * que some na impressão. Cabeçalho e rodapé no papel timbrado padrão da Connect (ADR 0754): fundo branco, logo dourada,
  * razão social e CNPJ, fio dourado fino e, no rodapé, endereço, telefone, e-mail e site. @var string $head @var string $title
  */
 ?>

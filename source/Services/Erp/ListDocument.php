@@ -176,7 +176,7 @@ final class ListDocument
             . 'table.list td{padding:7px 8px;border-bottom:1px solid #dedede;vertical-align:middle}tr{page-break-inside:avoid}'
             . '.list td.sheet{padding:0;border:0}.num{text-align:right;white-space:nowrap}.empty,.cut{text-align:center;color:#666;padding:14px}</style></head><body>';
         // O cabeçalho inteiro (Connect, data, condomínio e título) fica no thead para se repetir em cada página, como no modelo.
-        // Papel timbrado padrão (ADR 0746): logo, razão social e CNPJ; endereço e contatos vão no rodapé.
+        // Papel timbrado padrão (ADR 0754): logo, razão social e CNPJ; endereço e contatos vão no rodapé.
         $sheetHead = Letterhead::head();
         $sheetHead .= '<div class="date">' . $e($meta['date'] ?? date('d/m/Y')) . '</div><div class="head">'
             . '<div class="condo">' . $e((string)($meta['condominium'] ?? 'Todos os condomínios')) . '</div>'
@@ -257,7 +257,7 @@ final class ListDocument
     }
 
     /**
-     * Rodapé em cada página: o do papel timbrado padrão (ADR 0746), com fio dourado, razão social e CNPJ, endereço,
+     * Rodapé em cada página: o do papel timbrado padrão (ADR 0754), com fio dourado, razão social e CNPJ, endereço,
      * telefone, e-mail e site, e o número da página. $emphasis fica só por compatibilidade com quem já chama.
      */
     public static function footer(Dompdf $dompdf, bool $emphasis = true, bool $pageNumber = true, int $pageOffset = 0): void

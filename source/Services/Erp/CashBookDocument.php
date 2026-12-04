@@ -109,7 +109,7 @@ final class CashBookDocument
         $dompdf->loadHtml($this->html($book, true), 'UTF-8');
         $dompdf->setPaper('A4', 'portrait');
         $dompdf->render();
-        \Source\Support\Letterhead::footer($dompdf);   // rodapé do papel timbrado padrão (ADR 0746)
+        \Source\Support\Letterhead::footer($dompdf);   // rodapé do papel timbrado padrão (ADR 0754)
         return (string)$dompdf->output();
     }
 

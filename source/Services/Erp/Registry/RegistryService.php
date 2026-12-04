@@ -120,8 +120,14 @@ final class RegistryService
         $flag = $definition['flag_filter'] ?? null;
         $flagValue = (string)($filters['flag'] ?? '');
         if (is_array($flag) && isset($flag['options'][$flagValue])) {
-            $where[] = "t.`{$flag['field']}` = :f_flag";
-            $params['f_flag'] = (int)$flag['options'][$flagValue][1];
+            $match = $flag['options'][$flagValue][1];
+            // Pagas / Em aberto em Lançamentos (pedido do Djalma, 04/12/2026, ADR 0753): 'filled' e 'empty' testam se o campo tem valor.
+            if ($match === 'filled' || $match === 'empty') {
+                $where[] = "t.`{$flag['field']}` IS " . ($match === 'filled' ? 'NOT NULL' : 'NULL');
+            } else {
+                $where[] = "t.`{$flag['field']}` = :f_flag";
+                $params['f_flag'] = (int)$match;
+            }
         }
         // Filtro de datas da definição (teste do manual, 01/12/2026): vencimento de/até em Lançamentos e contas a pagar/receber.
         $dateFilter = $definition['date_filter'] ?? null;

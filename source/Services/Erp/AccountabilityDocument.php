@@ -300,7 +300,7 @@ final class AccountabilityDocument
     {
         $fpdi = new Fpdi();
         $fpdi->SetAutoPageBreak(false);
-        // Rodapé do papel timbrado padrão (ADR 0746): número em toda página; no comprovante, o rodapé inteiro.
+        // Rodapé do papel timbrado padrão (ADR 0754): número em toda página; no comprovante, o rodapé inteiro.
         $stamp = static function (Fpdi $fpdi, array $size, bool $annex): void {
             \Source\Support\Letterhead::stamp($fpdi, $size, $annex);
         };

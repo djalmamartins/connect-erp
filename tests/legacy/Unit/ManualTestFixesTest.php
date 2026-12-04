@@ -47,4 +47,12 @@ final class ManualTestFixesTest extends TestCase
             self::assertSame('due_on', $definition['date_filter']['field']);
         }
     }
+
+    public function testEntriesHavePaidFilter(): void
+    {
+        $flag = Definitions::get('entries')['flag_filter'] ?? null;
+        self::assertSame('paid_on', $flag['field'] ?? null);
+        self::assertSame('pagamento', $flag['param']);
+        self::assertSame(['pagas' => ['Pagas', 'filled'], 'em-aberto' => ['Em aberto', 'empty']], $flag['options']);
+    }
 }

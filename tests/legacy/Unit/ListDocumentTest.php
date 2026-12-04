@@ -91,7 +91,7 @@ final class ListDocumentTest extends TestCase
     public function testPdfFollowsModel3AndOpensInTheBrowser(): void
     {
         $html = ListDocument::html(['header' => ['Unidade', 'Valor'], 'rows' => [['101', '10,00']]], ['title' => 'Unidades', 'condominium' => 'Alpha', 'date' => '16/11/2026']);
-        // Cabeçalho inteiro no thead (repete em cada página), no papel timbrado padrão (ADR 0746), antes dos títulos das colunas.
+        // Cabeçalho inteiro no thead (repete em cada página), no papel timbrado padrão (ADR 0754), antes dos títulos das colunas.
         self::assertMatchesRegularExpression('~<thead><tr><td class="sheet" colspan="2"><table class="lh-top" role="presentation">.*CONNECT CONDOM.*16/11/2026.*Alpha.*Unidades.*</td></tr><tr><th~s', $html);
         $root = dirname(__DIR__, 3);
         self::assertStringContainsString("(\$format === 'pdf' ? 'inline' : 'attachment')", (string)file_get_contents($root . '/source/Services/Erp/ListDocument.php'));

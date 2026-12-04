@@ -1,4 +1,4 @@
-# 0748 — Papel timbrado padrão da Connect em tudo que o sistema imprime (ERP 1.9.12)
+# 0754 — Papel timbrado padrão da Connect em tudo que o sistema imprime (ERP 1.9.13)
 
 - Status: Aceito
 - Data: 02/12/2026
@@ -44,4 +44,4 @@ página, ou o nome do documento e a página. O Djalma aprovou um papel timbrado 
 
 - Uma mudança de telefone, e-mail ou desenho do papel timbrado se faz em um lugar só.
 - Os prints da Central de Ajuda que mostram a folha de impressão precisam ser regerados no Mac.
-- Sem migration de dados; só a linha da versão 1.9.12 em Studio > Versões.
+- Sem migration de dados; só a linha da versão 1.9.13 em Studio > Versões.

@@ -1,6 +1,6 @@
 <?php
 /**
- * Cabeçalho do relatório (base única de impressão, ADR 0635) no papel timbrado padrão (ADR 0746): logo dourada
+ * Cabeçalho do relatório (base única de impressão, ADR 0635) no papel timbrado padrão (ADR 0754): logo dourada
  * à esquerda, razão social e CNPJ à direita e fio dourado fino; depois o grupo e o título da tela e, embaixo, o
  * condomínio da barra superior, quando e por quem foi emitido. Os filtros da tela entram em
  * [data-erp-report-params] pelo erp.js (De, Até, Unidade...), como linha de parâmetros.

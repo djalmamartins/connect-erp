@@ -12,7 +12,7 @@ use Source\Support\Letterhead;
 use Source\Support\RichText;
 
 /**
- * Folha em papel timbrado da Connect, em A4 retrato (ADR 0735; desde 02/12 no papel timbrado padrão, ADR 0746):
+ * Folha em papel timbrado da Connect, em A4 retrato (ADR 0735; desde 02/12 no papel timbrado padrão, ADR 0754):
  * cabeçalho e rodapé de Source\Support\Letterhead, data à direita, condomínio e título centralizados em negrito e o
  * texto formatado.
  *
@@ -41,7 +41,7 @@ final class LetterheadDocument
             . '.signs{width:100%;margin-top:42px;border-collapse:collapse}.signs td{width:50%;padding:28px 14px 0;text-align:center;font-size:9.5px;vertical-align:top}'
             . '.signs span{display:block;border-top:1px solid #222;padding-top:4px}.footnote{margin-top:18px;font-size:8px;color:#666;word-break:break-all}'
             . '</style></head><body>';
-        // Papel timbrado padrão (ADR 0746): cabeçalho com logo, razão social e CNPJ.
+        // Papel timbrado padrão (ADR 0754): cabeçalho com logo, razão social e CNPJ.
         $html .= Letterhead::head()
             . '<div class="date">' . $e($doc['date'] ?? date('d/m/Y')) . '</div>'
             . '<div class="head">' . $e($doc['condominium']) . '<br>' . $e($doc['title']) . '</div>';

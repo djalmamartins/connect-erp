@@ -11,7 +11,7 @@ use setasign\Fpdi\Fpdi;
 use Source\Services\Erp\LetterheadDocument;
 use Source\Support\Letterhead;
 
-/** Papel timbrado padrão da Connect em tudo que o sistema imprime (ADR 0746, 02/12/2026). */
+/** Papel timbrado padrão da Connect em tudo que o sistema imprime (ADR 0754, 02/12/2026). */
 final class LetterheadTest extends TestCase
 {
     public function testHeadHasLogoNameAndCnpjOnlyWithThinGoldLine(): void

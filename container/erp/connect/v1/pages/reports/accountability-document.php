@@ -15,7 +15,7 @@ $range = $date($doc['from']) . ' até ' . $date($doc['to']);
 $council = $doc['board']['council'];
 $head = function (string $title, ?string $subtitle = null, bool $first = false) use ($issuer, $logo, $today, $condo): string {
     $e = fn (string $t): string => $this->e($t);
-    // Papel timbrado padrão (ADR 0746): logo, razão social e CNPJ; endereço e contatos no rodapé.
+    // Papel timbrado padrão (ADR 0754): logo, razão social e CNPJ; endereço e contatos no rodapé.
     return '<div class="sheet' . ($first ? '' : ' sheet--break') . '">' . \Source\Support\Letterhead::head()
         . '<p class="today">' . $e($today) . '</p><p class="condo">' . $e((string)$condo['label']) . '</p>'
         . ($subtitle !== null ? '<p class="subtitle">' . $e($subtitle) . '</p>' : '') . '<h2 class="title">' . $e($title) . '</h2>';

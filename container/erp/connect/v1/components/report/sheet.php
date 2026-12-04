@@ -3,7 +3,7 @@
  * Folha do relatório (base única de impressão, ADR 0635): a moldura do ERP no modo ?imprimir=1. Sem menu
  * nem barra superior; a barra de cima (Voltar e "Imprimir ou salvar em PDF") some na impressão. A folha
  * tem o tamanho de uma A4 na tela, para a pessoa ver o PDF antes de imprimir. O cabeçalho vem do
- * page-head da própria tela (components/report/head); o rodapé é o do papel timbrado padrão (ADR 0746): razão social
+ * page-head da própria tela (components/report/head); o rodapé é o do papel timbrado padrão (ADR 0754): razão social
  * e CNPJ, endereço, telefone, e-mail e site.
  * @var string $reportContent HTML da seção 'content' da tela
  */

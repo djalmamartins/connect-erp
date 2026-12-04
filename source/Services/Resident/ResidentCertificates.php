@@ -158,7 +158,7 @@ final class ResidentCertificates
         $dompdf->loadHtml(self::html($this->document($link, $id), DocumentVerification::configuredBase()), 'UTF-8');
         $dompdf->setPaper('A4', 'portrait');
         $dompdf->render();
-        \Source\Support\Letterhead::footer($dompdf);   // rodapé do papel timbrado padrão (ADR 0746)
+        \Source\Support\Letterhead::footer($dompdf);   // rodapé do papel timbrado padrão (ADR 0754)
         return (string)$dompdf->output();
     }
 

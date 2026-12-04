@@ -9,7 +9,7 @@ use setasign\Fpdi\Fpdi;
 use Source\Services\Erp\ListDocument;
 
 /**
- * Papel timbrado padrão da Connect (ADR 0746, aprovado pelo Djalma em 02/12/2026), usado em tudo que o sistema
+ * Papel timbrado padrão da Connect (ADR 0754, aprovado pelo Djalma em 02/12/2026), usado em tudo que o sistema
  * imprime: fundo branco, logo dourada à esquerda, razão social e CNPJ à direita, fio dourado fino embaixo; no rodapé,
  * fio dourado fino, razão social e CNPJ, endereço, e telefone, e-mail e site, tudo em cinza, com o número da página à
  * direita. Sem marca de fundo (o Djalma pediu para tirar o símbolo grande em 04/12/2026).
