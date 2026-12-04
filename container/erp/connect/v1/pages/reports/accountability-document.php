@@ -15,8 +15,8 @@ $range = $date($doc['from']) . ' até ' . $date($doc['to']);
 $council = $doc['board']['council'];
 $head = function (string $title, ?string $subtitle = null, bool $first = false) use ($issuer, $logo, $today, $condo): string {
     $e = fn (string $t): string => $this->e($t);
-    return '<div class="sheet' . ($first ? '' : ' sheet--break') . '"><table class="issuer"><tr><td class="issuer__logo">' . ($logo !== '' ? '<img src="' . $logo . '" alt="Connect">' : '')
-        . '</td><td class="issuer__data"><strong>' . $e($issuer['name']) . '</strong><br>CNPJ: ' . $e($issuer['document']) . '<br>' . $e($issuer['address']) . '</td></tr></table>'
+    // Papel timbrado padrão (ADR 0754): logo, razão social e CNPJ; endereço e contatos no rodapé.
+    return '<div class="sheet' . ($first ? '' : ' sheet--break') . '">' . \Source\Support\Letterhead::head()
         . '<p class="today">' . $e($today) . '</p><p class="condo">' . $e((string)$condo['label']) . '</p>'
         . ($subtitle !== null ? '<p class="subtitle">' . $e($subtitle) . '</p>' : '') . '<h2 class="title">' . $e($title) . '</h2>';
 };
@@ -30,16 +30,12 @@ $head = function (string $title, ?string $subtitle = null, bool $first = false) 
     <title>Prestação de contas · <?= $this->e((string)$condo['name']) ?> · <?= $this->e($doc['period']) ?></title>
     <style>
         /* A4 retrato ("de comprido", ADR 0652): o dompdf usa setPaper; o size vale para o Imprimir do navegador. */
-        @page { size: A4 portrait; margin: 26px 28px 40px; }
+        @page { size: A4 portrait; margin: 26px 28px <?= \Source\Support\Letterhead::BOTTOM_MARGIN_PX ?>px; }
         * { box-sizing: border-box; }
         body { margin: 0; font-family: "DejaVu Sans", Arial, sans-serif; color: #1f2a24; font-size: 8.5pt; line-height: 1.4; background: <?= $forPdf ? '#fff' : '#eef2f0' ?>; }
         .sheet { background: #fff; <?= $forPdf ? '' : 'max-width: 794px; margin: 16px auto; padding: 28px; border: 1px solid #dfe5e2;' ?> }
         .sheet--break { page-break-before: always; }
-        .issuer { width: 100%; border-collapse: collapse; }
-        .issuer td { vertical-align: top; padding: 0; }
-        .issuer__logo img { height: 36px; }
-        .issuer__data { text-align: right; font-size: 8pt; line-height: 1.5; }
-        .issuer__data strong { font-size: 9.5pt; }
+        <?= \Source\Support\Letterhead::css() ?>
         .today { text-align: right; margin: 8px 0 2px; }
         .condo { text-align: center; font-weight: bold; font-size: 9.5pt; margin: 2px 0; }
         .subtitle { text-align: center; margin: 2px 0; }

@@ -1,8 +1,8 @@
 <?php
 /**
  * Moldura para imprimir ou salvar em PDF (recibo e edital, ADR 0302): sem menu, folha branca, botão de imprimir
- * que some na impressão. Cabeçalho na base única de relatório do ERP (ADR 0635): faixa verde-escura com a borda
- * dourada e o logo Connect, o mesmo modelo do Livro caixa. @var string $head @var string $title
+ * que some na impressão. Cabeçalho e rodapé no papel timbrado padrão da Connect (ADR 0754): fundo branco, logo dourada,
+ * razão social e CNPJ, fio dourado fino e, no rodapé, endereço, telefone, e-mail e site. @var string $head @var string $title
  */
 ?>
 <!doctype html>
@@ -21,10 +21,12 @@
         .doc-actions a, .doc-actions button { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; border-radius: 12px;
             border: 1px solid var(--line); background: #fff; color: var(--ink); font: 600 14px inherit; text-decoration: none; cursor: pointer; }
         .doc-actions button { background: var(--brand); border-color: var(--brand); color: #fff; }
-        .doc { max-width: 210mm; margin: 0 auto 32px; background: #fff; padding: 12mm; border-radius: 4px; box-shadow: 0 10px 30px #142c2129; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-        .doc-head { display: flex; justify-content: space-between; gap: 16px; align-items: center; padding: 14px 18px; margin-bottom: 22px; background: var(--band); border-bottom: 4px solid var(--gold); border-radius: 6px 6px 0 0; }
-        .doc-head img { height: 36px; }
-        .doc-head small { display: block; color: #d5e4dc; text-align: right; }
+        .doc { position: relative; max-width: 210mm; margin: 0 auto 32px; background: #fff; padding: 12mm; border-radius: 4px; box-shadow: 0 10px 30px #142c2129; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .doc-head { display: flex; justify-content: space-between; gap: 16px; align-items: center; padding: 0 0 10px; margin-bottom: 22px; border-bottom: 1px solid var(--gold); }
+        .doc-head img { height: 48px; }
+        .doc-head small { display: block; color: #5f6663; text-align: right; font-size: 12px; line-height: 1.4; }
+        .doc-head small strong { display: block; color: var(--band); font-size: 13px; }
+        .doc-foot { display: flex; flex-direction: column; gap: 1px; margin-top: 40px; padding-top: 8px; border-top: 1px solid var(--gold); color: #5f6663; font-size: 10.5px; }
         h1 { font-size: 22px; margin: 0 0 4px; }
         h2 { font-size: 15px; margin: 22px 0 8px; }
         .doc-muted { color: var(--muted); }

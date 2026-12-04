@@ -122,7 +122,7 @@ final class AccountabilityDocumentTest extends TestCase
         $html = $service->html($doc);
         foreach (['PRESTAÇÃO DE CONTAS', 'TERMO DE ABERTURA', 'Condomínio do Bloco 10', '08.922.856/0001-26', 'PARECER SOBRE PRESTAÇÃO DE CONTAS', 'Síndico(a): Ana Síndica',
             'Conselheiro(a): Bruno Conselheiro', 'Relatório demonstrativo financeiro de contas de 01/10/2026 até 31/10/2026', 'Total Grupo', '2.008,22', 'RESUMO DAS CONTAS',
-            'Banco conta corrente', 'Relatório de lançamentos de 01/10/2026 até 31/10/2026', 'Sobras de Rateio (R$)', 'Fundo de Reserva (R$)', '500,00', 'conta-copasa.png', 'CNPJ: 43.346.552/0001-69'] as $needle) {
+            'Banco conta corrente', 'Relatório de lançamentos de 01/10/2026 até 31/10/2026', 'Sobras de Rateio (R$)', 'Fundo de Reserva (R$)', '500,00', 'conta-copasa.png', 'CNPJ 43.346.552/0001-69', 'class="lh-top"'] as $needle) {
             self::assertStringContainsString($needle, $html, $needle);
         }
         self::assertStringNotContainsString('Cemig de novembro', $html);

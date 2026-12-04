@@ -376,20 +376,9 @@ final class AccountabilityDocument
     {
         $fpdi = new Fpdi();
         $fpdi->SetAutoPageBreak(false);
-        $stamp = static function (Fpdi $fpdi, array $size, bool $annex) use ($site): void {
-            [$w, $h] = [$size['width'], $size['height']];
-            $fpdi->SetTextColor(17, 17, 17);
-            $fpdi->SetFont('Helvetica', '', 8);
-            if ($annex) {
-                // Página do comprovante: faixa branca embaixo para o rodapé não cair em cima do conteúdo.
-                $fpdi->SetFillColor(255, 255, 255);
-                $fpdi->Rect(0, $h - 12, $w, 12, 'F');
-                $fpdi->SetDrawColor(34, 34, 34);
-                $fpdi->Line(10.6, $h - 12.7, $w - 10.6, $h - 12.7);
-                $fpdi->Text(10.6, $h - 8.5, $site);
-            }
-            $number = (string)$fpdi->PageNo();
-            $fpdi->Text($w - 10.6 - $fpdi->GetStringWidth($number), $h - 8.5, $number);
+        // Rodapé do papel timbrado padrão (ADR 0754): número em toda página; no comprovante, o rodapé inteiro.
+        $stamp = static function (Fpdi $fpdi, array $size, bool $annex): void {
+            \Source\Support\Letterhead::stamp($fpdi, $size, $annex);
         };
         $stream = StreamReader::createByString($main);
         $pages = $fpdi->setSourceFile($stream);

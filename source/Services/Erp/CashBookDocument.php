@@ -109,10 +109,7 @@ final class CashBookDocument
         $dompdf->loadHtml($this->html($book, true), 'UTF-8');
         $dompdf->setPaper('A4', 'portrait');
         $dompdf->render();
-        $canvas = $dompdf->getCanvas();
-        $font = $dompdf->getFontMetrics()->getFont('DejaVu Sans');
-        $label = sprintf('Livro caixa · %s · %s', (string)$book['condominium']['name'], self::monthLabel((string)$book['competence']));
-        $canvas->page_text(40, $canvas->get_height() - 28, $label . '   ·   Página {PAGE_NUM} de {PAGE_COUNT}', $font, 7, [0.42, 0.48, 0.46]);
+        \Source\Support\Letterhead::footer($dompdf);   // rodapé do papel timbrado padrão (ADR 0754)
         return (string)$dompdf->output();
     }
 
