@@ -188,6 +188,35 @@ check_android() {
 # ---------------------------------------------------------------- Abrir um app
 . "$root/tools/apps-guardar-arquivos.sh"
 
+# Compila o app em Release para o simulador e instala no iPhone ligado ($sim_udid).
+build_release_ios() {
+  local app="$1" ws scheme bundle_id log app_path status
+  node "$root/tools/apps/aquecer-modulos.mjs"
+  if [ ! -d ios ]; then
+    npx expo prebuild --platform ios --no-install
+  fi
+  if [ ! -f ios/Pods/Manifest.lock ] || ! cmp -s ios/Podfile.lock ios/Pods/Manifest.lock; then
+    (cd ios && pod install) || return 1
+  fi
+  ws="$(ls -d ios/*.xcworkspace 2>/dev/null | head -1)"
+  [ -n "$ws" ] || { echo "Não achei o projeto do Xcode em apps/${app}/ios. Rode de novo com --limpar."; return 1; }
+  scheme="$(basename "$ws" .xcworkspace)"
+  bundle_id="$(node -p 'require("./app.json").expo.ios.bundleIdentifier')"
+  mkdir -p .expo
+  log=".expo/xcodebuild-simulador.log"
+  echo "Compilando ${scheme} (Release). Detalhes em apps/${app}/${log}"
+  xcodebuild -workspace "$ws" -scheme "$scheme" -configuration Release -sdk iphonesimulator \
+    -destination "id=${sim_udid}" -derivedDataPath ios/build build >"$log" 2>&1
+  status=$?
+  grep -E "error:|warning: Scanning|\*\* BUILD (SUCCEEDED|FAILED)" "$log" | tail -15 || true
+  [ "$status" = 0 ] || return 1
+  app_path="$(ls -d ios/build/Build/Products/Release-iphonesimulator/*.app 2>/dev/null | head -1)"
+  [ -n "$app_path" ] || { echo "A compilação terminou mas não achei o .app."; return 1; }
+  xcrun simctl install "$sim_udid" "$app_path" || return 1
+  xcrun simctl launch "$sim_udid" "$bundle_id" >/dev/null 2>&1 || true
+  echo "Instalado no simulador: ${bundle_id}"
+}
+
 open_app() {
   local app="$1" mode="$2" bport eport
   bport="$(bridge_port_of "$app")"
@@ -220,11 +249,11 @@ open_app() {
       ;;
     release)
       # Versão fechada: o código vai dentro do app, então ele abre sozinho, sem Metro ligado.
-      node "$root/tools/apps/aquecer-modulos.mjs"
-      npx expo run:ios --device "$sim_udid" --configuration Release --no-bundler || {
+      # Compila e instala direto pelo Xcode (sem o expo run:ios, que no modo sem Metro ficava parado depois
+      # de instalar e o todos não passava do primeiro app). Tenta de novo uma vez se falhar.
+      build_release_ios "$app" || {
         say "A compilação do ${app} falhou; tentando de novo uma vez (o Xcode já tem parte pronta)"
-        node "$root/tools/apps/aquecer-modulos.mjs"
-        npx expo run:ios --device "$sim_udid" --configuration Release --no-bundler
+        build_release_ios "$app"
       }
       ;;
   esac

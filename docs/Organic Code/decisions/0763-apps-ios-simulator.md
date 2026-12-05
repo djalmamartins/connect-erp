@@ -71,3 +71,16 @@ Só aquecer pode não bastar num disco externo lento (aqui mesmo a primeira busc
 `aquecer-modulos.mjs` passa também a trocar o limite fixo do `moduleScanner.js` do `expo-modules-autolinking` do
 app de 5 s para 2 minutos. A troca fica só em `node_modules` (fora do Git); um `npm ci` a desfaz e o script a
 refaz antes de cada compilação. Ao subir o Expo, conferir se o limite mudou de lugar ou ficou configurável.
+
+## Ajuste de 05/12/2026 (ERP 1.9.23)
+
+Com o limite de 2 minutos o Morador compilou em Release (BUILD SUCCEEDED) e entrou no simulador, mas o `todos`
+não passou para o SAC: nenhum outro app chegou a ser preparado. O `expo run:ios --no-bundler` instala e depois
+abre o app pelo servidor do Expo, que nesse modo não existe, e o comando não voltou. No `todos` (Release) o
+script não usa mais o `expo run:ios`: faz `expo prebuild` (se falta `ios/`), `pod install` (se o Podfile.lock
+mudou), `xcodebuild ... -configuration Release -sdk iphonesimulator -derivedDataPath ios/build`, depois
+`xcrun simctl install` e `xcrun simctl launch`. A saída do Xcode vai para `apps/<app>/.expo/xcodebuild-simulador.log`
+e na tela aparecem só os erros e o resultado. Um app abrindo com Metro (`simulador.sh <app>`) continua com o
+`expo run:ios`.
+No Mac a busca aquecida levou 139 s (disco externo), mais que os 2 minutos do 1.9.22: o limite trocado passa a
+10 minutos e o aquecimento a 15.
