@@ -5,6 +5,7 @@
 # Uso, na pasta do projeto:
 #   bash tools/apps/simulador.sh morador            # um app, com o Metro ligado (alteração no código aparece na hora)
 #   bash tools/apps/simulador.sh todos              # instala os 6 apps no simulador (versão fechada) e liga as 6 pontes
+#   bash tools/apps/simulador.sh sac --instalar     # instala só este app (versão fechada) e termina; um de cada vez
 #   bash tools/apps/simulador.sh pontes             # depois de instalados: só liga as 6 pontes para usar os apps
 #   bash tools/apps/simulador.sh sac --android      # um app no emulador do Android (Android Studio)
 #   bash tools/apps/simulador.sh ponto --expo-go    # um app pelo Expo Go dentro do simulador (sem compilar)
@@ -38,12 +39,14 @@ shift || true
 platform=ios
 expo_go=0
 clean=0
+install_only=0
 for arg in "$@"; do
   case "$arg" in
     --android) platform=android ;;
     --ios) platform=ios ;;
     --expo-go) expo_go=1 ;;
     --limpar) clean=1 ;;
+    --instalar) install_only=1 ;;
     *) stop "opção desconhecida: $arg" ;;
   esac
 done
@@ -222,7 +225,7 @@ open_app() {
   bport="$(bridge_port_of "$app")"
   eport="$(expo_port_of "$app")"
   cd "$root/apps/$app"
-  instalar_app
+  instalar_app || return 1
   if [ "$clean" = 1 ] && [ "$mode" != expo-go ]; then
     npx expo prebuild --clean --no-install --platform "$platform"
   fi
@@ -299,6 +302,23 @@ case "$target" in
     wait
     ;;
   *)
+    if [ "$install_only" = 1 ]; then
+      # Um app de cada vez, em versão fechada: compila, instala no simulador e termina (o Terminal fica
+      # livre para o próximo). Para usar os apps instalados: bash tools/apps/simulador.sh pontes
+      [ "$platform" = ios ] || stop "o --instalar é só para o iPhone."
+      check_node
+      check_xcode
+      boot_simulator
+      guardar_arquivos_app "$root/apps/$target"
+      say "Instalando o ${target} no simulador (a primeira vez demora alguns minutos)"
+      if (open_app "$target" release); then
+        say "Pronto: ${target} instalado. Próximo app: bash tools/apps/simulador.sh <app> --instalar"
+        echo "Para usar os apps: bash tools/apps/simulador.sh pontes   (deixe esse Terminal aberto)"
+      else
+        stop "o ${target} não compilou. O log fica em apps/${target}/.expo/xcodebuild-simulador.log"
+      fi
+      exit 0
+    fi
     check_node
     if [ "$platform" = ios ]; then check_xcode; else check_android; fi
     check_connect
