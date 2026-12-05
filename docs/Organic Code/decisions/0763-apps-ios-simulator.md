@@ -82,3 +82,5 @@ mudou), `xcodebuild ... -configuration Release -sdk iphonesimulator -derivedData
 `xcrun simctl install` e `xcrun simctl launch`. A saída do Xcode vai para `apps/<app>/.expo/xcodebuild-simulador.log`
 e na tela aparecem só os erros e o resultado. Um app abrindo com Metro (`simulador.sh <app>`) continua com o
 `expo run:ios`.
+No Mac a busca aquecida levou 139 s (disco externo), mais que os 2 minutos do 1.9.22: o limite trocado passa a
+10 minutos e o aquecimento a 15.

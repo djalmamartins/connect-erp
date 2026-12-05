@@ -10,16 +10,18 @@ import path from 'node:path';
 
 const appDir = process.cwd();
 
-// Além de aquecer, dá 2 minutos à busca do Xcode em vez de 5 s: troca o limite no moduleScanner.js do
+// Além de aquecer, dá 10 minutos à busca do Xcode em vez de 5 s (no disco externo do Mac a primeira busca
+// levou 139 s): troca o limite no moduleScanner.js do
 // expo-modules-autolinking deste app (só em node_modules, que não vai para o Git; o npm ci desfaz e este
 // passo refaz a cada abertura). Sem o arquivo ou já trocado, não faz nada.
 for (const base of ['node_modules/expo-modules-autolinking', 'node_modules/expo/node_modules/expo-modules-autolinking']) {
   const file = path.join(appDir, base, 'build/platforms/apple/moduleScanner.js');
   try {
     const src = fs.readFileSync(file, 'utf8');
-    if (src.includes('timeout: 5000')) {
-      fs.writeFileSync(file, src.replace('timeout: 5000', 'timeout: 120000'));
-      console.log('Limite da busca dos módulos Expo no Xcode: 5 s → 2 min.');
+    const next = src.replace(/timeout: (5000|120000)\b/, 'timeout: 600000');
+    if (next !== src) {
+      fs.writeFileSync(file, next);
+      console.log('Limite da busca dos módulos Expo no Xcode: 10 min (era 5 s).');
     }
   } catch {}
 }
@@ -61,7 +63,7 @@ for (const nested of ['expo/node_modules']) {
 
 const started = Date.now();
 try {
-  const out = await scanner.scanModules(roots, { timeout: 180000 });
+  const out = await scanner.scanModules(roots, { timeout: 900000 });
   console.log(`Módulos Expo conferidos: ${out.modules ? out.modules.length : 0} em ${roots.length} pacotes (${((Date.now() - started) / 1000).toFixed(1)} s).`);
 } catch (error) {
   console.log(`Aviso: a busca dos módulos Expo não terminou (${error.message || error}). O Xcode tenta de novo.`);

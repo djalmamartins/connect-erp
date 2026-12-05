@@ -4,7 +4,8 @@ INSERT INTO movesos_versions (product,version,name,notes,status,created_by,publi
 ('erp','1.9.23','Os seis apps no simulador','Por que subiu: Correção: ao instalar os seis apps no simulador, só o app do morador entrava; os outros não começavam.
 
 O que mudou:
-- Cada app é compilado e instalado direto pelo Xcode, um depois do outro, sem esperar o Expo.','archived',NULL,'2026-12-05 20:10:00')
+- Cada app é compilado e instalado direto pelo Xcode, um depois do outro, sem esperar o Expo.
+- A busca dos módulos do Expo ganha até 10 minutos (o disco do Mac é lento na primeira vez).','archived',NULL,'2026-12-05 20:10:00')
 ON DUPLICATE KEY UPDATE
   notes = IF(created_by IS NULL AND name = 'Fundação', VALUES(notes), notes),
   published_at = IF(created_by IS NULL AND name = 'Fundação', VALUES(published_at), published_at),
