@@ -38,3 +38,7 @@ O prédio precisa ter o ponto no mapa (o mesmo da vistoria) para aceitar marcaç
 npm test        # regras do local, da fila sem internet e das horas
 npm run typecheck
 ```
+
+## No simulador do Mac (sem Expo Go)
+
+`bash tools/apps/simulador.sh ponto` abre este app no Simulador do iPhone (precisa do Xcode; `--android` usa o emulador do Android Studio). `bash tools/apps/simulador.sh todos` instala os seis apps. Detalhes no ADR 0763.

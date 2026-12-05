@@ -32,3 +32,7 @@ QR code com o Expo Go. Endereço da API: `EXPO_PUBLIC_API_URL` ou `extra.apiBase
 - Push do servidor (`tools/my-day-push.php`): tarefa marcada por outra pessoa e resumo das 7h. Precisa do
   `extra.eas.projectId` (build do EAS) e de `TEAM_PUSH_DELIVERY=expo` no servidor. No Android, push remoto só no
   build do EAS (o Expo Go não recebe).
+
+## No simulador do Mac (sem Expo Go)
+
+`bash tools/apps/simulador.sh meu-dia` abre este app no Simulador do iPhone (precisa do Xcode; `--android` usa o emulador do Android Studio). `bash tools/apps/simulador.sh todos` instala os seis apps. Detalhes no ADR 0763.
