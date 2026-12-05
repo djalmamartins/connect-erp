@@ -64,3 +64,10 @@ Na primeira compilação do Morador no Mac do Djalma (Xcode 27.2, projeto em dis
 2. Se a compilação falhar mesmo assim, o script tenta mais uma vez (a mensagem do Expo manda "Build again").
 3. No `todos`, um app que não compila não para os outros; o script lista no fim quais falharam.
 4. As pontes saem sem as linhas "Terminated: 15".
+
+## Ajuste de 05/12/2026 (ERP 1.9.22)
+
+Só aquecer pode não bastar num disco externo lento (aqui mesmo a primeira busca levou 6,5 s). O
+`aquecer-modulos.mjs` passa também a trocar o limite fixo do `moduleScanner.js` do `expo-modules-autolinking` do
+app de 5 s para 2 minutos. A troca fica só em `node_modules` (fora do Git); um `npm ci` a desfaz e o script a
+refaz antes de cada compilação. Ao subir o Expo, conferir se o limite mudou de lugar ou ficou configurável.
