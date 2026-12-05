@@ -50,3 +50,17 @@ No Mac do Djalma (Xcode 27, iOS 27.2), `open -a Simulator` respondeu "Unable to 
 `@expo/cli` 58.1.20 dos apps já sabe disso. O script agora abre o Simulator.app quando existe (Xcode 26 ou
 anterior) e, senão, o Device Hub pelo link do aparelho; se nenhum abrir, só avisa, porque o iPhone já foi ligado
 pelo `xcrun simctl boot` e o app é instalado nele do mesmo jeito.
+
+## Ajuste de 05/12/2026 (ERP 1.9.21)
+
+Na primeira compilação do Morador no Mac do Djalma (Xcode 27.2, projeto em disco externo), o passo
+"[Expo] Configure project" parou com "`ExpoModulesMacros scan-modules` timed out after 5000 ms" e "Scanning for
+@ExpoModule classes didn't complete ... expo-modules-core" (xcodebuild 65). CONFIRMADO no
+`expo-modules-autolinking` 58.1.0: o limite de 5 s é fixo (`moduleScanner.js`), sem variável para trocar.
+
+1. `tools/apps/aquecer-modulos.mjs` roda a mesma busca (`expo-modules-macros`.`scanModules`) nos pacotes com
+   `expo-module.config.json`, com limite de 3 minutos, antes de cada `expo run:ios`: o macOS já conferiu o
+   programa e o disco já tem os arquivos em cache quando o Xcode faz a dele.
+2. Se a compilação falhar mesmo assim, o script tenta mais uma vez (a mensagem do Expo manda "Build again").
+3. No `todos`, um app que não compila não para os outros; o script lista no fim quais falharam.
+4. As pontes saem sem as linhas "Terminated: 15".
