@@ -84,3 +84,10 @@ e na tela aparecem só os erros e o resultado. Um app abrindo com Metro (`simula
 `expo run:ios`.
 No Mac a busca aquecida levou 139 s (disco externo), mais que os 2 minutos do 1.9.22: o limite trocado passa a
 10 minutos e o aquecimento a 15.
+
+## Ajuste de 05/12/2026 (ERP 1.9.24)
+
+O Djalma pediu para compilar um app de cada vez. `bash tools/apps/simulador.sh <app> --instalar` compila em
+Release, instala no simulador e termina, deixando o Terminal livre para o próximo; os apps instalados se usam com
+`bash tools/apps/simulador.sh pontes`. O `<app>` sem opção continua sendo o modo com Metro, que fica ligado até o
+Ctrl+C (o app continua instalado no simulador, mas sem o Metro não abre).
