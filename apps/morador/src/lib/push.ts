@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
-import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import type { ResidentApi } from '../api/resident';
+import { loadNotifications } from './notificationsModule';
 import { tokenStorage } from '../auth/storage';
 
 /**
@@ -16,7 +16,8 @@ export function pushProjectId(): string | null {
 
 /** Aviso aparece mesmo com o app aberto. */
 export function configurePushDisplay(): void {
-  if (Platform.OS === 'web') return;
+  const Notifications = loadNotifications();
+  if (!Notifications) return;
   Notifications.setNotificationHandler({
     handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
   });
@@ -24,7 +25,8 @@ export function configurePushDisplay(): void {
 
 export async function registerPush(api: ResidentApi): Promise<string | null> {
   const projectId = pushProjectId();
-  if (Platform.OS === 'web' || !projectId) return null;
+  const Notifications = loadNotifications();
+  if (!Notifications || !projectId) return null;
   try {
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('chamados', { name: 'Chamados', importance: Notifications.AndroidImportance.DEFAULT });

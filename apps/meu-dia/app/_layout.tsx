@@ -1,13 +1,12 @@
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
-import * as Notifications from 'expo-notifications';
 import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../src/auth/AuthContext';
 import { PersonProvider } from '../src/auth/PersonContext';
+import { loadNotifications } from '../src/lib/notificationsModule';
 import { configureDisplay } from '../src/lib/notify';
 import { colors } from '../src/theme';
 import { DialogHost } from '../src/ui/Dialog';
@@ -20,7 +19,8 @@ configureDisplay();
 /** Tocar num lembrete ou push abre o dia dele na aba Hoje. */
 function useNotificationTap(signedIn: boolean) {
   useEffect(() => {
-    if (!signedIn || Platform.OS === 'web') return;
+    const Notifications = loadNotifications();
+    if (!signedIn || !Notifications) return;
     const open = (data: unknown) => {
       const date = (data as { date?: unknown } | null)?.date;
       router.navigate(typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) ? { pathname: '/', params: { date } } : '/');
