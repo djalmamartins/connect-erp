@@ -44,7 +44,9 @@ app), regrava os scripts do `package.json` e cria o Info.plist com `NSAllowsLoca
 
 ## Ajuste de 05/12/2026 (ERP 1.9.20)
 
-No Mac do Djalma, `open -a Simulator` respondeu "Unable to find application named 'Simulator'": o Simulator.app
-fica dentro do Xcode (`$(xcode-select -p)/Applications/Simulator.app`), e o macOS nem sempre o acha pelo nome.
-O script abre pelo caminho do Xcode; se a janela não abrir, só avisa, porque o iPhone já foi ligado pelo
-`xcrun simctl boot` e o app é instalado nele do mesmo jeito.
+No Mac do Djalma (Xcode 27, iOS 27.2), `open -a Simulator` respondeu "Unable to find application named
+'Simulator'". CONFIRMADO: no Xcode 27 o Simulator.app deixou de existir e virou o **Device Hub**
+(`Xcode.app/Contents/Applications/DeviceHub.app`, abre um aparelho por `devices://device/open?id=<UDID>`); o
+`@expo/cli` 58.1.20 dos apps já sabe disso. O script agora abre o Simulator.app quando existe (Xcode 26 ou
+anterior) e, senão, o Device Hub pelo link do aparelho; se nenhum abrir, só avisa, porque o iPhone já foi ligado
+pelo `xcrun simctl boot` e o app é instalado nele do mesmo jeito.
