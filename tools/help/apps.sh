@@ -10,9 +10,9 @@
 #      só para o export (--no-save): o package.json e o package-lock.json do app não mudam;
 #   2. roda tools/help/apps.mjs, que abre cada export no Chromium em tamanho de celular e responde toda chamada
 #      da API com os dados fictícios de tools/help/apps/<app>.mjs (prédios e pessoas de Minas Gerais, inventados);
-#   3. roda `php tools/help.php check`.
+#   3. roda `php tools/help.php check` dentro do container app (o banco só responde na rede do compose).
 # Depois: confira os prints em container/web/support/v1/assets/kb/app-*.jpg, faça commit e rode
-# `php tools/help.php sync` para publicar.
+# `docker compose exec -T app php tools/help.php sync` para publicar.
 set -euo pipefail
 
 project=$(cd "$(dirname "$0")/../.." && pwd)
@@ -47,4 +47,4 @@ echo "== prints dos apps"
 node tools/help/apps.mjs "$@"
 
 echo "== conferência"
-php tools/help.php check
+docker compose exec -T app php tools/help.php check
