@@ -9,6 +9,20 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const appDir = process.cwd();
+
+// Além de aquecer, dá 2 minutos à busca do Xcode em vez de 5 s: troca o limite no moduleScanner.js do
+// expo-modules-autolinking deste app (só em node_modules, que não vai para o Git; o npm ci desfaz e este
+// passo refaz a cada abertura). Sem o arquivo ou já trocado, não faz nada.
+for (const base of ['node_modules/expo-modules-autolinking', 'node_modules/expo/node_modules/expo-modules-autolinking']) {
+  const file = path.join(appDir, base, 'build/platforms/apple/moduleScanner.js');
+  try {
+    const src = fs.readFileSync(file, 'utf8');
+    if (src.includes('timeout: 5000')) {
+      fs.writeFileSync(file, src.replace('timeout: 5000', 'timeout: 120000'));
+      console.log('Limite da busca dos módulos Expo no Xcode: 5 s → 2 min.');
+    }
+  } catch {}
+}
 const require = createRequire(path.join(appDir, 'package.json'));
 let scanner;
 try {
