@@ -41,3 +41,12 @@ app), regrava os scripts do `package.json` e cria o Info.plist com `NSAllowsLoca
 - Push remoto não chega no simulador sem conta da Apple; continua só no celular de verdade.
 - Ferramenta de laboratório, sem tela nova no sistema: não entra na Central de Ajuda.
 - Mudou `app.json`, ícone ou biblioteca nativa: rodar com `--limpar` para recriar `ios/`/`android/`.
+
+## Ajuste de 05/12/2026 (ERP 1.9.20)
+
+No Mac do Djalma (Xcode 27, iOS 27.2), `open -a Simulator` respondeu "Unable to find application named
+'Simulator'". CONFIRMADO: no Xcode 27 o Simulator.app deixou de existir e virou o **Device Hub**
+(`Xcode.app/Contents/Applications/DeviceHub.app`, abre um aparelho por `devices://device/open?id=<UDID>`); o
+`@expo/cli` 58.1.20 dos apps já sabe disso. O script agora abre o Simulator.app quando existe (Xcode 26 ou
+anterior) e, senão, o Device Hub pelo link do aparelho; se nenhum abrir, só avisa, porque o iPhone já foi ligado
+pelo `xcrun simctl boot` e o app é instalado nele do mesmo jeito.

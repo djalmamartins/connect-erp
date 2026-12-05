@@ -137,7 +137,20 @@ boot_simulator() {
   ')"
   [ -n "$sim_udid" ] || stop "não achei nenhum iPhone no simulador. Abra o Xcode > Window > Devices and Simulators e crie um."
   xcrun simctl boot "$sim_udid" 2>/dev/null || true
-  open -a Simulator --args -CurrentDeviceUDID "$sim_udid"
+  # Janela do simulador: até o Xcode 26 é o Simulator.app; no Xcode 27 virou o DeviceHub.app
+  # (Xcode.app/Contents/Applications/DeviceHub.app), que abre o aparelho pelo link devices://.
+  # Mesma ordem do Expo SDK 58. Se a janela não abrir, o iPhone continua ligado e o app é instalado nele.
+  local dev_dir
+  dev_dir="$(xcode-select -p)"
+  if [ -d "$dev_dir/Applications/Simulator.app" ]; then
+    open "$dev_dir/Applications/Simulator.app" --args -CurrentDeviceUDID "$sim_udid" || true
+  elif [ -d "$dev_dir/../Applications/DeviceHub.app" ]; then
+    open "devices://device/open?id=${sim_udid}" 2>/dev/null || open "$dev_dir/../Applications/DeviceHub.app" || true
+    echo "Xcode 27: o simulador fica no app Device Hub (Xcode > Open Developer Tool > Device Hub)."
+  else
+    open -a Simulator --args -CurrentDeviceUDID "$sim_udid" 2>/dev/null || open -a DeviceHub 2>/dev/null \
+      || echo "Aviso: não achei a janela do simulador (nem Simulator nem Device Hub). Abra pelo Xcode > Open Developer Tool."
+  fi
   xcrun simctl bootstatus "$sim_udid" -b >/dev/null
   # Face ID cadastrado no simulador: o "Entrar com Face ID" aparece. Para confirmar o rosto, no menu
   # do Simulador: Features > Face ID > Matching Face.
