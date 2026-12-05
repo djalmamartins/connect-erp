@@ -1,0 +1,43 @@
+# 0763 — Apps de celular no Simulador do iPhone e no emulador do Android, no Mac
+
+- Status: Aceito
+- Data: 05/12/2026
+- ERP: 1.9.18
+
+## Contexto
+
+Os seis apps Expo (SDK 58: `apps/morador`, `sac`, `meu-dia`, `leituras`, `portaria`, `ponto`) só abriam no
+celular pelo Expo Go (`bash tools/app-<nome>/celular.sh`). O Expo Go tem limites (sem push no Android, ADR 0762)
+e depende do celular no mesmo Wi-Fi. O Djalma quer ver os apps no próprio Mac mini, sem Expo Go. Ainda não há
+conta paga de desenvolvedor da Apple nem do Google, então um build de loja (EAS) está fora.
+
+CONFIRMADO: compilar para o **simulador** não precisa de assinatura nem de conta paga da Apple; precisa do Xcode
+(App Store, grátis) e do CocoaPods. O `expo prebuild` gera `ios/`/`android/` (já ignorados no `.gitignore` de cada
+app), regrava os scripts do `package.json` e cria o Info.plist com `NSAllowsLocalNetworking` (o app fala com
+`http://localhost`); no Android o manifest de debug libera `http` (conferido com `expo prebuild` em 05/12).
+
+## Decisão
+
+1. `tools/apps/simulador.sh <app|todos|pontes> [--android] [--expo-go] [--limpar]`:
+   - **um app** (padrão): confere Xcode, licença, simulador do iOS e CocoaPods; liga o iPhone do simulador (o já
+     ligado, o de `SIMULADOR=` ou o iPhone Pro do iOS mais novo), cadastra o Face ID e põe o GPS em Belo Horizonte
+     (`LOCAL=` troca); sobe o Connect no Docker, confere migrations, abre a ponte do app e roda
+     `npx expo run:ios` (build de desenvolvimento, com o Metro: alteração no código aparece na hora).
+   - **todos**: instala os seis no simulador em versão fechada (`--configuration Release --no-bundler`, o código vai
+     dentro do app) e deixa as seis pontes abertas. **pontes**: só as seis pontes, para usar os apps já instalados.
+   - **--android**: Android Studio (SDK em `~/Library/Android/sdk`, Java do próprio Android Studio), liga o primeiro
+     celular virtual, `adb reverse` da porta da ponte e `npx expo run:android`. **--expo-go**: Expo Go dentro do
+     simulador, sem compilar.
+2. Mesmas portas do `celular.sh` (ponte 8090–8095, Metro 8081–8086, ADR 0721) e mesma `ponte.mjs`, com as mesmas
+   rotas liberadas por app; no simulador o endereço da API é `http://localhost:<porta da ponte>`.
+3. `tools/apps-guardar-arquivos.sh` também guarda e devolve `package.json` e `app.json` (o prebuild regrava os
+   scripts), para o `tools/testar-main.sh` não parar com a pasta alterada (ADR 0702).
+
+## Consequências
+
+- Primeira compilação de cada app leva alguns minutos; as seguintes são rápidas.
+- O simulador do iPhone não tem câmera: foto do medidor (Leituras), QR code (Ponto) e câmera do avatar não
+  funcionam lá; o resto sim. Face ID: menu Features > Face ID > Matching Face do Simulador.
+- Push remoto não chega no simulador sem conta da Apple; continua só no celular de verdade.
+- Ferramenta de laboratório, sem tela nova no sistema: não entra na Central de Ajuda.
+- Mudou `app.json`, ícone ou biblioteca nativa: rodar com `--limpar` para recriar `ios/`/`android/`.
