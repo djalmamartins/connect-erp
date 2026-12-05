@@ -5,7 +5,8 @@ INSERT INTO movesos_versions (product,version,name,notes,status,created_by,publi
 
 O que mudou:
 - Novo jeito: bash tools/apps/simulador.sh <app> --instalar compila e instala só aquele app e termina.
-- Para usar os apps instalados, basta ligar as pontes: bash tools/apps/simulador.sh pontes.','archived',NULL,'2026-12-05 22:55:00')
+- Para usar os apps instalados, basta ligar as pontes: bash tools/apps/simulador.sh pontes.
+- As dependências de cada app são reinstaladas sozinhas quando a instalação anterior ficou pela metade.','archived',NULL,'2026-12-05 22:55:00')
 ON DUPLICATE KEY UPDATE
   notes = IF(created_by IS NULL AND name = 'Fundação', VALUES(notes), notes),
   published_at = IF(created_by IS NULL AND name = 'Fundação', VALUES(published_at), published_at),

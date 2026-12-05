@@ -37,9 +37,16 @@ devolver_arquivos_app() {
 # Instala só quando falta ou o package-lock mudou. Usa npm ci, que não reescreve o package-lock; se o
 # lock não bater com o package.json, cai no npm install (e o devolver_arquivos_app desfaz a regravação).
 instalar_app() {
-  if [ -d node_modules ] && [ node_modules -nt package-lock.json ]; then
+  # Também confere se o expo está lá: uma instalação interrompida deixava node_modules pela metade e o
+  # app parava com "the module expo is not installed" (ADR 0763).
+  if [ -d node_modules ] && [ node_modules -nt package-lock.json ] && [ -f node_modules/expo/package.json ]; then
     return 0
   fi
-  npm ci || npm install
-  touch node_modules
+  echo "Instalando as dependências de $(basename "$PWD") (npm ci)..."
+  if npm ci || npm install; then
+    touch node_modules
+  else
+    echo "PAROU: o npm não instalou as dependências de $(basename "$PWD"). Confira a internet e rode de novo." >&2
+    return 1
+  fi
 }

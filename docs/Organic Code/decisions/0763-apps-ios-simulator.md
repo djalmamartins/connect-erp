@@ -91,3 +91,7 @@ O Djalma pediu para compilar um app de cada vez. `bash tools/apps/simulador.sh <
 Release, instala no simulador e termina, deixando o Terminal livre para o próximo; os apps instalados se usam com
 `bash tools/apps/simulador.sh pontes`. O `<app>` sem opção continua sendo o modo com Metro, que fica ligado até o
 Ctrl+C (o app continua instalado no simulador, mas sem o Metro não abre).
+Também: o Meu Dia parou com "the module `expo` is not installed". O `instalar_app` (`tools/apps-guardar-arquivos.sh`)
+pulava a instalação só por existir `node_modules` mais novo que o lock, e marcava como pronta mesmo quando o
+`npm ci`/`npm install` falhava. Agora confere `node_modules/expo/package.json`, só marca quando a instalação dá
+certo e para com aviso quando não dá.

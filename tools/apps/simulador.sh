@@ -225,7 +225,7 @@ open_app() {
   bport="$(bridge_port_of "$app")"
   eport="$(expo_port_of "$app")"
   cd "$root/apps/$app"
-  instalar_app
+  instalar_app || return 1
   if [ "$clean" = 1 ] && [ "$mode" != expo-go ]; then
     npx expo prebuild --clean --no-install --platform "$platform"
   fi
