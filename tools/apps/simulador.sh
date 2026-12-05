@@ -82,7 +82,8 @@ check_connect() {
 
 # ---------------------------------------------------------------- Pontes (uma por app)
 bridge_pids=()
-stop_bridges() { local p; for p in "${bridge_pids[@]:-}"; do [ -n "$p" ] && kill "$p" 2>/dev/null || true; done; }
+# O wait depois do kill evita as linhas "Terminated: 15" das pontes no fim.
+stop_bridges() { local p; for p in "${bridge_pids[@]:-}"; do [ -n "$p" ] && { kill "$p" 2>/dev/null; wait "$p" 2>/dev/null; } || true; done; }
 
 start_bridge() {
   local app="$1" port
@@ -204,16 +205,27 @@ open_app() {
       npx expo start --clear --port "$eport" "--${platform}"
       ;;
     dev)
+      [ "$platform" = ios ] && node "$root/tools/apps/aquecer-modulos.mjs"
       if [ "$platform" = android ]; then
         adb reverse "tcp:${bport}" "tcp:${bport}" >/dev/null
         npx expo run:android --port "$eport"
       else
-        npx expo run:ios --device "$sim_udid" --port "$eport"
+        # Xcode 27: a busca dos módulos Expo tem só 5 s e pode estourar na primeira vez; tenta de novo uma vez.
+        npx expo run:ios --device "$sim_udid" --port "$eport" || {
+          say "A compilação falhou; tentando de novo uma vez (o Xcode já tem parte pronta)"
+          node "$root/tools/apps/aquecer-modulos.mjs"
+          npx expo run:ios --device "$sim_udid" --port "$eport"
+        }
       fi
       ;;
     release)
       # Versão fechada: o código vai dentro do app, então ele abre sozinho, sem Metro ligado.
-      npx expo run:ios --device "$sim_udid" --configuration Release --no-bundler
+      node "$root/tools/apps/aquecer-modulos.mjs"
+      npx expo run:ios --device "$sim_udid" --configuration Release --no-bundler || {
+        say "A compilação do ${app} falhou; tentando de novo uma vez (o Xcode já tem parte pronta)"
+        node "$root/tools/apps/aquecer-modulos.mjs"
+        npx expo run:ios --device "$sim_udid" --configuration Release --no-bundler
+      }
       ;;
   esac
   cd "$root"
@@ -238,14 +250,22 @@ case "$target" in
     say "Pontes dos 6 apps"
     for a in "${all_apps[@]}"; do start_bridge "$a"; done
     i=0
+    failed=()
     for a in "${all_apps[@]}"; do
       i=$((i + 1))
       say "App ${i}/6: ${a} (a primeira vez demora alguns minutos por app)"
       guardar_arquivos_app "$root/apps/$a"
-      open_app "$a" release
+      # Um app que não compila não impede os outros: segue e avisa no fim.
+      if ! (open_app "$a" release); then
+        failed+=("$a")
+      fi
+      cd "$root"
       devolver_arquivos_app
     done
-    say "Os 6 apps estão no simulador. Deixe este Terminal aberto enquanto usa (Ctrl+C fecha as pontes)."
+    if [ "${#failed[@]}" -gt 0 ]; then
+      say "Não compilaram: ${failed[*]}. O log de cada um fica em apps/<nome>/.expo/xcodebuild.log"
+    fi
+    say "Apps prontos no simulador. Deixe este Terminal aberto enquanto usa (Ctrl+C fecha as pontes)."
     echo "Outro dia, sem compilar de novo: bash tools/apps/simulador.sh pontes"
     wait
     ;;
