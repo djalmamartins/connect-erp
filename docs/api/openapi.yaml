@@ -9296,7 +9296,7 @@ paths:
         - { name: date, in: query, schema: { type: string, format: date } }
         - { name: person_id, in: query, schema: { type: integer } }
       responses:
-        '200': { description: 'O dia (summary, week, strip, events, to_schedule, waiting, visits, deadlines, overdue, unassigned). ADR 0658: overdue é a lista do que ficou para trás (mesmo formato de MyDayOverdueItem), levada para hoje até fechar; cada evento tem overdue (bool); cada dia de week/strip tem overdue (int) e carried (int, só hoje); summary ganha overdue_oldest e unassigned; unassigned são os chamados do SAC sem responsável, só para quem tem support.manage. ADR 0706: bills (contas da semana, MyDayBill), day_bills (as do dia), summary.week_bills (count, open, total_cents, open_cents, automatic, failed); conta vencida e não paga entra em overdue com kind bill, amount_cents, payment_method, payment_label, automatic e bank_account_id. ADR 0750: maintenances (manutenções agendadas da semana dos condomínios do acesso, para toda a equipe: id, condominium_id, condominium, service, supplier, planned_on, frequency, frequency_label, status, status_label, done, overdue, days_late, link), day_maintenances (as do dia), summary.week_maintenances (count, open, overdue); manutenção agendada ou em execução com a data passada entra em overdue com kind maintenance, supplier, frequency_label e link.' }
+        '200': { description: 'O dia (summary, week, strip, events, to_schedule, waiting, visits, deadlines, overdue, unassigned). ADR 0658: overdue é a lista do que ficou para trás (mesmo formato de MyDayOverdueItem), levada para hoje até fechar; cada evento tem overdue (bool); cada dia de week/strip tem overdue (int) e carried (int, só hoje); summary ganha overdue_oldest e unassigned; unassigned são os chamados do SAC sem responsável, só para quem tem support.manage. ADR 0706: bills (contas da semana, MyDayBill), day_bills (as do dia), summary.week_bills (count, open, total_cents, open_cents, automatic, failed); conta vencida e não paga entra em overdue com kind bill, amount_cents, payment_method, payment_label, automatic e bank_account_id. ADR 0750: maintenances (manutenções agendadas da semana dos condomínios do acesso, para toda a equipe: id, condominium_id, condominium, service, supplier, planned_on, frequency, frequency_label, status, status_label, done, overdue, days_late, link), day_maintenances (as do dia), summary.week_maintenances (count, open, overdue); manutenção agendada ou em execução com a data passada entra em overdue com kind maintenance, supplier, frequency_label e link. ADR 0758: routines (rotinas automáticas da semana por papel: key, routine, area, area_label, title, detail, condominium_id, condominium, period, starts_on, due_on, count, manual, done, overdue, days_late, mode own|follow|late, can_check, link), day_routines (as do dia; no dia de hoje também as que a pessoa acompanha e ficaram para trás), summary.routines e summary.week_routines (count, open, overdue, follow); a rotina da pessoa que passou do prazo entra em overdue com kind routine, key, routine, period, area, area_label, detail, can_check e link; team_late (só Gerente e Administrador global, no dia de hoje): person_id, name, count, oldest e até 5 items de cada pessoa da equipe com algo atrasado.' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -9453,7 +9453,7 @@ paths:
                           title: MyDayOverdueItem
                           required: [kind, id, title, due_on, days_late, status]
                           properties:
-                            kind: { type: string, enum: [event, ticket, visit, deadline, bill, maintenance], description: 'event = compromisso/tarefa (id do compromisso; conclua em POST /my-day/events/{id}/status); ticket = chamado do SAC (id do chamado); visit = plano de vistoria (id do plano); deadline = item do checklist de chegada; bill = conta a pagar (ADR 0706); maintenance = manutenção agendada que passou da data (ADR 0750, id da manutenção; conclua em Manutenções)' }
+                            kind: { type: string, enum: [event, ticket, visit, deadline, bill, maintenance, routine], description: 'event = compromisso/tarefa (id do compromisso; conclua em POST /my-day/events/{id}/status); ticket = chamado do SAC (id do chamado); visit = plano de vistoria (id do plano); deadline = item do checklist de chegada; bill = conta a pagar (ADR 0706); maintenance = manutenção agendada que passou da data (ADR 0750, id da manutenção; conclua em Manutenções); routine = rotina automática que passou do prazo (ADR 0758, id 0: use key, routine e period; Feito em POST /my-day/routines/check quando can_check)' }
                             id: { type: integer }
                             title: { type: string }
                             due_on: { type: string, format: date, description: Dia original }
@@ -9682,6 +9682,47 @@ paths:
         '409': { description: Conta já paga }
         '419': { $ref: '#/components/responses/CsrfInvalid' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /my-day/routines/check:
+    post:
+      operationId: checkMyDayRoutine
+      tags: [MyDay]
+      summary: Feito ou desfazer de uma rotina automática do Meu Dia (ADR 0758)
+      description: Só as rotinas que o sistema não vê sozinho (folha, conferir as baixas, marcos de atraso; boletos e leituras também fecham sozinhos). Só quem tem a área da rotina como dele (Financeiro, Operador, Atendente, Auxiliar administrativo ou o Administrativo do Gerente) e o condomínio no acesso. done=false desfaz. routine, condominium_id e period vêm em day_routines e em overdue (kind routine).
+      security: [{ session: [], csrf: [] }, { teamApp: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [routine, condominium_id, period]
+              properties:
+                routine: { type: string, enum: [payroll_salary, payroll_taxes, payroll_advance, settlements, delinquency, invoices, readings] }
+                condominium_id: { type: integer }
+                period: { type: string, description: 'AAAA-MM (rotina do mês) ou AAAA-MM-DD (marco de atraso do dia)' }
+                done: { type: boolean, default: true }
+      responses:
+        '200':
+          description: Marcação gravada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      routine: { type: string }
+                      condominium_id: { type: integer }
+                      period: { type: string }
+                      done: { type: boolean }
+                      title: { type: string }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { description: A rotina é de outra área }
+        '404': { description: Condomínio fora do acesso }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { description: Rotina que sai sozinha ou período inválido }
 
   /my-day/team:
     get:

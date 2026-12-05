@@ -139,7 +139,7 @@ export type Deadline = { id: number; title: string; date: string; days: number; 
 
 export type StripDay = { date: string; weekday: string; day: number; count: number; today: boolean; selected: boolean; overdue?: number };
 
-export type OverdueKind = 'event' | 'ticket' | 'visit' | 'deadline' | 'bill' | 'maintenance';
+export type OverdueKind = 'event' | 'ticket' | 'visit' | 'deadline' | 'bill' | 'maintenance' | 'routine';
 
 /** Conta a pagar no Meu Dia de quem cuida do financeiro do condomínio (ADR 0706). */
 export type Bill = {
@@ -187,6 +187,33 @@ export type Maintenance = {
   link: string;
 };
 
+/** Rotina automática do Meu Dia por papel (ADR 0758): o sistema monta sozinho e tira quando o trabalho é feito. */
+export type Routine = {
+  key: string;
+  routine: string;
+  area: 'financial' | 'operational' | 'attendance' | 'administrative' | 'system';
+  area_label: string;
+  title: string;
+  detail: string;
+  condominium_id: number | null;
+  condominium: string | null;
+  period: string;
+  starts_on: string;
+  due_on: string;
+  count: number;
+  manual: boolean;
+  done: boolean;
+  overdue: boolean;
+  days_late: number;
+  /** own = da pessoa (tem o Feito); follow = acompanhar; late = acompanhar só porque ficou para trás. */
+  mode: 'own' | 'follow' | 'late';
+  can_check: boolean;
+  link: string;
+};
+
+/** O que ficou para trás de uma pessoa da equipe, para o Gerente e o Administrador global (ADR 0758). */
+export type TeamLate = { person_id: number; name: string; count: number; oldest: string; items: OverdueItem[] };
+
 export type WeekBills = { count: number; open: number; total_cents: number; open_cents: number; automatic: number; failed: number };
 
 /** Tarefa que ficou para trás e foi levada para hoje até fechar (ADR 0658). */
@@ -201,6 +228,13 @@ export type OverdueItem = {
   ticket_id?: number | null;
   protocol?: string | null;
   status?: string;
+  /** Só nas rotinas (kind routine, ADR 0758): o id é 0, a chave é key. */
+  key?: string;
+  routine?: string;
+  period?: string;
+  area_label?: string;
+  detail?: string;
+  can_check?: boolean;
   /** Só nas contas (kind bill, ADR 0706). */
   amount_cents?: number;
   payment_label?: string | null;
@@ -225,6 +259,8 @@ export type Day = {
     week_condominiums: number;
     week_bills?: WeekBills;
     week_maintenances?: { count: number; open: number; overdue: number };
+    routines?: { count: number; open: number; overdue: number; follow: number };
+    week_routines?: { count: number; open: number; overdue: number; follow: number };
   };
   week: StripDay[];
   strip: StripDay[];
@@ -245,6 +281,11 @@ export type Day = {
   /** Manutenções agendadas da semana e do dia (ADR 0750). */
   maintenances?: Maintenance[];
   day_maintenances?: Maintenance[];
+  /** Rotinas automáticas por papel da semana e do dia (ADR 0758). */
+  routines?: Routine[];
+  day_routines?: Routine[];
+  /** Só Gerente e Administrador global, no dia de hoje (ADR 0758). */
+  team_late?: TeamLate[];
 };
 
 /** Painel da visita (GET /my-day/visit/{condominium_id}): o que acompanhar no prédio antes de entrar. */
@@ -368,6 +409,8 @@ export function teamApi(client: ApiClient) {
     recurrences: (personId?: number | null) => client.get<Recurrence[]>('/my-day/recurrences', { person_id: personId ?? undefined }),
     payBill: (id: number, body: { paid_on?: string; bank_account_id?: number } = {}) => client.post<Bill>(`/my-day/bills/${id}/pay`, body),
     checkDebit: (id: number, ok: boolean, note?: string) => client.post<Bill>(`/my-day/bills/${id}/debit`, { ok, note }),
+    checkRoutine: (body: { routine: string; condominium_id: number; period: string; done?: boolean }) =>
+      client.post<{ routine: string; condominium_id: number; period: string; done: boolean; title: string }>('/my-day/routines/check', body),
     stopRecurrence: (id: number) => client.post<{ id: number; removed: number }>(`/my-day/recurrences/${id}/stop`, {}),
     visitCycle: (period?: string) => client.get<VisitCycle>('/my-day/visit-cycle', { period }),
     scheduleVisits: (body: ScheduleVisits) => client.post<{ created: number; days: string[]; assigned_to: number }>('/my-day/visit-cycle/schedule', body),

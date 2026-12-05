@@ -1,7 +1,8 @@
 <?php
 /**
  * Meu Dia, visão Semana: o que cada dia da semana tem (compromissos, vistorias, prazos de chamado, as manutenções
- * agendadas dos condomínios, ADR 0750, e, ADR 0706, as contas a pagar com as ações Paguei / Caiu / Não caiu).
+ * agendadas dos condomínios, ADR 0750, o prazo das rotinas automáticas por papel, ADR 0758, e, ADR 0706, as contas a
+ * pagar com as ações Paguei / Caiu / Não caiu).
  * @var array<string, mixed> $day MyDay::day() @var callable $link @var callable $fmt
  * @var string $base @var callable $back @var callable $icon
  */
@@ -20,10 +21,11 @@ foreach ($day['week'] as $weekDay) {
         $visits = array_values(array_filter($day['visits'], static fn (array $v): bool => $v['due_on'] === $date));
         $deadlines = array_values(array_filter($day['to_schedule'], static fn (array $t): bool => $t['due_on'] === $date));
         $bills = array_values(array_filter($day['bills'] ?? [], static fn (array $b): bool => $b['due_on'] === $date));
-        $maintenances = array_values(array_filter($day['maintenances'] ?? [], static fn (array $m): bool => $m['planned_on'] === $date)); ?>
+        $maintenances = array_values(array_filter($day['maintenances'] ?? [], static fn (array $m): bool => $m['planned_on'] === $date));
+        $routines = array_values(array_filter($day['routines'] ?? [], static fn (array $r): bool => $r['due_on'] === $date)); ?>
         <li class="md-weeklist__day<?= $entry['info']['today'] ? ' is-today' : '' ?>">
             <a class="md-weeklist__date" href="<?= $link(['data' => $date, 'visao' => null]) ?>"><strong><?= $this->e($entry['info']['weekday']) ?> <?= $fmt($date) ?></strong><?= $entry['info']['today'] ? ' <span class="erp-badge erp-badge--success">Hoje</span>' : '' ?></a>
-            <?php if ($events === [] && $visits === [] && $deadlines === [] && $bills === [] && $maintenances === []): ?>
+            <?php if ($events === [] && $visits === [] && $deadlines === [] && $bills === [] && $maintenances === [] && $routines === []): ?>
                 <small class="erp-muted">Livre</small>
             <?php else: ?>
                 <ul>
@@ -31,6 +33,7 @@ foreach ($day['week'] as $weekDay) {
                     <?php foreach ($visits as $visit): ?><li><time>Dia</time> Vistoria – <?= $this->e($visit['condominium']) ?></li><?php endforeach; ?>
                     <?php foreach ($maintenances as $maintenance): ?><li><time>Dia</time> <a href="<?= erp_url($maintenance['link']) ?>">Manutenção: <?= $this->e($maintenance['service']) ?></a> · <small><?= $this->e($maintenance['condominium']) ?></small><?= $maintenance['done'] ? ' <span class="erp-badge erp-badge--success">Feita</span>' : ($maintenance['overdue'] ? ' <span class="erp-badge erp-badge--danger">Atrasada</span>' : '') ?></li><?php endforeach; ?>
                     <?php foreach ($deadlines as $ticket): ?><li><time>Prazo</time> <?= $this->e($ticket['subject']) ?></li><?php endforeach; ?>
+                    <?php foreach ($routines as $routine): ?><li><time>Prazo</time> <a href="<?= erp_url($routine['link']) ?>"><?= $this->e($routine['title']) ?></a><?= $routine['condominium'] ? ' · <small>' . $this->e($routine['condominium']) . '</small>' : '' ?><?= $routine['mode'] !== 'own' ? ' <span class="erp-badge erp-badge--info">Acompanhar</span>' : '' ?><?= $routine['done'] ? ' <span class="erp-badge erp-badge--success">Feito</span>' : ($routine['overdue'] ? ' <span class="erp-badge erp-badge--danger">Atrasada</span>' : '') ?></li><?php endforeach; ?>
                 </ul>
                 <?php if ($bills !== []): ?>
                     <ul class="md-bill-list">

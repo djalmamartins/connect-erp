@@ -775,6 +775,8 @@ $route->get("/my-day/visit-cycle", "MyDay:visitCycle", null, \Source\Support\Mid
 // Contas da semana no Meu Dia (ADR 0706): Paguei e a conferência do débito automático.
 $route->post("/my-day/bills/{id}/pay", "MyDay:payBill", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/my-day/bills/{id}/debit", "MyDay:debitBill", null, \Source\Support\Middleware\ApiAuthenticated::class);
+// Rotinas automáticas do Meu Dia por papel (ADR 0758): Feito e desfazer das que o sistema não vê sozinho.
+$route->post("/my-day/routines/check", "MyDay:checkRoutine", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/my-day/visit-cycle/schedule", "MyDay:scheduleVisits", null, \Source\Support\Middleware\ApiAuthenticated::class);
 // Propostas do site (CN-011, ADR 0644): as mesmas do Studio > Gestão > Propostas; só com proposals.manage.
 $route->get("/proposals", "Proposals:index", null, \Source\Support\Middleware\ApiAuthenticated::class);

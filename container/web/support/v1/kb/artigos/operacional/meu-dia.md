@@ -8,7 +8,7 @@ menu: Meu Dia
 icone: time-outline
 situacao: funciona
 relacionados: vistorias, chamados
-palavras: meu dia, agenda, calendário, tarefas, compromisso, agendar, semana, hoje, atrasada, atrasado, ficou para trás, vermelho, SAC, sem responsável, repetir, recorrente, todo mês, todo dia 28, boletos, leitura de água, gás, visitas, quinzena, 15 dias, de 15 em 15, de 30 em 30, a partir do dia, dia de início, fechamento, manutenção, manutenções, manutenção agendada, elevador, caixa d'água, bombas, extintores, para-raios, CN-010
+palavras: meu dia, agenda, calendário, tarefas, compromisso, agendar, semana, hoje, atrasada, atrasado, ficou para trás, vermelho, SAC, sem responsável, repetir, recorrente, todo mês, todo dia 28, boletos, leitura de água, gás, rotinas, rotinas automáticas, papel, financeiro, operacional, atendente, gerente, auxiliar administrativo, administrador, salário, FGTS, INSS, adiantamento, prestação de contas, cobrança, seguro, mandato do síndico, acompanhar, ficou para trás na equipe, visitas, quinzena, 15 dias, de 15 em 15, de 30 em 30, a partir do dia, dia de início, fechamento, manutenção, manutenções, manutenção agendada, elevador, caixa d'água, bombas, extintores, para-raios, CN-010
 rascunho: nao
 ---
 
@@ -111,6 +111,31 @@ Quem cuida do financeiro de um condomínio vê as contas a pagar do prédio no M
 - Conta de valor que muda todo mês (água, por exemplo) ganha o aviso **% acima da média** quando passa 30% da média dos 3 últimos pagamentos. Pode ser vazamento: vale conferir antes de pagar.
 - **Contas da Connect**: quem cuida de [[Minha empresa > Painel do mês]] também vê, no mesmo lugar, as contas da própria Connect (aluguel, Cemig, Copasa, CRA-MG, impostos), com o nome **Connect (Minha empresa)**. A baixa dessas é em Minha empresa: o botão **Dar baixa** abre os lançamentos do mês. Conta de luz ou água ainda sem o valor do mês aparece com **Falta o valor do mês**.
 
+## Rotinas automáticas de cada papel
+
+O Meu Dia mostra sozinho o que cada pessoa tem de fazer no mês, conforme o seu papel, sem ninguém precisar cadastrar tarefa. Cada rotina aparece por condomínio, no quadro **Rotinas de hoje**, desde o dia em que começa até o prazo.
+
+| Papel | O que é dele |
+| --- | --- |
+| Financeiro | Salário no 5º dia útil (aparece 3 dias úteis antes), FGTS e INSS até o dia 20, adiantamento (se o condomínio tiver), prestação de contas do 1º ao 5º dia útil, boletos do mês seguinte a partir do dia 28, conferir as baixas no dia seguinte ao vencimento, cobrança das unidades com 10, 15, 30, 45 e 60 dias de atraso |
+| Operador | Leitura de água e gás a partir do dia 28, reservas e entregas do dia, visitantes |
+| Atendente | Convites de moradores que não foram aceitos |
+| Gerente | Seguro e contrato a vencer, mandato do síndico a vencer, e acompanha tudo do financeiro |
+| Auxiliar administrativo | Tudo do financeiro, do operador e do atendente, como dele |
+| Administrador global | Tudo do sistema: o administrativo, os avisos do sistema (certificado do banco, índice de correção, avisos que não saíram) e acompanha todos os papéis |
+
+- **Feito**: a rotina que só a pessoa sabe se fez (salário, guias, baixas, cobrança, boletos, leituras) tem o botão {{Feito}}. Ao marcar, ela sai do Meu Dia de quem faz e de quem acompanha. Para desfazer, peça ao administrador.
+- **Fecha sozinha**: a prestação de contas sai quando é enviada, os boletos quando são gerados e a leitura quando todos os relógios do condomínio foram lidos. O quadro mostra quanto falta, por exemplo "3 de 6 relógios lidos".
+- **Acompanhar**: o que é de outro papel aparece com a etiqueta **Acompanhar**, sem o botão. Quando quem faz fecha, sai de quem acompanha também.
+- Os dias da leitura, dos boletos e do adiantamento mudam por condomínio em [[Configurações > Aplicativo e notificações > Alertas]]. O feriado do condomínio conta para o dia útil.
+- Rotina que passou do prazo sem ser feita entra em **Ficou para trás**, em vermelho, para quem faz. Para o gerente e o administrador, a do operador e do atendente só aparece quando atrasa.
+
+Exemplo: no Edifício Serra do Curral, em Belo Horizonte, o salário vence no 5º dia útil de dezembro. A partir de três dias úteis antes, o financeiro vê **Pagar o salário dos funcionários** com {{Feito}}, e o gerente vê a mesma linha com **Acompanhar**. Quando o financeiro marca Feito, sai dos dois.
+
+## Ficou para trás na equipe
+
+O gerente, o auxiliar administrativo e o administrador global veem no fim do dia de hoje o quadro **Ficou para trás na equipe**: cada pessoa da equipe com tarefa, chamado, conta ou rotina atrasada, quantas são, desde quando, e as cinco mais antigas. Só entram os condomínios do seu acesso.
+
 ## Tarefa que ficou para trás
 
 O que não foi feito no dia marcado não some. No dia original ele fica em vermelho com a etiqueta **Atrasada, levada para hoje**, e no dia de hoje aparece no alto da agenda, no quadro vermelho **Ficou para trás**, com a data de origem e há quantos dias está atrasado. Ele continua sendo levado para o dia seguinte até ser fechado.
@@ -121,7 +146,8 @@ Entram no quadro:
 - chamado do SAC atribuído a você com o prazo vencido (o que está aguardando o cliente não entra);
 - vistoria atrasada;
 - item do checklist de chegada vencido;
-- manutenção agendada que passou da data sem ser concluída (para toda a equipe).
+- manutenção agendada que passou da data sem ser concluída (para toda a equipe);
+- rotina automática do seu papel que passou do prazo.
 
 Para fechar, use {{Concluir}} na tarefa, ou resolva o chamado, faça a vistoria ou regularize o item. Aí ele sai do quadro e o dia volta ao normal.
 
@@ -149,6 +175,7 @@ Quando você usa esta tela, o sistema faz o seguinte:
 - Tarefa que se repete: a regra fica guardada e cada data vira um compromisso comum, criado dois meses à frente ao salvar, ao abrir o Meu Dia e pela rotina de todo dia. A mesma data nunca entra duas vezes, e uma data adiada não volta para o dia original. Parar de repetir entra no histórico.
 - Visitas da quinzena: a tela só lê as vistorias e as visitas marcadas dos condomínios do seu acesso. "Agendar os que faltam" cria as visitas de uma vez e entra no histórico.
 - Manutenções agendadas: a tela só lê o cadastro de Manutenções dos condomínios do seu acesso. Nada muda na manutenção quando ela aparece no Meu Dia; a conclusão é feita na tela de Manutenções.
+- Rotinas automáticas: a tela calcula as rotinas a partir do que já existe (funcionários, faturas, relógios, prestação, seguros, contratos, síndico, convites). Só o {{Feito}} grava, uma marca por rotina, condomínio e mês, que entra no histórico. A API é `POST /api/v1/my-day/routines/check`.
 - Cada pessoa vê o próprio dia. Ver o dia de outra pessoa ou marcar compromisso para ela exige a permissão "Ver o Meu Dia da equipe". Toda marcação, conclusão e cancelamento entra no histórico.
 
 Um exemplo: a gerente abre o chamado "Portão quebrado" e atribui a você. Ele aparece em **Para agendar** com a etiqueta Urgente. Clique em {{Agendar}}, escolha o horário, e ele entra na sua agenda do dia.

@@ -64,6 +64,10 @@ final class ErpSettings
         'alerts.overdue_days' => ['page' => 'AP-159', 'group' => 'Alertas', 'label' => 'Alertar unidade em atraso há mais de (dias)', 'type' => 'int', 'default' => 30, 'scope' => 'condominium', 'min' => 1, 'max' => 365],
         'alerts.contract_expiry_days' => ['page' => 'AP-159', 'group' => 'Alertas', 'label' => 'Alertar contrato e seguro que vencem em (dias)', 'type' => 'int', 'default' => 30, 'scope' => 'condominium', 'min' => 1, 'max' => 365],
         'alerts.low_balance_cents' => ['page' => 'AP-159', 'group' => 'Alertas', 'label' => 'Alertar conta bancária com saldo abaixo de', 'type' => 'money', 'default' => 0, 'scope' => 'condominium'],
+        // ADR 0758: dias das rotinas automáticas do Meu Dia, por condomínio (padrão da Connect: leituras e boletos no dia 28).
+        'myday.readings_day' => ['page' => 'AP-159', 'group' => 'Alertas', 'label' => 'Meu Dia: dia de fazer as leituras de água e gás', 'type' => 'int', 'default' => 28, 'scope' => 'condominium', 'min' => 1, 'max' => 28],
+        'myday.invoices_day' => ['page' => 'AP-159', 'group' => 'Alertas', 'label' => 'Meu Dia: dia de começar a gerar os boletos do mês seguinte', 'type' => 'int', 'default' => 28, 'scope' => 'condominium', 'min' => 1, 'max' => 28],
+        'myday.payroll_advance_day' => ['page' => 'AP-159', 'group' => 'Alertas', 'label' => 'Meu Dia: dia do adiantamento dos funcionários (0 = sem adiantamento)', 'type' => 'int', 'default' => 0, 'scope' => 'condominium', 'min' => 0, 'max' => 28],
         'params.fraction_tolerance' => ['page' => 'AP-166', 'group' => 'Parâmetros', 'label' => 'Tolerância da soma das frações ideais', 'type' => 'decimal', 'default' => '0.0001', 'scope' => 'global', 'min' => 0, 'max' => 0.01],
         // ADR 0643: onde está o Connect Talk (Raspberry Pi). Vazio = TALK_URL do .env, ou talk.<domínio>.
         'talk.url' => ['page' => 'AP-147', 'group' => 'Connect Talk', 'label' => 'Endereço do Connect Talk', 'type' => 'url', 'default' => '', 'scope' => 'global', 'max' => 200],

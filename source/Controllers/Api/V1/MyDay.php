@@ -11,6 +11,7 @@ use Source\Models\User;
 use Source\Services\Erp\MyDay as MyDayService;
 use Source\Services\Erp\MyDayError;
 use Source\Services\Erp\MyDayBills;
+use Source\Services\Erp\MyDayRoutines;
 use Source\Services\Erp\MyDayRecurrence;
 use Source\Services\Erp\VisitCycle;
 use Source\Support\Access;
@@ -116,6 +117,20 @@ final class MyDay
     public function debitBill(array $data): void
     {
         $this->run(fn (User $user): array => [200, ['data' => (new MyDayBills())->debit($user, (int)($data['id'] ?? 0), $this->body())]]);
+    }
+
+    /**
+     * POST /api/v1/my-day/routines/check — Feito (done=true, padrão) ou desfazer (done=false) de uma rotina automática
+     * (ADR 0758): routine, condominium_id e period (AAAA-MM ou AAAA-MM-DD), como vêm em day_routines e overdue.
+     */
+    public function checkRoutine(): void
+    {
+        $this->run(function (User $user): array {
+            $body = $this->body();
+            $done = !array_key_exists('done', $body) || filter_var($body['done'], FILTER_VALIDATE_BOOL);
+            return [200, ['data' => (new MyDayRoutines())->check($user, (string)($body['routine'] ?? ''), (int)($body['condominium_id'] ?? 0),
+                (string)($body['period'] ?? ''), $done)]];
+        });
     }
 
     public function team(): void
