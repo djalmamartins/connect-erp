@@ -1,14 +1,13 @@
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
-import * as Notifications from 'expo-notifications';
 import { router, Stack, type Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../src/auth/AuthContext';
 import { ProfileProvider } from '../src/auth/ProfileContext';
 import { pushRoute } from '../src/lib/notifications';
+import { loadNotifications } from '../src/lib/notificationsModule';
 import { configurePushDisplay } from '../src/lib/push';
 import { colors } from '../src/theme';
 import { DialogHost } from '../src/ui/Dialog';
@@ -21,7 +20,8 @@ configurePushDisplay();
 /** Toque no push do chamado abre a conversa (ADR 0641), inclusive com o app fechado. */
 function usePushNavigation(signedIn: boolean) {
   useEffect(() => {
-    if (!signedIn || Platform.OS === 'web') return;
+    const Notifications = loadNotifications();
+    if (!signedIn || !Notifications) return;
     const open = (data: unknown) => {
       const route = pushRoute(data);
       if (route) router.push(route as Href);

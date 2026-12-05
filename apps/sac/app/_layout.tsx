@@ -1,12 +1,11 @@
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
-import * as Notifications from 'expo-notifications';
 import { router, Stack, type Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../src/auth/AuthContext';
+import { loadNotifications } from '../src/lib/notificationsModule';
 import { configurePushDisplay } from '../src/lib/push';
 import { pushRoute } from '../src/lib/tickets';
 import { colors } from '../src/theme';
@@ -19,7 +18,8 @@ configurePushDisplay();
 /** Toque no push abre o chamado, inclusive com o app fechado. */
 function usePushNavigation(signedIn: boolean) {
   useEffect(() => {
-    if (!signedIn || Platform.OS === 'web') return;
+    const Notifications = loadNotifications();
+    if (!signedIn || !Notifications) return;
     const open = (data: unknown) => {
       const route = pushRoute(data);
       if (route) router.push(route as Href);
