@@ -1,4 +1,4 @@
-# 0758 — Meu Dia automático por papel: rotinas do mês e o que está parado (ERP 1.9.18)
+# 0758 — Meu Dia automático por papel: rotinas do mês e o que está parado (ERP 1.9.19)
 
 - Status: Aceito
 - Data: 04/12/2026

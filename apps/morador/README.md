@@ -43,3 +43,7 @@ npm run typecheck   # TypeScript estrito
 - Avisos por push (boleto, encomenda, comunicado).
 - Foto na ocorrência, quando o envio pelo Disco Virtual com antivírus estiver pronto.
 - Portão, interfone, câmeras e Pix.
+
+## No simulador do Mac (sem Expo Go)
+
+`bash tools/apps/simulador.sh morador` abre este app no Simulador do iPhone (precisa do Xcode; `--android` usa o emulador do Android Studio). `bash tools/apps/simulador.sh todos` instala os seis apps. Detalhes no ADR 0763.

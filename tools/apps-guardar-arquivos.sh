@@ -2,7 +2,8 @@
 # Usado pelos tools/app-*/celular.sh (ADR 0702). O Expo reescreve o tsconfig.json ao abrir o app e o
 # npm reescreve o package-lock.json ao instalar; isso deixava a pasta "alterada" e parava o
 # tools/testar-main.sh. Aqui guardamos os dois arquivos do repositório antes de abrir o app e
-# devolvemos ao sair (Ctrl+C também), mantendo a data original do arquivo.
+# devolvemos ao sair (Ctrl+C também), mantendo a data original do arquivo. O tools/apps/simulador.sh
+# compila o app com o Expo (prebuild), que também regrava package.json e app.json: entram na lista (ADR 0763).
 # Uso:  source tools/apps-guardar-arquivos.sh; guardar_arquivos_app "$root/apps/ponto"
 #       trap '...; devolver_arquivos_app' EXIT
 
@@ -13,7 +14,7 @@ guardar_arquivos_app() {
   _app_guardado_dir="$1"
   _app_guardado_copia="$(mktemp -d)"
   local f
-  for f in tsconfig.json package-lock.json; do
+  for f in tsconfig.json package-lock.json package.json app.json; do
     [ -f "$_app_guardado_dir/$f" ] && cp -p "$_app_guardado_dir/$f" "$_app_guardado_copia/$f"
   done
   return 0
@@ -22,7 +23,7 @@ guardar_arquivos_app() {
 devolver_arquivos_app() {
   [ -n "$_app_guardado_copia" ] && [ -d "$_app_guardado_copia" ] || return 0
   local f
-  for f in tsconfig.json package-lock.json; do
+  for f in tsconfig.json package-lock.json package.json app.json; do
     if [ -f "$_app_guardado_copia/$f" ] && ! cmp -s "$_app_guardado_copia/$f" "$_app_guardado_dir/$f"; then
       cp -p "$_app_guardado_copia/$f" "$_app_guardado_dir/$f"
       printf 'Devolvido %s à versão do repositório (o Expo/npm tinha regravado).\n' "${_app_guardado_dir##*/}/$f"
