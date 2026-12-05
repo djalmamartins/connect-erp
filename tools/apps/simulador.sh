@@ -137,7 +137,15 @@ boot_simulator() {
   ')"
   [ -n "$sim_udid" ] || stop "não achei nenhum iPhone no simulador. Abra o Xcode > Window > Devices and Simulators e crie um."
   xcrun simctl boot "$sim_udid" 2>/dev/null || true
-  open -a Simulator --args -CurrentDeviceUDID "$sim_udid"
+  # O Simulator.app fica dentro do Xcode (não em /Applications): abre pelo caminho do Xcode escolhido no
+  # xcode-select. Se a janela não abrir, o iPhone continua ligado e o app é instalado nele mesmo assim.
+  local sim_app
+  sim_app="$(xcode-select -p)/Applications/Simulator.app"
+  if [ -d "$sim_app" ]; then
+    open "$sim_app" --args -CurrentDeviceUDID "$sim_udid" || echo "Aviso: a janela do Simulador não abriu; abra pelo Xcode > Open Developer Tool > Simulator."
+  else
+    open -a Simulator --args -CurrentDeviceUDID "$sim_udid" 2>/dev/null || echo "Aviso: não achei o Simulator.app; abra pelo Xcode > Open Developer Tool > Simulator."
+  fi
   xcrun simctl bootstatus "$sim_udid" -b >/dev/null
   # Face ID cadastrado no simulador: o "Entrar com Face ID" aparece. Para confirmar o rosto, no menu
   # do Simulador: Features > Face ID > Matching Face.
