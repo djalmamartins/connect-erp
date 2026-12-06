@@ -128,7 +128,7 @@ final class InspectionTickets
                 'subject' => self::subject('Pendências da vistoria', (string)$inspection['condominium']),
                 'message' => '<p>A vistoria ' . self::e((string)$inspection['template_name']) . ' de ' . date('d/m/Y')
                     . ' encontrou ' . count($list) . ' ' . (count($list) === 1 ? 'problema' : 'problemas') . ':</p><ul>' . $items . '</ul>'
-                    . '<p>As fotos estão na vistoria nº ' . $inspectionId . ' (Agenda › Vistorias).</p>',
+                    . '<p>As fotos estão na vistoria nº ' . $inspectionId . ' (SAC › Vistorias).</p>',
                 'priority' => 'high',
                 'category' => self::ISSUES_CATEGORY,
                 'condominium_id' => (int)$inspection['condominium_id'],
@@ -155,7 +155,7 @@ final class InspectionTickets
             'subject' => self::subject('Vistoria ' . $frequency, (string)$plan['condominium']),
             'message' => '<p>A vistoria ' . self::e((string)$plan['template']) . ' (' . self::e($frequency) . ') do '
                 . self::e((string)$plan['condominium']) . ' ' . ($overdue ? 'venceu' : 'vence') . ' em ' . $due->format('d/m/Y') . '.</p>'
-                . '<p>Faça a vistoria em Agenda › Vistorias. Ao concluir, este chamado é resolvido sozinho.</p>',
+                . '<p>Faça a vistoria em SAC › Vistorias. Ao concluir, este chamado é resolvido sozinho.</p>',
             'priority' => $overdue ? 'high' : 'medium',
             'category' => self::CATEGORY,
             'condominium_id' => (int)$plan['condominium_id'],

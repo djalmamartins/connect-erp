@@ -2007,7 +2007,7 @@ return [
         ],
     ],
     'AP-112' => [
-        'faz' => 'Ocorrências do dia a dia do condomínio, como barulho, vazamento ou dano, com a unidade e a prioridade. Toda ocorrência já nasce como chamado no SAC: o atendimento e a situação ficam no chamado, em Agenda > Atendimento > Chamados.',
+        'faz' => 'Ocorrências do dia a dia do condomínio, como barulho, vazamento ou dano, com a unidade e a prioridade. Toda ocorrência já nasce como chamado no SAC: o atendimento e a situação ficam no chamado, em SAC > Atendimento > Chamados.',
         'artigo' => 'ocorrencias',
         'topicos' => [
             [

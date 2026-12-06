@@ -4,7 +4,7 @@ titulo: App Ponto no celular (iPhone e Android)
 resumo: O app Connect Ponto é o relógio de ponto dos funcionários dos condomínios e da equipe da Connect. A marcação só vale no local de trabalho, conferido pelo GPS do celular ou pelo QR code da portaria.
 categoria: operacional
 rota: /operacional/ponto
-menu: Agenda > Equipe > Ponto dos funcionários
+menu: SAC > Equipe > Ponto dos funcionários
 icone: finger-print-outline
 situacao: guia
 relacionados: ponto-dos-funcionarios, funcionarios, app-meu-dia
@@ -13,7 +13,7 @@ manual: sim
 rascunho: nao
 ---
 
-O **Connect Ponto** é o aplicativo para bater o ponto pelo celular. Servem os funcionários dos condomínios (porteiro, zelador, faxineiro) e a equipe da Connect. A marcação aparece na hora na tela [[Agenda > Equipe > Ponto dos funcionários]] do ERP.
+O **Connect Ponto** é o aplicativo para bater o ponto pelo celular. Servem os funcionários dos condomínios (porteiro, zelador, faxineiro) e a equipe da Connect. A marcação aparece na hora na tela [[SAC > Equipe > Ponto dos funcionários]] do ERP.
 
 ```tela app-ponto-erp
 app: ponto
