@@ -8,7 +8,7 @@ use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use Source\Services\Erp\UnitDocuments;
 
-/** ADR 0778: regras puras da declaração de quitação do inquilino e do Termo de nada consta. */
+/** ADR 0779: regras puras da declaração de quitação do inquilino e do Termo de nada consta. */
 final class TenantQuittanceTest extends TestCase
 {
     public function testPeriodStartsAtTheLeaseAndEndsAtTheReferenceOrTheLeaseEnd(): void

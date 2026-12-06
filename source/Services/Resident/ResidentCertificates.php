@@ -185,7 +185,7 @@ final class ResidentCertificates
         $unit = $e($doc['unit_label']);
         $condo = $e($doc['condominium_name']);
         if ($doc['result'] === 'clear') {
-            // ADR 0778: com os proprietários gravados, cita o nome e o CPF/CNPJ de cada um.
+            // ADR 0779: com os proprietários gravados, cita o nome e o CPF/CNPJ de cada um.
             $owners = implode(' e ', array_map(static fn (array $o): string => '<b>' . $e(mb_strtoupper((string)$o['name'])) . '</b>'
                 . (($o['document'] ?? null) ? ', CPF/CNPJ nº ' . $e($o['document']) : ''), is_array($content['owners'] ?? null) ? $content['owners'] : []));
             $text = '<p class="clear">Nada consta.</p><p>Certificamos que a unidade <b>' . $unit . '</b> do ' . $condo

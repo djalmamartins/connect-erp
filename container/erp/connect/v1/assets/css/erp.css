@@ -806,7 +806,7 @@ p { margin: 0; }
 .erp-unit-doc__verify-text { display: grid; gap: 4px; }
 .erp-unit-doc__sign { display: grid; gap: 28px; margin-top: 12px; page-break-inside: avoid; break-inside: avoid; }
 .erp-unit-doc__place { margin: 0; text-align: right; }
-/* ADR 0778: título do Termo de nada consta e da declaração do inquilino, aviso de que não é certidão da unidade e escolha Unidade/Inquilino. */
+/* ADR 0779: título do Termo de nada consta e da declaração do inquilino, aviso de que não é certidão da unidade e escolha Unidade/Inquilino. */
 .erp-unit-doc__termo { margin: 4px 0 12px; text-align: center; font-weight: 700; font-size: 15px; color: var(--erp-ink, #0d2e27); line-height: 1.5; }
 .erp-unit-doc__termo span { font-size: 13px; }
 .erp-unit-doc__notice { margin: 10px 0; padding: 8px 12px; border-left: 3px solid #c5a131; background: #fbf8ee; font-size: 12px; text-align: justify; }

@@ -14,7 +14,7 @@ use Source\Services\Erp\Registry\RegistryService;
 use Source\Services\Erp\UnitDocuments;
 
 /**
- * ADR 0778: declaração de quitação do inquilino (só as contas dele, mesmo com débito do proprietário) e certidão de
+ * ADR 0779: declaração de quitação do inquilino (só as contas dele, mesmo com débito do proprietário) e certidão de
  * débitos com os proprietários e o condomínio gravados para o Termo de nada consta. A CND continua barrada com débito.
  */
 final class TenantQuittanceIntegrationTest extends TestCase

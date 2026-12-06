@@ -2855,7 +2855,7 @@
       event.preventDefault();
       if (!form.reportValidity()) return;
       var body = { kind: root.getAttribute('data-kind'), unit_id: parseInt($('[name="unit_id"]', form).value, 10), as_of: $('[name="as_of"]', form).value };
-      // ADR 0778: Quitação de Inquilino = declaração do inquilino; a unidade vem do inquilino escolhido.
+      // ADR 0779: Quitação de Inquilino = declaração do inquilino; a unidade vem do inquilino escolhido.
       var tenantOf = $('[name="quittance_of"]:checked', form);
       if (tenantOf && tenantOf.value === 'tenant') {
         var picked = $('[name="tenant_id"]', form).selectedOptions[0];

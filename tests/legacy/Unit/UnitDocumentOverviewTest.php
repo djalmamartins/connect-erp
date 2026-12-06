@@ -66,7 +66,7 @@ final class UnitDocumentOverviewTest extends TestCase
 
     public function testKindsMatchTheMigrationEnum(): void
     {
-        $sql = (string)file_get_contents(dirname(__DIR__, 3) . '/database/migrations/20261206_1950_tenant_quittance.sql');   // a última que muda a enum
+        $sql = (string)file_get_contents(dirname(__DIR__, 3) . '/database/migrations/20261206_2010_tenant_quittance.sql');   // a última que muda a enum
         preg_match('/ALTER TABLE `erp_unit_documents`\s+MODIFY `kind` enum\(([^)]*)\)/', $sql, $kind);
         self::assertSame(array_keys(UnitDocuments::ALL_KINDS), array_map('trim', explode(',', str_replace("'", '', $kind[1]))));
     }

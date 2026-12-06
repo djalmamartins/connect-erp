@@ -83,7 +83,7 @@ final class UnitScreens
             $names = array_column($this->condominiumOptions($user), 'name', 'id');
             $data['documentUnits'] = $context === null ? [] : self::documentUnits((new RegistryService())->units($user), $names, $context);
             if ($kind === 'quittance' && $context !== null) {
-                $data['documentTenants'] = $service->tenants($user, $context);   // declaração do inquilino (ADR 0778)
+                $data['documentTenants'] = $service->tenants($user, $context);   // declaração do inquilino (ADR 0779)
             }
             $receiptUnit = filter_var($_GET['unidade'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
             if ($kind === 'receipt' && $receiptUnit !== false && $receiptUnit !== null && in_array((int)$receiptUnit, array_column($data['documentUnits'], 'id'), true)) {

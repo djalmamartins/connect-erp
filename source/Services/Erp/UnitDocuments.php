@@ -26,13 +26,13 @@ use Source\Support\Audit;
  * - consent_letter (Carta de Anuência): só sem conta vencida em aberto; registra a finalidade.
  * - receipt (Recibo, AP-040, ADR 0057): de contas a receber já pagas da unidade, escolhidas uma a uma;
  *   cada conta só tem um recibo válido (cancelar o recibo libera a conta para outro).
- * - tenant_quittance (Declaração de Quitação do Inquilino, ADR 0778): o inquilino pagou todas as contas que eram dele
+ * - tenant_quittance (Declaração de Quitação do Inquilino, ADR 0779): o inquilino pagou todas as contas que eram dele
  *   (pagador gravado ou, sem pagador, unidade com o inquilino como responsável pela cobrança, a regra do ADR 0683) com
  *   vencimento no período da locação. Com alguma vencida em aberto, recusa. NÃO é certidão da unidade: não olha as
  *   contas do proprietário e diz isso no texto, então não contraria o ADR 0638.
  *
  * A certidão de débitos grava também o condomínio (CNPJ e endereço) e os proprietários da unidade na data (nome e
- * CPF/CNPJ), para o texto do Termo de nada consta (ADR 0778).
+ * CPF/CNPJ), para o texto do Termo de nada consta (ADR 0779).
  *
  * A situação apurada é a da data de referência: conta paga depois dela conta como em aberto, e só entram
  * as contas do condomínio da unidade (ADR 0105).
@@ -50,7 +50,7 @@ final class UnitDocuments
     ];
     /**
      * Todos os tipos emitidos aqui: os documentos de AP-123 a AP-130 (KINDS), o recibo (AP-040, ADR 0057), que tem página
-     * própria, e a declaração de quitação do inquilino (ADR 0778), emitida na tela do comprovante de quitação.
+     * própria, e a declaração de quitação do inquilino (ADR 0779), emitida na tela do comprovante de quitação.
      */
     public const ALL_KINDS = self::KINDS + ['receipt' => 'Recibo', 'tenant_quittance' => 'Declaração de Quitação do Inquilino'];
     /** Tipos que aparecem juntos na lista de cada tela (a do comprovante de quitação mostra também a do inquilino). */
@@ -235,7 +235,7 @@ final class UnitDocuments
             'upcoming_cents' => $parts['upcoming_cents'], 'rule' => $rule,
             'missing_index' => array_values(array_unique(array_merge([], ...array_map(static fn (array $o): array => $o['missing_index'], $overdue))))];
         if ($kind === 'debt_certificate') {
-            // ADR 0778: Termo de nada consta com o condomínio e os proprietários da unidade na data.
+            // ADR 0779: Termo de nada consta com o condomínio e os proprietários da unidade na data.
             $payload['condominium'] = $this->condominium((int)$unit['condominium_id']);
             $payload['owners'] = $this->owners((int)$unit['id'], (int)$unit['condominium_id'], $asOf);
         }
@@ -322,7 +322,7 @@ final class UnitDocuments
     }
 
     /**
-     * Declaração de quitação do inquilino (ADR 0778). O inquilino precisa ser vínculo "inquilino" desta unidade. O
+     * Declaração de quitação do inquilino (ADR 0779). O inquilino precisa ser vínculo "inquilino" desta unidade. O
      * período vai do início (o "desde" informado, nunca antes do início da locação no cadastro) até o fim da locação ou a
      * data de referência. Contas do inquilino: as da regra do ADR 0683 (ResidentPortal::payerFilter). Recusa com
      * alguma vencida em aberto na data ou sem nenhuma paga no período.
@@ -448,7 +448,7 @@ final class UnitDocuments
         return implode(', ', $parts);
     }
 
-    /** Nome, CNPJ, endereço e cidade do condomínio para o texto dos documentos (ADR 0778). */
+    /** Nome, CNPJ, endereço e cidade do condomínio para o texto dos documentos (ADR 0779). */
     private function condominium(int $condominiumId): array
     {
         $stmt = $this->pdo->prepare('SELECT name, document, street, number, complement, district, city, state, zip_code FROM condominiums WHERE id = :id');
@@ -459,7 +459,7 @@ final class UnitDocuments
     }
 
     /**
-     * Inquilinos do condomínio para o seletor da declaração (ADR 0778): vínculos "inquilino" com unidade, atuais e
+     * Inquilinos do condomínio para o seletor da declaração (ADR 0779): vínculos "inquilino" com unidade, atuais e
      * antigos (a imobiliária costuma pedir na saída), dentro do escopo. Fora do escopo = lista vazia.
      *
      * @return list<array{id:int, name:string, unit_id:int, unit_label:string, starts_on:?string, ends_on:?string, active:bool}>

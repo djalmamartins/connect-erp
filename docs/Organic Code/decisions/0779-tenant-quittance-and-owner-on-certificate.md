@@ -1,4 +1,4 @@
-# 0778 — Certidão de débitos com o proprietário e declaração de quitação do inquilino
+# 0779 — Certidão de débitos com o proprietário e declaração de quitação do inquilino
 
 - Status: Aceito
 - Data: 06/12/2026
@@ -32,7 +32,7 @@
     regra do ADR 0638 continua intacta.
 - CPF/CNPJ inteiro no papel (quem recebe é o próprio interessado ou a imobiliária dele). A verificação pública
   continua sem nome, CPF, unidade ou valores (ADR 0098).
-- Migration 20261206_1950 (enum e Studio > Versões), ERP 1.9.45.
+- Migration 20261206_2010 (enum e Studio > Versões), ERP 1.9.46.
 
 ## Consequências
 

@@ -9,7 +9,7 @@
  * Recibo (AP-040, ADR 0057 e 0073): ?unidade= escolhe a unidade e $receiptEntries traz as contas pagas
  * sem recibo válido para marcar; a emissão manda entry_ids e o servidor confere tudo de novo.
  * @var ?int $receiptUnit @var list<array> $receiptEntries
- * Declaração de quitação do inquilino (ADR 0778): na tela do comprovante de quitação, $documentTenants traz os inquilinos
+ * Declaração de quitação do inquilino (ADR 0779): na tela do comprovante de quitação, $documentTenants traz os inquilinos
  * do condomínio; a certidão de débitos sai no modelo Termo de nada consta, com os proprietários da unidade.
  * @var list<array> $documentTenants
  */
@@ -96,7 +96,7 @@ $this->insert('components/layout/page-head', [
                     <div><dt>Proprietário(a)</dt><dd><?= $this->e((string)$owner['name']) ?><?= ($owner['document'] ?? null) ? ' · CPF/CNPJ ' . $this->e((string)$owner['document']) : '' ?></dd></div>
                 <?php endforeach; ?>
             </dl>
-            <?php // ADR 0778: Termo de nada consta e declaração do inquilino no modelo da Connect (administradora, condomínio com CNPJ e endereço).
+            <?php // ADR 0779: Termo de nada consta e declaração do inquilino no modelo da Connect (administradora, condomínio com CNPJ e endereço).
             $condo = $content['condominium'] ?? null;
             $condoName = (string)($condo['name'] ?? $doc['condominium_name']);
             $condoIntro = $condo !== null ? 'Na qualidade de administradora do <strong>' . $this->e($condoName) . '</strong>'

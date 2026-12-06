@@ -16,7 +16,7 @@ use Source\Support\Access;
 /**
  * Documentos da unidade (AP-123, 124, 125 e 130; ADR 0044):
  *  GET  /api/v1/unit-documents?condominium_id=&unit_id=&kind=&page=   emitidos (erp.unit_documents.view)
- *  POST /api/v1/unit-documents {kind, unit_id, as_of, until_competence, purpose, tenant_id, since}  emite (tenant_quittance: ADR 0778)
+ *  POST /api/v1/unit-documents {kind, unit_id, as_of, until_competence, purpose, tenant_id, since}  emite (tenant_quittance: ADR 0779)
  *  GET  /api/v1/unit-documents/verify/{code}                          confere a autenticidade
  *  GET  /api/v1/unit-documents/{id}                                   documento com o conteúdo
  *  POST /api/v1/unit-documents/{id}/cancel {reason}
