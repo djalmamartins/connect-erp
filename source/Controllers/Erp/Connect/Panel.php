@@ -853,7 +853,7 @@ final class Panel extends Controller
     private function breadcrumbs(?array $page, ?string $group, string $title, array $nav = [], ?string $pageId = null): array
     {
         // Página que o menu escolhido mostra em outro grupo (ADR 0398): a migalha segue o menu, sem link para a
-        // visão geral antiga ("Agenda > Áreas comuns > Reservas", e não "Operacional > Rotina > Reservas").
+        // visão geral antiga ("SAC > Áreas comuns > Reservas", e não "Operacional > Rotina > Reservas").
         $navGroup = ErpNav::groupOf($nav, $pageId);
         if ($page !== null && $navGroup !== null && $navGroup !== $page['group']) {
             $crumbs = [['label' => 'Início', 'href' => '/dashboard'], ['label' => $nav[$navGroup]['label'], 'href' => null]];

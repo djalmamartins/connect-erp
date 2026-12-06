@@ -6,7 +6,7 @@ interno** (decisão do Djalma, 28/11/2026): o registro no INPI e a assinatura IC
 
 ## Como funciona
 
-1. O gestor gera um código de 6 números em **Agenda > Equipe > Ponto dos funcionários** no ERP (vale 24 horas, uma vez).
+1. O gestor gera um código de 6 números em **SAC > Equipe > Ponto dos funcionários** no ERP (vale 24 horas, uma vez).
 2. No app, a pessoa digita o CPF e o código. O celular recebe um token (o banco guarda só o sha256). Um celular por
    pessoa: ativar outro desliga o anterior.
 3. **Bater o ponto**: o celular pede Face ID, digital ou a senha do aparelho (a biometria não sai do celular), lê o
