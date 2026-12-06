@@ -12,8 +12,8 @@ const PEOPLE: MenuItem[] = [
   { label: 'Autorizar entrada', hint: 'Avise a portaria de quem vem', icon: 'person-add', color: '#5b6bd6', href: '/visitantes', feature: 'visitors' },
 ];
 const THINGS: MenuItem[] = [
-  { label: 'Veículos', hint: 'Carros e motos da unidade', icon: 'car', color: '#2f7bd8', href: '/pets-e-veiculos' },
-  { label: 'Pets', hint: 'Animais da unidade', icon: 'paw', color: '#c2477a', href: '/pets-e-veiculos' },
+  { label: 'Veículos', hint: 'Carros e motos da unidade', icon: 'car', color: '#2f7bd8', href: '/pets-e-veiculos?secao=veiculos' },
+  { label: 'Pets', hint: 'Animais da unidade', icon: 'paw', color: '#c2477a', href: '/pets-e-veiculos?secao=pets' },
   { label: 'Correspondências', hint: 'O que chegou na portaria', icon: 'mail', color: '#8a6d1f', href: '/encomendas', feature: 'deliveries' },
 ];
 const HELP: MenuItem[] = [
