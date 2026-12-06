@@ -8,6 +8,7 @@ import { formatReading, groupByUnit, issueTag, KIND_LABEL, matchUnit, meterKey, 
 import { colors, controlHeight, fonts, radius, space } from '../../src/theme';
 import { dialog } from '../../src/ui/Dialog';
 import { Body, Button, Card, Empty, ErrorBox, Loading, Screen } from '../../src/ui/kit';
+import { OfflineBanner } from '../../src/ui/OfflineBanner';
 import { Chips, Tag } from '../../src/ui/parts';
 
 type Filter = 'all' | 'todo' | 'look';
@@ -82,6 +83,7 @@ export default function Predio() {
 
   return (
     <Screen title="Escolha a unidade" eyebrow={building?.name ?? ''} tab refreshing={work.routeLoading} onRefresh={() => void work.reloadRoute()}>
+      <OfflineBanner staleAt={work.staleAt} waiting={work.waiting} noun={['leitura guardada', 'leituras guardadas']} />
       {!building ? (
         <Card onPress={() => router.push('/escolher' as Href)}>
           <Body>Escolha o prédio para ver os relógios.</Body>

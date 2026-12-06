@@ -4,6 +4,7 @@ import { createClient } from '../api/client';
 import { leiturasApi, type LeiturasApi, type LoginResult, type Me } from '../api/leituras';
 import { apiBaseUrl } from '../config';
 import { storage as queueStorage } from '../lib/queue';
+import { copies } from '../lib/copies';
 import { storage } from './storage';
 
 type Status = 'loading' | 'signedOut' | 'signedIn';
@@ -109,6 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         // Leituras guardadas e fotos ficam só com quem estava conectado.
         queueStorage.clear();
+        copies.clear();
         await signOutLocally();
       },
     }),

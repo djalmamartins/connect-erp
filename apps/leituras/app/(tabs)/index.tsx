@@ -7,6 +7,7 @@ import { competenceLabel, distanceLabel, groupByUnit, KIND_LABEL } from '../../s
 import { colors, fonts, space } from '../../src/theme';
 import { dialog } from '../../src/ui/Dialog';
 import { Body, Button, Card, ErrorBox, Loading, Screen } from '../../src/ui/kit';
+import { OfflineBanner } from '../../src/ui/OfflineBanner';
 import { KindProgress } from '../../src/ui/parts';
 
 const KINDS: Kind[] = ['agua', 'gas', 'energia'];
@@ -38,8 +39,8 @@ export default function Inicio() {
     });
     if (!ok) return;
     try {
-      const saved = await work.markHere();
-      dialog.toast(saved ? 'Localização do prédio guardada' : 'O prédio já tinha localização');
+      const result = await work.markHere();
+      dialog.toast(result === 'saved' ? 'Localização do prédio guardada' : result === 'later' ? 'Guardada no celular: vai quando o sinal voltar' : 'O prédio já tinha localização');
     } catch {
       await dialog.notice({ title: 'Não deu para guardar', message: 'Confira a internet e a localização do celular e tente de novo.', tone: 'error' });
     }
@@ -55,6 +56,7 @@ export default function Inicio() {
         void work.refreshBuildings();
       }}
     >
+      <OfflineBanner staleAt={work.staleAt} waiting={work.waiting} noun={['leitura guardada', 'leituras guardadas']} />
       {work.buildingsError ? <ErrorBox error={work.buildingsError} onRetry={() => void work.refreshBuildings()} /> : null}
 
       <Card style={styles.where} onPress={() => router.push('/escolher' as Href)} accessibilityLabel="Trocar o prédio">

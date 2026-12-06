@@ -30,9 +30,12 @@ export type QueueItem = {
 
 export type Skip = { key: string; condominiumId: number; reason: string; at: string };
 
-export type QueueState = { userId: number | null; items: QueueItem[]; skips: Skip[] };
+/** "Estou aqui" sem internet (ADR 0788): a posição espera e vai junto com as leituras. */
+export type PendingLocation = { condominiumId: number; latitude: number; longitude: number; at: string };
 
-export const EMPTY: QueueState = { userId: null, items: [], skips: [] };
+export type QueueState = { userId: number | null; items: QueueItem[]; skips: Skip[]; locations: PendingLocation[] };
+
+export const EMPTY: QueueState = { userId: null, items: [], skips: [], locations: [] };
 
 /** Entra ou troca (mesmo relógio e mês = correção), e tira o "pulado" do relógio. Regra pura. */
 export function put(state: QueueState, item: QueueItem): QueueState {
@@ -76,6 +79,27 @@ export function afterAttempt(state: QueueState, key: string, outcome: { ok: true
   };
 }
 
+/** Uma posição por prédio: a mais nova troca a anterior. Regra pura. */
+export function putLocation(state: QueueState, entry: PendingLocation): QueueState {
+  return { ...state, locations: [...state.locations.filter((l) => l.condominiumId !== entry.condominiumId), entry] };
+}
+
+export function dropLocation(state: QueueState, condominiumId: number): QueueState {
+  return { ...state, locations: state.locations.filter((l) => l.condominiumId !== condominiumId) };
+}
+
+/** Quanto ainda dá para mandar: leituras sem aviso do ERP e posições guardadas. Regra pura. */
+export function sendable(state: QueueState): number {
+  return state.items.filter((i) => i.error === null).length + state.locations.length;
+}
+
+/** Arquivo de versão anterior (sem `locations`) continua valendo. Regra pura. */
+export function normalize(data: unknown): QueueState {
+  const d = data as Partial<QueueState> | null;
+  if (!d || !Array.isArray(d.items) || !Array.isArray(d.skips)) return EMPTY;
+  return { userId: typeof d.userId === 'number' ? d.userId : null, items: d.items, skips: d.skips, locations: Array.isArray(d.locations) ? d.locations : [] };
+}
+
 export function itemKey(input: NewReading): string {
   return meterKey(input.meter_id, input.competence);
 }
@@ -110,8 +134,7 @@ export const storage = {
     const f = file();
     if (!f || !f.exists) return EMPTY;
     try {
-      const data = JSON.parse(await f.text()) as QueueState;
-      return Array.isArray(data?.items) && Array.isArray(data?.skips) ? data : EMPTY;
+      return normalize(JSON.parse(await f.text()));
     } catch {
       return EMPTY;
     }
