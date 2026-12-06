@@ -221,7 +221,7 @@ final class PaymentReports
                 'Documento' => 'document_number', 'Conta' => 'account', 'Conta bancária' => 'bank_account', 'Fornecedor' => 'supplier',
                 'CPF/CNPJ' => 'supplier_document', 'Unidade' => 'unit_label', 'Valor (centavos)' => 'amount_cents'],
             'calculation' => ['Unidade' => 'unit_label', 'Descrição' => 'description', 'Competência' => 'competence', 'Vencimento' => 'due_on', 'Dias' => 'days_late',
-                'Principal (centavos)' => 'principal_cents', 'Correção' => 'correction_cents', 'Multa' => 'fine_cents', 'Juros' => 'interest_cents', 'Total' => 'total_cents',
+                'Principal (centavos)' => 'principal_cents', 'Correção (centavos)' => 'correction_cents', 'Multa (centavos)' => 'fine_cents', 'Juros (centavos)' => 'interest_cents', 'Total (centavos)' => 'total_cents',
                 'Índice sem taxa' => 'missing_index'],
             'transfers' => ['Condomínio' => 'condominium_name', 'Data' => 'transferred_on', 'Origem' => 'from_account', 'Destino' => 'to_account',
                 'Descrição' => 'description', 'Valor (centavos)' => 'amount_cents', 'Situação' => 'status', 'Motivo do cancelamento' => 'cancel_reason'],

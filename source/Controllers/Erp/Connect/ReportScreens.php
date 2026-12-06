@@ -612,7 +612,7 @@ final class ReportScreens
 
     public static function brl(int $cents): string
     {
-        return ($cents < 0 ? '−R$ ' : 'R$ ') . number_format(abs($cents) / 100, 2, ',', '.');
+        return \Source\Support\Erp\ReportMoney::brl($cents);   // regra única do dinheiro (ADR 0766)
     }
 
     /** AAAA-MM-DD[ HH:MM...] → DD/MM/AAAA[ HH:MM] (regra pura); outro texto volta como veio. */

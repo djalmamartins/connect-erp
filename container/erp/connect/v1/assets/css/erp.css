@@ -1293,6 +1293,9 @@ td.is-num .erp-inline-form + .erp-btn { margin-top: var(--erp-space-2, 8px); }
 .erp-report-sheet .erp-stack { gap: 12px; }
 .erp-report-sheet a { color: inherit; text-decoration: none; }
 .erp-report-sheet .erp-vchart__axis, .erp-report-sheet .erp-vchart__plot { height: 160px; }
+/* ADR 0766: no relatório impresso/PDF tudo à esquerda; só dinheiro (R$) à direita, com o cabeçalho da coluna junto. */
+.erp-report-sheet .erp-table th, .erp-report-sheet .erp-table td, .erp-report-sheet .erp-table .is-num { text-align: left; }
+.erp-report-sheet .erp-table .is-money { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media screen and (max-width: 860px) {
   .erp-report-toolbar__hint { display: none; }
   .erp-report-sheet.erp-main { width: auto; min-height: 0; margin: 12px 8px 24px; max-width: none; padding: 16px 12px; }
