@@ -8,9 +8,9 @@ ALTER TABLE `erp_documents`
 -- O que já estava com "Mostrar" passa a "Todos os moradores".
 UPDATE `erp_documents` SET `visible_to` = 'all' WHERE `shared_with_residents` = 1 AND `visible_to` IS NULL;
 
--- Studio > Versões (ADR 0729): ERP 1.9.46 (a versão não passa da 1.9). Idempotente; versões manuais do Studio ficam.
+-- Studio > Versões (ADR 0729): ERP 1.9.47 (a versão não passa da 1.9). Idempotente; versões manuais do Studio ficam.
 INSERT INTO movesos_versions (product,version,name,notes,status,created_by,published_at) VALUES
-('erp','1.9.46','Quem vê cada arquivo no Disco Virtual','Por que subiu: Melhoria pedida pelo Djalma.
+('erp','1.9.47','Quem vê cada arquivo no Disco Virtual','Por que subiu: Melhoria pedida pelo Djalma.
 
 O que mudou:
 - Ao enviar um arquivo, você escolhe quem vê no app do morador: todos os moradores, síndico, conselho, proprietários ou inquilinos.
@@ -22,4 +22,4 @@ ON DUPLICATE KEY UPDATE
   published_at = IF(created_by IS NULL AND name = 'Fundação', VALUES(published_at), published_at),
   name = IF(created_by IS NULL AND name = 'Fundação', VALUES(name), name);
 
-UPDATE movesos_versions SET status = IF(version = '1.9.46', 'current', 'archived') WHERE product = 'erp' AND NOT EXISTS (SELECT 1 FROM (SELECT id FROM movesos_versions WHERE product = 'erp' AND created_by IS NOT NULL AND published_at > '2026-12-06 20:30:00') manual);
+UPDATE movesos_versions SET status = IF(version = '1.9.47', 'current', 'archived') WHERE product = 'erp' AND NOT EXISTS (SELECT 1 FROM (SELECT id FROM movesos_versions WHERE product = 'erp' AND created_by IS NOT NULL AND published_at > '2026-12-06 20:30:00') manual);

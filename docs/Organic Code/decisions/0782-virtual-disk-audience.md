@@ -2,7 +2,7 @@
 
 - Status: Aceito
 - Data: 06/12/2026
-- ERP: 1.9.46
+- ERP: 1.9.47
 - Relacionadas: 0047 e 0049 (Disco Virtual), 0302 (documentos no app do morador), 0683 (o que o inquilino vê),
   0686 (síndico e conselho), 0735 (grupos do comunicado), 0765 (ações só com ícone e dica pelo aria-label),
   0628 e 0708 (envio de arquivos padrão)

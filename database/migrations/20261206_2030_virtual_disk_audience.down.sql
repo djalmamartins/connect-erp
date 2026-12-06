@@ -5,6 +5,6 @@ ALTER TABLE `erp_documents`
   MODIFY COLUMN `folder` enum('atas','contratos','plantas','notas_fiscais','comprovantes','documentos','comunicados','outros') NOT NULL,
   DROP COLUMN IF EXISTS `visible_to`;
 
--- Tira a 1.9.46 de Studio > Versões; a mais recente que sobrar volta a ser a atual.
-DELETE FROM movesos_versions WHERE created_by IS NULL AND product = 'erp' AND version = '1.9.46';
+-- Tira a 1.9.47 de Studio > Versões; a mais recente que sobrar volta a ser a atual.
+DELETE FROM movesos_versions WHERE created_by IS NULL AND product = 'erp' AND version = '1.9.47';
 UPDATE movesos_versions SET status = IF(id = (SELECT id FROM (SELECT id FROM movesos_versions WHERE product = 'erp' ORDER BY published_at DESC, id DESC LIMIT 1) last), 'current', 'archived') WHERE product = 'erp';

@@ -6743,7 +6743,7 @@ paths:
       parameters:
         - { name: condominium_id, in: query, schema: { type: integer }, description: 'Vazio = todos os condomínios do escopo' }
         - { name: unit_id, in: query, schema: { type: integer } }
-        - { name: kind, in: query, schema: { type: string, enum: [debt_certificate, delinquency_declaration, quittance, consent_letter, receipt] } }
+        - { name: kind, in: query, schema: { type: string, enum: [debt_certificate, delinquency_declaration, quittance, consent_letter, receipt, tenant_quittance] }, description: 'quittance lista também tenant_quittance' }
         - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
       responses:
         '200': { description: 'Lista paginada (25 por página), sem o conteúdo' }
@@ -6757,12 +6757,15 @@ paths:
         com débito, 409 debt_open e nada é gerado. delinquency_declaration exige conta
         vencida em aberto. quittance exige until_competence e todas as contas até ela pagas.
         consent_letter exige não haver conta vencida e uma finalidade (purpose). receipt (AP-040, ADR 0057)
-        exige entry_ids de contas a receber pagas da unidade, sem recibo válido. O conteúdo fica
-        gravado com código de verificação.
+        exige entry_ids de contas a receber pagas da unidade, sem recibo válido. tenant_quittance (ADR 0779)
+        exige tenant_id (inquilino da unidade) e, opcional, since (início, não antes do início da locação):
+        declara as contas do inquilino (regra do ADR 0683) pagas no período; com alguma vencida em aberto,
+        422. Não é certidão da unidade. debt_certificate grava os proprietários (nome e CPF/CNPJ) e o
+        condomínio (CNPJ e endereço) para o Termo de nada consta. O conteúdo fica gravado com código de verificação.
       security: [{ session: [], csrf: [] }]
       requestBody:
         required: true
-        content: { application/json: { schema: { type: object, required: [kind, unit_id], properties: { kind: { type: string, enum: [debt_certificate, delinquency_declaration, quittance, consent_letter, receipt] }, unit_id: { type: integer }, as_of: { type: string, format: date, description: 'Padrão hoje; não pode ser futura' }, until_competence: { type: string, example: '2026-10' }, purpose: { type: string, minLength: 5, maxLength: 40 }, entry_ids: { type: array, maxItems: 60, items: { type: integer }, description: 'Recibo: contas pagas cobertas' } } } } }
+        content: { application/json: { schema: { type: object, required: [kind, unit_id], properties: { kind: { type: string, enum: [debt_certificate, delinquency_declaration, quittance, consent_letter, receipt, tenant_quittance] }, unit_id: { type: integer }, tenant_id: { type: integer, description: 'tenant_quittance: vínculo inquilino da unidade' }, since: { type: string, format: date, description: 'tenant_quittance: início do período' }, as_of: { type: string, format: date, description: 'Padrão hoje; não pode ser futura' }, until_competence: { type: string, example: '2026-10' }, purpose: { type: string, minLength: 5, maxLength: 40 }, entry_ids: { type: array, maxItems: 60, items: { type: integer }, description: 'Recibo: contas pagas cobertas' } } } } }
       responses:
         '201': { description: 'Documento com content, verification_code e verification_display' }
         '401': { $ref: '#/components/responses/Unauthenticated' }

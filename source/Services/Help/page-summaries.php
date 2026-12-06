@@ -2245,6 +2245,10 @@ return [
         'artigo' => 'certidao-de-debitos',
         'topicos' => [
             [
+                'id' => 'o-que-sai-no-documento',
+                'title' => 'O que sai no documento',
+            ],
+            [
                 'id' => 'emitir',
                 'title' => 'Emitir',
             ],
@@ -2269,12 +2273,16 @@ return [
         ],
     ],
     'AP-125' => [
-        'faz' => 'Comprova que todas as contas da unidade até a competência escolhida estão pagas. Se houver alguma conta em aberto, o comprovante não é emitido e a tela mostra qual falta.',
+        'faz' => 'Comprova que todas as contas da unidade até a competência escolhida estão pagas, ou, para a imobiliária, que o inquilino pagou todas as contas dele no período da locação.',
         'artigo' => 'comprovante-de-quitacao',
         'topicos' => [
             [
                 'id' => 'emitir',
                 'title' => 'Emitir',
+            ],
+            [
+                'id' => 'quitacao-do-inquilino-para-a-imobiliaria',
+                'title' => 'Quitação do inquilino (para a imobiliária)',
             ],
         ],
     ],
