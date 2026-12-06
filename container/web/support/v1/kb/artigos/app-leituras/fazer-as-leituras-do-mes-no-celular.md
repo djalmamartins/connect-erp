@@ -60,3 +60,9 @@ rota: /leitura/505
 legenda: Sem a câmera, digite o número
 1: text="Digitar à mão" | Abre a conferência para digitar
 ```
+
+## O app não achou o prédio
+
+- O app abre sozinho o prédio quando você está **dentro do ponto** guardado para ele. Longe do prédio, ou se o prédio ainda não tem ponto, toque em {{Escolher}} no Início e busque pelo nome ou endereço. Ao chegar no prédio, use {{Estou aqui: guardar a localização}} para o app achar sozinho da próxima vez.
+- A lista mostra **todos os prédios do seu acesso**. Os que ainda não têm relógio cadastrado vêm no fim, com "sem relógio cadastrado". Cadastre os relógios no ERP, em **Operacional › Relógios**, e puxe a tela para atualizar.
+- Se o prédio não aparece de jeito nenhum, ele não está liberado para o seu usuário: peça à administração para dar acesso ao condomínio.

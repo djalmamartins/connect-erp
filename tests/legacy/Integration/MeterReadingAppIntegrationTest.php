@@ -75,6 +75,20 @@ final class MeterReadingAppIntegrationTest extends TestCase
         self::assertSame(['Residencial Beta'], array_column($this->app->buildings($outsider, null, null), 'name'));
     }
 
+    public function testBuildingWithoutMeterStillListedLast(): void
+    {
+        // ADR 0783: antes o prédio sem relógio sumia e o app dizia que não achou o prédio.
+        $gamma = $this->condominium('Residencial Gama');
+        $user = $this->user([$this->alpha, $this->beta, $gamma]);
+        $this->pdo->prepare('INSERT INTO condominium_geolocations (condominium_id, latitude, longitude, radius_m) VALUES (?, -23.5507, -46.6334, 150)')->execute([$gamma]);
+        $list = $this->app->buildings($user, '-23.5507', '-46.6334', '2026-11');
+        self::assertSame(['Residencial Alfa', 'Residencial Beta', 'Residencial Gama'], array_column($list, 'name'));
+        self::assertSame([2, 1, 0], array_column($list, 'meters'));
+        self::assertTrue($list[2]['here'], 'Está no prédio: o app abre e avisa que falta cadastrar o relógio.');
+        self::assertSame([], $list[2]['kinds']);
+        self::assertSame([], $this->app->route($user, $gamma, '2026-11')['meters']);
+    }
+
     public function testRecordWithPhotoCorrectsAndShowsInTheRoute(): void
     {
         $readings = new MeterReadings($this->pdo);

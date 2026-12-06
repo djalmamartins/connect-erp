@@ -23,6 +23,17 @@ final class MeterReadingAppTest extends TestCase
         self::assertSame(['Gama', 'Beta', 'Alfa', 'Zeta'], array_column($sorted, 'name'));
     }
 
+    public function testBuildingsWithoutMetersGoLastEvenWhenClose(): void
+    {
+        $sorted = MeterReadingApp::sortByDistance([
+            ['name' => 'Vazio perto', 'distance_m' => 10, 'meters' => 0],
+            ['name' => 'Sem ponto', 'distance_m' => null, 'meters' => 3],
+            ['name' => 'Longe', 'distance_m' => 900, 'meters' => 2],
+            ['name' => 'Vazio sem ponto', 'distance_m' => null, 'meters' => 0],
+        ]);
+        self::assertSame(['Longe', 'Sem ponto', 'Vazio perto', 'Vazio sem ponto'], array_column($sorted, 'name'));
+    }
+
     public function testHereUsesThePointRadiusWithAMinimumForWeakGps(): void
     {
         self::assertTrue(MeterReadingApp::isHere(250.0, 150), 'Mínimo de 300 m: GPS fraco no subsolo.');

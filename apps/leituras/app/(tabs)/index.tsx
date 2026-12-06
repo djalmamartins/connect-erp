@@ -73,9 +73,9 @@ export default function Inicio() {
               <Text style={styles.name}>Escolha o prédio</Text>
               <Text style={styles.small}>
                 {buildings && buildings.length === 0
-                  ? 'Nenhum prédio com relógio cadastrado no seu acesso.'
+                  ? 'Nenhum prédio liberado para o seu acesso.'
                   : work.position
-                    ? 'Nenhum prédio com localização perto daqui.'
+                    ? 'Nenhum prédio perto daqui. Toque para escolher na lista.'
                     : 'Sem a localização do celular. Toque para escolher na lista.'}
               </Text>
             </>
@@ -91,7 +91,13 @@ export default function Inicio() {
         </Card>
       ) : null}
 
-      {building ? (
+      {building && building.meters === 0 ? (
+        <Card style={styles.hint}>
+          <Body muted style={styles.hintText}>
+            Este prédio ainda não tem relógio cadastrado. Cadastre os relógios no ERP, em Operacional › Relógios, e puxe esta tela para atualizar.
+          </Body>
+        </Card>
+      ) : building ? (
         work.routeError ? (
           <ErrorBox error={work.routeError} onRetry={() => void work.reloadRoute()} />
         ) : !route ? (

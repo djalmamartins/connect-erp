@@ -7110,9 +7110,9 @@ paths:
     get:
       operationId: listMeterReadingBuildings
       tags: [Leituras]
-      summary: Prédios com relógio, do mais perto para o mais longe (app Leituras, ADR 0695)
+      summary: Prédios do acesso, do mais perto para o mais longe (app Leituras, ADR 0695 e 0783)
       description: >-
-        Condomínios do escopo com relógio ativo. A distância usa a posição do aparelho e o ponto do condomínio da
+        Condomínios ativos do escopo; os sem relógio ativo vêm no fim com meters = 0 (ADR 0783). A distância usa a posição do aparelho e o ponto do condomínio da
         vistoria (condominium_geolocations); sem ponto, vem no fim. here = dentro do raio do ponto (mínimo 300 m).
       security: [{ teamApp: [] }, { session: [] }]
       parameters:
@@ -7120,7 +7120,7 @@ paths:
         - { name: longitude, in: query, schema: { type: number } }
         - { name: competence, in: query, schema: { type: string, example: '2026-11' }, description: 'Padrão: mês atual' }
       responses:
-        '200': { description: '{ data: [{ id, name, address, has_point, distance_m, here, kinds: { agua: { total, done } } }] }' }
+        '200': { description: '{ data: [{ id, name, address, has_point, distance_m, here, kinds: { agua: { total, done } }, meters }] }' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
