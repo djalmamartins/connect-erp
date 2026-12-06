@@ -531,6 +531,14 @@ foreach ($catalog['pages'] as $id => $page) {
             && str_contains($html, 'unidade=2') && str_contains($html, 'data-erp-print'), 'CN-025: colunas, total, sem cobrança, variação, detalhe com link e escape');
         $html = $render('pages/finance/billing-preview', $layoutData->invoke($panel, $user, 'CN-025', $pvData(['previewContext' => null, 'preview' => null])));
         $assert(str_contains($html, 'Escolha um condomínio'), 'CN-025: pede o condomínio da barra');
+        $html = $render('pages/finance/billing-preview', $layoutData->invoke($panel, $user, 'CN-025', $pvData()));
+        $assert(str_contains($html, 'Confira antes de gerar os boletos') && str_contains($html, '1 unidade(s) sem cobrança') && str_contains($html, 'Emitir em Faturas'), 'CN-025: aviso do que conferir antes dos boletos');
+        $okPreview = \Source\Services\Erp\MonthlyBillingPreview::assemble([1 => ['label' => 'A-101', 'active' => true]], [$item()], [1 => 50000]);
+        $html = $render('pages/finance/billing-preview', $layoutData->invoke($panel, $user, 'CN-025', $pvData(['preview' => ['condominium_id' => 7, 'competence' => '2026-12', 'previous_competence' => '2026-11'] + $okPreview])));
+        $assert(str_contains($html, 'Tudo conferido.') && str_contains($html, '/cobranca/boletos'), 'CN-025: tudo certo leva para gerar os boletos');
+        $dupPreview = \Source\Services\Erp\MonthlyBillingPreview::assemble([1 => ['label' => 'A-101', 'active' => true]], [$item(), $item(['source' => 'draft', 'entry_id' => null])], []);
+        $html = $render('pages/finance/billing-preview', $layoutData->invoke($panel, $user, 'CN-025', $pvData(['preview' => ['condominium_id' => 7, 'competence' => '2026-12', 'previous_competence' => '2026-11'] + $dupPreview])));
+        $assert(str_contains($html, 'Em dobro?') && str_contains($html, 'possível cobrança em dobro'), 'CN-025: possível cobrança em dobro na unidade');
         $html = $render('pages/finance/billing-preview', $layoutData->invoke($panel, $user, 'CN-025', $pvData(['previewUnit' => null])));
         $assert(!str_contains($html, 'id="bp-detail"'), 'CN-025: detalhe só com ?unidade');
         continue;

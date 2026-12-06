@@ -68,6 +68,19 @@ final class MonthlyBillingPreviewTest extends TestCase
         self::assertSame(104000, $s['previous_total_cents']);
     }
 
+    public function testPossibleDuplicateIgnoresMetersAndDifferentAmounts(): void
+    {
+        $it = static fn (string $column, int $cents): array => ['column' => $column, 'amount_cents' => $cents];
+        self::assertSame(['Mensal'], MonthlyBillingPreview::duplicates([$it('Mensal', 50000), $it('Mensal', 50000), $it('Água', 4000), $it('Água', 4000)]));
+        self::assertSame([], MonthlyBillingPreview::duplicates([$it('Mensal', 50000), $it('Mensal', 12000), $it('Fundo de reserva', 50000)]));
+        $units = [1 => ['label' => 'Apto 101', 'active' => true]];
+        $item = static fn (string $source): array => ['unit_id' => 1, 'source' => $source, 'column' => 'Mensal', 'description' => 'Mensal', 'amount_cents' => 50000,
+            'due_on' => '2026-12-10', 'paid' => false, 'entry_id' => null];
+        $out = MonthlyBillingPreview::assemble($units, [$item('issued'), $item('draft')], []);
+        self::assertSame(1, $out['summary']['duplicates']);
+        self::assertSame(['Mensal'], $out['units'][0]['duplicates']);
+    }
+
     public function testNaturalOrderOfUnitLabels(): void
     {
         $units = [7 => ['label' => 'A - 10', 'active' => true], 8 => ['label' => 'A - 2', 'active' => true], 9 => ['label' => 'B - 1', 'active' => true]];

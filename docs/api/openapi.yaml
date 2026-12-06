@@ -2450,7 +2450,7 @@ paths:
         - { name: condominium_id, in: query, required: true, schema: { type: integer, minimum: 1 } }
         - { name: competence, in: query, required: true, schema: { type: string, pattern: '^\d{4}-\d{2}$' } }
       responses:
-        '200': { description: '{ data: { condominium_id, competence, previous_competence, columns[{ name, total_cents }], summary{ units, without_charge, with_pending, big_changes, total_cents, issued_cents, pending_cents, previous_total_cents }, units[{ unit_id, unit_label, active, cells{ coluna: cents }, total_cents, issued_cents, pending_cents, previous_cents, variation_percent, big_change, items[{ source (issued|draft|reading), column, description, amount_cents, due_on, paid, entry_id }] }] } }' }
+        '200': { description: '{ data: { condominium_id, competence, previous_competence, columns[{ name, total_cents }], summary{ units, without_charge, with_pending, big_changes, duplicates, total_cents, issued_cents, pending_cents, previous_total_cents }, units[{ unit_id, unit_label, active, cells{ coluna: cents }, total_cents, issued_cents, pending_cents, previous_cents, variation_percent, big_change, duplicates[coluna], items[{ source (issued|draft|reading), column, description, amount_cents, due_on, paid, entry_id }] }] } }' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }

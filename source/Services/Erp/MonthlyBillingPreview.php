@@ -191,13 +191,15 @@ final class MonthlyBillingPreview
         $labels = array_column($rows, 'unit_label');
         $ids = array_keys($rows);
         array_multisort($labels, SORT_NATURAL | SORT_FLAG_CASE, $ids, SORT_NUMERIC, $rows);
-        $summary = ['units' => 0, 'without_charge' => 0, 'with_pending' => 0, 'big_changes' => 0,
+        $summary = ['units' => 0, 'without_charge' => 0, 'with_pending' => 0, 'big_changes' => 0, 'duplicates' => 0,
             'total_cents' => 0, 'issued_cents' => 0, 'pending_cents' => 0, 'previous_total_cents' => array_sum($before)];
         foreach ($rows as &$row) {
             $row['previous_cents'] = $before[$row['unit_id']] ?? null;
             $row['variation_percent'] = $row['previous_cents'] !== null && $row['total_cents'] > 0
                 ? BillingCheck::variation($row['previous_cents'], $row['total_cents']) : null;
             $row['big_change'] = $row['variation_percent'] !== null && abs($row['variation_percent']) > self::ALERT_PERCENT;
+            $row['duplicates'] = self::duplicates($row['items']);
+            $summary['duplicates'] += $row['duplicates'] !== [] ? 1 : 0;
             $summary['units']++;
             $summary['without_charge'] += $row['active'] && $row['total_cents'] === 0 ? 1 : 0;
             $summary['with_pending'] += $row['pending_cents'] > 0 ? 1 : 0;
@@ -209,6 +211,31 @@ final class MonthlyBillingPreview
         unset($row);
         return ['columns' => array_map(static fn (string $name, int $cents): array => ['name' => $name, 'total_cents' => $cents], array_keys($columns), $columns),
             'summary' => $summary, 'units' => array_values($rows)];
+    }
+
+    /**
+     * Possível cobrança em dobro na unidade (pedido do Djalma, 06/12/2026): duas cobranças na mesma coluna com o mesmo
+     * valor (a mesma fatura emitida e ainda em preparação, a mesma cota lançada duas vezes). Água, gás e energia ficam de
+     * fora, porque a unidade pode ter mais de um relógio. É só um aviso: quem confere decide.
+     *
+     * @param list<array{column:string, amount_cents:int}> $items
+     * @return list<string> colunas repetidas
+     */
+    public static function duplicates(array $items): array
+    {
+        $seen = [];
+        $dup = [];
+        foreach ($items as $item) {
+            if (in_array($item['column'], self::METERS, true) || $item['amount_cents'] === 0) {
+                continue;
+            }
+            $key = $item['column'] . "\0" . $item['amount_cents'];
+            if (isset($seen[$key])) {
+                $dup[$item['column']] = true;
+            }
+            $seen[$key] = true;
+        }
+        return array_keys($dup);
     }
 
     /** @return array<string, mixed> */

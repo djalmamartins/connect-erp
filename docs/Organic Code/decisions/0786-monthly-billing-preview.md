@@ -46,6 +46,10 @@ serviço `MonthlyBillingPreview` (somente leitura, sem tabela nova).
   link para as Leituras daquele mês e tipo), com `erp.meter_readings.view` e um condomínio na barra. Na prévia, a
   leitura não cobrada aparece como "falta emitir", com o link "Faturar em Leituras".
 
+Conferência antes dos boletos (Djalma, 06/12): a prévia aponta sozinha o que olhar (sem cobrança, falta emitir,
+variação acima de 20% e possível cobrança em dobro: mesma coluna e mesmo valor, fora água/gás/energia) e leva para
+Faturas ou Boletos. A conferência não é obrigatória unidade a unidade, para não travar a rotina com muitos condomínios.
+
 ## Consequências
 
 - O operador confere o mês inteiro antes de emitir os boletos, sem abrir fatura por fatura.
