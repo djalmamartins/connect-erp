@@ -69,6 +69,9 @@ final class MyDayMaintenances
             'overdue' => $overdue,
             'days_late' => $overdue ? (int)(new DateTimeImmutable($planned))->diff($today)->format('%a') : 0,
             'link' => self::ROUTE . '/' . (int)$row['id'],
+            // Quem agendou a manutenção é quem acompanha (ADR 0772): aparece com a foto no que ficou para trás.
+            'responsible_id' => isset($row['created_by']) && $row['created_by'] !== null ? (int)$row['created_by'] : null,
+            'responsible_name' => isset($row['created_by_name']) && $row['created_by_name'] !== null ? (string)$row['created_by_name'] : null,
         ];
     }
 
@@ -131,8 +134,9 @@ final class MyDayMaintenances
         $in = implode(',', array_map('intval', $ids));
         $status = implode(',', array_map(static fn (string $s): string => "'" . $s . "'", array_intersect($statuses, array_keys(self::STATUS))));
         $stmt = $this->pdo->prepare("SELECT m.id, m.condominium_id, c.name AS condominium, m.service, s.legal_name AS supplier,
-                m.planned_on, m.frequency, m.status
+                m.planned_on, m.frequency, m.status, m.created_by, NULLIF(TRIM(CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, ''))), '') AS created_by_name
             FROM erp_maintenances m
+            LEFT JOIN users u ON u.id = m.created_by
             JOIN condominiums c ON c.id = m.condominium_id AND c.status = 'active'
             LEFT JOIN erp_suppliers s ON s.id = m.supplier_id
             WHERE m.condominium_id IN ({$in}) AND m.deleted_at IS NULL AND m.status IN ({$status})

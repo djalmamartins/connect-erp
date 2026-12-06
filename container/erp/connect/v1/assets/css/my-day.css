@@ -181,3 +181,15 @@
 .md-team-late__list > li { display: grid; gap: 4px; padding: 8px 10px; border-radius: var(--erp-radius-sm, 6px); background: var(--erp-surface-muted); }
 .md-team-late__head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .md-team-late__head small { color: var(--erp-muted); }
+
+/* Quem está com o item do que ficou para trás (ADR 0772, desenho B): foto à direita, nome e botões na linha tracejada. */
+.md-late-list > li.has-owner { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: start; }
+.md-late-list > li.md-bill.has-owner .md-bill__amount { grid-column: 2; grid-row: 1; }
+.md-late-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; margin-top: 4px; padding-top: 8px; border-top: 1px dashed var(--erp-border); }
+.md-late-foot .md-event__actions { margin-left: auto; }
+.md-owner { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: 12.5px; color: var(--erp-muted); }
+.md-owner strong { color: var(--erp-text); font-weight: 600; }
+.md-owner--top { grid-column: 2; grid-row: 1; }
+.md-owner__avatar { width: 32px; height: 32px; font-size: 12px; box-shadow: 0 0 0 2px var(--erp-surface), 0 0 0 3px var(--erp-border); }
+.md-owner__avatar--sm { width: 22px; height: 22px; font-size: 9.5px; box-shadow: none; }
+

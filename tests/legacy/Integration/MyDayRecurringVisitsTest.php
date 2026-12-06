@@ -159,6 +159,10 @@ final class MyDayRecurringVisitsTest extends TestCase
         $event = $day['events'][0];
         self::assertSame(['Era dom 13/12', true, '2026-12-14'], [$event['shift_label'], $event['can_push_forward'], $event['push_to']]);
 
+        // O que ficou para trás é da própria pessoa (ADR 0772).
+        $late = $this->service->overdue($me, new DateTimeImmutable('2026-12-12'))['items'][0];
+        self::assertSame([(int)$me->id, 'Responsável'], [$late['responsible']['id'], $late['responsible']['role']]);
+
         $this->expectStatus(404, fn () => $this->service->pushForward($other, $made['id']));
         self::assertSame(['starts_at' => '2026-12-14 10:00:00', 'ends_at' => '2026-12-14 11:00:00'], $this->service->pushForward($me, $made['id']));
         $monday = $this->service->day($me, new DateTimeImmutable('2026-12-14'), new DateTimeImmutable('2026-12-07'))['events'][0];
