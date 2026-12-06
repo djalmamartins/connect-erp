@@ -298,7 +298,7 @@ function DayBody({
               tint={m.done ? colors.success : m.overdue ? colors.danger : colors.warning}
               bg={m.done ? colors.surfaceMuted : m.overdue ? colors.dangerSoft : colors.warningSoft}
               title={`${m.service} · ${m.condominium}`}
-              subtitle={[m.status_label, m.frequency_label, m.supplier].filter(Boolean).join(' · ')}
+              subtitle={[m.status_label, m.frequency_label, m.supplier, m.shift_label].filter(Boolean).join(' · ')}
               onPress={() => void dialog.notice({ title: m.service, message: `${m.condominium} · ${m.status_label}. A manutenção é concluída no ERP, em Manutenções; quando concluir, sai daqui sozinha.` })}
               accessibilityLabel={`Manutenção ${m.service} em ${m.condominium}, ${m.status_label}`}
             />
@@ -454,7 +454,7 @@ function EventCard({ e, tone, onPress }: { e: DayEvent; tone: EventTone; onPress
           {e.title}
         </Text>
         <Text style={[styles.eventMeta, tone === 'late' && { color: colors.danger }]} numberOfLines={2}>
-          {[e.type_label, e.repeat_label ? `↻ ${e.repeat_label}` : null, e.condominium, e.protocol, done ? 'Concluída' : tone === 'late' ? 'Atrasada' : null].filter(Boolean).join(' · ')}
+          {[e.type_label, e.repeat_label ? `↻ ${e.repeat_label}` : null, e.shift_label, e.condominium, e.protocol, done ? 'Concluída' : tone === 'late' ? 'Atrasada' : null].filter(Boolean).join(' · ')}
         </Text>
       </View>
       <View style={[styles.eventIcon, { backgroundColor: t.bg }]}>

@@ -9497,6 +9497,34 @@ paths:
         '419': { $ref: '#/components/responses/CsrfInvalid' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
 
+  /my-day/events/{id}/next-business-day:
+    post:
+      operationId: pushMyDayEventForward
+      tags: [MyDay]
+      summary: Passa para o próximo dia útil o compromisso que caía no fim de semana ou feriado (ADR 0771)
+      description: Só para compromisso com shifted_from (foi levado para o dia útil anterior). Vai para o primeiro dia útil depois do dia original (a segunda), no mesmo horário. Mesmas regras de /move.
+      security: [{ session: [], csrf: [] }, { teamApp: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Novo horário
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id: { type: integer }
+                      starts_at: { type: string }
+                      ends_at: { type: string, nullable: true }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
   /my-day/overdue:
     get:
       operationId: getMyDayOverdue

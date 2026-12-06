@@ -194,15 +194,16 @@ final class MyDayRecurrence
         $days = self::dates((string)$rule['frequency'], new DateTimeImmutable((string)$rule['starts_on']), $rule['month_day'] !== null ? (int)$rule['month_day'] : null,
             $from, $until, $rule['ends_on'] !== null ? new DateTimeImmutable((string)$rule['ends_on']) : null);
         $insert = $this->pdo->prepare('INSERT INTO studio_calendar_events (title, description, starts_at, ends_at, type, status, assigned_to, condominium_id,
-                recurrence_id, occurs_on, created_by)
-            VALUES (?, ?, ?, ?, ?, \'scheduled\', ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE id = id');
+                recurrence_id, occurs_on, shifted_from, created_by)
+            VALUES (?, ?, ?, ?, ?, \'scheduled\', ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE id = id');
         $created = 0;
-        foreach ($days as $day) {
+        $local = (new WeekendShift($this->pdo))->local($rule['condominium_id'] !== null ? (int)$rule['condominium_id'] : null);
+        foreach (self::businessDays((string)$rule['frequency'], $days, $local) as $occurs => $day) {
             $insert->execute([
                 $rule['title'], $rule['description'], $day . ' ' . substr((string)$rule['start_time'], 0, 8),
                 $rule['end_time'] !== null ? $day . ' ' . substr((string)$rule['end_time'], 0, 8) : null,
                 $rule['type'], (int)$rule['assigned_to'], $rule['condominium_id'] !== null ? (int)$rule['condominium_id'] : null,
-                $recurrenceId, $day, (int)($rule['created_by'] ?? $rule['assigned_to']),
+                $recurrenceId, $occurs, $occurs !== $day ? $occurs : null, (int)($rule['created_by'] ?? $rule['assigned_to']),
             ]);
             $created += $insert->rowCount() === 1 ? 1 : 0;
         }
@@ -214,6 +215,29 @@ final class MyDayRecurrence
             $this->pdo->prepare('UPDATE my_day_recurrences SET generated_until = ? WHERE id = ?')->execute([$last, $recurrenceId]);
         }
         return $created;
+    }
+
+    /**
+     * Fim de semana e feriado (ADR 0771), regra pura: dia previsto => dia em que a tarefa é feita. "Todo dia" e
+     * "De segunda a sexta" pulam o dia que não é útil (não viram duas tarefas na sexta); as outras regras vão para o dia
+     * útil anterior, menos quando esse dia já passou ($today): aí fica no dia previsto.
+     *
+     * @param list<string> $days dias previstos (dates()) @param list<string> $local feriados locais
+     * @return array<string, string>
+     */
+    public static function businessDays(string $frequency, array $days, array $local = [], ?string $today = null): array
+    {
+        $today ??= date('Y-m-d');
+        $out = [];
+        foreach ($days as $day) {
+            if (WeekendShift::isBusinessDay($day, $local)) {
+                $out[$day] = $day;
+            } elseif (!in_array($frequency, ['daily', 'weekdays'], true)) {
+                $before = WeekendShift::taskDay($day, $local);
+                $out[$day] = $before >= $today ? $before : $day;
+            }
+        }
+        return $out;
     }
 
     /** Completa as ocorrências das regras da pessoa (ao abrir o Meu Dia). @return int quantas foram criadas */

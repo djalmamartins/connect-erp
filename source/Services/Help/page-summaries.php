@@ -3257,6 +3257,10 @@ return [
                 'title' => 'Como marcar um compromisso',
             ],
             [
+                'id' => 'sabado-domingo-e-feriado',
+                'title' => 'Sábado, domingo e feriado',
+            ],
+            [
                 'id' => 'tarefa-que-se-repete',
                 'title' => 'Tarefa que se repete',
             ],
@@ -3267,10 +3271,6 @@ return [
             [
                 'id' => 'como-agendar-um-chamado',
                 'title' => 'Como agendar um chamado',
-            ],
-            [
-                'id' => 'manutencoes-agendadas',
-                'title' => 'Manutenções agendadas',
             ],
         ],
     ],

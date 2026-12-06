@@ -308,6 +308,26 @@
     window.addEventListener('pagehide', save);
   }
 
+  /* Meu Dia: andar pelos dias (setas e faixa) sem voltar ao topo (pedido do Djalma, 06/12/2026, ADR 0771) */
+  (function keepDayScroll() {
+    var strip = $('.md-week');
+    if (!strip) return;
+    var key = 'erp.myday.scroll';
+    try {
+      var saved = parseInt(window.sessionStorage.getItem(key) || '', 10);
+      window.sessionStorage.removeItem(key);
+      if (!isNaN(saved) && saved > 0) {
+        if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
+        window.scrollTo(0, saved);
+        window.addEventListener('load', function () { window.scrollTo(0, saved); });
+      }
+    } catch (e) { /* modo privado: volta ao topo como antes */ }
+    strip.addEventListener('click', function (event) {
+      if (!event.target.closest || !event.target.closest('a')) return;
+      try { window.sessionStorage.setItem(key, String(Math.round(window.scrollY))); } catch (e) { /* modo privado */ }
+    });
+  })();
+
   /* Sidebar: recolher (desktop) e gaveta (celular) ------------------------- */
   var shell = $('[data-erp-shell]');
   if (shell) {
