@@ -2,7 +2,7 @@
 
 - Status: Aceito
 - Data: 06/12/2026
-- ERP: 1.9.30
+- ERP: 1.9.33
 - Relacionadas: 0090 (acesso de imobiliárias e moradores), 0147 (telas de acesso), 0685 (menu só com as telas do
   perfil), 0710 (boas-vindas por e-mail ou WhatsApp), 0682 (papéis simplificados)
 
@@ -48,7 +48,7 @@ então lemos como "o portal de um condomínio começa com tudo ligado". Não há
 
 - Condomínio que nunca mexeu na matriz passa a mostrar todas as funções no app do morador assim que a versão sobe.
   Quem quiser esconder algo desliga em Permissões de Moradores.
-- Migration `20261206_1510_resident_invites_quick` só registra a 1.9.30 em Studio › Versões.
+- Migration `20261206_1510_resident_invites_quick` só registra a 1.9.33 em Studio › Versões.
 - Testes: `AccessAdminTest` (padrão ligado e fail-closed), `NewRoutesPermissionMatrixTest` (convite com
   `erp.residents.manage`, ligar todas com `write()`), `AccessScreensIntegrationTest` (Operador convida e cadastra,
   não vê o portal; ligar/desligar todas com auditoria) e `AccessAdminIntegrationTest`.

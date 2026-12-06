@@ -46,7 +46,9 @@ date_default_timezone_set($setup->timezone_set);
 /**
  * PROJECT URLs
  */
-define("CONF_URL_SSL", rtrim((string)($setup->site_domain_ssl ?: "https://www.connectcondominios.com.br"), "/"));
+// Base de todo link absoluto (e-mails, documentos). No lab vale o APP_URL do .env, não o domínio de produção (ADR 0767).
+define("CONF_URL_SSL", \Source\Support\SiteUrl::resolve(defined("CONF_APP_ENV") ? (string)CONF_APP_ENV : "production",
+    defined("CONF_APP_URL") ? (string)CONF_APP_URL : "", (string)($setup->site_domain_ssl ?? "")));
 define("CONF_URL_LOCAL", "https://localhost/erp");
 
 
@@ -126,7 +128,7 @@ if (CONF_MODE === "2")
 const VERSION_SITE = "1.3.0";
 const VERSION_APP = "1.7.0"; // app web do morador
 const VERSION_STUDIO = "3.6.1";
-const VERSION_ERP = "1.9.30"; // versão mostrada no canto do ERP (ADR 0715): 1.0.0 → 1.1.0 (melhoria) → 1.1.1 (correção)
+const VERSION_ERP = "1.9.33"; // versão mostrada no canto do ERP (ADR 0715): 1.0.0 → 1.1.0 (melhoria) → 1.1.1 (correção)
 const VERSION_SUPPORT = "1.5.0"; // SAC (antigo Help Desk) e Central de Ajuda
 // Apps de celular, webmail e Talk em Studio > Versões (ADR 0729). O histórico de cada um vem da migration 20261129_2340.
 const VERSION_MORADOR = "1.5.0";
