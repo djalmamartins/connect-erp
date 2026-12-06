@@ -31,7 +31,7 @@ const SIZES: Option[] = [
 const label = (list: Option[], value: string | null) => (value ? (list.find((o) => o.value === value)?.label ?? value) : null);
 
 /**
- * Veículos e pets da unidade (ADR 0775): proprietário, inquilino e morador cadastram e tiram; o servidor confere quem
+ * Veículos e pets da unidade (ADR 0777): proprietário, inquilino e morador cadastram e tiram; o servidor confere quem
  * pode e valida a placa (mesmo cadastro do ERP). A vaga continua com a administração. ?secao=pets abre com os pets em cima.
  */
 export default function PetsEVeiculos() {

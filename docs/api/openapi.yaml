@@ -11760,7 +11760,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  data: { type: object, properties: { pets: { type: array, items: { $ref: '#/components/schemas/ResidentPet' } }, vehicles: { type: array, items: { $ref: '#/components/schemas/ResidentVehicle' } }, can_manage: { type: boolean, description: 'Proprietário, inquilino e morador cadastram e tiram (ADR 0775); responsável financeiro só vê' } } }
+                  data: { type: object, properties: { pets: { type: array, items: { $ref: '#/components/schemas/ResidentPet' } }, vehicles: { type: array, items: { $ref: '#/components/schemas/ResidentVehicle' } }, can_manage: { type: boolean, description: 'Proprietário, inquilino e morador cadastram e tiram (ADR 0777); responsável financeiro só vê' } } }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { description: 'not_resident ou feature_disabled', content: { application/json: { schema: { $ref: '#/components/schemas/ResidentError' } } } }
   /resident/vehicles:
@@ -11768,7 +11768,7 @@ paths:
       operationId: addResidentVehicle
       tags: [Morador]
       summary: 'Cadastrar veículo na unidade'
-      description: 'ADR 0775. Mesmo cadastro do ERP (Veículos); condomínio e unidade vêm do vínculo; a vaga fica com a administração. Auditado.'
+      description: 'ADR 0777. Mesmo cadastro do ERP (Veículos); condomínio e unidade vêm do vínculo; a vaga fica com a administração. Auditado.'
       security: [{ session: [] }, { residentApp: [] }]
       parameters:
         - { name: resident_id, in: query, required: false, description: 'Vínculo (quem tem mais de uma unidade); padrão = o da sessão ou o primeiro', schema: { type: integer } }
@@ -11785,7 +11785,7 @@ paths:
       operationId: removeResidentVehicle
       tags: [Morador]
       summary: 'Tirar o veículo da unidade'
-      description: 'ADR 0775. Exclusão lógica, só da própria unidade. Auditado.'
+      description: 'ADR 0777. Exclusão lógica, só da própria unidade. Auditado.'
       security: [{ session: [] }, { residentApp: [] }]
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
@@ -11800,7 +11800,7 @@ paths:
       operationId: addResidentPet
       tags: [Morador]
       summary: 'Cadastrar pet na unidade'
-      description: 'ADR 0775. Mesmo cadastro do ERP (Animais de estimação); condomínio e unidade vêm do vínculo. Auditado.'
+      description: 'ADR 0777. Mesmo cadastro do ERP (Animais de estimação); condomínio e unidade vêm do vínculo. Auditado.'
       security: [{ session: [] }, { residentApp: [] }]
       parameters:
         - { name: resident_id, in: query, required: false, description: 'Vínculo (quem tem mais de uma unidade); padrão = o da sessão ou o primeiro', schema: { type: integer } }
@@ -11817,7 +11817,7 @@ paths:
       operationId: removeResidentPet
       tags: [Morador]
       summary: 'Tirar o pet da unidade'
-      description: 'ADR 0775. Exclusão lógica, só da própria unidade. Auditado.'
+      description: 'ADR 0777. Exclusão lógica, só da própria unidade. Auditado.'
       security: [{ session: [] }, { residentApp: [] }]
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }

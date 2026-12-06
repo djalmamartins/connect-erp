@@ -1,5 +1,5 @@
 <?php
-/** Unidade (revisão de 15/11): atalhos da unidade, veículos e pets. Os dados da pessoa ficam no Perfil. @var array $link @var array{pets:list<array>, vehicles:list<array>, can_manage:bool} $petsVehicles (ResidentPetsVehicles::list; cadastro e retirada desde o ADR 0775) */
+/** Unidade (revisão de 15/11): atalhos da unidade, veículos e pets. Os dados da pessoa ficam no Perfil. @var array $link @var array{pets:list<array>, vehicles:list<array>, can_manage:bool} $petsVehicles (ResidentPetsVehicles::list; cadastro e retirada desde o ADR 0777) */
 use Source\Services\Resident\ResidentPetsVehicles as PV;
 
 $this->layout('default');

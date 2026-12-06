@@ -696,7 +696,7 @@ final class ResidentPortal
         return $file;
     }
 
-    /** Pets e veículos da unidade (qualquer vínculo válido vê; cadastro e retirada em ResidentPetsVehicles, ADR 0775). */
+    /** Pets e veículos da unidade (qualquer vínculo válido vê; cadastro e retirada em ResidentPetsVehicles, ADR 0777). */
     public function petsVehicles(array $link): array
     {
         return (new ResidentPetsVehicles($this->pdo))->list($link);

@@ -273,7 +273,7 @@ export type AssemblyDetail = AssemblyItem & {
 
 export type Pet = { id: number; name: string; species: string; species_label?: string; size: string | null; breed: string | null; vaccinated: boolean };
 export type Vehicle = { id: number; plate: string; kind: string; kind_label?: string; model: string | null; color: string | null; parking_spot: string | null };
-/** can_manage: proprietário, inquilino e morador cadastram e tiram (ADR 0775); o responsável financeiro só vê. */
+/** can_manage: proprietário, inquilino e morador cadastram e tiram (ADR 0777); o responsável financeiro só vê. */
 export type PetsVehicles = { pets: Pet[]; vehicles: Vehicle[]; can_manage?: boolean };
 export type NewVehicle = { plate: string; kind: string; model?: string; color?: string };
 export type NewPet = { name: string; species: string; size?: string; breed?: string; vaccinated?: boolean };

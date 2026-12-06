@@ -381,7 +381,7 @@ final class ResidentAppIntegrationTest extends TestCase
         $household->block($this->vizinho, ['relationship' => 'owner'] + $neighbor, $new['id'], '2026-11-15');
     }
 
-    /** ADR 0775: proprietário, inquilino e morador cadastram e tiram veículo e pet da própria unidade; o vínculo manda. */
+    /** ADR 0777: proprietário, inquilino e morador cadastram e tiram veículo e pet da própria unidade; o vínculo manda. */
     public function testResidentAddsAndRemovesVehiclesAndPetsInOwnUnitOnly(): void
     {
         $service = new ResidentPetsVehicles($this->pdo);

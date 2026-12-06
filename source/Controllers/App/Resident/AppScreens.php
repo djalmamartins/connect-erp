@@ -654,7 +654,7 @@ final class AppScreens extends Controller
         $this->page('unit', null, 'pages/unit', 'Unidade', fn (User $u, array $link): array => ['petsVehicles' => $this->portal->petsVehicles($link)]);
     }
 
-    /** POST /minha-unidade/veiculos — proprietário, inquilino ou morador cadastra o veículo da unidade (ADR 0775). */
+    /** POST /minha-unidade/veiculos — proprietário, inquilino ou morador cadastra o veículo da unidade (ADR 0777). */
     public function addVehicle(array $data): void
     {
         $this->action(null, '/minha-unidade#veiculos', $data, function (User $u, array $link) use ($data): string {
@@ -663,7 +663,7 @@ final class AppScreens extends Controller
         }, '/minha-unidade?novo=veiculo#veiculos');
     }
 
-    /** POST /minha-unidade/pets — proprietário, inquilino ou morador cadastra o pet da unidade (ADR 0775). */
+    /** POST /minha-unidade/pets — proprietário, inquilino ou morador cadastra o pet da unidade (ADR 0777). */
     public function addPet(array $data): void
     {
         $this->action(null, '/minha-unidade#pets', $data, function (User $u, array $link) use ($data): string {

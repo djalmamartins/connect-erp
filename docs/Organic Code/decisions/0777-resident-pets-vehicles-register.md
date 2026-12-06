@@ -1,8 +1,8 @@
-# 0775 — Morador cadastra e tira veículo e pet pelo aplicativo
+# 0777 — Morador cadastra e tira veículo e pet pelo aplicativo
 
 - Status: Aceito
 - Data: 06/12/2026
-- ERP: 1.9.40
+- ERP: 1.9.42
 - Relacionadas: 0302 (aplicativo do morador), 0303 (app nativo), revisão de 15/11 etapa 4 (moradores da unidade)
 
 ## Contexto

@@ -12,7 +12,7 @@ use Source\Services\Erp\Registry\RegistryService;
 use Source\Support\Audit;
 
 /**
- * Veículos e pets da unidade no aplicativo do morador (ADR 0775, Djalma 06/12/2026), iguais no web e no celular.
+ * Veículos e pets da unidade no aplicativo do morador (ADR 0777, Djalma 06/12/2026), iguais no web e no celular.
  *
  * Usa os mesmos cadastros do ERP (erp_vehicles "Veículos" e erp_pets "Animais de estimação"), sem tabela paralela:
  * - ver: qualquer vínculo válido da unidade;
