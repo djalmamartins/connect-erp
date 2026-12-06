@@ -53,8 +53,16 @@ final class MeterReadings
      */
     public static function charge(float $consumption, array $bands): int
     {
+        // Tarifa fixa (ADR 0787): cobrada todo mês, mesmo com consumo zero; as faixas somam por cima (modelo da Copasa).
+        $fixed = 0;
+        foreach ($bands as $i => $band) {
+            if (($band['band'] ?? null) === self::FIXED_BAND) {
+                $fixed += (int)$band['price_cents'];
+                unset($bands[$i]);
+            }
+        }
         if ($consumption <= 0 || $bands === []) {
-            return 0;
+            return $fixed;
         }
         usort($bands, static fn (array $a, array $b): int => (float)$a['from_amount'] <=> (float)$b['from_amount']);
         $total = 0.0;
@@ -70,7 +78,51 @@ final class MeterReadings
             $portion = max(0.0, min($consumption, $to) - $from);
             $total += $portion * (int)$band['price_cents'];
         }
-        return (int)round($total);
+        return $fixed + (int)round($total);
+    }
+
+    /** Faixa pronta escolhida em Tarifas (ADR 0787): rótulo, De e Até; 'fixa' e 'outra' sem De/Até. */
+    public const FIXED_BAND = 'fixa';
+
+    /** @return array<string, array{0:string, 1:?float, 2:?float}> */
+    public static function bandPresets(): array
+    {
+        $out = [self::FIXED_BAND => ['Tarifa fixa (cobrança mínima do mês)', null, null]];
+        foreach ([[0, 5], [5, 10], [10, 15], [15, 20], [20, 30], [30, 40], [40, 50], [50, 60], [60, 70], [70, 80], [80, 90], [90, 100]] as [$from, $to]) {
+            $out[$from . '-' . $to] = [$from . ' a ' . $to, (float)$from, (float)$to];
+        }
+        $out['100+'] = ['Acima de 100', 100.0, null];
+        $out['outra'] = ['Outra faixa (informe De e Até)', null, null];
+        return $out;
+    }
+
+    /**
+     * Campos que a faixa pronta preenche (regra pura, ADR 0787): De e Até da faixa, o nome (se vazio) e, na tarifa fixa,
+     * De 0 e Até vazio (não é faixa de consumo). 'outra' ou vazio: nada muda, valem o De e o Até digitados.
+     *
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>
+     */
+    public static function applyBand(array $input): array
+    {
+        $band = is_string($input['band'] ?? null) ? $input['band'] : '';
+        $presets = self::bandPresets();
+        if (!isset($presets[$band]) || $band === 'outra') {
+            if (($input['from_amount'] ?? '') === '' || ($input['from_amount'] ?? null) === null) {
+                $input['from_amount'] = '0';
+            }
+            if (trim((string)($input['name'] ?? '')) === '') {
+                $input['name'] = 'Faixa';
+            }
+            return $input;
+        }
+        [$label, $from, $to] = $presets[$band];
+        $input['from_amount'] = $from === null ? '0' : number_format($from, 3, ',', '');
+        $input['to_amount'] = $to === null ? null : number_format($to, 3, ',', '');
+        if (trim((string)($input['name'] ?? '')) === '') {
+            $input['name'] = $band === self::FIXED_BAND ? 'Tarifa fixa' : 'Faixa ' . $label;
+        }
+        return $input;
     }
 
     /** Unidade de medida do consumo (regra pura): energia em kWh, água e gás em m³ (ADR 0104). */
@@ -200,7 +252,14 @@ final class MeterReadings
     /**
      * Cobra o consumo da competência: uma conta a receber por leitura com valor e ainda não cobrada.
      *
-     * @return array{competence:string, kind:string, created:list<int>, skipped:int}
+     * ADR 0787 (pedido do Djalma em 06/12/2026, "um boleto só"):
+     * - bundle_invoice_type_id: a conta da leitura vai junto no boleto da fatura desse tipo, da mesma unidade e
+     *   competência (boleto único, ADR 0331), com o vencimento da fatura quando o vencimento vem vazio. Vazio = o tipo da
+     *   fatura da competência (em preparação ou emitida; a mensal primeiro); 0 = boleto separado.
+     * - split_total_cents (gás, ou água sem tarifa): divide a conta do prédio pelo consumo de cada unidade (centavo pelo
+     *   maior resto, fecha no total) e grava esse valor nas leituras ainda não cobradas, no lugar do valor da tarifa.
+     *
+     * @return array{competence:string, kind:string, created:list<int>, skipped:int, bundle_invoice_type_id:?int}
      */
     public function bill(User $user, array $input): array
     {
@@ -215,8 +274,16 @@ final class MeterReadings
         if (!RecurringEntries::isCompetence($competence) || $kind === null) {
             throw new InvalidArgumentException('Informe a competência (AAAA-MM) e o tipo (agua, gas ou energia).');
         }
+        $split = self::moneyCents($input['split_total_cents'] ?? null);
+        if ($split === false) {
+            throw new InvalidArgumentException('Valor da conta do prédio inválido.');
+        }
+        [$bundle, $bundleDue] = $this->bundleTarget($condominium, $competence, $input['bundle_invoice_type_id'] ?? null);
+        if ($dueOn === '' && $bundleDue !== null) {
+            $dueOn = $bundleDue;
+        }
         $labels = ['agua' => 'Água', 'gas' => 'Gás', 'energia' => 'Energia'];
-        $result = ['competence' => $competence, 'kind' => $kind, 'created' => [], 'skipped' => 0];
+        $result = ['competence' => $competence, 'kind' => $kind, 'created' => [], 'skipped' => 0, 'bundle_invoice_type_id' => $bundle];
 
         $this->pdo->beginTransaction();
         try {
@@ -224,8 +291,21 @@ final class MeterReadings
                 JOIN erp_meters m ON m.id = r.meter_id JOIN erp_units u ON u.id = m.unit_id
                 WHERE r.condominium_id = :c AND r.competence = :comp AND m.kind = :k ORDER BY u.label, r.id FOR UPDATE");
             $stmt->execute(['c' => $condominium, 'comp' => $competence, 'k' => $kind]);
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            if ($split !== null) {
+                $shares = self::splitByConsumption($split, array_column(array_filter($rows, static fn (array $r): bool => $r['entry_id'] === null), 'consumption', 'id'));
+                $update = $this->pdo->prepare('UPDATE erp_meter_readings SET amount_cents = :a, updated_by = :u WHERE id = :id AND entry_id IS NULL');
+                foreach ($rows as &$row) {
+                    if ($row['entry_id'] === null) {
+                        $row['amount_cents'] = $shares[(int)$row['id']] ?? 0;
+                        $update->execute(['a' => $row['amount_cents'], 'u' => (int)$user->id, 'id' => (int)$row['id']]);
+                    }
+                }
+                unset($row);
+            }
             $link = $this->pdo->prepare('UPDATE erp_meter_readings SET entry_id = :e WHERE id = :id AND entry_id IS NULL');
-            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $mark = $this->pdo->prepare('UPDATE erp_entries SET bundle_invoice_type_id = :t WHERE id = :id');
+            foreach ($rows as $row) {
                 if ($row['entry_id'] !== null || (int)$row['amount_cents'] <= 0) {
                     $result['skipped']++;
                     continue;
@@ -237,6 +317,9 @@ final class MeterReadings
                     'competence' => $competence, 'due_on' => $dueOn, 'unit_id' => $row['unit_id'], 'document_number' => 'LEI-' . $row['id'],
                 ]);
                 $link->execute(['e' => $entry['id'], 'id' => $row['id']]);
+                if ($bundle !== null) {
+                    $mark->execute(['t' => $bundle, 'id' => (int)$entry['id']]);   // vai no boleto da fatura (ADR 0331/0787)
+                }
                 $result['created'][] = (int)$entry['id'];
             }
             $this->pdo->commit();
@@ -249,8 +332,71 @@ final class MeterReadings
             }
             throw $error;
         }
-        Audit::record('create', 'erp_meter_readings', null, null, ['billed' => count($result['created']), 'competence' => $competence, 'kind' => $kind, 'condominium_id' => $condominium]);
+        Audit::record('create', 'erp_meter_readings', null, null, ['billed' => count($result['created']), 'competence' => $competence, 'kind' => $kind,
+            'condominium_id' => $condominium, 'bundle_invoice_type_id' => $bundle, 'split_total_cents' => $split]);
         return $result;
+    }
+
+    /**
+     * Divide a conta do prédio pelo consumo (regra pura, ADR 0787): cada leitura paga total × consumo ÷ soma dos consumos,
+     * com o centavo que sobra para as maiores sobras (Invoices::apportion). Consumo zero paga zero.
+     *
+     * @param array<int, float|string> $consumptions id da leitura => consumo
+     * @return array<int, int>
+     */
+    public static function splitByConsumption(int $totalCents, array $consumptions): array
+    {
+        $positive = array_filter(array_map('floatval', $consumptions), static fn (float $c): bool => $c > 0);
+        if ($positive === []) {
+            throw new InvalidArgumentException('Nenhuma leitura com consumo para dividir a conta.');
+        }
+        return Invoices::apportion($totalCents, $positive) + array_map(static fn (): int => 0, array_diff_key($consumptions, $positive));
+    }
+
+    /** "1.234,56", "1234.56" ou centavos inteiros → centavos; null vazio; false inválido. */
+    private static function moneyCents(mixed $value): int|false|null
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        if (is_int($value)) {
+            return $value > 0 ? $value : false;
+        }
+        if (!is_string($value) || !preg_match('/^\d{1,3}(\.?\d{3})*(,\d{1,2})?$|^\d+(\.\d{1,2})?$/', trim($value))) {
+            return false;
+        }
+        $text = trim($value);
+        $cents = str_contains($text, ',') ? (int)round((float)str_replace(['.', ','], ['', '.'], $text) * 100) : (int)round((float)$text * 100);
+        return $cents > 0 ? $cents : false;
+    }
+
+    /**
+     * Tipo da fatura em que a conta da leitura entra (ADR 0787) e o vencimento dela: o pedido (0 = boleto separado) ou,
+     * vazio, a fatura não cancelada da competência (a de tipo mensal primeiro).
+     *
+     * @return array{0: ?int, 1: ?string}
+     */
+    private function bundleTarget(int $condominium, string $competence, mixed $requested): array
+    {
+        if ($requested === 0 || $requested === '0') {
+            return [null, null];
+        }
+        $type = $requested === null || $requested === '' ? null : filter_var($requested, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($type === false) {
+            throw new InvalidArgumentException('Fatura do boleto inválida.');
+        }
+        $stmt = $this->pdo->prepare("SELECT i.invoice_type_id, i.due_on FROM erp_invoices i JOIN erp_invoice_types t ON t.id = i.invoice_type_id
+            WHERE i.condominium_id = :c AND i.competence = :m AND i.status <> 'cancelled' AND (:t1 IS NULL OR i.invoice_type_id = :t2)
+            ORDER BY t.recurrence = 'mensal' DESC, i.id LIMIT 1");
+        $stmt->execute(['c' => $condominium, 'm' => $competence, 't1' => $type, 't2' => $type]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (is_array($row)) {
+            return [(int)$row['invoice_type_id'], (string)$row['due_on']];
+        }
+        if ($type !== null) {
+            throw new InvalidArgumentException('Não há fatura deste tipo na competência. Prepare a fatura antes ou escolha "Boleto separado".');
+        }
+        return [null, null];
     }
 
     /** @return array{0: list<array>, 1: ?string} faixas vigentes e a data de vigência usada */
@@ -262,7 +408,7 @@ final class MeterReadings
             $stmt->execute(['k' => $kind, 'c' => $owner, 'd' => $readOn]);
             $validFrom = $stmt->fetchColumn();
             if ($validFrom) {
-                $rows = $this->pdo->prepare("SELECT from_amount, to_amount, price_cents FROM erp_tariffs WHERE kind = :k AND condominium_id <=> :c
+                $rows = $this->pdo->prepare("SELECT band, from_amount, to_amount, price_cents FROM erp_tariffs WHERE kind = :k AND condominium_id <=> :c
                     AND valid_from = :v AND status = 'active' AND deleted_at IS NULL");
                 $rows->execute(['k' => $kind, 'c' => $owner, 'v' => $validFrom]);
                 return [$rows->fetchAll(PDO::FETCH_ASSOC), (string)$validFrom];

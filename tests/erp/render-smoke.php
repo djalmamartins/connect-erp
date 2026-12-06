@@ -515,6 +515,34 @@ foreach ($catalog['pages'] as $id => $page) {
         $assert(str_contains($html, 'Condomínio não encontrado'), 'CN-019: fora do escopo');
         continue;
     }
+    if ($id === 'CN-025') {
+        // Prévia da cobrança do mês (ADR 0786): colunas, falta emitir, sem cobrança, variação, detalhe com links e escape.
+        $item = static fn (array $over = []): array => $over + ['unit_id' => 1, 'source' => 'issued', 'column' => 'Taxa <condominial>', 'description' => 'Taxa 2026-12 — <b>101</b>',
+            'amount_cents' => 50000, 'due_on' => '2026-12-10', 'paid' => false, 'entry_id' => 9];
+        $assembled = \Source\Services\Erp\MonthlyBillingPreview::assemble([1 => ['label' => 'A-101', 'active' => true], 2 => ['label' => 'A-102', 'active' => true]],
+            [$item(), $item(['source' => 'reading', 'column' => 'Água', 'kind' => 'agua', 'amount_cents' => 4000, 'description' => 'Água 2026-12', 'due_on' => null, 'entry_id' => null])], [1 => 40000]);
+        $pvData = static fn (array $over = []): array => $over + ['previewReady' => true, 'previewContext' => 7, 'previewError' => null, 'previewCompetence' => '2026-12', 'previewUnit' => 1,
+            'preview' => ['condominium_id' => 7, 'competence' => '2026-12', 'previous_competence' => '2026-11'] + $assembled];
+        $html = $render('pages/finance/billing-preview', $layoutData->invoke($panel, $user, 'CN-025', $pvData()));
+        $common($html, $id, 'Prévia da cobrança do mês');
+        $save('cn-025', $html);
+        $assert(str_contains($html, 'Taxa &lt;condominial&gt;') && !str_contains($html, '<b>101</b>') && str_contains($html, 'R$ 540,00') && str_contains($html, 'Sem cobrança')
+            && str_contains($html, '+35%') && str_contains($html, 'Faturar em Leituras') && str_contains($html, 'tipo=agua') && str_contains($html, 'id="bp-detail"')
+            && str_contains($html, 'unidade=2') && str_contains($html, 'data-erp-print'), 'CN-025: colunas, total, sem cobrança, variação, detalhe com link e escape');
+        $html = $render('pages/finance/billing-preview', $layoutData->invoke($panel, $user, 'CN-025', $pvData(['previewContext' => null, 'preview' => null])));
+        $assert(str_contains($html, 'Escolha um condomínio'), 'CN-025: pede o condomínio da barra');
+        $html = $render('pages/finance/billing-preview', $layoutData->invoke($panel, $user, 'CN-025', $pvData()));
+        $assert(str_contains($html, 'Confira antes de gerar os boletos') && str_contains($html, '1 unidade(s) sem cobrança') && str_contains($html, 'Emitir em Faturas'), 'CN-025: aviso do que conferir antes dos boletos');
+        $okPreview = \Source\Services\Erp\MonthlyBillingPreview::assemble([1 => ['label' => 'A-101', 'active' => true]], [$item()], [1 => 50000]);
+        $html = $render('pages/finance/billing-preview', $layoutData->invoke($panel, $user, 'CN-025', $pvData(['preview' => ['condominium_id' => 7, 'competence' => '2026-12', 'previous_competence' => '2026-11'] + $okPreview])));
+        $assert(str_contains($html, 'Tudo conferido.') && str_contains($html, '/cobranca/boletos'), 'CN-025: tudo certo leva para gerar os boletos');
+        $dupPreview = \Source\Services\Erp\MonthlyBillingPreview::assemble([1 => ['label' => 'A-101', 'active' => true]], [$item(), $item(['source' => 'draft', 'entry_id' => null])], []);
+        $html = $render('pages/finance/billing-preview', $layoutData->invoke($panel, $user, 'CN-025', $pvData(['preview' => ['condominium_id' => 7, 'competence' => '2026-12', 'previous_competence' => '2026-11'] + $dupPreview])));
+        $assert(str_contains($html, 'Em dobro?') && str_contains($html, 'possível cobrança em dobro'), 'CN-025: possível cobrança em dobro na unidade');
+        $html = $render('pages/finance/billing-preview', $layoutData->invoke($panel, $user, 'CN-025', $pvData(['previewUnit' => null])));
+        $assert(!str_contains($html, 'id="bp-detail"'), 'CN-025: detalhe só com ?unidade');
+        continue;
+    }
     if ($id === 'CN-014') {
         // App da portaria (ADR 0696): aparelhos e porteiros, código de ativação uma vez, escape e CSRF.
         $ghData = static fn (array $over = []): array => $over + ['gatehouseContext' => 7, 'gatehouseError' => null, 'canManage' => true, 'flash' => null,
@@ -742,6 +770,9 @@ preg_match_all('~\sid="([^"]+)"~', $html, $ids);
 $assert(array_keys(array_filter(array_count_values($ids[1]), static fn (int $n): bool => $n > 1)) === [], 'AP-032: sem ids duplicados');
 $html = $invoicePage([$invoiceRow()], false);
 $assert(str_contains($html, 'data-invoice-open=') && !str_contains($html, 'data-invoice-issue=') && !str_contains($html, 'data-invoice-cancel=') && !str_contains($html, 'id="invoice-prepare"'), 'AP-032: sem erp.invoices.manage só consulta');
+$html = $render('pages/finance/invoices', $layoutData->invoke($panel, $user, 'AP-032', ['invoices' => ['data' => [], 'total' => 0, 'page' => 1, 'per_page' => 25, 'pages' => 0], 'canManageInvoices' => true,
+    'unbilledReadings' => [['competence' => '2026-11', 'kind' => 'agua', 'label' => 'Água', 'units' => 3, 'amount_cents' => 12345]]]));
+$assert(str_contains($html, 'Água de 11/2026 ainda não cobrada') && str_contains($html, 'R$ 123,45') && str_contains($html, 'competencia=2026-11&amp;tipo=agua'), 'AP-032: aviso da água não cobrada com link para as Leituras (ADR 0786)');
 $html = $invoicePage([], true, 'empty');
 $assert(str_contains($html, 'Nenhuma fatura encontrada') && str_contains($html, 'Preparar fatura'), 'AP-032: lista vazia orienta a preparar');
 
@@ -1341,7 +1372,12 @@ $html = $agreementPage('AP-042', 'pages/operational/meter-readings', $mrPage(), 
 $common($html, 'AP-042', 'Leituras');
 $assert(str_contains($html, 'data-erp-meter-readings data-api="https://' . $smokeHost . '/api/v1/meter-readings"') && (bool)preg_match('~name=[\x27"]csrf[\x27"]~', $html) && str_contains($html, 'data-competence="2026-11" data-kind="agua"')
     && substr_count($html, 'name="reading"') === 3 && str_contains($html, 'Apto &lt;102&gt;') && str_contains($html, 'A-&lt;2&gt;') && str_contains($html, '12,500 m³') && str_contains($html, 'R$ 87,50')
-    && str_contains($html, 'Cobrada') && str_contains($html, 'Sem tarifa') && str_contains($html, '1 leitura(s) sem tarifa vigente') && str_contains($html, 'Faturar 1 unidade(s)') && str_contains($html, 'Escolha um condomínio na barra superior para faturar'), 'AP-042: folha com leituras, cobrada travada, sem tarifa e faturar');
+    && str_contains($html, 'Cobrada') && str_contains($html, 'Sem tarifa') && str_contains($html, '1 leitura(s) sem tarifa vigente') && str_contains($html, 'Faturar 2 unidade(s)') && str_contains($html, 'Escolha um condomínio na barra superior para faturar'), 'AP-042: folha com leituras, cobrada travada, sem tarifa e faturar (a sem tarifa entra pela divisão da conta, ADR 0787)');
+$assert(substr_count($html, 'erp-meter-kind erp-meter-kind--agua') === 4, 'AP-042: gota da água na frente de cada unidade');
+foreach (['gas' => 'erp-meter-kind--gas', 'energia' => 'erp-meter-kind--energia'] as $mrKind => $mrClass) {
+    $mrHtml = $agreementPage('AP-042', 'pages/operational/meter-readings', $mrPage(['meterKind' => $mrKind]), 'manage');
+    $assert(substr_count($mrHtml, $mrClass) === 4 && !str_contains($mrHtml, 'erp-meter-kind--agua'), "AP-042: ícone do {$mrKind} na frente de cada unidade");
+}
 $html = $agreementPage('AP-042', 'pages/operational/meter-readings', $mrPage(['canManageReadings' => false]));
 $assert(!str_contains($html, 'name="reading"') && !str_contains($html, 'data-meter-bill') && !str_contains($html, 'Salvar leituras') && str_contains($html, '112,500'), 'AP-042: sem erp.meter_readings.manage só consulta');
 $html = $agreementPage('AP-042', 'pages/operational/meter-readings', $mrPage(['meterSheet' => [], 'meterKind' => 'energia']));
@@ -1867,6 +1903,11 @@ foreach ([['suppliers', 'AP-010', '{&quot;legal_name&quot;:&quot;razao_social&qu
 $cnpjHtml = $render('pages/registry/form', $layoutData->invoke($panel, $user, 'AP-010', ['title' => 'Fornecedor', 'definition' => Source\Services\Erp\Registry\Definitions::get('suppliers'), 'recordId' => 3,
     'values' => ['id' => 3], 'errors' => [], 'history' => [], 'condominiums' => [], 'units' => [], 'refs' => [], 'canManage' => false, 'registryAttachment' => null, 'occurrenceTicket' => null, 'recordAction' => null], 'Fornecedor'));
 $assert(!str_contains($cnpjHtml, 'data-erp-cnpj-lookup'), 'AP-010: somente leitura, sem busca do CNPJ');
+$tariffHtml = $render('pages/registry/form', $layoutData->invoke($panel, $user, 'AP-043', ['title' => 'Nova tarifa', 'definition' => Source\Services\Erp\Registry\Definitions::get('tariffs'), 'recordId' => null,
+    'values' => ['condominium_id' => 1, 'kind' => 'gas'], 'errors' => [], 'history' => [], 'condominiums' => [['id' => 1, 'name' => 'Residencial Aurora']], 'units' => [], 'refs' => [], 'canManage' => true,
+    'registryAttachment' => null, 'occurrenceTicket' => null, 'recordAction' => null], 'Nova tarifa'));
+$assert(str_contains($tariffHtml, 'data-erp-kg-converter') && str_contains($tariffHtml, 'id="kg-converter"') && str_contains($tariffHtml, 'data-kg-apply'), 'AP-043: conversor de kg para m³ do gás no formulário de Tarifas (ADR 0787)');
+$assert(str_contains($tariffHtml, 'name="band"'), 'AP-043: faixa pronta (Tarifa fixa, 0 a 5...) no formulário de Tarifas (ADR 0787)');
 
 // Várias unidades num lançamento (ADR 0313): só ao criar, com as unidades do escopo e o modo do valor.
 $entryUnitsForm = static fn (bool $entryUnits, array $values = [], array $errors = []): string => $render('pages/registry/form', $layoutData->invoke($panel, $user, 'AP-023', ['title' => 'Nova', 'definition' => Source\Services\Erp\Registry\Definitions::get('receivables'), 'recordId' => null,

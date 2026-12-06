@@ -898,17 +898,21 @@ final class Definitions
             'page' => 'AP-043', 'table' => 'erp_tariffs', 'route' => '/operacional/tarifas',
             'api' => 'tariffs', 'permission' => 'erp.tariffs', 'label' => 'Tarifas',
             'entity' => 'faixa de tarifa', 'gender' => 'a', 'scope' => 'optional', 'group' => 'operacional',
-            'lead' => 'Faixas progressivas por tipo e vigência. Sem condomínio, vale o padrão da Connect; a tarifa do condomínio substitui o padrão. '
-                . 'A faixa seguinte pode começar no número em que a anterior termina (0 a 10, 10 a 20) ou logo depois (10,001 ou 10,01): '
-                . 'os dois jeitos cobram todo o consumo, sem sobra entre as faixas.',
+            'lead' => 'Tarifa fixa e faixas progressivas por tipo e vigência, como na conta da Copasa: escolha a faixa pronta (0 a 5, 5 a 10...) e informe só o valor. '
+                . 'A tarifa fixa é cobrada todo mês, mesmo sem consumo, e as faixas somam por cima. Sem condomínio, vale o padrão da Connect; a tarifa do condomínio substitui o padrão.',
+            // Faixa pronta (ADR 0787): preenche De, Até e o nome antes de validar.
+            'prepare' => [\Source\Services\Erp\MeterReadings::class, 'applyBand'],
             'fields' => [
                 'condominium_id' => ['label' => 'Condomínio', 'type' => 'condominium', 'span' => 6, 'list' => true, 'hint' => 'Vazio: tarifa padrão da Connect'],
                 'kind' => ['label' => 'Tipo', 'type' => 'select', 'required' => true, 'span' => 3, 'list' => true, 'filter' => true, 'options' => $meterKinds],
-                'name' => ['label' => 'Faixa', 'type' => 'text', 'required' => true, 'max' => 80, 'span' => 3, 'list' => true, 'search' => true, 'hint' => 'Ex.: Faixa 1'],
-                'from_amount' => ['label' => 'De (m³ ou kWh)', 'type' => 'decimal', 'scale' => 3, 'min' => 0, 'max_value' => 999999999.999, 'required' => true, 'span' => 3, 'list' => true,
-                    'hint' => 'Pode ser o "Até" da faixa anterior (10) ou o número seguinte (10,001): os dois cobram igual'],
-                'to_amount' => ['label' => 'Até', 'type' => 'decimal', 'scale' => 3, 'min' => 0, 'max_value' => 999999999.999, 'span' => 3, 'list' => true, 'not_below' => 'from_amount', 'hint' => 'Vazio = sem limite'],
-                'price_cents' => ['label' => 'Valor por m³ (ou kWh)', 'type' => 'money', 'required' => true, 'positive' => true, 'span' => 3, 'list' => true],
+                'band' => ['label' => 'Faixa (m³ ou kWh)', 'type' => 'select', 'span' => 3, 'list' => true, 'filter' => true,
+                    'options' => array_map(static fn (array $b): string => $b[0], \Source\Services\Erp\MeterReadings::bandPresets()),
+                    'hint' => 'Marque a faixa e informe só o valor. "Outra": digite De e Até'],
+                'name' => ['label' => 'Nome', 'type' => 'text', 'max' => 80, 'span' => 3, 'list' => true, 'search' => true, 'hint' => 'Vazio: o nome da faixa'],
+                'from_amount' => ['label' => 'De (m³ ou kWh)', 'type' => 'decimal', 'scale' => 3, 'min' => 0, 'max_value' => 999999999.999, 'span' => 3, 'list' => true,
+                    'hint' => 'Só em "Outra". Pode ser o "Até" da faixa anterior (10) ou o número seguinte (10,001): os dois cobram igual'],
+                'to_amount' => ['label' => 'Até', 'type' => 'decimal', 'scale' => 3, 'min' => 0, 'max_value' => 999999999.999, 'span' => 3, 'list' => true, 'not_below' => 'from_amount', 'hint' => 'Só em "Outra". Vazio = sem limite'],
+                'price_cents' => ['label' => 'Valor por m³ (ou kWh); na tarifa fixa, o valor do mês', 'type' => 'money', 'required' => true, 'positive' => true, 'span' => 3, 'list' => true],
                 'valid_from' => ['label' => 'Vigência a partir de', 'type' => 'date', 'required' => true, 'span' => 3, 'list' => true],
                 'notes' => $notesField,
             ],
