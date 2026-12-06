@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Source\Support;
 
 /**
- * Texto de formulário sem acento virando entidade HTML (ADR 0775).
+ * Texto de formulário sem acento virando entidade HTML (ADR 0777).
  *
  * O FILTER_SANITIZE_FULL_SPECIAL_CHARS do PHP é um htmlentities(): "Marília" era gravado como
  * "Mar&iacute;lia", e toda tela que escapa o nome (Help Desk, app do SAC, API) mostrava a entidade.

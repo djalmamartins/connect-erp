@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Conserta no banco o acento gravado como entidade HTML ("Mar&iacute;lia" → "Marília"), ADR 0775.
+ * Conserta no banco o acento gravado como entidade HTML ("Mar&iacute;lia" → "Marília"), ADR 0777.
  * Sem --aplicar só mostra quantos valores seriam corrigidos, por coluna. Pode rodar de novo sem risco.
  *
  *   docker compose exec -T app php tools/acentos-corrigir.php            (só conta)

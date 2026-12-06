@@ -8,7 +8,7 @@ use MovesOSTests\TestCase;
 use Source\Models\User;
 use Source\Services\Maintenance\LetterEntityRepair;
 
-/** "Mar&iacute;lia" no SAC (ADR 0775): o cadastro grava a letra e o conserto do banco desfaz o que já estava gravado. */
+/** "Mar&iacute;lia" no SAC (ADR 0777): o cadastro grava a letra e o conserto do banco desfaz o que já estava gravado. */
 final class AccentEntitiesIntegrationTest extends TestCase
 {
     public function testUserSaveStoresAccentAsLetter(): void

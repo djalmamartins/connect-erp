@@ -9,7 +9,7 @@ use Source\Support\TextEntities;
 
 /**
  * Conserta o acento gravado como entidade HTML ("Mar&iacute;lia" → "Marília") em todas as colunas de texto
- * do banco atual (ADR 0775). Mexe só na entidade de letra ou símbolo: &amp; &lt; &gt; &quot; &#039; e &nbsp;
+ * do banco atual (ADR 0777). Mexe só na entidade de letra ou símbolo: &amp; &lt; &gt; &quot; &#039; e &nbsp;
  * ficam como estão. Sem $apply, só conta. Pode rodar quantas vezes quiser.
  */
 final class LetterEntityRepair
