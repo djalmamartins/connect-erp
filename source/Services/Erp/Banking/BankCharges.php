@@ -310,6 +310,41 @@ final class BankCharges
         return $this->present($this->row($user, $chargeId)) + ['bundled' => $this->bundledEntries($chargeId)];
     }
 
+    /**
+     * Pix para pagar no balcão (ADR 0765): copia e cola e QR Code em SVG gerado no servidor, só de boleto registrado.
+     * O QR é só o desenho do código que o banco devolveu; nada sai para serviço externo.
+     */
+    public function pix(User $user, int $chargeId): array
+    {
+        $row = $this->row($user, $chargeId);
+        if ((string)$row['status'] !== 'registered') {
+            throw new DomainException('Só boleto registrado e em aberto pode ser pago pelo Pix.');
+        }
+        $code = self::pixOf($row);
+        if ($code === null) {
+            throw new DomainException('O banco não devolveu Pix para este boleto. Use "Consultar no banco" e tente de novo.');
+        }
+        Audit::record('read', 'erp_bank_charges', $chargeId, null, ['pix_qr' => true]);
+        return [
+            'id' => (int)$row['id'], 'our_number' => (string)$row['our_number'], 'amount_cents' => (int)$row['amount_cents'],
+            'due_on' => (string)$row['due_on'], 'pix_copy_paste' => $code, 'test' => !in_array((string)$row['adapter'], BankAdapters::REAL, true),
+            'qr_svg' => \Source\Support\QrCode::svg($code, 240, 'QR Code do Pix do boleto ' . $row['our_number']),
+        ] + $this->whoPays((int)$row['entry_id']);
+    }
+
+    /** Pix do título: o que o banco devolveu ou, no sandbox interno, o Pix de teste não pagável (ADR 0765). */
+    public static function pixOf(array $row): ?string
+    {
+        $code = trim((string)($row['pix_copy_paste'] ?? ''));
+        if ($code !== '') {
+            return $code;
+        }
+        if (($row['adapter'] ?? '') === 'sandbox' && in_array($row['status'] ?? '', ['registered', 'paid'], true)) {
+            return SandboxBankAdapter::pixCode((string)$row['our_number'], (int)$row['amount_cents'], (string)$row['due_on']);
+        }
+        return null;
+    }
+
     /** Grava a resposta do banco num título ainda pendente ou registrado. */
     private function apply(int $chargeId, array $result, string $before = 'pending', ?User $user = null): array
     {
@@ -669,7 +704,7 @@ final class BankCharges
             'status' => (string)$row['status'], 'status_label' => self::STATUSES[$row['status']] ?? (string)$row['status'],
             'our_number' => (string)$row['our_number'], 'amount_cents' => (int)$row['amount_cents'], 'due_on' => (string)$row['due_on'],
             'external_id' => $row['external_id'], 'digitable_line' => $row['digitable_line'], 'barcode' => $row['barcode'],
-            'bank_our_number' => $row['bank_our_number'] ?? null, 'pix_copy_paste' => $row['pix_copy_paste'] ?? null,
+            'bank_our_number' => $row['bank_our_number'] ?? null, 'pix_copy_paste' => self::pixOf($row),
             'pdf_available' => in_array($row['adapter'] ?? '', BankAdapters::REAL, true) && !empty($row['external_id']) && in_array($row['status'], ['registered', 'paid'], true),
             'last_error' => $row['last_error'], 'paid_cents' => $row['paid_cents'] !== null ? (int)$row['paid_cents'] : null,
             'paid_on' => $row['paid_on'], 'registered_at' => $row['registered_at'], 'cancelled_at' => $row['cancelled_at'],

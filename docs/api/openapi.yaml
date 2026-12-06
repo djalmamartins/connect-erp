@@ -2041,6 +2041,39 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { description: 'Boleto ainda não registrado no banco (sem linha digitável)' }
+  /bank-charges/{id}/pix:
+    get:
+      operationId: getBankChargePix
+      summary: Pix do boleto para pagar no balcão, com QR Code em SVG (ADR 0765; erp.bank_charges.view)
+      description: >-
+        Devolve o Pix copia e cola que o banco gerou para o boleto (boleto híbrido) e o QR Code desenhado no
+        servidor. Só boleto registrado. No sandbox interno o código é de teste e não pode ser pago (test = true).
+      security: [{ session: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200':
+          description: Pix do boleto
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id: { type: integer }
+                      our_number: { type: string }
+                      amount_cents: { type: integer }
+                      due_on: { type: string, format: date }
+                      pix_copy_paste: { type: string }
+                      qr_svg: { type: string, nullable: true, description: 'SVG inline; null se o gerador de QR não estiver instalado' }
+                      test: { type: boolean }
+                      unit_label: { type: string, nullable: true }
+                      payer_name: { type: string, nullable: true }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'Boleto não registrado ou sem Pix devolvido pelo banco' }
   /webhooks/bank/{adapter}/{secret}:
     post:
       operationId: receiveBankWebhook

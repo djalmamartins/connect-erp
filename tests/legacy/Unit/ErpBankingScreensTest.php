@@ -51,6 +51,30 @@ final class ErpBankingScreensTest extends TestCase
         }
     }
 
+    /** Pix no balcão (ADR 0765): botão em todo boleto registrado com Pix, janela com QR Code e rota só de leitura. */
+    public function testPixButtonOpensQrCodeDialog(): void
+    {
+        $charges = $this->file('container/erp/connect/v1/pages/finance/bank-charges.php');
+        self::assertStringContainsString('data-charge-pix="<?= (int)$charge[\'id\'] ?>"', $charges);
+        self::assertStringContainsString('id="charge-pix"', $charges);
+        self::assertStringContainsString('data-pix-qr', $charges);
+        self::assertStringContainsString('data-pix-copy', $charges);
+        $routes = $this->file('index.php');
+        self::assertStringContainsString('$route->get("/bank-charges/{id}/pix", "Banking:pix"', $routes);
+        foreach (['assets/js/erp.js', 'assets/erp.min.js'] as $file) {
+            self::assertStringContainsString("'/pix'", $this->file('container/erp/connect/v1/' . $file), $file);
+        }
+        self::assertStringContainsString('BankCharges::pixOf($charge)', $this->file('source/Services/Erp/BillingLetter.php'), 'Boleto impresso usa o mesmo Pix.');
+        self::assertStringContainsString('/bank-charges/{id}/pix:', $this->file('docs/api/openapi.yaml'));
+    }
+
+    public function testPixQrCodeIsDrawnOnTheServer(): void
+    {
+        $svg = \Source\Support\QrCode::svg('SANDBOX-PIX TESTE-NAO-PAGAVEL 0000000008 1234 20261210', 240, 'QR Code do Pix');
+        self::assertNotNull($svg);
+        self::assertStringStartsWith('<svg role="img" aria-label="QR Code do Pix"', $svg);
+    }
+
     public function testJavascriptCallsEveryEndpointInSourceAndBundle(): void
     {
         foreach (['assets/js/erp.js', 'assets/erp.min.js'] as $file) {
