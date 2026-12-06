@@ -19,7 +19,7 @@ Este guia é para quem está chegando. Ele não ensina tela por tela (cada tela 
 rota: /dashboard
 legenda: A tela inicial do ERP
 1: menu | Menu lateral com todas as áreas
-2: header select >> nth=0 | Condomínio da barra superior: vale para todas as telas
+2: header .erp-condo-switch | Condomínio da barra superior: vale para todas as telas
 ```
 
 ## Os botões de ação das listas
