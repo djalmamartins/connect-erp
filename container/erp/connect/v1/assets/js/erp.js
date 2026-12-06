@@ -13,6 +13,29 @@
   var $$ = function (selector, root) { return Array.prototype.slice.call((root || document).querySelectorAll(selector)); };
   var mobile = window.matchMedia('(max-width: 900px)');
 
+  /* Dica nos botões só de ícone (06/12/2026, ADR 0765) ---------------------
+   * Quem nunca usou o sistema precisa saber o que cada lápis, olho ou lixeira faz: todo botão ou link que só tem
+   * ícone ganha a dica (title) do próprio aria-label, inclusive os que aparecem depois (modais, listas por API). */
+  var hintIconOnly = function (root) {
+    var scope = root && root.querySelectorAll ? root : document;
+    var targets = $$('a, button, summary', scope);
+    if (scope.matches && scope.matches('a, button, summary')) targets.push(scope);
+    targets.forEach(function (el) {
+      if (el.hasAttribute('title') || !el.querySelector('svg')) return;
+      if ((el.textContent || '').trim() !== '') return;
+      var label = el.getAttribute('aria-label');
+      if (label) el.setAttribute('title', label.trim());
+    });
+  };
+  hintIconOnly(document);
+  if ('MutationObserver' in window && document.body) {
+    new MutationObserver(function (changes) {
+      changes.forEach(function (change) {
+        Array.prototype.forEach.call(change.addedNodes, function (node) { if (node.nodeType === 1) hintIconOnly(node); });
+      });
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+
   /* Avisos (ADR 0120) ------------------------------------------------------
    * Cartões no canto superior direito: sucesso, alerta, erro e informação, com título, mensagem e X.
    * No sucesso, a marca da Connect se apaga, vira uma bolinha e desenha o check, uma vez só.

@@ -600,6 +600,11 @@ body.studio-v2 { min-width: 320px; margin: 0; overflow-x: hidden; background: va
 .studio-v2 .studio-table td small { margin-top: 2px; color: var(--studio-muted); font-size: .74rem }
 .studio-v2 .studio-table th.studio-table-action,
 .studio-v2 .studio-table td.studio-table-action { width: 1%; text-align: right; white-space: nowrap }
+/* Coluna de ações presa à direita (06/12/2026, ADR 0765): na tela do notebook o resto da linha rola para o lado e os
+   botões continuam à vista, no mesmo tamanho. */
+.studio-v2 .studio-table td.studio-table-action { position: sticky; right: 0; z-index: 1; background: var(--studio-surface, #fff); box-shadow: -10px 0 10px -10px rgba(0, 0, 0, .18) }
+.studio-v2 .studio-table th.studio-table-action { position: sticky; right: 0; z-index: 2; box-shadow: -10px 0 10px -10px rgba(0, 0, 0, .18) }
+.studio-v2 .studio-table td.studio-table-action .studio-icon-action { flex: none }
 .studio-v2 .studio-table-empty,
 .studio-v2 .studio-empty { padding: 40px 18px !important; color: var(--studio-muted) !important; font-size: var(--studio-font-md); text-align: center }
 .studio-v2 .studio-table tbody tr:hover .studio-empty { background: transparent }
