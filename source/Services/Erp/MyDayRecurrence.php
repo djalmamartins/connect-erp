@@ -193,18 +193,19 @@ final class MyDayRecurrence
         $from = $rule['generated_until'] !== null ? (new DateTimeImmutable((string)$rule['generated_until']))->modify('+1 day') : new DateTimeImmutable((string)$rule['starts_on']);
         $days = self::dates((string)$rule['frequency'], new DateTimeImmutable((string)$rule['starts_on']), $rule['month_day'] !== null ? (int)$rule['month_day'] : null,
             $from, $until, $rule['ends_on'] !== null ? new DateTimeImmutable((string)$rule['ends_on']) : null);
+        $stored = WeekendShift::stored($this->pdo);
         $insert = $this->pdo->prepare('INSERT INTO studio_calendar_events (title, description, starts_at, ends_at, type, status, assigned_to, condominium_id,
-                recurrence_id, occurs_on, shifted_from, created_by)
-            VALUES (?, ?, ?, ?, ?, \'scheduled\', ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE id = id');
+                recurrence_id, occurs_on, ' . ($stored ? 'shifted_from, ' : '') . 'created_by)
+            VALUES (?, ?, ?, ?, ?, \'scheduled\', ?, ?, ?, ?, ' . ($stored ? '?, ' : '') . '?) ON DUPLICATE KEY UPDATE id = id');
         $created = 0;
         $local = (new WeekendShift($this->pdo))->local($rule['condominium_id'] !== null ? (int)$rule['condominium_id'] : null);
         foreach (self::businessDays((string)$rule['frequency'], $days, $local) as $occurs => $day) {
-            $insert->execute([
+            $insert->execute(array_merge([
                 $rule['title'], $rule['description'], $day . ' ' . substr((string)$rule['start_time'], 0, 8),
                 $rule['end_time'] !== null ? $day . ' ' . substr((string)$rule['end_time'], 0, 8) : null,
                 $rule['type'], (int)$rule['assigned_to'], $rule['condominium_id'] !== null ? (int)$rule['condominium_id'] : null,
-                $recurrenceId, $occurs, $occurs !== $day ? $occurs : null, (int)($rule['created_by'] ?? $rule['assigned_to']),
-            ]);
+                $recurrenceId, $occurs], $stored ? [$occurs !== $day ? $occurs : null] : [], [(int)($rule['created_by'] ?? $rule['assigned_to']),
+            ]));
             $created += $insert->rowCount() === 1 ? 1 : 0;
         }
         $last = $until->format('Y-m-d');

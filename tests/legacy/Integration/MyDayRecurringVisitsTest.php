@@ -146,6 +146,28 @@ final class MyDayRecurringVisitsTest extends TestCase
         self::assertSame('2026-11-30', $this->pdo->query("SELECT MIN(occurs_on) FROM studio_calendar_events WHERE recurrence_id = {$past['recurrence_id']}")->fetchColumn());
     }
 
+    public function testMyDayKeepsWorkingBeforeTheWeekendMigrationRuns(): void
+    {
+        // 06/12: no Mac, a migration 20261206_1600 não tinha rodado e o Meu Dia deu 500. Sem a coluna, segue sem guardar o dia original.
+        $this->pdo->exec('ALTER TABLE studio_calendar_events DROP COLUMN shifted_from');
+        \Source\Services\Erp\WeekendShift::forgetStored();
+        try {
+            $me = $this->user([], [$this->condo]);
+            $today = new DateTimeImmutable('2026-12-07');
+            $made = $this->service->create($me, ['title' => 'Conferir bombas', 'date' => '2026-12-13', 'start' => '10:00'], $today);
+            self::assertSame('2026-12-11', $made['date']);
+            $this->service->create($me, ['title' => 'Ronda', 'date' => '2026-12-08', 'start' => '07:00', 'repeat' => 'daily', 'repeat_until' => '2026-12-20'], $today);
+            $day = $this->service->day($me, new DateTimeImmutable('2026-12-11'), $today);
+            self::assertCount(2, $day['events']);
+            self::assertNull($day['events'][1]['shift_label'] ?? null);
+            $this->service->overdue($me, new DateTimeImmutable('2026-12-14'));
+            $this->expectStatus(422, fn () => $this->service->pushForward($me, $made['id']));
+        } finally {
+            $this->pdo->exec('ALTER TABLE studio_calendar_events ADD COLUMN IF NOT EXISTS shifted_from date DEFAULT NULL AFTER occurs_on');
+            \Source\Services\Erp\WeekendShift::forgetStored();
+        }
+    }
+
     public function testWeekendTaskGoesToFridayAndCanBePushedToMonday(): void
     {
         // ADR 0771: sábado e domingo resolvem na sexta; quem está com a tarefa passa para a segunda se precisar.

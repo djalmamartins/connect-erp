@@ -2,7 +2,7 @@
 
 - Status: Aceito
 - Data: 06/12/2026
-- ERP: 1.9.36
+- ERP: 1.9.38
 - Relacionadas: 0767 (links dos e-mails com o endereço do ambiente), 0112 (token depois do #), 0302 (host do app)
 
 ## Contexto
