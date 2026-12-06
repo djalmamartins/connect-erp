@@ -59,7 +59,7 @@ final class AssemblyReadinessTest extends TestCase
         $root = dirname(__DIR__, 3);
         $service = (string)file_get_contents($root . '/source/Services/Erp/AssemblyReadiness.php');
         foreach (['$assemblies->find($user, $assemblyId)', 'Assemblies::decide(', 'Assemblies::weight(', '$assemblies->overdueCents(', '$assemblies->totalWeight(',
-            'Assemblies::MIN_NOTICE_DAYS', '->measures($user, $condominium)'] as $needle) {
+            'Assemblies::MIN_NOTICE_DAYS', '$assemblies->noticeDays($condominium', '->measures($user, $condominium)'] as $needle) {
             self::assertStringContainsString($needle, $service, 'Reusa: ' . $needle);
         }
         foreach (['INSERT ', 'UPDATE ', 'Audit::record', 'NotificationOutbox', 'Announcements', 'SELECT '] as $needle) {

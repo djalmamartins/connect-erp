@@ -16,21 +16,22 @@ use Source\Services\CondominiumScope;
  * votação que o item não tem como ser aprovado ou que metade das unidades não pode votar por fração.
  *
  * Reusa as regras e os dados da própria assembleia, sem cálculo paralelo:
- * - Assemblies::find (escopo e itens), Assemblies::MIN_NOTICE_DAYS (prazo do edital, o mesmo do convene);
+ * - Assemblies::find (escopo e itens), Assemblies::noticeDays (prazo do edital do condomínio, normal ou de urgência, o
+ *   mesmo do convene; ADR 0780);
  * - Assemblies::totalWeight (o total que a apuração usa), Assemblies::overdueCents (a mesma regra que tira o voto do
  *   inadimplente no checkIn, ADR 0039), Assemblies::weight e Assemblies::decide (o peso e a apuração);
  * - UnitBatch::measures (unidades ativas, soma das frações e frações faltando, com a tolerância params.fraction_tolerance).
  *
  * Regra pura evaluate() sobre esses fatos:
  * Erro (a assembleia sai errada assim):
- * - notice_deadline: rascunho com a primeira convocação a menos de MIN_NOTICE_DAYS dias (o convene vai recusar);
+ * - notice_deadline: rascunho com a primeira convocação antes do prazo do edital (o convene vai recusar);
  * - no_units: o condomínio não tem unidade ativa;
  * - fraction_missing: item votado por fração e unidade ativa sem fração ideal (o voto dela é recusado);
  * - quorum_unreachable: nem com todas as unidades aptas votando sim o item é aprovado (inadimplentes de fora, quórum
  *   de dois terços ou unanimidade sobre o total do condomínio).
  * Aviso: fraction_sum (frações completas, mas a soma não dá 100%); debtors (unidades que hoje não votariam, com a
  * parte do total).
- * Informação: no_second_call (sem segunda convocação).
+ * Informação: no_second_call (sem segunda convocação); urgent (convocação de urgência, com o prazo curto).
  *
  * Só para assembleia em rascunho, convocada ou aberta; encerrada ou cancelada = DomainException (422). Escopo pela
  * assembleia (fora = RegistryNotFound, 404). Saem contagens, percentuais e a pauta: nenhuma unidade, morador ou valor.
@@ -51,7 +52,9 @@ final class AssemblyReadiness
     /**
      * Regra pura da conferência.
      *
-     * @param array{status:string, first_call_at:string, second_call_at:?string, now:string, units:int, debtors:int, missing_fraction:int,
+     * notice_days (opcional, padrão Assemblies::MIN_NOTICE_DAYS) e urgent (opcional) vêm do condomínio e da assembleia (ADR 0780).
+     *
+     * @param array{status:string, first_call_at:string, second_call_at:?string, now:string, notice_days?:int, urgent?:bool, units:int, debtors:int, missing_fraction:int,
      *   fraction_sum:float, fraction_complete:bool, items:list<array{id:int, position:int, title:string, vote_basis:string, quorum:string, total:int, eligible:int}>} $facts
      */
     public static function evaluate(array $facts): array
@@ -60,10 +63,12 @@ final class AssemblyReadiness
         $add = static function (string $code, string $level, string $message, int $count = 0) use (&$checks): void {
             $checks[] = ['code' => $code, 'level' => $level, 'message' => $message, 'count' => $count];
         };
-        $deadline = (new \DateTimeImmutable($facts['now']))->modify('+' . Assemblies::MIN_NOTICE_DAYS . ' days');
+        $days = max(1, (int)($facts['notice_days'] ?? Assemblies::MIN_NOTICE_DAYS));
+        $urgent = !empty($facts['urgent']);
+        $deadline = (new \DateTimeImmutable($facts['now']))->modify('+' . $days . ' days');
         if ($facts['status'] === 'draft' && new \DateTimeImmutable($facts['first_call_at']) < $deadline) {
-            $add('notice_deadline', 'error', sprintf('O edital precisa sair com pelo menos %d dias de antecedência: mude a data da primeira convocação para %s ou depois.',
-                Assemblies::MIN_NOTICE_DAYS, $deadline->format('d/m/Y H:i')));
+            $add('notice_deadline', 'error', sprintf('O edital %sprecisa sair com pelo menos %s de antecedência: mude a data da primeira convocação para %s ou depois.',
+                $urgent ? 'de urgência ' : '', Assemblies::days($days), $deadline->format('d/m/Y H:i')));
         }
         if ($facts['units'] === 0) {
             $add('no_units', 'error', 'O condomínio não tem unidade ativa: ninguém pode votar.');
@@ -90,6 +95,9 @@ final class AssemblyReadiness
         }
         if ($facts['second_call_at'] === null) {
             $add('no_second_call', 'info', 'Sem segunda convocação: se não houver quórum na primeira, a assembleia não acontece.');
+        }
+        if ($urgent) {
+            $add('urgent', 'info', sprintf('Convocação de urgência: prazo de %s. Confira se a convenção permite e se o motivo está claro no edital.', Assemblies::days($days)));
         }
         $count = static fn (string $level): int => count(array_filter($checks, static fn (array $c): bool => $c['level'] === $level));
         return ['ready' => $count('error') === 0, 'errors' => $count('error'), 'warnings' => $count('warning'), 'checks' => $checks, 'items' => $items];
@@ -131,6 +139,7 @@ final class AssemblyReadiness
         }
         $result = self::evaluate(['status' => (string)$assembly['status'], 'first_call_at' => (string)$assembly['first_call_at'],
             'second_call_at' => $assembly['second_call_at'] === null ? null : (string)$assembly['second_call_at'], 'now' => $now->format('Y-m-d H:i:s'),
+            'urgent' => (bool)$assembly['urgent'], 'notice_days' => $assemblies->noticeDays($condominium, (bool)$assembly['urgent']),
             'units' => count($measures['units']), 'debtors' => $debtors, 'missing_fraction' => (int)$measures['missing_fraction'],
             'fraction_sum' => (float)$measures['fraction_sum'], 'fraction_complete' => (bool)$measures['complete'], 'items' => $items]);
         return ['assembly_id' => $assemblyId, 'condominium_id' => $condominium, 'status' => (string)$assembly['status'],

@@ -2,7 +2,7 @@
 
 - Status: Aceito
 - Data: 06/12/2026
-- ERP: 1.9.47
+- ERP: 1.9.48
 - Relacionadas: 0047 e 0049 (Disco Virtual), 0302 (documentos no app do morador), 0683 (o que o inquilino vê),
   0686 (síndico e conselho), 0735 (grupos do comunicado), 0765 (ações só com ícone e dica pelo aria-label),
   0628 e 0708 (envio de arquivos padrão)
@@ -31,7 +31,7 @@ o vínculo com a unidade vem de `erp_residents.relationship` (owner, tenant, res
 
 ## Decisão
 
-1. Coluna `erp_documents.visible_to` (migration `20261206_2030_virtual_disk_audience`): `all` (todos os moradores)
+1. Coluna `erp_documents.visible_to` (migration `20261206_2040_virtual_disk_audience`): `all` (todos os moradores)
    ou lista separada por vírgula de `sindico`, `conselho`, `owner`, `tenant`. NULL = só a equipe.
    `shared_with_residents` continua e acompanha (1 quando há público), para não mexer no checklist de chegada e na
    limpeza de cópias. O que já estava "Mostrar" vira `all` na migration; marcado sem `visible_to` também conta como
