@@ -371,6 +371,32 @@ try {
     fwrite(STDERR, 'Prestação de contas fictícia não gerada: ' . $error->getMessage() . "\n");
 }
 
+// Uma tarefa da Ana que ficou para trás (ADR 0658), para o print do Meu Dia mostrar o quadro "Ficou para trás"
+// em qualquer dia em que os prints rodarem (os compromissos do checklist dependem da data e às vezes ficam todos no futuro).
+$lateDay = new DateTimeImmutable('-3 days');
+while ((int)$lateDay->format('N') >= 6) $lateDay = $lateDay->modify('-1 day');
+$pdo->prepare("INSERT INTO studio_calendar_events (title, starts_at, ends_at, type, status, assigned_to, condominium_id, created_by) VALUES (?, ?, ?, 'task', 'scheduled', ?, ?, ?)")
+    ->execute(['Ligar para a Copasa sobre a leitura do hidrômetro', $lateDay->format('Y-m-d') . ' 10:00:00', $lateDay->format('Y-m-d') . ' 10:30:00', $userId, $alpha, $userId]);
+
+// Avisos de atraso (ADR 0601) dos boletos fictícios em atraso, nos marcos de 10/15/30/45/60 dias, para o relatório
+// "Avisos de atraso enviados" (CN-022) ter linhas no print. Só o registro do aviso: nada entra em fila nem é enviado.
+try {
+    $notice = $pdo->prepare("INSERT IGNORE INTO erp_resident_charge_notices (condominium_id, unit_id, item_type, item_id, milestone, notified_on, event_key) VALUES (?, ?, 'charge', ?, ?, ?, ?)");
+    $late = $pdo->prepare("SELECT ch.id, ch.condominium_id, e.unit_id, ch.due_on FROM erp_bank_charges ch JOIN erp_entries e ON e.id = ch.entry_id
+        WHERE ch.condominium_id = ? AND ch.status IN ('pending', 'registered') AND e.unit_id IS NOT NULL AND ch.due_on <= ? ORDER BY ch.due_on, ch.id");
+    $late->execute([$alpha, (new DateTimeImmutable('-10 days'))->format('Y-m-d')]);
+    foreach ($late->fetchAll(PDO::FETCH_ASSOC) as $row) {
+        $daysLate = (int)(new DateTimeImmutable((string)$row['due_on']))->diff(new DateTimeImmutable('today'))->format('%a');
+        foreach ([10, 15, 30, 45, 60] as $milestone) {
+            if ($milestone > $daysLate) break;
+            $on = (new DateTimeImmutable((string)$row['due_on']))->modify("+{$milestone} days")->format('Y-m-d');
+            $notice->execute([(int)$row['condominium_id'], (int)$row['unit_id'], (int)$row['id'], $milestone, $on, 'demo:charge.overdue:' . $row['id'] . ':' . $milestone]);
+        }
+    }
+} catch (\Throwable $error) {
+    fwrite(STDERR, 'Avisos de atraso fictícios não gerados: ' . $error->getMessage() . "\n");
+}
+
 echo "HELP_USER=ajuda@connect.demo\nHELP_PASSWORD={$password}\nHELP_RESIDENT=morador@connect.demo\n";
 
 /** CPF fictício com dígitos verificadores válidos (o cadastro confere o documento). */
