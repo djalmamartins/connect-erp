@@ -13,6 +13,7 @@ use Source\Services\Erp\UnitDocuments;
 use Source\Services\Erp\Registry\RegistryNotFound;
 use Source\Services\Erp\Registry\RegistryValidationException;
 use Source\Services\Erp\ResidentPortalPermissions;
+use Source\Services\Erp\VirtualDisk;
 use Source\Services\Resident\ResidentCertificates;
 use Source\Services\Resident\ResidentFeatureDisabled;
 use Source\Services\Resident\ResidentHousehold;
@@ -252,6 +253,48 @@ final class ResidentAppIntegrationTest extends TestCase
         self::assertFalse($disk->find($this->admin, $id)['shared_with_residents']);
         self::assertTrue($disk->share($this->admin, $id, true)['shared_with_residents']);
         self::assertSame(1, (int)$this->pdo->query("SELECT COUNT(*) FROM system_audit_logs WHERE entity = 'erp_documents' AND action = 'update'")->fetchColumn());
+    }
+
+    /** ADR 0782: quem vê cada arquivo no app segue o vínculo (proprietário, inquilino) e o cargo no síndico e conselho. */
+    public function testDocumentAudienceFollowsRelationshipAndBoard(): void
+    {
+        $this->enable($this->alpha, ['documents']);
+        $tenant = $this->resident($this->alpha, $this->unitA, 'Caio Inquilino', 'tenant');
+        $insert = $this->pdo->prepare("INSERT INTO erp_documents (condominium_id, folder, title, original_name, path, mime, size_bytes, sha256) VALUES (?, ?, ?, 'a.pdf', ?, 'application/pdf', 10, ?)");
+        $ids = [];
+        foreach (['Ata geral' => 'a', 'Orçamento da pintura' => 'b', 'Contrato da Cemig' => 'c', 'Prestação de outubro' => 'd', 'Planta do subsolo' => 'e'] as $title => $ch) {
+            $insert->execute([$this->alpha, $title === 'Prestação de outubro' ? 'notas_fiscais' : 'outros', $title, '1/2026/' . str_repeat($ch, 32) . '.pdf', str_repeat($ch, 64)]);
+            $ids[$title] = (int)$this->pdo->lastInsertId();
+        }
+        $disk = new VirtualDisk($this->pdo);
+        $disk->setAudience($this->admin, $ids['Ata geral'], ['all']);
+        $saved = $disk->setAudience($this->admin, $ids['Orçamento da pintura'], ['owner', 'sindico', 'conselho']);
+        self::assertSame(['sindico', 'conselho', 'owner'], $saved['visible_to']);
+        self::assertSame(['Síndico', 'Conselho', 'Proprietários'], $saved['visible_labels']);
+        self::assertTrue($saved['shared_with_residents']);
+        $disk->setAudience($this->admin, $ids['Contrato da Cemig'], ['sindico']);
+        $disk->setAudience($this->admin, $ids['Prestação de outubro'], 'owner,tenant');
+        self::assertSame([], $disk->setAudience($this->admin, $ids['Planta do subsolo'], [])['visible_to'], 'Nada marcado = só a equipe.');
+
+        $portal = new ResidentPortal($this->pdo);
+        $titles = fn (User $user): array => array_column($portal->documents($this->link($user)), 'title');
+        self::assertEqualsCanonicalizing(['Ata geral', 'Orçamento da pintura', 'Prestação de outubro'], $titles($this->morador), 'Proprietário.');
+        self::assertEqualsCanonicalizing(['Ata geral', 'Prestação de outubro'], $titles($tenant), 'O inquilino não vê o orçamento.');
+        self::assertSame(['Ata geral'], $titles($this->vizinho), 'Morador sem vínculo de proprietário ou inquilino vê só o de todos.');
+        $folders = array_column($portal->documents($this->link($tenant)), 'folder', 'title');
+        self::assertSame('prestacao_contas', $folders['Prestação de outubro'], 'Nota fiscal aparece em Prestação de contas.');
+
+        // O vizinho vira conselheiro fiscal: passa a ver o orçamento, mas não o contrato só do síndico.
+        $this->pdo->prepare("INSERT INTO erp_board_members (condominium_id, role, name, resident_id, term_starts_on, term_ends_on) VALUES (?, 'fiscal', 'Beto Vizinho', ?, CURDATE() - INTERVAL 1 MONTH, CURDATE() + INTERVAL 1 YEAR)")
+            ->execute([$this->alpha, (int)$this->link($this->vizinho)['resident_id']]);
+        self::assertEqualsCanonicalizing(['Ata geral', 'Orçamento da pintura'], $titles($this->vizinho), 'Conselho.');
+        // Mandato vencido não conta.
+        $this->pdo->exec("UPDATE erp_board_members SET term_ends_on = CURDATE() - INTERVAL 1 DAY");
+        self::assertSame(['Ata geral'], $titles($this->vizinho), 'Mandato vencido.');
+
+        self::assertSame(4, (int)$this->pdo->query("SELECT COUNT(*) FROM system_audit_logs WHERE entity = 'erp_documents' AND action = 'update'")->fetchColumn(), 'Cada mudança auditada (a planta já estava só com a equipe).');
+        $this->expectException(RegistryNotFound::class);
+        $portal->documentFile($this->link($tenant), $ids['Orçamento da pintura']);
     }
 
     /** ADR 0305: a ocorrência do morador é um chamado; ele vê só os dele, conversa e não responde chamado fechado. */

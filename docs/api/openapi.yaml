@@ -7793,11 +7793,11 @@ paths:
       security: [{ session: [] }]
       parameters:
         - { name: condominium_id, in: query, schema: { type: integer }, description: 'Vazio = todos os condomínios do escopo' }
-        - { name: folder, in: query, schema: { type: string, enum: [atas, contratos, plantas, notas_fiscais, comprovantes, documentos, outros] } }
+        - { name: folder, in: query, schema: { type: string, enum: [atas, contratos, plantas, prestacao_contas, notas_fiscais, comprovantes, documentos, comunicados, outros] }, description: 'prestacao_contas reúne também notas_fiscais e comprovantes (ADR 0782)' }
         - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: Título ou nome do arquivo }
         - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
       responses:
-        '200': { description: 'Lista paginada (50 por página): id, folder, title, original_name, mime, size_bytes, sha256, uploaded_at' }
+        '200': { description: 'Lista paginada (50 por página): id, folder, screen_folder, title, original_name, mime, size_bytes, sha256, uploaded_at, visible_to, visible_labels' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
     post:
@@ -7810,7 +7810,7 @@ paths:
       security: [{ session: [], csrf: [] }]
       requestBody:
         required: true
-        content: { multipart/form-data: { schema: { type: object, required: [condominium_id, folder, file], properties: { condominium_id: { type: integer }, folder: { type: string, enum: [atas, contratos, plantas, notas_fiscais, comprovantes, documentos, outros] }, title: { type: string, maxLength: 160 }, file: { type: string, format: binary } } } } }
+        content: { multipart/form-data: { schema: { type: object, required: [condominium_id, folder, file], properties: { condominium_id: { type: integer }, folder: { type: string, enum: [atas, contratos, plantas, prestacao_contas, notas_fiscais, comprovantes, documentos, comunicados, outros] }, title: { type: string, maxLength: 160 }, visible_to: { type: string, description: 'Quem vê no app do morador (ADR 0782), separado por vírgula ou repetido como visible_to[]: all, sindico, conselho, owner, tenant. Vazio = só a equipe' }, file: { type: string, format: binary } } } } }
       responses:
         '201': { description: Arquivo enviado }
         '401': { $ref: '#/components/responses/Unauthenticated' }
@@ -7857,7 +7857,7 @@ paths:
     post:
       operationId: shareVirtualDiskFile
       summary: 'Mostra ou esconde o arquivo no aplicativo do morador (erp.documents.manage, ADR 0302)'
-      description: 'Corpo { shared: true|false }. Só arquivos liberados pelo antivírus podem ser baixados pelo morador. Auditado.'
+      description: 'Corpo { shared: true|false }. true = todos os moradores, false = só a equipe (ADR 0782; para escolher o público use /documents/{id}/audience). Só arquivos liberados pelo antivírus podem ser baixados pelo morador. Auditado.'
       security: [{ session: [], csrf: [] }]
       parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
       requestBody:
@@ -7870,6 +7870,23 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '419': { $ref: '#/components/responses/CsrfInvalid' }
         '422': { description: shared ausente ou inválido }
+  /documents/{id}/audience:
+    post:
+      operationId: setVirtualDiskFileAudience
+      summary: 'Escolhe quem vê o arquivo no aplicativo do morador (erp.documents.manage, ADR 0782)'
+      description: 'Corpo { visible_to: [...] } com all (todos os moradores), sindico (síndico e subsíndico), conselho (conselheiros e suplentes), owner (proprietários) e tenant (inquilinos). Lista vazia = só a equipe. all vale por todos. Síndico e conselho pelo cadastro Síndico e conselho, com mandato em dia. Auditado.'
+      security: [{ session: [], csrf: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [visible_to], properties: { visible_to: { type: array, items: { type: string, enum: [all, sindico, conselho, owner, tenant] } } } } } }
+      responses:
+        '200': { description: '{ data: arquivo com visible_to (lista; [] = só a equipe), visible_labels e shared_with_residents }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { description: visible_to ausente, não é lista ou tem público desconhecido }
   /entries/{id}/attachments:
     get:
       operationId: listEntryAttachments

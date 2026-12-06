@@ -2227,20 +2227,28 @@ return [
         ],
     ],
     'AP-122' => [
-        'faz' => 'Guarde os arquivos do condomínio organizados por pasta: atas, contratos, plantas, notas fiscais, apólices. Os arquivos ficam fora do site e só baixa quem tem acesso ao condomínio.',
+        'faz' => 'Guarde os arquivos do condomínio por pasta (atas, contratos, plantas, prestação de contas, documentos do condomínio, comunicados e outros) e escolha quem vê cada um no app do morador: síndico, conselho, proprietários, inquilinos ou todos os moradores.',
         'artigo' => 'disco-virtual',
         'topicos' => [
+            [
+                'id' => 'as-pastas',
+                'title' => 'As pastas',
+            ],
             [
                 'id' => 'enviar-arquivo',
                 'title' => 'Enviar arquivo',
             ],
             [
-                'id' => 'pesquisar-e-filtrar',
-                'title' => 'Pesquisar e filtrar',
+                'id' => 'quem-ve-no-app-do-morador',
+                'title' => 'Quem vê no app do morador',
             ],
             [
-                'id' => 'mostrar-aos-moradores',
-                'title' => 'Mostrar aos moradores',
+                'id' => 'baixar-e-excluir',
+                'title' => 'Baixar e excluir',
+            ],
+            [
+                'id' => 'pesquisar',
+                'title' => 'Pesquisar',
             ],
         ],
     ],

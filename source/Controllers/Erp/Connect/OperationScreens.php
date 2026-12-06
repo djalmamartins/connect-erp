@@ -44,21 +44,23 @@ final class OperationScreens
 
     /**
      * Disco Virtual (AP-122, ADR 0047 e 0049) no contexto da barra superior: arquivos por pasta
-     * (?pasta=, ?q=, ?pagina=) e os condomínios do escopo para enviar. null = sem permissão ou sem
+     * (?pasta=, ?q=, ?pagina=), os cartões das pastas com quantidade e tamanho (ADR 0782) e os condomínios do escopo para enviar. null = sem permissão ou sem
      * banco (a tela segue com a demonstração). Enviar, baixar e excluir usam /api/v1/documents.
      *
      * @return array<string, mixed>
      */
     private function virtualDiskData(User $user): array
     {
-        $folder = is_string($_GET['pasta'] ?? null) && isset(VirtualDisk::FOLDERS[$_GET['pasta']]) ? $_GET['pasta'] : null;
+        $folder = is_string($_GET['pasta'] ?? null) && isset(VirtualDisk::FOLDERS[$_GET['pasta']]) ? VirtualDisk::screenFolder($_GET['pasta']) : null;
         $q = is_string($_GET['q'] ?? null) ? trim(mb_substr($_GET['q'], 0, 100)) : '';
-        $data = ['diskFiles' => null, 'diskFolder' => $folder, 'diskQuery' => $q, 'diskCondominiums' => [], 'canManageFiles' => false];
+        $data = ['diskFiles' => null, 'diskFolder' => $folder, 'diskQuery' => $q, 'diskCondominiums' => [], 'canManageFiles' => false, 'diskSummary' => null];
         if (Connect::databaseDisabled() || !Access::can('erp.documents.view', $user)) {
             return $data;
         }
         try {
-            $data['diskFiles'] = (new VirtualDisk())->list($user, CondominiumContext::id(), ['folder' => $folder, 'q' => $q, 'page' => $_GET['pagina'] ?? 1]);
+            $disk = new VirtualDisk();
+            $data['diskFiles'] = $disk->list($user, CondominiumContext::id(), ['folder' => $folder, 'q' => $q, 'page' => $_GET['pagina'] ?? 1]);
+            $data['diskSummary'] = $disk->summary($user, CondominiumContext::id());   // cartões das pastas (ADR 0782)
             $data['diskCondominiums'] = $this->condominiumOptions($user);
         } catch (\Throwable $error) {
             \Source\Support\AppLogger::exception($error, 'erp', ['event_type' => 'virtual_disk_screen_failed']);

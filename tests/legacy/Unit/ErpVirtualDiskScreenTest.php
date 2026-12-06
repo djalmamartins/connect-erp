@@ -8,8 +8,9 @@ use MovesOSTests\TestCase;
 use Source\Controllers\Erp\Connect\Panel;
 
 /**
- * Tela do Disco Virtual (AP-122, ADR 0047 e 0049): lista por pasta (OperationScreens::virtualDiskData), envio
- * multipart com o CSRF no cabeçalho, download pela API e exclusão.
+ * Tela do Disco Virtual (AP-122, ADR 0047, 0049 e 0782): cartões das pastas, lista na largura toda
+ * (OperationScreens::virtualDiskData), envio multipart numa janela com o CSRF no cabeçalho, quem vê no app com
+ * chavinhas, download pela API e exclusão, ações só com ícone.
  */
 final class ErpVirtualDiskScreenTest extends TestCase
 {
@@ -47,8 +48,9 @@ final class ErpVirtualDiskScreenTest extends TestCase
     public function testWritesOnlyForManagers(): void
     {
         $view = $this->file('container/erp/connect/v1/pages/documents/virtual-disk.php');
-        self::assertMatchesRegularExpression('/<\?php if \(\$canManageFiles\): \?>\s*<form class="erp-card erp-form erp-disk-upload"/', $view);
-        self::assertStringContainsString('<?php if ($canManageFiles): ?><button type="button" class="erp-btn erp-btn--sm" data-disk-delete=', $view);
+        self::assertMatchesRegularExpression('/<\?php if \(\$canManageFiles\): \?>\s*<button type="button" class="erp-btn erp-btn--primary" data-disk-upload-open>/', $view);
+        self::assertMatchesRegularExpression('/<\?php if \(\$canManageFiles\): \?>\s*<dialog class="erp-modal erp-modal--wide" id="disk-upload"/', $view);
+        self::assertMatchesRegularExpression('/<\?php if \(\$canManageFiles\): \?>\s*<button type="button" class="erp-icon-button" data-disk-audience=/', $view);
         self::assertStringContainsString('csrf_input()', $view);
         $panel = $this->file('source/Controllers/Erp/Connect/OperationScreens.php');
         self::assertStringContainsString("!Access::can('erp.documents.view', \$user)", $panel);
@@ -59,9 +61,21 @@ final class ErpVirtualDiskScreenTest extends TestCase
     {
         foreach (['assets/js/erp.js', 'assets/erp.min.js'] as $file) {
             $js = $this->file('container/erp/connect/v1/' . $file);
-            foreach (['[data-erp-virtual-disk]', 'FormData', "'X-CSRF-Token'", "'DELETE'", 'data-max-bytes'] as $needle) {
+            foreach (['[data-erp-virtual-disk]', 'FormData', "'X-CSRF-Token'", "'DELETE'", 'data-max-bytes', "'/audience'", "'visible_to'", '[data-disk-audience-all]', '[data-disk-upload-open]'] as $needle) {
                 self::assertStringContainsString($needle, $js, "$file: $needle");
             }
         }
+    }
+
+    /** ADR 0765/0782: ações só com ícone, sempre com aria-label (vira a dica ao passar o mouse). */
+    public function testIconOnlyActionsHaveLabels(): void
+    {
+        $view = $this->file('container/erp/connect/v1/pages/documents/virtual-disk.php');
+        foreach (['aria-label="Baixar: ', 'aria-label="Quem vê no app: ', 'aria-label="Excluir: '] as $label) {
+            self::assertStringContainsString($label, $view);
+        }
+        self::assertStringNotContainsString('>Mostrar<', $view);
+        self::assertStringContainsString('role="switch" name="visible_to"', $view);
+        self::assertStringContainsString('VirtualDisk::SCREEN_FOLDERS', $view);
     }
 }
