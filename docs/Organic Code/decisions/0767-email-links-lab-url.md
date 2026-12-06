@@ -2,7 +2,7 @@
 
 - Status: Aceito
 - Data: 06/12/2026
-- ERP: 1.9.28
+- ERP: 1.9.30
 - Relacionadas: 0112 (convite com token depois do #), 0160 (link impresso só da configuração), 0656 (caixa de teste no lab), 0728 (modo de teste no Studio)
 
 ## Contexto
