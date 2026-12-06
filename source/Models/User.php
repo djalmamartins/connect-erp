@@ -153,7 +153,7 @@ class User extends Model
             $this->password = passwd($this->password);
         }
 
-        // Escapa só & < > " ' e conserta "Mar&iacute;lia" para "Marília" (ADR 0777): o FULL_SPECIAL_CHARS gravava o acento como entidade.
+        // Escapa só & < > " ' e conserta "Mar&iacute;lia" para "Marília" (ADR 0778): o FULL_SPECIAL_CHARS gravava o acento como entidade.
         $this->data = (object)\Source\Support\TextEntities::cleanArray((array)$this->data);
         // Campos opcionais tipados não podem ser persistidos como string vazia
         // em bancos executando com modo SQL estrito.

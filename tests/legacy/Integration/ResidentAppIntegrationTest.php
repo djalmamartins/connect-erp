@@ -16,6 +16,7 @@ use Source\Services\Erp\ResidentPortalPermissions;
 use Source\Services\Resident\ResidentCertificates;
 use Source\Services\Resident\ResidentFeatureDisabled;
 use Source\Services\Resident\ResidentHousehold;
+use Source\Services\Resident\ResidentPetsVehicles;
 use Source\Services\Resident\ResidentNotAllowed;
 use Source\Services\Resident\ResidentLinks;
 use Source\Services\Resident\ResidentPortal;
@@ -378,6 +379,60 @@ final class ResidentAppIntegrationTest extends TestCase
         self::assertNotContains('Eva Nova Inquilina', array_column($household->list($neighbor, '2026-11-15')['data'], 'name'));
         $this->expectException(RegistryNotFound::class);
         $household->block($this->vizinho, ['relationship' => 'owner'] + $neighbor, $new['id'], '2026-11-15');
+    }
+
+    /** ADR 0777: proprietário, inquilino e morador cadastram e tiram veículo e pet da própria unidade; o vínculo manda. */
+    public function testResidentAddsAndRemovesVehiclesAndPetsInOwnUnitOnly(): void
+    {
+        $service = new ResidentPetsVehicles($this->pdo);
+        $owner = $this->link($this->morador);
+        $neighbor = $this->link($this->vizinho);
+        self::assertSame(['pets' => [], 'vehicles' => [], 'can_manage' => true], $service->list($owner));
+
+        $car = $service->addVehicle($this->morador, $owner, ['plate' => 'abc-1d23', 'kind' => 'carro', 'model' => 'Fiat Argo', 'color' => 'Prata',
+            'parking_spot' => '99', 'condominium_id' => $this->beta, 'unit_id' => $this->unitBeta]);
+        self::assertSame(['ABC1D23', 'Carro', null], [$car['plate'], $car['kind_label'], $car['parking_spot']], 'Placa normalizada; vaga fica com a administração.');
+        $row = $this->pdo->query('SELECT condominium_id, unit_id, owner_name, created_by FROM erp_vehicles WHERE id = ' . $car['id'])->fetch(\PDO::FETCH_ASSOC);
+        self::assertSame([$this->alpha, $this->unitA, 'Ana Moradora', (int)$this->morador->id], [(int)$row['condominium_id'], (int)$row['unit_id'], $row['owner_name'], (int)$row['created_by']]);
+
+        try {
+            $service->addVehicle($this->vizinho, $neighbor, ['plate' => 'ABC1D23', 'kind' => 'carro']);
+            self::fail('Placa repetida no condomínio.');
+        } catch (RegistryValidationException $error) {
+            self::assertNotSame([], $error->errors);
+        }
+        try {
+            $service->addVehicle($this->morador, $owner, ['plate' => '123', 'kind' => 'carro']);
+            self::fail('Placa inválida.');
+        } catch (RegistryValidationException $error) {
+            self::assertArrayHasKey('plate', $error->errors);
+        }
+
+        $pet = $service->addPet($this->vizinho, $neighbor, ['name' => 'Thor', 'species' => 'cao', 'size' => 'grande', 'vaccinated' => '1']);
+        self::assertSame(['Thor', 'Cão', true], [$pet['name'], $pet['species_label'], $pet['vaccinated']]);
+        self::assertSame([], $service->list($owner)['pets'], 'O pet do vizinho não aparece para a outra unidade.');
+
+        // Responsável financeiro só vê.
+        $payer = $this->resident($this->alpha, $this->unitA, 'Fábio Financeiro', 'financial');
+        $payerLink = $this->link($payer);
+        self::assertFalse($service->list($payerLink)['can_manage']);
+        try {
+            $service->addPet($payer, $payerLink, ['name' => 'Mia', 'species' => 'gato']);
+            self::fail('Responsável financeiro não cadastra.');
+        } catch (ResidentNotAllowed) {
+            self::assertTrue(true);
+        }
+
+        // Tirar: só da própria unidade, com auditoria.
+        try {
+            $service->remove($this->vizinho, $neighbor, 'vehicle', $car['id']);
+            self::fail('Vizinho não tira o carro de outra unidade.');
+        } catch (RegistryNotFound) {
+            self::assertTrue(true);
+        }
+        $service->remove($this->morador, $owner, 'vehicle', $car['id']);
+        self::assertSame([], $service->list($owner)['vehicles']);
+        self::assertSame(1, (int)$this->pdo->query("SELECT COUNT(*) FROM system_audit_logs WHERE entity = 'erp_vehicles' AND action = 'delete' AND entity_id = " . $car['id'])->fetchColumn());
     }
 
     /** ADR 0638: o morador pede a CND (chamado), a equipe emite no ERP; com débito, ninguém gera a certidão. */

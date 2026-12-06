@@ -1,8 +1,8 @@
-# ADR 0777 — Acento gravado como letra, não como entidade HTML ("Mar&iacute;lia")
+# ADR 0778 — Acento gravado como letra, não como entidade HTML ("Mar&iacute;lia")
 
 - Status: Aceito
 - Data: 06/12/2026
-- Versão: ERP 1.9.44
+- Versão: ERP 1.9.45
 
 ## Contexto
 
