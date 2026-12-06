@@ -106,7 +106,7 @@ final class MyDay
         $this->run(fn (User $user, MyDayService $service): array => [200, ['data' => ['id' => (int)($data['id'] ?? 0)] + $service->moveEvent($user, (int)($data['id'] ?? 0), $this->body())]]);
     }
 
-    /** POST /api/v1/my-day/events/{id}/next-business-day — passar para a segunda (ADR 0768) */
+    /** POST /api/v1/my-day/events/{id}/next-business-day — passar para a segunda (ADR 0771) */
     public function pushForward(array $data): void
     {
         $this->run(fn (User $user, MyDayService $service): array => [200, ['data' => ['id' => (int)($data['id'] ?? 0)] + $service->pushForward($user, (int)($data['id'] ?? 0))]]);

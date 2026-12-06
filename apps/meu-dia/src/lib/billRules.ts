@@ -22,7 +22,7 @@ export function billSubtitle(b: BillLike, today: string): string {
   else if (b.debit_failed) parts.push('Débito não caiu');
   else if (b.due_on < today) parts.push(`Venceu em ${shortDay(b.due_on)}`);
   else if (b.automatic && b.due_on === today) parts.push('Conferir no extrato hoje');
-  // Fim de semana e feriado (ADR 0768): a conta aparece no dia útil em que é paga.
+  // Fim de semana e feriado (ADR 0771): a conta aparece no dia útil em que é paga.
   if (b.shifted_from) parts.push(`Vence ${shortDay(b.shifted_from)}`);
   if (b.above_average_pct) parts.push(`${b.above_average_pct}% acima da média`);
   return parts.filter(Boolean).join(' · ');

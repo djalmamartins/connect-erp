@@ -186,7 +186,7 @@ final class MyDayBillsTest extends TestCase
 
     public function testWeekendBillShowsOnMondayAndTaxGuideOnFriday(): void
     {
-        // ADR 0768: conta do sábado/domingo aparece na segunda; guia de imposto, na sexta. O vencimento gravado não muda.
+        // ADR 0771: conta do sábado/domingo aparece na segunda; guia de imposto, na sexta. O vencimento gravado não muda.
         $me = $this->user(MyDayBills::ROLE, ['erp.access', 'erp.entries.manage'], [$this->serra]);
         $gas = $this->entry($this->serra, 'Gás · Gasmig', '310,00', '2026-12-12', 'boleto', $this->bankSerra);
         $fgts = $this->entry($this->serra, 'FGTS', '480,00', '2026-12-20', 'guia', $this->bankSerra);

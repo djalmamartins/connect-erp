@@ -122,7 +122,7 @@ final class MyDayScreens extends Controller
         redirect($back);
     }
 
-    /** POST /meu-dia/compromissos/{id}/proximo-dia-util — passar para a segunda (ADR 0768). */
+    /** POST /meu-dia/compromissos/{id}/proximo-dia-util — passar para a segunda (ADR 0771). */
     public function pushForward(array $data): void
     {
         $user = $this->guardPost();

@@ -137,7 +137,7 @@ foreach ($erpBases as $erpIndex => $erpBase) {
     $route->get("/meu-dia", "MyDayScreens:index");
     $route->post("/meu-dia/compromissos", "MyDayScreens:store");
     $route->post("/meu-dia/compromissos/{id}/situacao", "MyDayScreens:status");
-    $route->post("/meu-dia/compromissos/{id}/proximo-dia-util", "MyDayScreens:pushForward");   // ADR 0768
+    $route->post("/meu-dia/compromissos/{id}/proximo-dia-util", "MyDayScreens:pushForward");   // ADR 0771
     $route->post("/meu-dia/sac", "MyDayScreens:sac");
     $route->post("/meu-dia/contas/{id}/paguei", "MyDayScreens:payBill");
     $route->post("/meu-dia/rotinas/feito", "MyDayScreens:checkRoutine");   // ADR 0758: Feito das rotinas automáticas

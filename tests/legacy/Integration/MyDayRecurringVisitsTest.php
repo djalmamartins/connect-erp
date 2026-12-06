@@ -110,7 +110,7 @@ final class MyDayRecurringVisitsTest extends TestCase
 
         $this->expectStatus(404, fn () => (new MyDayRecurrence($this->pdo))->stop($other, $id));
         $removed = (new MyDayRecurrence($this->pdo))->stop($me, $id, new DateTimeImmutable('2026-11-28'));
-        self::assertSame(5, $removed, '30/11 a 04/12: "Todo dia" pula sábado e domingo (ADR 0768)');
+        self::assertSame(5, $removed, '30/11 a 04/12: "Todo dia" pula sábado e domingo (ADR 0771)');
         self::assertSame(['2026-11-26', '2026-11-27'], $this->pdo->query("SELECT occurs_on FROM studio_calendar_events WHERE recurrence_id = {$id} ORDER BY occurs_on")->fetchAll(\PDO::FETCH_COLUMN));
         self::assertSame(['ended', '2026-11-28'], array_values($this->pdo->query("SELECT status, ends_on FROM my_day_recurrences WHERE id = {$id}")->fetch(\PDO::FETCH_ASSOC)));
         self::assertSame([], (new MyDayRecurrence($this->pdo))->listFor((int)$me->id));
@@ -142,13 +142,13 @@ final class MyDayRecurringVisitsTest extends TestCase
         self::assertSame([$made['id']], $sent);
         // Começou no passado: as datas que já passaram não entram em vermelho.
         $past = $this->service->create($me, ['title' => 'Ronda', 'date' => '2026-11-01', 'start' => '09:00', 'repeat' => 'daily'], $today);
-        // 28/11 é sábado: "Todo dia" começa na segunda 30/11 (ADR 0768).
+        // 28/11 é sábado: "Todo dia" começa na segunda 30/11 (ADR 0771).
         self::assertSame('2026-11-30', $this->pdo->query("SELECT MIN(occurs_on) FROM studio_calendar_events WHERE recurrence_id = {$past['recurrence_id']}")->fetchColumn());
     }
 
     public function testWeekendTaskGoesToFridayAndCanBePushedToMonday(): void
     {
-        // ADR 0768: sábado e domingo resolvem na sexta; quem está com a tarefa passa para a segunda se precisar.
+        // ADR 0771: sábado e domingo resolvem na sexta; quem está com a tarefa passa para a segunda se precisar.
         $me = $this->user([], [$this->condo]);
         $other = $this->user([], [$this->condo]);
         $made = $this->service->create($me, ['title' => 'Conferir bombas', 'date' => '2026-12-13', 'start' => '10:00', 'end' => '11:00'], new DateTimeImmutable('2026-12-07'));

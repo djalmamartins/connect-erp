@@ -418,7 +418,7 @@ final class MyDay
             ], $rule, $today);
             return ['id' => (int)$made['first_event_id'], 'recurrence_id' => $made['recurrence_id'], 'created' => $made['created']];
         }
-        // Fim de semana e feriado (ADR 0768): resolve no dia útil anterior e guarda o dia original.
+        // Fim de semana e feriado (ADR 0771): resolve no dia útil anterior e guarda o dia original.
         $original = $day;
         $before = WeekendShift::taskDay($day, (new WeekendShift($this->pdo))->local($condominiumId));
         if ($before >= $today->format('Y-m-d')) {   // a sexta que já passou não serve: fica no dia escolhido
@@ -512,7 +512,7 @@ final class MyDay
     }
 
     /**
-     * Passar para o próximo dia útil (ADR 0768): a tarefa que caía no sábado, domingo ou feriado e foi para o dia útil
+     * Passar para o próximo dia útil (ADR 0771): a tarefa que caía no sábado, domingo ou feriado e foi para o dia útil
      * anterior vai para o primeiro dia útil depois do dia original (a segunda), no mesmo horário. Mesmas regras do moveEvent.
      *
      * @return array{starts_at: string, ends_at: ?string}
@@ -567,7 +567,7 @@ final class MyDay
                 'ticket_id' => $e['ticket_id'] !== null ? (int)$e['ticket_id'] : null, 'protocol' => $e['protocol'] !== null ? (string)$e['protocol'] : null,
                 'recurrence_id' => $e['recurrence_id'] !== null ? (int)$e['recurrence_id'] : null,
                 'repeat_label' => $e['recurrence_id'] !== null ? ($labels[(int)$e['recurrence_id']] ?? null) : null,
-                // Fim de semana e feriado (ADR 0768): "Era sáb 12/12"; can_push_forward = pode passar para o próximo dia útil.
+                // Fim de semana e feriado (ADR 0771): "Era sáb 12/12"; can_push_forward = pode passar para o próximo dia útil.
                 ...WeekendShift::marks($e['shifted_from'] !== null ? (string)$e['shifted_from'] : null, substr((string)$e['starts_at'], 0, 10)),
                 'can_push_forward' => $e['shifted_from'] !== null && $e['status'] === 'scheduled' && substr((string)$e['starts_at'], 0, 10) <= (string)$e['shifted_from'],
                 'push_to' => $e['shifted_from'] !== null ? WeekendShift::nextBusinessDay((string)$e['shifted_from'], $shift->local($e['condominium_id'] !== null ? (int)$e['condominium_id'] : null)) : null,

@@ -139,7 +139,7 @@ final class MyDayMaintenances
               AND m.planned_on BETWEEN :from AND :to
             ORDER BY m.planned_on, c.name, m.service, m.id
             LIMIT " . self::LIMIT);
-        // Fim de semana e feriado (ADR 0768): a manutenção do sábado é lembrada na sexta (dia útil anterior).
+        // Fim de semana e feriado (ADR 0771): a manutenção do sábado é lembrada na sexta (dia útil anterior).
         $pad = WeekendShift::MAX_DAYS;
         $stmt->execute(['from' => $from->format('Y-m-d'), 'to' => $to->modify("+{$pad} days")->format('Y-m-d')]);
         $shift = new WeekendShift($this->pdo);

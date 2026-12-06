@@ -218,7 +218,7 @@ final class MyDayRecurrence
     }
 
     /**
-     * Fim de semana e feriado (ADR 0768), regra pura: dia previsto => dia em que a tarefa é feita. "Todo dia" e
+     * Fim de semana e feriado (ADR 0771), regra pura: dia previsto => dia em que a tarefa é feita. "Todo dia" e
      * "De segunda a sexta" pulam o dia que não é útil (não viram duas tarefas na sexta); as outras regras vão para o dia
      * útil anterior, menos quando esse dia já passou ($today): aí fica no dia previsto.
      *

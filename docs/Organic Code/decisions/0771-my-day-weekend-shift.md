@@ -1,4 +1,4 @@
-# ADR 0768 — Fim de semana e feriado no Meu Dia
+# ADR 0771 — Fim de semana e feriado no Meu Dia
 
 - Situação: Aceito
 - Data: 06/12/2026
@@ -8,7 +8,7 @@
 
 `Source\Services\Erp\WeekendShift` (regras puras sobre `AccountabilityDeadline::isBusinessDay`):
 
-1. **Tarefas e compromissos** (`studio_calendar_events`): ao marcar, dia que não é útil vai para o dia útil anterior; a coluna nova `shifted_from` guarda o dia original (migration `20261206_1500_my_day_weekend_shift`). Exceção: se o dia anterior já passou (marcou no sábado para o sábado), fica no dia escolhido.
+1. **Tarefas e compromissos** (`studio_calendar_events`): ao marcar, dia que não é útil vai para o dia útil anterior; a coluna nova `shifted_from` guarda o dia original (migration `20261206_1530_my_day_weekend_shift`). Exceção: se o dia anterior já passou (marcou no sábado para o sábado), fica no dia escolhido.
 2. **Tarefas que se repetem** (`MyDayRecurrence::businessDays`): "Todo dia" e "De segunda a sexta" pulam o dia não útil; as outras regras vão para o dia útil anterior. `occurs_on` continua o dia previsto (chave única), `starts_at` o dia de fazer.
 3. **Passar para o próximo dia útil**: `MyDay::pushForward`, `POST /api/v1/my-day/events/{id}/next-business-day`, ERP `POST /meu-dia/compromissos/{id}/proximo-dia-util`, app (primeiro atalho do Adiar). Vai para o primeiro dia útil depois do dia original. Adiar à mão continua livre (pode marcar sábado de propósito).
 4. **Manutenções** (ADR 0750): lembradas no dia útil anterior, só na exibição.
@@ -21,4 +21,4 @@ Campos novos na API do Meu Dia: eventos `shifted_from`, `shift_label` ("Era sáb
 
 - Compromissos já marcados antes desta versão não são movidos (só o que for marcado ou gerado daqui em diante).
 - Rotinas automáticas por papel (ADR 0758) já usavam dias úteis e não mudam.
-- ERP 1.9.29.
+- ERP 1.9.32.

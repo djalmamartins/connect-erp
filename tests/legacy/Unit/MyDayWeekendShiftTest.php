@@ -10,7 +10,7 @@ use Source\Services\Erp\MyDayRecurrence;
 use Source\Services\Erp\WeekendShift;
 
 /**
- * Fim de semana e feriado no Meu Dia (ADR 0768): tarefa vai para o dia útil anterior (sexta), conta para o seguinte
+ * Fim de semana e feriado no Meu Dia (ADR 0771): tarefa vai para o dia útil anterior (sexta), conta para o seguinte
  * (segunda), guia de imposto para o anterior; "Todo dia" pula o fim de semana. Dezembro de 2026: 11 é sexta, 12 sábado,
  * 13 domingo, 14 segunda; 25 (Natal) é sexta.
  */

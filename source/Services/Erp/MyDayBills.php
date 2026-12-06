@@ -28,7 +28,7 @@ use Source\Support\Audit;
  * - Débito automático: "Caiu, conferido" baixa na data do vencimento na conta bancária da conta; "Não caiu" registra
  *   quem, quando e por quê, avisa os gerentes do condomínio no sininho e a conta continua em aberto e em vermelho.
  * Pagar e conferir exigem erp.entries.manage e o condomínio no escopo; nada aqui muda valor, conta ou vencimento.
- * - Fim de semana e feriado (ADR 0768): a conta que vence no sábado, domingo ou feriado aparece no próximo dia útil (a
+ * - Fim de semana e feriado (ADR 0771): a conta que vence no sábado, domingo ou feriado aparece no próximo dia útil (a
  *   guia de imposto, no anterior), com due_on = dia de pagar e shifted_from = vencimento gravado. Só fica atrasada
  *   depois desse dia.
  * - Contas da Connect (ADR 0707): quem cuida de Minha empresa (erp.company_finance.manage e acesso a todos os
@@ -138,7 +138,7 @@ final class MyDayBills
         return $out;
     }
 
-    /** Busca com folga de WeekendShift::MAX_DAYS dias dos dois lados: a conta do sábado aparece na segunda (ADR 0768). */
+    /** Busca com folga de WeekendShift::MAX_DAYS dias dos dois lados: a conta do sábado aparece na segunda (ADR 0771). */
     private static function window(DateTimeImmutable $from, DateTimeImmutable $to): array
     {
         $pad = WeekendShift::MAX_DAYS;
@@ -151,7 +151,7 @@ final class MyDayBills
     }
 
     /**
-     * Fim de semana e feriado (ADR 0768), regra pura: a conta aparece no dia em que é paga — no próximo dia útil, ou no
+     * Fim de semana e feriado (ADR 0771), regra pura: a conta aparece no dia em que é paga — no próximo dia útil, ou no
      * anterior se for guia de imposto. original_due_on guarda o vencimento gravado, que nada aqui muda.
      *
      * @param array<string, mixed> $row @param list<string> $local feriados locais

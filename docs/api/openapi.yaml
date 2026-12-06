@@ -9486,7 +9486,7 @@ paths:
     post:
       operationId: pushMyDayEventForward
       tags: [MyDay]
-      summary: Passa para o próximo dia útil o compromisso que caía no fim de semana ou feriado (ADR 0768)
+      summary: Passa para o próximo dia útil o compromisso que caía no fim de semana ou feriado (ADR 0771)
       description: Só para compromisso com shifted_from (foi levado para o dia útil anterior). Vai para o primeiro dia útil depois do dia original (a segunda), no mesmo horário. Mesmas regras de /move.
       security: [{ session: [], csrf: [] }, { teamApp: [] }]
       parameters:

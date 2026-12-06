@@ -62,7 +62,7 @@ export async function eventActions(api: TeamApi, event: DayEvent, today: string,
 }
 
 async function postpone(api: TeamApi, event: DayEvent, today: string, reload: () => Promise<void>): Promise<void> {
-  // Fim de semana e feriado (ADR 0768): primeiro atalho, passar para o próximo dia útil depois do dia original (a segunda).
+  // Fim de semana e feriado (ADR 0771): primeiro atalho, passar para o próximo dia útil depois do dia original (a segunda).
   const forward = event.can_push_forward && event.push_to ? [{ label: `Passar para ${shortDay(event.push_to)}`, date: event.push_to, start: event.start }] : [];
   const shortcuts = [...forward, ...postponeOptions(event, today).filter((o) => !forward.some((f) => f.date === o.date && f.start === o.start))];
   const choice = await dialog.choose({
