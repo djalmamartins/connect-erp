@@ -372,7 +372,7 @@ class Web extends Controller
             redirect("/");
         }
 
-        $data = filter_var_array($data, FILTER_SANITIZE_FULL_SPECIAL_CHARS);
+        $data = \Source\Support\TextEntities::cleanArray($data ?? []);
 
         if (!empty($data['csrf'])) {
             if (!csrf_verify($data)) {
@@ -541,7 +541,7 @@ class Web extends Controller
     {
         $error = new \stdClass();
 
-        $data = filter_var_array($data, FILTER_SANITIZE_FULL_SPECIAL_CHARS);
+        $data = \Source\Support\TextEntities::cleanArray($data ?? []);
         $requestedError = (string)($data['errcode'] ?? '404');
         $httpStatus = in_array((int)$requestedError, [403, 404, 500, 503], true) ? (int)$requestedError : (in_array($requestedError, ['problemas', 'manutencao', 'indisponivel'], true) ? 503 : 404);
         http_response_code($httpStatus);
