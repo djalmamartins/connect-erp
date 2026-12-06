@@ -307,6 +307,9 @@ final class RegistryService
         'visit_forecasts' => ['visitor_name', 'visitor_document', 'expected_on', 'expected_until', 'notes', 'authorized_by'],
         // Etapa 4 da revisão de 15/11: o vínculo (inquilino ou morador) é conferido antes, em ResidentHousehold.
         'residents' => ['relationship', 'name', 'document', 'email', 'phone', 'starts_on', 'unit_label', 'notes'],
+        // ADR 0775: veículos e pets da unidade; quem pode é conferido antes, em ResidentPetsVehicles. A vaga fica com a administração.
+        'vehicles' => ['plate', 'kind', 'model', 'color', 'owner_name', 'unit_label', 'notes'],
+        'pets' => ['name', 'species', 'size', 'breed', 'tutor_name', 'vaccinated', 'unit_label', 'notes'],
     ];
 
     /**

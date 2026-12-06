@@ -16,6 +16,7 @@ use Source\Services\Resident\ResidentFeatureDisabled;
 use Source\Services\Resident\ResidentCertificates;
 use Source\Services\Resident\ResidentFeed;
 use Source\Services\Resident\ResidentHousehold;
+use Source\Services\Resident\ResidentPetsVehicles;
 use Source\Services\Resident\ResidentNotAllowed;
 use Source\Services\Resident\ResidentPortal;
 use Source\Services\Resident\ResidentProfile;
@@ -56,6 +57,8 @@ use Source\Services\Resident\ResidentTwoFactor;
  *  GET  /api/v1/resident/documents                documentos liberados ao morador
  *  GET  /api/v1/resident/documents/{id}/file      arquivo
  *  GET  /api/v1/resident/pets-vehicles            pets e veículos da unidade
+ *  POST /api/v1/resident/vehicles | /pets           cadastra veículo ou pet na unidade (ADR 0775)
+ *  POST /api/v1/resident/vehicles/{id}/remove | /pets/{id}/remove  tira da unidade
  *  GET  /api/v1/resident/entries/{id}             uma conta da unidade com o boleto e, se paga, o recibo
  *  GET  /api/v1/resident/notifications            avisos do sininho (contas vencidas, encomendas, visitas, comunicados...)
  *  POST /api/v1/resident/push-token              {token, platform}: celular recebe o push dos chamados (ADR 0642)
@@ -417,6 +420,30 @@ final class ResidentApp
     public function petsVehicles(): void
     {
         $this->read(fn (User $u, array $link): array => (new ResidentPortal())->petsVehicles($link));
+    }
+
+    /** POST /resident/vehicles e /resident/pets — cadastro pela unidade do vínculo (ADR 0775). */
+    public function addVehicle(): void
+    {
+        $this->write(201, fn (User $u, array $link, array $body): array => (new ResidentPetsVehicles())->addVehicle($u, $link, $body));
+    }
+
+    public function addPet(): void
+    {
+        $this->write(201, fn (User $u, array $link, array $body): array => (new ResidentPetsVehicles())->addPet($u, $link, $body));
+    }
+
+    /** POST /resident/vehicles/{id}/remove e /resident/pets/{id}/remove — exclusão lógica com auditoria (ADR 0775). */
+    public function removeVehicle(array $data): void
+    {
+        $id = $this->int($data['id'] ?? null) ?? 0;
+        $this->write(200, fn (User $u, array $link): array => (new ResidentPetsVehicles())->remove($u, $link, 'vehicle', $id));
+    }
+
+    public function removePet(array $data): void
+    {
+        $id = $this->int($data['id'] ?? null) ?? 0;
+        $this->write(200, fn (User $u, array $link): array => (new ResidentPetsVehicles())->remove($u, $link, 'pet', $id));
     }
 
     /** Privacidade da conta (LGPD, ADR 0604): situação do aceite, novidades e tipos de pedido. */

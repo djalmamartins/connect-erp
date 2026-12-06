@@ -271,8 +271,12 @@ export type AssemblyDetail = AssemblyItem & {
   items: { position: number; title: string; description: string; status: string; approved: boolean | null }[];
 };
 
-export type Pet = { name: string; species: string; size: string | null; breed: string | null; vaccinated: boolean };
-export type Vehicle = { plate: string; kind: string; model: string | null; color: string | null; parking_spot: string | null };
+export type Pet = { id: number; name: string; species: string; species_label?: string; size: string | null; breed: string | null; vaccinated: boolean };
+export type Vehicle = { id: number; plate: string; kind: string; kind_label?: string; model: string | null; color: string | null; parking_spot: string | null };
+/** can_manage: proprietário, inquilino e morador cadastram e tiram (ADR 0775); o responsável financeiro só vê. */
+export type PetsVehicles = { pets: Pet[]; vehicles: Vehicle[]; can_manage?: boolean };
+export type NewVehicle = { plate: string; kind: string; model?: string; color?: string };
+export type NewPet = { name: string; species: string; size?: string; breed?: string; vaccinated?: boolean };
 
 /** Sessão do aparelho (ADR 0303). */
 export type AppSession = { token: string; expires_at?: string | null };
@@ -394,7 +398,11 @@ export function residentApi(api: ApiClient) {
     deletePhoto: () => api.delete<null>('/resident/profile/photo'),
     /** A foto só abre com o token, por isso vai com os cabeçalhos (o Image do React Native aceita). */
     photoSource: (version: number) => ({ uri: api.url('/resident/profile/photo', { v: version }), headers: api.authHeaders() }),
-    petsVehicles: () => api.get<{ pets: Pet[]; vehicles: Vehicle[] }>('/resident/pets-vehicles'),
+    petsVehicles: () => api.get<PetsVehicles>('/resident/pets-vehicles'),
+    addVehicle: (body: NewVehicle) => api.post<Vehicle>('/resident/vehicles', body),
+    addPet: (body: NewPet) => api.post<Pet>('/resident/pets', body),
+    removeVehicle: (id: number) => api.post<Vehicle>(`/resident/vehicles/${id}/remove`),
+    removePet: (id: number) => api.post<Pet>(`/resident/pets/${id}/remove`),
   };
 }
 
