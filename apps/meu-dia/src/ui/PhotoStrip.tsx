@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Image, type ImageURISource, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, type ImageStyle, type ImageURISource, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useProtectedImage } from '../lib/protectedImage';
 import { colors, fonts, radius, space } from '../theme';
 
 /**
@@ -25,13 +26,13 @@ export function PhotoStrip({ sources, label, onRemove }: { sources: ImageURISour
             accessibilityRole="imagebutton"
             accessibilityLabel={`Ver a foto ${i + 1} de ${sources.length} de ${label}`}
           >
-            <Image source={source} style={styles.thumb} resizeMode="cover" />
+            <ProtectedPhoto source={source} style={styles.thumb} resizeMode="cover" />
           </Pressable>
         ))}
       </ScrollView>
       <Modal visible={shown !== null} animationType="fade" transparent={false} onRequestClose={() => setOpen(null)} supportedOrientations={['portrait', 'landscape']}>
         <View style={styles.viewer}>
-          {shown ? <Image source={shown} style={styles.full} resizeMode="contain" accessibilityLabel={`Foto de ${label}`} /> : null}
+          {shown ? <ProtectedPhoto source={shown} style={styles.full} resizeMode="contain" accessibilityLabel={`Foto de ${label}`} /> : null}
           <Pressable
             onPress={() => setOpen(null)}
             style={[styles.close, { top: insets.top + space[2] }]}
@@ -62,7 +63,24 @@ export function PhotoStrip({ sources, label, onRemove }: { sources: ImageURISour
   );
 }
 
+/**
+ * A foto vem do GET /inspections/{id}/photos/{photo} com o token no cabeçalho. No Android o <Image> não manda
+ * esse cabeçalho (401, quadrado vazio), então a foto é baixada com o token antes e aberta do cache (ADR 0775).
+ */
+function ProtectedPhoto({ source, style, resizeMode, accessibilityLabel }: { source: ImageURISource; style: ImageStyle; resizeMode: 'cover' | 'contain'; accessibilityLabel?: string }) {
+  const photo = useProtectedImage(source.uri ? { uri: source.uri, headers: source.headers } : null);
+  if (!photo.source) {
+    return (
+      <View style={[style, styles.placeholder]} accessibilityLabel={accessibilityLabel}>
+        <Ionicons name={photo.failed ? 'image-outline' : 'hourglass-outline'} size={20} color={colors.muted} />
+      </View>
+    );
+  }
+  return <Image source={photo.source} style={style} resizeMode={resizeMode} accessibilityLabel={accessibilityLabel} />;
+}
+
 const styles = StyleSheet.create({
+  placeholder: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brandSoft },
   row: { gap: space[2], paddingTop: space[2] },
   thumb: { width: 72, height: 72, borderRadius: radius.md, backgroundColor: colors.brandSoft },
   viewer: { flex: 1, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center' },
