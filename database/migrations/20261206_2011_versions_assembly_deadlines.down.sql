@@ -1,3 +1,3 @@
--- Reverte a 1.9.44 em Studio > Versões: a mais recente que sobrar volta a ser a atual.
-DELETE FROM movesos_versions WHERE created_by IS NULL AND product = 'erp' AND version = '1.9.44';
+-- Reverte a 1.9.45 em Studio > Versões: a mais recente que sobrar volta a ser a atual.
+DELETE FROM movesos_versions WHERE created_by IS NULL AND product = 'erp' AND version = '1.9.45';
 UPDATE movesos_versions SET status = IF(id = (SELECT id FROM (SELECT id FROM movesos_versions WHERE product = 'erp' ORDER BY published_at DESC, id DESC LIMIT 1) last), 'current', 'archived') WHERE product = 'erp';

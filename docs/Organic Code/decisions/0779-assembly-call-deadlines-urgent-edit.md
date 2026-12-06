@@ -2,7 +2,7 @@
 
 - Status: Aceito
 - Data: 06/12/2026
-- Versões: ERP 1.9.44
+- Versões: ERP 1.9.45
 - Sobre: ADR 0088 (assembleia), ADR 0211 (conferência), ADR 0735 (edital)
 
 ## Contexto
