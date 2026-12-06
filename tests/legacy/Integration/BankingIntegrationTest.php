@@ -125,7 +125,7 @@ final class BankingIntegrationTest extends TestCase
      * ADR 0640: a competência da conta pode estar fechada (o pagamento atrasado entra no mês em que foi pago); o mês do
      * pagamento, não. Pago depois do vencimento com multa e juros: baixa pelo valor da conta e a diferença vira receita.
      */
-    /** Pix no balcão (ADR 0765): QR Code e copia e cola do boleto registrado, só dentro do escopo. */
+    /** Pix no balcão (ADR 0766): QR Code e copia e cola do boleto registrado, só dentro do escopo. */
     public function testPixForTheCounterWithQrCode(): void
     {
         $charge = $this->charges->issue($this->admin, $this->entries[0], $this->bank);

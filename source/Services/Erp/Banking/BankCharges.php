@@ -311,7 +311,7 @@ final class BankCharges
     }
 
     /**
-     * Pix para pagar no balcão (ADR 0765): copia e cola e QR Code em SVG gerado no servidor, só de boleto registrado.
+     * Pix para pagar no balcão (ADR 0766): copia e cola e QR Code em SVG gerado no servidor, só de boleto registrado.
      * O QR é só o desenho do código que o banco devolveu; nada sai para serviço externo.
      */
     public function pix(User $user, int $chargeId): array
@@ -332,7 +332,7 @@ final class BankCharges
         ] + $this->whoPays((int)$row['entry_id']);
     }
 
-    /** Pix do título: o que o banco devolveu ou, no sandbox interno, o Pix de teste não pagável (ADR 0765). */
+    /** Pix do título: o que o banco devolveu ou, no sandbox interno, o Pix de teste não pagável (ADR 0766). */
     public static function pixOf(array $row): ?string
     {
         $code = trim((string)($row['pix_copy_paste'] ?? ''));

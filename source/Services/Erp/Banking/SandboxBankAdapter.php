@@ -135,7 +135,7 @@ final class SandboxBankAdapter implements BankAdapter
     }
 
     /**
-     * Pix de mentira do sandbox interno (ADR 0765): mostra o botão Pix e o QR na tela e no boleto impresso
+     * Pix de mentira do sandbox interno (ADR 0766): mostra o botão Pix e o QR na tela e no boleto impresso
      * sem ser um Pix de verdade. Não segue o padrão EMV do Banco Central, então nenhum app de banco paga.
      */
     public static function pixCode(string $ourNumber, int $amountCents, string $dueOn): string

@@ -28,7 +28,7 @@ final class BankingTest extends TestCase
         self::assertSame('sandbox', BankAdapters::get()->name());
     }
 
-    /** Pix do balcão (ADR 0765): o sandbox interno tem Pix de teste que nenhum banco paga; o do banco vem como está. */
+    /** Pix do balcão (ADR 0766): o sandbox interno tem Pix de teste que nenhum banco paga; o do banco vem como está. */
     public function testSandboxPixIsFakeAndPixOfPrefersTheBankCode(): void
     {
         $ok = (new SandboxBankAdapter())->registerCharge(['our_number' => '0000000007', 'amount_cents' => 50000, 'due_on' => '2026-11-10', 'description' => 'Taxa']);

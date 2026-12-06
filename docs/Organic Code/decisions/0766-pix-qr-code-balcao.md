@@ -1,8 +1,8 @@
-# 0765 — Pix com QR Code no balcão e no boleto impresso
+# 0766 — Pix com QR Code no balcão e no boleto impresso
 
 - Status: Aceito
 - Data: 06/12/2026
-- ERP: 1.9.26
+- ERP: 1.9.27
 - Relacionadas: 0156 (Banco Inter, boleto com Pix), 0320 (carta de cobrança), 0029 (QR gerado no servidor)
 
 ## Contexto

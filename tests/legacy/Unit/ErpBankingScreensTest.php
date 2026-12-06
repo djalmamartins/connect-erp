@@ -51,7 +51,7 @@ final class ErpBankingScreensTest extends TestCase
         }
     }
 
-    /** Pix no balcão (ADR 0765): botão em todo boleto registrado com Pix, janela com QR Code e rota só de leitura. */
+    /** Pix no balcão (ADR 0766): botão em todo boleto registrado com Pix, janela com QR Code e rota só de leitura. */
     public function testPixButtonOpensQrCodeDialog(): void
     {
         $charges = $this->file('container/erp/connect/v1/pages/finance/bank-charges.php');

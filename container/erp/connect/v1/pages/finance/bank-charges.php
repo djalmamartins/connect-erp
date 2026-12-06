@@ -3,7 +3,7 @@
  * Boletos (AP-035, ADR 0035 e 0038) com dados reais: lista ($bankCharges, de FinanceScreens::bankingData, no
  * contexto da barra superior), filtro por situação e as ações pela API /api/v1/bank-charges (erp.js,
  * data-erp-bank-charges): emitir de uma conta a receber em aberto, consultar no banco, cancelar e
- * copiar a linha digitável, abrir o Pix com QR Code para o balcão (ADR 0765) e abrir o PDF (Inter, ADR 0156). Só ambientes de teste: nada aqui é pagável.
+ * copiar a linha digitável, abrir o Pix com QR Code para o balcão (ADR 0766) e abrir o PDF (Inter, ADR 0156). Só ambientes de teste: nada aqui é pagável.
  * @var array $currentPage @var array $bankCharges @var bool $canManageCharges @var list<array> $condoOptions
  */
 $this->layout('default');

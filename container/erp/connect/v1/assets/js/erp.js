@@ -1512,7 +1512,7 @@
       });
     });
 
-    /* Pix no balcão (ADR 0765): abre o QR Code e o copia e cola do boleto, gerados no servidor. */
+    /* Pix no balcão (ADR 0766): abre o QR Code e o copia e cola do boleto, gerados no servidor. */
     var pixDialog = $('[data-charge-pix-dialog]', root);
     if (pixDialog) {
       var pixCode = $('[data-pix-code]', pixDialog);

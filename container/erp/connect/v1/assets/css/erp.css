@@ -390,7 +390,7 @@ p { margin: 0; }
 .erp-stack > :not(input):not(dialog) ~ :not(input):not(dialog) { margin-top: var(--erp-space-5); }
 .erp-charge-line code { font-size: 12px; word-break: break-all; }
 .erp-charge-line { max-width: 280px; }
-/* Pix no balcão (ADR 0765): botão com texto e QR grande para ler com o celular. */
+/* Pix no balcão (ADR 0766): botão com texto e QR grande para ler com o celular. */
 .erp-charge-pix-btn { gap: 4px; font-weight: 600; }
 .erp-charge-pix { display: grid; gap: 10px; }
 .erp-charge-pix__amount { margin: 0; font-size: 18px; }

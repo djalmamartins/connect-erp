@@ -2044,7 +2044,7 @@ paths:
   /bank-charges/{id}/pix:
     get:
       operationId: getBankChargePix
-      summary: Pix do boleto para pagar no balcão, com QR Code em SVG (ADR 0765; erp.bank_charges.view)
+      summary: Pix do boleto para pagar no balcão, com QR Code em SVG (ADR 0766; erp.bank_charges.view)
       description: >-
         Devolve o Pix copia e cola que o banco gerou para o boleto (boleto híbrido) e o QR Code desenhado no
         servidor. Só boleto registrado. No sandbox interno o código é de teste e não pode ser pago (test = true).
