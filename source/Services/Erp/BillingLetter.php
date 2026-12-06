@@ -301,7 +301,7 @@ final class BillingLetter
                 'id' => (int)$charge['id'], 'our_number' => (string)$charge['our_number'], 'status' => (string)$charge['status'],
                 'due_on' => (string)$charge['due_on'], 'amount_cents' => (int)$charge['amount_cents'],
                 'digitable_line' => self::formatDigitable($charge['digitable_line']), 'barcode' => (string)($charge['barcode'] ?? ''),
-                'pix' => trim((string)($charge['pix_copy_paste'] ?? '')),
+                'pix' => (string)(\Source\Services\Erp\Banking\BankCharges::pixOf($charge) ?? ''),
                 'bank_code' => (string)$charge['bank_code'], 'bank_name' => self::BANKS[(string)$charge['bank_code']] ?? ('Banco ' . $charge['bank_code']),
                 'issued_on' => substr((string)($charge['registered_at'] ?? $charge['created_at']), 0, 10),
             ],
