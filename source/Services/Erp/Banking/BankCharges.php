@@ -332,6 +332,25 @@ final class BankCharges
         ] + $this->whoPays((int)$row['entry_id']);
     }
 
+    /**
+     * Código de barras para imprimir (44 dígitos, ITF-25): o do banco; no sandbox interno, um código de teste com o
+     * banco 000, que não existe, então nenhum caixa nem app de banco aceita (ADR 0766, correção de 06/12/2026).
+     */
+    public static function barcodeOf(array $row): ?string
+    {
+        $code = (string)preg_replace('/\D/', '', (string)($row['barcode'] ?? ''));
+        if (strlen($code) === 44 && ($row['adapter'] ?? '') !== 'sandbox') {
+            return $code;
+        }
+        if (($row['adapter'] ?? '') === 'sandbox' && in_array($row['status'] ?? '', ['registered', 'paid'], true)) {
+            $our = str_pad(substr((string)preg_replace('/\D/', '', (string)$row['our_number']), -10), 10, '0', STR_PAD_LEFT);
+            $due = str_pad((string)preg_replace('/\D/', '', (string)$row['due_on']), 8, '0', STR_PAD_LEFT);
+            $amount = str_pad(substr((string)(int)$row['amount_cents'], -10), 10, '0', STR_PAD_LEFT);
+            return str_pad('0009' . $amount . $due . $our, 44, '0');
+        }
+        return null;
+    }
+
     /** Pix do título: o que o banco devolveu ou, no sandbox interno, o Pix de teste não pagável (ADR 0766). */
     public static function pixOf(array $row): ?string
     {
