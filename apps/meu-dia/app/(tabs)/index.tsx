@@ -19,6 +19,7 @@ import { colors, fonts, radius, space } from '../../src/theme';
 import { EVENT_TONE as TONE } from '../../src/ui/tones';
 import { dialog } from '../../src/ui/Dialog';
 import { OfflineBanner } from '../../src/ui/OfflineBanner';
+import { PersonAvatar } from '../../src/ui/PersonAvatar';
 import { Body, Card, Empty, ErrorBox, IconRow, Loading, Screen, SectionTitle } from '../../src/ui/kit';
 
 /**
@@ -212,16 +213,26 @@ function DayBody({
           </View>
           <Body style={styles.lateHint}>Ficaram para trás e continuam aqui todo dia até serem fechadas.</Body>
           {late.map((item) => (
-            <Pressable key={item.key ?? `${item.kind}-${item.id}`} onPress={() => onLate(item)} style={({ pressed }) => [styles.lateRow, pressed && { opacity: 0.7 }]} accessibilityRole="button">
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={styles.lateItem} numberOfLines={2}>
-                  {item.title}
-                </Text>
-                <Text style={styles.lateMeta}>
-                  {KIND_LABEL[item.kind]} · {lateLabel(item.days_late)} (era para {shortDay(item.due_on)}){item.condominium ? ` · ${item.condominium}` : ''}
-                </Text>
+            <Pressable key={item.key ?? `${item.kind}-${item.id}`} onPress={() => onLate(item)} style={({ pressed }) => [styles.lateCard, pressed && { opacity: 0.7 }]} accessibilityRole="button"
+              accessibilityLabel={`${item.title}. ${lateLabel(item.days_late)}${item.responsible ? `. ${item.responsible.role}: ${item.responsible.name}` : ''}`}>
+              <View style={styles.lateTop}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={styles.lateItem} numberOfLines={2}>
+                    {item.title}
+                  </Text>
+                  <Text style={styles.lateMeta}>
+                    {KIND_LABEL[item.kind]} · {lateLabel(item.days_late)} (era para {shortDay(item.due_on)}){item.condominium ? ` · ${item.condominium}` : ''}
+                  </Text>
+                </View>
+                {item.responsible ? <PersonAvatar name={item.responsible.name} photo={item.responsible.photo} size={32} /> : null}
               </View>
-              <Ionicons name="chevron-forward" size={18} color={colors.danger} />
+              {/* Desenho B (ADR 0772): quem está com o item na linha tracejada de baixo. */}
+              <View style={styles.lateFoot}>
+                <Text style={styles.lateOwner} numberOfLines={1}>
+                  {item.responsible ? `${item.responsible.role}: ${item.responsible.name}` : ''}
+                </Text>
+                <Ionicons name="chevron-forward" size={18} color={colors.danger} />
+              </View>
             </Pressable>
           ))}
         </View>
@@ -507,6 +518,10 @@ const styles = StyleSheet.create({
   lateRow: { flexDirection: 'row', alignItems: 'center', gap: space[2], backgroundColor: colors.surface, borderRadius: radius.md, padding: space[3] },
   lateItem: { fontFamily: fonts.semibold, fontSize: 15, color: colors.text },
   lateMeta: { fontFamily: fonts.regular, fontSize: 12.5, color: colors.danger },
+  lateCard: { backgroundColor: colors.surface, borderRadius: radius.md, padding: space[3], gap: space[2] },
+  lateTop: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2] },
+  lateFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderStyle: 'dashed', borderTopColor: colors.border, paddingTop: space[2] },
+  lateOwner: { flex: 1, fontFamily: fonts.medium, fontSize: 12.5, color: colors.muted },
   stats: { flexDirection: 'row', gap: space[2] },
   stat: { flex: 1, alignItems: 'center', paddingVertical: space[3], paddingHorizontal: space[1] },
   statValue: { fontFamily: fonts.bold, fontSize: 20, color: colors.text },

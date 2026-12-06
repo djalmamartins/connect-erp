@@ -127,11 +127,11 @@ $this->insert('components/layout/page-head', [
                     <ul class="md-late-list">
                         <?php foreach ($day['overdue'] as $late):
                             if ($late['kind'] === 'bill') {   // conta vencida e não paga (ADR 0706)
-                                $this->insert('pages/my-day/partials/bill', ['bill' => $late + ['description' => $late['title']], 'base' => $base, 'back' => $back, 'today' => $day['today'], 'late' => true, 'icon' => $icon]);
+                                $this->insert('pages/my-day/partials/bill', ['bill' => $late + ['description' => $late['title']], 'base' => $base, 'back' => $back, 'today' => $day['today'], 'late' => true, 'icon' => $icon, 'responsible' => $late['responsible'] ?? null]);
                                 continue;
                             }
                             if ($late['kind'] === 'routine') {   // rotina automática que passou do prazo (ADR 0758)
-                                $this->insert('pages/my-day/partials/routine', ['routine' => $late + ['mode' => 'own', 'overdue' => true], 'base' => $base, 'back' => $back, 'late' => true, 'icon' => $icon]);
+                                $this->insert('pages/my-day/partials/routine', ['routine' => $late + ['mode' => 'own', 'overdue' => true], 'base' => $base, 'back' => $back, 'late' => true, 'icon' => $icon, 'responsible' => $late['responsible'] ?? null]);
                                 continue;
                             }
                             $since = 'desde ' . $fmt($late['due_on']) . ' (' . $late['days_late'] . ($late['days_late'] === 1 ? ' dia' : ' dias') . ')';
@@ -143,18 +143,24 @@ $this->insert('components/layout/page-head', [
                                 default => erp_url('/condominios/' . $late['condominium_id'] . '/checklist'),
                             };
                             $kindLabel = ['event' => 'Tarefa', 'ticket' => 'Chamado', 'visit' => 'Vistoria', 'deadline' => 'Vencimento', 'maintenance' => 'Manutenção'][$late['kind']] ?? ''; ?>
-                            <li class="md-late-item">
+                            <li class="md-late-item has-owner">
                                 <div>
                                     <?php if ($href !== null): ?><a href="<?= $href ?>"><strong><?= $this->e($late['title']) ?></strong></a><?php else: ?><strong><?= $this->e($late['title']) ?></strong><?php endif; ?>
                                     <small><?= $this->e($kindLabel) ?><?= $late['time'] ? ' das ' . $this->e($late['time']) : '' ?><?= $late['condominium'] ? ' · ' . $this->e($late['condominium']) : '' ?><?= $late['protocol'] ? ' · ' . $this->e($late['protocol']) : '' ?></small>
                                     <span class="md-late"><?= $this->e('Atrasada ' . $since) ?></span>
                                 </div>
-                                <?php if ($late['kind'] === 'event'): ?>
+                                <?php $this->insert('pages/my-day/partials/owner', ['responsible' => $late['responsible'] ?? null, 'place' => 'top']); ?>
+                                <div class="md-late-foot">
+                                    <?php $this->insert('pages/my-day/partials/owner', ['responsible' => $late['responsible'] ?? null, 'place' => 'foot']); ?>
                                     <div class="md-event__actions">
-                                        <form method="post" action="<?= erp_url($base . '/compromissos/' . $late['id'] . '/situacao') ?>"><?= $back() ?><input type="hidden" name="status" value="completed"><button class="erp-btn erp-btn--sm" type="submit"><?= $icon('check', 'erp-icon--sm') ?>Concluir</button></form>
-                                        <form method="post" action="<?= erp_url($base . '/compromissos/' . $late['id'] . '/situacao') ?>"><?= $back() ?><input type="hidden" name="status" value="cancelled"><button class="erp-btn erp-btn--sm erp-btn--ghost" type="submit" aria-label="Cancelar <?= $this->e($late['title']) ?>"><?= $icon('close', 'erp-icon--sm') ?></button></form>
+                                        <?php if ($late['kind'] === 'event'): ?>
+                                            <form method="post" action="<?= erp_url($base . '/compromissos/' . $late['id'] . '/situacao') ?>"><?= $back() ?><input type="hidden" name="status" value="completed"><button class="erp-btn erp-btn--sm" type="submit"><?= $icon('check', 'erp-icon--sm') ?>Concluir</button></form>
+                                            <form method="post" action="<?= erp_url($base . '/compromissos/' . $late['id'] . '/situacao') ?>"><?= $back() ?><input type="hidden" name="status" value="cancelled"><button class="erp-btn erp-btn--sm erp-btn--ghost" type="submit" aria-label="Cancelar <?= $this->e($late['title']) ?>"><?= $icon('close', 'erp-icon--sm') ?></button></form>
+                                        <?php elseif ($href !== null): ?>
+                                            <a class="erp-btn erp-btn--sm erp-btn--ghost" href="<?= $href ?>">Abrir</a>
+                                        <?php endif; ?>
                                     </div>
-                                <?php endif; ?>
+                                </div>
                             </li>
                         <?php endforeach; ?>
                     </ul>
@@ -189,6 +195,7 @@ $this->insert('components/layout/page-head', [
                         <?php foreach ($day['team_late'] as $member): ?>
                             <li>
                                 <div class="md-team-late__head">
+                                    <?= \Source\Support\Avatar::forUser((int)$member['person_id'], (string)$member['name'], 'erp-avatar md-owner__avatar md-owner__avatar--sm', (string)$member['name']) ?>
                                     <?php if ($team !== []): ?><a href="<?= erp_url($base . '?' . http_build_query(['pessoa' => $member['person_id']])) ?>"><strong><?= $this->e($member['name']) ?></strong></a><?php else: ?><strong><?= $this->e($member['name']) ?></strong><?php endif; ?>
                                     <span class="erp-badge erp-badge--danger"><?= (int)$member['count'] ?> <?= (int)$member['count'] === 1 ? 'atrasada' : 'atrasadas' ?></span>
                                     <small>a mais antiga desde <?= $fmt((string)$member['oldest']) ?></small>

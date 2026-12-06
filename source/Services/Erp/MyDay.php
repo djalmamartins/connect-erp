@@ -141,6 +141,7 @@ final class MyDay
         $routineService = new MyDayRoutines($this->pdo, $this->scope);
         $allRoutines = $routineService->between($owner, $today, max($weekEnd, $stripEnd, $today));
         $overdue = $this->withRoutines($overdue, array_values(array_filter($allRoutines, static fn(array $r): bool => $r['overdue'] && $r['mode'] === 'own')));
+        $overdue = $this->withResponsible($overdue, $owner);
 
         $dayKey = $date->format('Y-m-d');
         $dayRoutines = array_values(array_filter($allRoutines, static fn(array $r): bool => MyDayRoutines::showsOn($r, $dayKey, $today->format('Y-m-d'))));
@@ -234,7 +235,38 @@ final class MyDay
         $items = $this->withBills($items, (new MyDayBills($this->pdo, $this->scope))->overdue($owner, $today));
         $items = $this->withMaintenances($items, (new MyDayMaintenances($this->pdo, $this->scope))->overdue($owner, $today));
         $items = $this->withRoutines($items, (new MyDayRoutines($this->pdo, $this->scope))->overdue($owner, $today));
+        $items = $this->withResponsible($items, $owner);
         return ['count' => count($items), 'oldest' => $items[0]['due_on'] ?? null, 'items' => $items];
+    }
+
+    /**
+     * Quem está com cada item do que ficou para trás (ADR 0772): a própria pessoa do Meu Dia (o item está na lista dela
+     * porque é dela), menos a manutenção, que é da equipe toda e mostra quem agendou. responsible.photo é a miniatura
+     * da foto do perfil (Avatar) ou null (o ERP e o app mostram as iniciais).
+     *
+     * @param list<array<string, mixed>> $items
+     * @return list<array<string, mixed>>
+     */
+    private function withResponsible(array $items, User $owner): array
+    {
+        $ownerId = (int)$owner->id;
+        $ownerName = self::name($owner);
+        $ids = [$ownerId];
+        foreach ($items as $i) {
+            if (($i['kind'] ?? '') === 'maintenance' && !empty($i['responsible_id'])) {
+                $ids[] = (int)$i['responsible_id'];
+            }
+        }
+        \Source\Support\Avatar::preload($ids);
+        foreach ($items as $k => $i) {
+            $maintenance = ($i['kind'] ?? '') === 'maintenance';
+            $id = $maintenance ? (!empty($i['responsible_id']) ? (int)$i['responsible_id'] : null) : $ownerId;
+            $name = $maintenance ? ($id !== null ? (string)($i['responsible_name'] ?? ('#' . $id)) : 'Equipe') : $ownerName;
+            $items[$k]['responsible'] = ['id' => $id, 'name' => $name, 'role' => $maintenance ? 'Agendou' : 'Responsável',
+                'initials' => \Source\Support\Avatar::initials($name), 'photo' => \Source\Support\Avatar::url($id)];
+            unset($items[$k]['responsible_id'], $items[$k]['responsible_name']);
+        }
+        return $items;
     }
 
     /**
@@ -269,6 +301,7 @@ final class MyDay
                 continue;
             }
             $out[] = ['person_id' => $member['id'], 'name' => $member['name'], 'count' => count($items), 'oldest' => $items[0]['due_on'],
+                'initials' => \Source\Support\Avatar::initials($member['name']), 'photo' => \Source\Support\Avatar::url($member['id']),
                 'items' => array_slice($items, 0, self::TEAM_LATE_ITEMS)];
         }
         usort($out, static fn(array $a, array $b): int => [$a['oldest'], -$a['count'], $a['name']] <=> [$b['oldest'], -$b['count'], $b['name']]);
@@ -674,7 +707,8 @@ final class MyDay
         foreach ($maintenances as $m) {
             $items[] = ['kind' => 'maintenance', 'id' => $m['id'], 'title' => $m['service'], 'due_on' => $m['planned_on'], 'days_late' => max(1, $m['days_late']),
                 'time' => null, 'condominium_id' => $m['condominium_id'], 'condominium' => $m['condominium'], 'ticket_id' => null, 'protocol' => null,
-                'status' => $m['status'], 'supplier' => $m['supplier'], 'frequency_label' => $m['frequency_label'], 'link' => $m['link']];
+                'status' => $m['status'], 'supplier' => $m['supplier'], 'frequency_label' => $m['frequency_label'], 'link' => $m['link'],
+                'responsible_id' => $m['responsible_id'] ?? null, 'responsible_name' => $m['responsible_name'] ?? null];
         }
         usort($items, static fn(array $a, array $b): int => [$a['due_on'], (string)$a['time'], $a['kind'], $a['id']] <=> [$b['due_on'], (string)$b['time'], $b['kind'], $b['id']]);
         return $items;

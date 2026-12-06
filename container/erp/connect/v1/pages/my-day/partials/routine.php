@@ -5,14 +5,16 @@
  * @var array<string, mixed> $routine MyDayRoutines::present() (ou item kind=routine do que ficou para trás)
  * @var string $base @var callable $back campos ocultos (CSRF e volta) @var callable $icon
  * @var bool $late item do que ficou para trás
+ * @var ?array $responsible quem está com a rotina no que ficou para trás (ADR 0772)
  */
 $late ??= false;
+$responsible ??= null;
 $overdue = $late || !empty($routine['overdue']);
 $mode = (string)($routine['mode'] ?? 'own');
 $due = (string)$routine['due_on'];
 $dueLabel = date('d/m', (int)strtotime($due));
 ?>
-<li class="md-routine md-routine--<?= $this->e((string)$routine['area']) ?><?= $overdue ? ' is-late' : '' ?><?= !empty($routine['done']) ? ' is-done' : '' ?>">
+<li class="md-routine<?= $responsible !== null ? ' has-owner' : '' ?> md-routine--<?= $this->e((string)$routine['area']) ?><?= $overdue ? ' is-late' : '' ?><?= !empty($routine['done']) ? ' is-done' : '' ?>">
     <div class="md-routine__body">
         <a href="<?= erp_url((string)$routine['link']) ?>"><strong><?= $this->e((string)$routine['title']) ?></strong></a>
         <small>
@@ -26,6 +28,7 @@ $dueLabel = date('d/m', (int)strtotime($due));
             <?php if ($mode !== 'own'): ?><span class="erp-badge erp-badge--info">Acompanhar</span><?php endif; ?>
         </span>
     </div>
+    <?php if ($responsible !== null): $this->insert('pages/my-day/partials/owner', ['responsible' => $responsible, 'place' => 'top']); ?><div class="md-late-foot"><?php $this->insert('pages/my-day/partials/owner', ['responsible' => $responsible, 'place' => 'foot']); endif; ?>
     <?php if (!empty($routine['can_check'])): ?>
         <div class="md-event__actions">
             <form method="post" action="<?= erp_url($base . '/rotinas/feito') ?>"><?= $back() ?>
@@ -36,4 +39,5 @@ $dueLabel = date('d/m', (int)strtotime($due));
             </form>
         </div>
     <?php endif; ?>
+    <?php if ($responsible !== null): ?></div><?php endif; ?>
 </li>

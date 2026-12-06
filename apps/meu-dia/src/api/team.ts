@@ -249,6 +249,8 @@ export type OverdueItem = {
   payment_label?: string | null;
   automatic?: boolean;
   bank_account_id?: number | null;
+  /** Quem está com o item (ADR 0772): a pessoa do Meu Dia; na manutenção, quem agendou ("Agendou") ou a Equipe. */
+  responsible?: { id: number | null; name: string; role: string; initials: string; photo: string | null } | null;
 };
 
 export type Day = {
