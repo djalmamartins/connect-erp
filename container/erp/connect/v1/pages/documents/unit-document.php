@@ -9,6 +9,9 @@
  * Recibo (AP-040, ADR 0057 e 0073): ?unidade= escolhe a unidade e $receiptEntries traz as contas pagas
  * sem recibo válido para marcar; a emissão manda entry_ids e o servidor confere tudo de novo.
  * @var ?int $receiptUnit @var list<array> $receiptEntries
+ * Declaração de quitação do inquilino (ADR 0778): na tela do comprovante de quitação, $documentTenants traz os inquilinos
+ * do condomínio; a certidão de débitos sai no modelo Termo de nada consta, com os proprietários da unidade.
+ * @var list<array> $documentTenants
  */
 $this->layout('default');
 $route = erp_url($currentPage['route']);
@@ -27,10 +30,20 @@ $kindRoutes['receipt'] = erp_url($catalog['pages'][\Source\Controllers\Erp\Conne
 $receipt = $documentKind === 'receipt';
 $receiptUnit ??= null;
 $receiptEntries ??= [];
+$documentTenants ??= [];
+$longDate = static function (?string $value): string {
+    if (!$value) {
+        return '—';
+    }
+    $months = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+    $t = (int)strtotime($value);
+    $day = (int)date('j', $t);
+    return ($day === 1 ? '1º' : $day) . ' de ' . $months[(int)date('n', $t) - 1] . ' de ' . date('Y', $t);
+};
 $intro = [
     'debt_certificate' => 'Emite a certidão negativa de débitos ("nada consta") da unidade na data de referência. Com conta vencida em aberto, na data ou hoje, a certidão não é emitida: o sistema só informa o débito. Ao emitir, o pedido do morador no Help Desk é respondido e a certidão aparece no app.',
     'delinquency_declaration' => 'Declara as contas vencidas em aberto da unidade, com os encargos na data de referência. Só é emitida se houver conta vencida.',
-    'quittance' => 'Comprova que todas as contas da unidade até a competência escolhida estão pagas. Com alguma conta em aberto, não é emitido.',
+    'quittance' => 'Comprova que todas as contas da unidade até a competência escolhida estão pagas. Com alguma conta em aberto, não é emitido. Para a imobiliária, escolha Inquilino: a declaração diz que o inquilino pagou todas as contas dele no período da locação, mesmo que o proprietário tenha débito.',
     'consent_letter' => 'Carta em que a administradora declara não haver débito vencido da unidade, para a finalidade informada (por exemplo, venda ou locação).',
     'receipt' => 'Recibo de contas já pagas da unidade, escolhidas uma a uma. Cada conta entra em um recibo válido só; cancelar o recibo libera a conta para outro.',
 ][$documentKind] ?? '';
@@ -74,9 +87,38 @@ $this->insert('components/layout/page-head', [
                 <div><dt>Data de referência</dt><dd><?= $this->e($date($doc['as_of'])) ?></dd></div>
                 <?php if ($doc['kind'] === 'quittance'): ?><div><dt>Competências até</dt><dd><?= $this->e($month((string)$doc['reference'])) ?></dd></div><?php endif; ?>
                 <?php if ($doc['kind'] === 'consent_letter'): ?><div><dt>Finalidade</dt><dd><?= $this->e((string)$doc['reference']) ?></dd></div><?php endif; ?>
+                <?php if ($doc['kind'] === 'tenant_quittance'): ?>
+                    <div><dt>Inquilino(a)</dt><dd><?= $this->e((string)($content['tenant']['name'] ?? '')) ?></dd></div>
+                    <div><dt>CPF/CNPJ</dt><dd><?= $this->e((string)($content['tenant']['document'] ?? '—')) ?></dd></div>
+                    <div><dt>Período da locação considerado</dt><dd><?= $this->e($date($content['since'] ?? null) . ' a ' . $date($content['until'] ?? null)) ?></dd></div>
+                <?php endif; ?>
+                <?php foreach (($doc['kind'] === 'debt_certificate' ? ($content['owners'] ?? []) : []) as $owner): ?>
+                    <div><dt>Proprietário(a)</dt><dd><?= $this->e((string)$owner['name']) ?><?= ($owner['document'] ?? null) ? ' · CPF/CNPJ ' . $this->e((string)$owner['document']) : '' ?></dd></div>
+                <?php endforeach; ?>
             </dl>
+            <?php // ADR 0778: Termo de nada consta e declaração do inquilino no modelo da Connect (administradora, condomínio com CNPJ e endereço).
+            $condo = $content['condominium'] ?? null;
+            $condoName = (string)($condo['name'] ?? $doc['condominium_name']);
+            $condoIntro = $condo !== null ? 'Na qualidade de administradora do <strong>' . $this->e($condoName) . '</strong>'
+                . (($condo['document'] ?? null) ? ', inscrito no CNPJ sob nº <strong>' . $this->e((string)$condo['document']) . '</strong>' : '')
+                . (($condo['address'] ?? '') !== '' ? ', situado à <strong>' . $this->e((string)$condo['address']) . '</strong>' : '')
+                . ', declaramos, para os devidos fins e a quem interessar possa, que ' : '';
+            $owners = $content['owners'] ?? null;
+            $termo = $doc['kind'] === 'debt_certificate' && $doc['result'] === 'clear' && is_array($owners); ?>
+            <?php if ($termo || $doc['kind'] === 'tenant_quittance'): ?>
+                <p class="erp-unit-doc__termo"><?= $termo ? 'TERMO DE NADA CONSTA' : 'DECLARAÇÃO DE QUITAÇÃO DO INQUILINO' ?><br><span>CONDOMÍNIO <?= $this->e(mb_strtoupper($condoName)) ?></span></p>
+            <?php endif; ?>
             <div class="erp-unit-doc__text">
-                <?php if ($doc['kind'] === 'receipt'): ?>
+                <?php if ($termo):
+                    $ownerText = implode(' e ', array_map(fn (array $o): string => '<strong>' . $this->e(mb_strtoupper((string)$o['name'])) . '</strong>'
+                        . (($o['document'] ?? null) ? ', portador(a) do CPF/CNPJ nº <strong>' . $this->e((string)$o['document']) . '</strong>' : ''), $owners)); ?>
+                    <p><?= $condoIntro !== '' ? $condoIntro : 'Declaramos, para os devidos fins e a quem interessar possa, que ' ?>a unidade <strong><?= $this->e((string)$doc['unit_label']) ?></strong><?= $ownerText !== '' ? ', de propriedade de ' . $ownerText : '' ?>, encontra-se quite com todas as obrigações condominiais até <strong><?= $this->e($longDate($doc['as_of'])) ?></strong>.</p>
+                    <p>Declaramos que, até a referida data, não constam débitos condominiais de qualquer natureza vinculados à unidade mencionada.</p>
+                    <p>O presente termo é emitido nos termos do parágrafo único do artigo 4º da Lei nº 4.591/64, alterado pela Lei nº 7.182/84, e do artigo 1.345 do Código Civil, sendo válido exclusivamente até <strong><?= $this->e($longDate($doc['as_of'])) ?></strong>, não abrangendo valores que venham a ser constituídos após essa data.</p>
+                <?php elseif ($doc['kind'] === 'tenant_quittance'): ?>
+                    <p><?= $condoIntro !== '' ? $condoIntro : 'Declaramos, para os devidos fins e a quem interessar possa, que ' ?><strong><?= $this->e(mb_strtoupper((string)($content['tenant']['name'] ?? ''))) ?></strong><?= ($content['tenant']['document'] ?? null) ? ', CPF/CNPJ nº <strong>' . $this->e((string)$content['tenant']['document']) . '</strong>' : '' ?>, inquilino(a) da unidade <strong><?= $this->e((string)$doc['unit_label']) ?></strong>, cumpriu todas as cotas condominiais sob sua responsabilidade com vencimento entre <strong><?= $this->e($longDate($content['since'] ?? null)) ?></strong> e <strong><?= $this->e($longDate($content['until'] ?? null)) ?></strong>, num total de <?= (int)($content['paid_entries'] ?? 0) ?> conta(s) paga(s), no valor de <?= $this->e($brl((int)($content['paid_cents'] ?? 0))) ?>, conforme os registros da administradora em <?= $this->e($date($doc['as_of'])) ?>.</p>
+                    <p>Consideram-se de responsabilidade do inquilino as despesas ordinárias de condomínio cobradas em seu nome no período da locação (artigo 23, inciso XII e § 1º, da Lei nº 8.245/91).</p>
+                <?php elseif ($doc['kind'] === 'receipt'): ?>
                     <p>Recebemos da unidade <strong><?= $this->e((string)$doc['unit_label']) ?></strong> do <?= $this->e((string)$doc['condominium_name']) ?> a quantia de <strong><?= $this->e($brl((int)$doc['total_cents'])) ?></strong>, referente <?= count($content['entries'] ?? []) === 1 ? 'à conta abaixo' : 'às ' . count($content['entries'] ?? []) . ' contas abaixo' ?>, pagas conforme os registros da administradora. Damos quitação dos valores listados.</p>
                 <?php elseif ($doc['kind'] === 'quittance'): ?>
                     <p>Declaramos que todas as contas da unidade <strong><?= $this->e((string)$doc['unit_label']) ?></strong> do <?= $this->e((string)$doc['condominium_name']) ?> com competência até <strong><?= $this->e($month((string)$doc['reference'])) ?></strong> estão pagas: <?= (int)($content['paid_entries'] ?? 0) ?> conta(s), no total de <?= $this->e($brl((int)($content['paid_cents'] ?? 0))) ?>, conforme os registros da administradora em <?= $this->e($date($doc['as_of'])) ?>.</p>
@@ -100,6 +142,15 @@ $this->insert('components/layout/page-head', [
                 </table></div>
                 <?php if (($content['missing_index'] ?? []) !== []): ?><p class="erp-muted">Sem IPCA lançado de <?= $this->e(implode(', ', array_map($month, $content['missing_index']))) ?>: a correção desses meses entrou como zero.</p><?php endif; ?>
             <?php endif; ?>
+            <?php if ($doc['kind'] === 'tenant_quittance'): ?>
+                <div class="erp-table-wrap" role="region" aria-label="Contas pagas pelo inquilino" tabindex="0"><table class="erp-table">
+                    <caption class="erp-unit-doc__caption">Contas pagas pelo inquilino</caption>
+                    <thead><tr><th scope="col">Conta</th><th scope="col">Competência</th><th scope="col">Vencimento</th><th scope="col">Pago em</th><th scope="col" class="is-num">Valor</th></tr></thead>
+                    <tbody><?php foreach (($content['entries'] ?? []) as $p): ?><tr><td><?= $this->e((string)$p['description']) ?></td><td><?= $this->e($month((string)$p['competence'])) ?></td><td><?= $this->e($date((string)$p['due_on'])) ?></td><td><?= $this->e($date((string)$p['paid_on'])) ?></td><td class="is-num"><?= $this->e($brl((int)$p['amount_cents'])) ?></td></tr><?php endforeach; ?></tbody>
+                    <tfoot><tr><th scope="row" colspan="4">Total pago</th><td class="is-num"><strong><?= $this->e($brl((int)($content['paid_cents'] ?? 0))) ?></strong></td></tr></tfoot>
+                </table></div>
+                <p class="erp-unit-doc__notice">Esta declaração refere-se exclusivamente às obrigações do inquilino acima identificado e <strong>não é certidão negativa de débitos da unidade</strong>. Não atesta a situação das despesas de responsabilidade do proprietário (despesas extraordinárias, artigo 22, inciso X, da Lei nº 8.245/91, acordos e períodos fora da locação), que acompanham a unidade (artigo 1.345 do Código Civil). Válida até <?= $this->e($longDate($doc['as_of'])) ?>.</p>
+            <?php endif; ?>
             <?php if ($doc['kind'] === 'receipt' && ($content['entries'] ?? []) !== []): ?>
                 <div class="erp-table-wrap" role="region" aria-label="Contas do recibo" tabindex="0"><table class="erp-table">
                     <caption class="erp-unit-doc__caption">Contas pagas</caption>
@@ -108,7 +159,7 @@ $this->insert('components/layout/page-head', [
                     <tfoot><tr><th scope="row" colspan="4">Total</th><td class="is-num"><strong><?= $this->e($brl((int)$doc['total_cents'])) ?></strong></td></tr></tfoot>
                 </table></div>
             <?php endif; ?>
-            <?php if ($upcoming !== [] && $doc['kind'] !== 'consent_letter'): ?>
+            <?php if ($upcoming !== [] && !in_array($doc['kind'], ['consent_letter', 'tenant_quittance'], true)): ?>
                 <div class="erp-table-wrap" role="region" aria-label="Contas a vencer" tabindex="0"><table class="erp-table">
                     <caption class="erp-unit-doc__caption">Contas a vencer em aberto (<?= $this->e($brl((int)($content['upcoming_cents'] ?? 0))) ?>)</caption>
                     <thead><tr><th>Conta</th><th>Competência</th><th>Vencimento</th><th class="is-num">Valor</th></tr></thead>
@@ -118,9 +169,13 @@ $this->insert('components/layout/page-head', [
             <?php // ADR 0115: assinatura do síndico e da administradora, local e data, antes do rodapé de verificação.
             $issuedOn = $date($doc['issued_at'] ?? $doc['created_at'] ?? $doc['as_of'] ?? null); ?>
             <section class="erp-unit-doc__sign" aria-label="Assinaturas" data-unit-document-signatures>
-                <p class="erp-unit-doc__place"><?= $this->e((string)$doc['condominium_name']) ?>, <?= $this->e($issuedOn) ?>.</p>
+                <?php if ($termo || $doc['kind'] === 'tenant_quittance'): ?>
+                    <p class="erp-unit-doc__place"><?= $this->e(($condo['city'] ?? '') !== '' ? (string)$condo['city'] : $condoName) ?>, <?= $this->e($longDate($doc['issued_at'] ?? $doc['as_of'])) ?></p>
+                <?php else: ?>
+                    <p class="erp-unit-doc__place"><?= $this->e((string)$doc['condominium_name']) ?>, <?= $this->e($issuedOn) ?>.</p>
+                <?php endif; ?>
                 <div class="erp-unit-doc__sign-grid">
-                    <div class="erp-unit-doc__sign-line"><span>Síndico(a)</span><small>Nome e assinatura</small></div>
+                    <div class="erp-unit-doc__sign-line"><span><?= $termo || $doc['kind'] === 'tenant_quittance' ? $this->e(mb_strtoupper($condoName)) : 'Síndico(a)' ?></span><small><?= $termo || $doc['kind'] === 'tenant_quittance' ? 'Síndico(a): nome e assinatura' : 'Nome e assinatura' ?></small></div>
                     <div class="erp-unit-doc__sign-line"><span>Connect · administradora de condomínios</span><small>Responsável pela emissão</small></div>
                 </div>
             </section>
@@ -155,10 +210,20 @@ $this->insert('components/layout/page-head', [
                         <?php $this->insert('components/cards/receipt-entries', ['documentUnits' => $documentUnits, 'receiptUnit' => $receiptUnit, 'receiptEntries' => $receiptEntries, 'route' => $route, 'brl' => $brl, 'date' => $date, 'month' => $month]); ?>
                     <?php else: ?>
                         <div class="erp-form__grid">
-                            <div class="erp-field erp-col-12"><label for="unit-doc-unit">Unidade</label><select class="erp-select" id="unit-doc-unit" name="unit_id" required><option value="">Selecione</option><?php $group = null; foreach ($documentUnits as $u): if ($group !== $u['condominium_name']): if ($group !== null): ?></optgroup><?php endif; $group = $u['condominium_name']; ?><optgroup label="<?= $this->e($group) ?>"><?php endif; ?><option value="<?= (int)$u['id'] ?>"><?= $this->e($u['label']) ?></option><?php endforeach; ?></optgroup></select></div>
+                            <?php if ($documentKind === 'quittance'): ?>
+                                <fieldset class="erp-field erp-col-12 erp-unit-doc__of" data-quittance-of>
+                                    <legend>Quitação de</legend>
+                                    <label class="erp-check"><input type="radio" name="quittance_of" value="unit" checked> Unidade (todas as contas)</label>
+                                    <label class="erp-check"><input type="radio" name="quittance_of" value="tenant"<?= $documentTenants === [] ? ' disabled' : '' ?>> Inquilino (só as contas dele)</label>
+                                    <?php if ($documentTenants === []): ?><small class="erp-muted">Nenhum inquilino com unidade cadastrado neste condomínio.</small><?php endif; ?>
+                                </fieldset>
+                                <div class="erp-field erp-col-12" data-quittance-tenant hidden><label for="unit-doc-tenant">Inquilino</label><select class="erp-select" id="unit-doc-tenant" name="tenant_id"><option value="">Selecione</option><?php foreach ($documentTenants as $t): ?><option value="<?= (int)$t['id'] ?>" data-unit="<?= (int)$t['unit_id'] ?>" data-since="<?= $this->e((string)($t['starts_on'] ?? '')) ?>"><?= $this->e($t['unit_label'] . ' · ' . $t['name'] . ($t['active'] ? '' : ' (antigo)')) ?></option><?php endforeach; ?></select></div>
+                                <div class="erp-field erp-col-6" data-quittance-tenant hidden><label for="unit-doc-since">Desde</label><input class="erp-input" type="date" id="unit-doc-since" name="since" max="<?= date('Y-m-d') ?>"><small class="erp-muted">Início da locação. Vem do cadastro do inquilino; pode ser uma data depois dele.</small></div>
+                            <?php endif; ?>
+                            <div class="erp-field erp-col-12" data-quittance-unit><label for="unit-doc-unit">Unidade</label><select class="erp-select" id="unit-doc-unit" name="unit_id" required><option value="">Selecione</option><?php $group = null; foreach ($documentUnits as $u): if ($group !== $u['condominium_name']): if ($group !== null): ?></optgroup><?php endif; $group = $u['condominium_name']; ?><optgroup label="<?= $this->e($group) ?>"><?php endif; ?><option value="<?= (int)$u['id'] ?>"><?= $this->e($u['label']) ?></option><?php endforeach; ?></optgroup></select></div>
                             <div class="erp-field erp-col-6"><label for="unit-doc-asof">Data de referência</label><input class="erp-input" type="date" id="unit-doc-asof" name="as_of" value="<?= date('Y-m-d') ?>" max="<?= date('Y-m-d') ?>" required></div>
                             <?php if ($documentKind === 'quittance'): ?>
-                                <div class="erp-field erp-col-6"><label for="unit-doc-until">Competências até</label><input class="erp-input" type="month" id="unit-doc-until" name="until_competence" value="<?= date('Y-m', strtotime('first day of last month')) ?>" max="<?= date('Y-m') ?>" required></div>
+                                <div class="erp-field erp-col-6" data-quittance-unit><label for="unit-doc-until">Competências até</label><input class="erp-input" type="month" id="unit-doc-until" name="until_competence" value="<?= date('Y-m', strtotime('first day of last month')) ?>" max="<?= date('Y-m') ?>" required></div>
                             <?php elseif ($documentKind === 'consent_letter'): ?>
                                 <div class="erp-field erp-col-6"><label for="unit-doc-purpose">Finalidade</label><input class="erp-input" id="unit-doc-purpose" name="purpose" minlength="5" maxlength="40" required placeholder="Ex.: venda da unidade"></div>
                             <?php endif; ?>
@@ -183,9 +248,9 @@ $this->insert('components/layout/page-head', [
                 <div class="erp-table-wrap" role="region" aria-labelledby="unit-doc-list" tabindex="0"><table class="erp-table">
                     <thead><tr><th scope="col">Unidade</th><th scope="col">Referência</th><th scope="col">Resultado</th><th scope="col" class="is-num">Total</th><th scope="col">Código</th><th scope="col">Situação</th><th scope="col" class="is-num">Ações</th></tr></thead>
                     <tbody><?php foreach ($rows as $r): $active = $r['status'] === 'issued'; ?><tr>
-                        <td><strong class="erp-nowrap"><?= $this->e((string)$r['unit_label']) ?></strong><br><span class="erp-muted"><?= $this->e((string)$r['condominium_name']) ?></span></td>
+                        <td><strong class="erp-nowrap"><?= $this->e((string)$r['unit_label']) ?></strong><?= $r['kind'] === 'tenant_quittance' ? ' <span class="erp-badge erp-badge--info">Inquilino</span>' : '' ?><br><span class="erp-muted"><?= $this->e((string)$r['condominium_name']) ?></span></td>
                         <td><?= $this->e($date($r['as_of'])) ?><?php if ($r['reference'] !== null && $r['reference'] !== ''): ?><br><span class="erp-muted"><?= $this->e($r['kind'] === 'quittance' ? 'até ' . $month((string)$r['reference']) : (string)$r['reference']) ?></span><?php endif; ?></td>
-                        <td><?= $r['result'] === 'clear' ? '<span class="erp-badge erp-badge--success">' . ($r['kind'] === 'receipt' ? 'Pago' : ($r['kind'] === 'quittance' ? 'Quitado' : 'Nada consta')) . '</span>' : '<span class="erp-badge erp-badge--warning">Com débitos</span>' ?></td>
+                        <td><?= $r['result'] === 'clear' ? '<span class="erp-badge erp-badge--success">' . ($r['kind'] === 'receipt' ? 'Pago' : (in_array($r['kind'], ['quittance', 'tenant_quittance'], true) ? 'Quitado' : 'Nada consta')) . '</span>' : '<span class="erp-badge erp-badge--warning">Com débitos</span>' ?></td>
                         <td class="is-num"><?= $this->e($brl((int)$r['total_cents'])) ?></td>
                         <td><code class="erp-unit-doc__code-sm"><?= $this->e((string)$r['verification_display']) ?></code><br><span class="erp-muted">Nº <?= (int)$r['id'] ?></span></td>
                         <td><?= $active ? '<span class="erp-badge erp-badge--info">Emitido</span>' : '<span class="erp-badge erp-badge--danger">Cancelado</span>' ?></td>
