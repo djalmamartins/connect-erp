@@ -699,9 +699,10 @@ p { margin: 0; }
 .erp-meter-sheet td { vertical-align: middle; }
 .erp-meter-unit { display: inline-flex; align-items: center; gap: 6px; }
 .erp-meter-kind { display: inline-flex; flex: none; }
+.erp-meter-kind svg { fill: currentColor; stroke-linejoin: round; }
 .erp-meter-kind--agua { color: #1d6fd1; }
 .erp-meter-kind--gas { color: var(--erp-danger); }
-.erp-meter-kind--energia { color: #b7791f; }
+.erp-meter-kind--energia { color: #ffa940; }
 .erp-meter-head-actions { display: flex; gap: 12px; align-items: flex-end; }
 .erp-meter-actions { align-items: center; flex-wrap: wrap; }
 .erp-meter-actions [data-meter-changes] { margin-right: auto; }
