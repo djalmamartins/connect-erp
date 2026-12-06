@@ -56,6 +56,12 @@
         }
       ],
       [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "O Connect Leituras usa o Face ID para abrir sem digitar a senha."
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "image": "./assets/intro-mark.png",
