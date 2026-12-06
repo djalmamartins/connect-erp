@@ -155,7 +155,7 @@ $this->insert('components/layout/page-head', [
                     <div class="erp-card__head"><div><h2 id="announce-title">Novo comunicado</h2><p>Aparece no app e no portal do morador, com aviso no sininho. Por e-mail, só se você marcar.</p></div><a class="erp-btn erp-btn--sm" href="#comm-list-title">Ir para a lista</a></div>
                     <div class="erp-form__grid">
                         <?php if (count($commCondominiums) > 1): ?>
-                            <?php /* Enviar para (ADR 0774): "Escolher condomínios" com o campo de tags (o condomínio da barra já vem
+                            <?php /* Enviar para (ADR 0775): "Escolher condomínios" com o campo de tags (o condomínio da barra já vem
                                      escolhido) ou "Todos os condomínios", que o servidor resolve pelo escopo. Sem JavaScript, as caixas
                                      continuam funcionando. */ ?>
                             <div class="erp-field erp-col-12 erp-comm-target" data-comm-target>

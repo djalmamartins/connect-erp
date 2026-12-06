@@ -118,7 +118,7 @@ final class AnnouncementLetterheadIntegrationTest extends TestCase
         self::assertGreaterThan(0, $board['id']);
     }
 
-    /** Botão "Todos os condomínios" (ADR 0774): escopo inteiro, sem quem está fora, e o sem unidade fica de fora sem barrar. */
+    /** Botão "Todos os condomínios" (ADR 0775): escopo inteiro, sem quem está fora, e o sem unidade fica de fora sem barrar. */
     public function testAllCondominiumsUsesScopeAndSkipsWithoutUnits(): void
     {
         $this->pdo->prepare('INSERT INTO condominiums (name, status) VALUES (?, ?)')->execute(['Edifício Savassi Sem Unidades', 'active']);

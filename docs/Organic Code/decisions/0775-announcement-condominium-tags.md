@@ -1,8 +1,8 @@
-# 0774 — Escolher condomínios por etiquetas e "Todos os condomínios" no comunicado
+# 0775 — Escolher condomínios por etiquetas e "Todos os condomínios" no comunicado
 
 - Status: Aceito
 - Data: 06/12/2026
-- ERP: 1.9.39
+- ERP: 1.9.40
 - Relacionadas: 0735 (comunicado em vários condomínios), 0741 (seletor de condomínio com pesquisa), 0687 (sugestão ao digitar)
 
 ## Contexto

@@ -244,7 +244,7 @@ final class Announcements
      * send_email (ADR 0736): também por e-mail; cada unidade vira announcement.email na fila em vez de
      * announcement.published (que fica só no histórico, ADR 0601).
      *
-     * all_condominiums (ADR 0774, botão "Todos os condomínios"): o servidor pega todos os condomínios ativos do
+     * all_condominiums (ADR 0775, botão "Todos os condomínios"): o servidor pega todos os condomínios ativos do
      * escopo de quem envia, sem o teto de MAX_CONDOMINIUMS, sempre para todas as unidades; os que não têm unidade
      * ativa ficam de fora e voltam em "skipped" (nomes), em vez de barrar o lote inteiro.
      */

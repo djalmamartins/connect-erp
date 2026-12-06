@@ -58,6 +58,10 @@ phpunit_line() {
   if [ -z "$line" ] && grep -q 'exceeded the timeout' "$1"; then
     line="o composer cortou a suíte por tempo (process-timeout)"
   fi
+  # 06/12/2026: o container app parou no meio da suíte (outro script mexeu no Docker) e o resumo saía em branco.
+  if grep -qE 'container [0-9a-f]+ is not running|service "app" is not running' "$1"; then
+    line="o container app parou no meio da suíte (o código não chegou a falhar); rode de novo sem outro script junto"
+  fi
   [ -n "$line" ] || line=$(strip <"$1" | grep -m1 -E 'Exception|Error:' | cut -c1-140)
   echo "$line"
 }

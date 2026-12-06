@@ -413,7 +413,7 @@
     });
   }
 
-  /* Campo de tags para escolher vários itens (ADR 0774) ----------------------
+  /* Campo de tags para escolher vários itens (ADR 0775) ----------------------
    * Um <fieldset data-erp-tags> com caixas de marcar vira um campo onde se digita o nome, escolhe na lista
    * (setas e Enter, ou clique) e o item entra como etiqueta; o × ou o Backspace no campo vazio tira. As caixas
    * continuam no HTML e são a fonte da verdade (sem JavaScript, elas aparecem e funcionam): o componente só
@@ -3920,7 +3920,7 @@
       var boxes = $$('[name="unit_ids"]', announceForm);
       var unitsCount = $('[data-comm-units-count]', announceForm);
       var audienceBox = $('[data-comm-audience]', announceForm);
-      // Enviar para (ADR 0774): "Escolher condomínios" (campo de tags) ou "Todos os condomínios" (o servidor resolve pelo escopo).
+      // Enviar para (ADR 0775): "Escolher condomínios" (campo de tags) ou "Todos os condomínios" (o servidor resolve pelo escopo).
       var target = $('[data-comm-target]', announceForm);
       var condosBox = $('[data-comm-condos]', announceForm);
       var allBox = $('[data-comm-all]', announceForm);

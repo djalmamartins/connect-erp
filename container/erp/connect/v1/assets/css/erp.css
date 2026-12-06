@@ -1344,7 +1344,7 @@ td.is-num .erp-inline-form + .erp-btn { margin-top: var(--erp-space-2, 8px); }
 /* Código de ativação do app Connect Ponto na linha da pessoa (ADR 0721) */
 .erp-clock-code { display: inline-block; margin-top: 4px; font-size: 1.15rem; letter-spacing: .12em; font-variant-numeric: tabular-nums; color: var(--erp-text, inherit); user-select: all; }
 
-/* Enviar para: botão de duas posições e campo de tags (ADR 0774) ------------------------------------------- */
+/* Enviar para: botão de duas posições e campo de tags (ADR 0775) ------------------------------------------- */
 .erp-segmented { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--erp-border-strong); border-radius: var(--erp-radius-pill); background: var(--erp-surface); }
 .erp-segmented__option { position: relative; margin: 0; cursor: pointer; }
 .erp-segmented__option input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
