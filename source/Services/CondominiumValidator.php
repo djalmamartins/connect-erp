@@ -18,8 +18,12 @@ final class CondominiumValidator
         'name', 'legal_name', 'document', 'status', 'zip_code', 'street', 'number', 'complement',
         'district', 'city', 'state', 'phone', 'email', 'blocks_count', 'units_count',
         'contract_start_date', 'fee_due_day', 'bank_code', 'bank_branch', 'bank_account',
-        'finance_user_id',
+        'finance_user_id', 'assembly_notice_days', 'assembly_urgent_notice_days',
     ];
+
+    /** Prazos padrão da convocação de assembleia (ADR 0779): valem até a equipe pôr os da convenção. */
+    public const ASSEMBLY_NOTICE_DAYS = 8;
+    public const ASSEMBLY_URGENT_NOTICE_DAYS = 1;
 
     /**
      * @param array<string, mixed> $input
@@ -103,6 +107,16 @@ final class CondominiumValidator
 
         // Responsável financeiro (ADR 0706): quem recebe as contas do prédio no Meu Dia. Vazio = todos do papel Financeiro.
         $data['finance_user_id'] = $this->integer($value('finance_user_id'), 1, PHP_INT_MAX, 'finance_user_id', 'Responsável financeiro', $errors);
+
+        // Prazos do edital de assembleia (ADR 0779): a lei não fixa, vale a convenção. Vazio volta ao padrão.
+        $data['assembly_notice_days'] = $this->integer($value('assembly_notice_days'), 1, 60, 'assembly_notice_days', 'Antecedência do edital', $errors)
+            ?? self::ASSEMBLY_NOTICE_DAYS;
+        $data['assembly_urgent_notice_days'] = $this->integer($value('assembly_urgent_notice_days'), 1, 60, 'assembly_urgent_notice_days', 'Antecedência na urgência', $errors)
+            ?? self::ASSEMBLY_URGENT_NOTICE_DAYS;
+        if (!isset($errors['assembly_notice_days']) && !isset($errors['assembly_urgent_notice_days'])
+            && $data['assembly_urgent_notice_days'] > $data['assembly_notice_days']) {
+            $errors['assembly_urgent_notice_days'] = 'O prazo da urgência não pode ser maior que o prazo normal do edital.';
+        }
 
         return ['data' => $data, 'errors' => $errors];
     }

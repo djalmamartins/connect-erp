@@ -2379,10 +2379,35 @@
         .then(function () { toast(message, 'success'); reload(); })
         .catch(function (error) { busy(button, false); if (!formError(form, error.message)) toast(error.message, 'danger'); });
     };
+    /* Erro ao convocar (ADR 0779): o erro aparece no cartão, com o botão Editar ali mesmo. */
+    var editBox = $('[data-assembly-edit-box]', root);
+    var actionError = $('[data-assembly-action-error]', root);
+    var openEdit = function () {
+      if (!editBox) return;
+      editBox.open = true;
+      editBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      var first = $('[name="first_call_at"]', editBox);
+      if (first) first.focus();
+    };
+    $$('[data-assembly-edit-open]', root).forEach(function (button) { button.addEventListener('click', openEdit); });
     $$('[data-assembly-action]', root).forEach(function (button) {
       button.addEventListener('click', function () {
         askFrom(button, 'data-confirm').then(function (yes) {
-          if (yes) post(button.getAttribute('data-api'), {}, button.getAttribute('data-done') || 'Feito.', button, null);
+          if (!yes) return;
+          if (actionError) actionError.hidden = true;
+          busy(button, true);
+          call('POST', button.getAttribute('data-api'), {})
+            .then(function () { toast(button.getAttribute('data-done') || 'Feito.', 'success'); reload(); })
+            .catch(function (error) {
+              busy(button, false);
+              if (actionError && editBox) {
+                $('[data-assembly-action-message]', actionError).textContent = error.message;
+                actionError.hidden = false;
+                actionError.focus();
+              } else {
+                toast(error.message, 'danger');
+              }
+            });
         });
       });
     });
@@ -2403,8 +2428,10 @@
       if (!formValid(cancel)) return;
       post(cancel.getAttribute('data-api'), { reason: $('[name="reason"]', cancel).value.trim() }, 'Assembleia cancelada.', $('[type="submit"]', cancel), cancel);
     });
-    var create = $('[data-assembly-create]', root);
-    if (create) {
+    /* Nova assembleia e Editar (ADR 0779): o mesmo formulário; a edição chega com a pauta em data-items. */
+    $$('[data-assembly-form]', root).forEach(function (create) {
+      var editing = create.getAttribute('data-mode') === 'edit';
+      var prefix = editing ? 'as-edit-item-' : 'as-item-';
       var list = $('[data-agenda-list]', create);
       var template = $('[data-agenda-template]', create);
       var add = $('[data-agenda-add]', create);
@@ -2413,7 +2440,7 @@
         var items = $$('[data-agenda-item]', list);
         items.forEach(function (item, i) {
           $$('input, select', item).forEach(function (field) {
-            var id = 'as-item-' + (i + 1) + '-' + field.name;
+            var id = prefix + (i + 1) + '-' + field.name;
             var box = field.closest('.erp-field');
             var label = box && $('label', box);
             field.id = id;
@@ -2425,15 +2452,38 @@
         });
         add.disabled = items.length >= max;
       };
-      var addItem = function () {
+      var addItem = function (values) {
         list.appendChild(template.content.cloneNode(true));
         var item = list.lastElementChild;
+        if (values) {
+          $('[name="item_title"]', item).value = values.title || '';
+          $('[name="item_description"]', item).value = values.description || '';
+          $('[name="vote_basis"]', item).value = values.vote_basis || 'fraction';
+          $('[name="quorum"]', item).value = values.quorum || 'simple';
+        }
         $('[data-agenda-remove]', item).addEventListener('click', function () { list.removeChild(item); renumber(); });
         renumber();
         return item;
       };
-      addItem();
+      var saved = [];
+      try { saved = JSON.parse(create.getAttribute('data-items') || '[]') || []; } catch (e) { saved = []; }
+      if (saved.length) saved.forEach(function (values) { addItem(values); }); else addItem();
       add.addEventListener('click', function () { $('[name="item_title"]', addItem()).focus(); });
+      // ADR 0779: segunda chamada 15 minutos depois na virtual, 30 na presencial e na híbrida; urgência com o motivo.
+      var modeField = $('[name="mode"]', create);
+      var secondHint = $('[data-second-hint]', create);
+      var syncSecondHint = function () {
+        if (secondHint) secondHint.textContent = 'Opcional. Pelo menos ' + (modeField.value === 'virtual' ? '15' : '30') + ' minutos depois da primeira.';
+      };
+      modeField.addEventListener('change', syncSecondHint);
+      syncSecondHint();
+      var urgentToggle = $('[data-urgent-toggle]', create);
+      var urgentBox = $('[data-urgent-box]', create);
+      if (urgentToggle && urgentBox) urgentToggle.addEventListener('change', function () {
+        urgentBox.hidden = !urgentToggle.checked;
+        $('textarea', urgentBox).required = urgentToggle.checked;
+        if (urgentToggle.checked) $('[name="kind"]', create).value = 'extraordinaria';
+      });
       create.addEventListener('submit', function (event) {
         event.preventDefault();
         if (!formValid(create)) return;
@@ -2444,18 +2494,26 @@
         });
         var second = $('[name="second_call_at"]', create).value;
         var button = $('[type="submit"]', create);
-        busy(button, true);
-        call('POST', root.getAttribute('data-api'), { condominium_id: condo, kind: $('[name="kind"]', create).value, mode: $('[name="mode"]', create).value,
+        var body = { kind: $('[name="kind"]', create).value, mode: modeField.value,
           title: $('[name="title"]', create).value.trim(), location: $('[name="location"]', create).value.trim(),
-          first_call_at: $('[name="first_call_at"]', create).value, second_call_at: second === '' ? null : second, items: items })
+          first_call_at: $('[name="first_call_at"]', create).value, second_call_at: second === '' ? null : second,
+          urgent: !!(urgentToggle && urgentToggle.checked), urgent_reason: urgentToggle && urgentToggle.checked ? $('[name="urgent_reason"]', create).value.trim() : null, items: items };
+        if (!editing) body.condominium_id = condo;
+        busy(button, true);
+        call('POST', create.getAttribute('data-api'), body)
           .then(function (result) {
+            var data = (result && result.data) || {};
+            if (editing) {
+              toast(data.rectified ? 'Mudanças salvas e edital retificado publicado.' : data.notice_stale ? 'Mudanças salvas. O edital foi ajustado à mão: confira o texto.' : 'Mudanças salvas.', 'success');
+              reload();
+              return;
+            }
             toast('Rascunho criado.', 'success');
-            var id = result && result.data && result.data.id;
-            window.setTimeout(function () { window.location.href = window.location.pathname + (id ? '?assembleia=' + id : ''); }, 700);
+            window.setTimeout(function () { window.location.href = window.location.pathname + (data.id ? '?assembleia=' + data.id : ''); }, 700);
           })
           .catch(function (error) { busy(button, false); if (!formError(create, error.message)) toast(error.message, 'danger'); });
       });
-    }
+    });
     var checkin = $('[data-assembly-checkin]', root);
     if (checkin) {
       var proxy = $('[data-assembly-proxy]', checkin);

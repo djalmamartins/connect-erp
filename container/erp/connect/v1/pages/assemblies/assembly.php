@@ -18,6 +18,7 @@ $route = erp_url($currentPage['route']);
 $manageRoute = erp_url($catalog['pages']['AP-018']['route'] ?? '/comunicacao/assembleia-virtual');
 $rows = $assemblies['data'] ?? [];
 $a = $assemblyDetail;
+$noticeDays = $assemblyNoticeDays ?? ['normal' => Assemblies::MIN_NOTICE_DAYS, 'urgent' => Assemblies::URGENT_NOTICE_DAYS];
 $api = static fn (string $path = ''): string => url('/api/v1/assemblies' . $path);
 $badge = static fn (array $map, string $status): string => '<span class="erp-badge erp-badge--' . ($map[$status][1] ?? 'plain') . '">' . ($map[$status][0] ?? $status) . '</span>';
 $brl = static fn (int $cents): string => 'R$ ' . number_format($cents / 100, 2, ',', '.');
@@ -71,19 +72,28 @@ $this->insert('components/layout/page-head', [
             <dl class="erp-import-facts">
                 <div><dt>Primeira convocação</dt><dd><?= $this->e(Screens::stamp($a['first_call_at'])) ?></dd></div>
                 <div><dt>Segunda convocação</dt><dd><?= $this->e(Screens::stamp($a['second_call_at'])) ?></dd></div>
+                <?php if (!empty($a['urgent'])): ?><div><dt>Convocação</dt><dd><span class="erp-badge erp-badge--warning">Urgência</span></dd></div><?php endif; ?>
                 <div><dt>Unidades presentes</dt><dd><?= (int)$a['attendance']['units'] ?></dd></div>
                 <div><dt>Por procuração</dt><dd><?= (int)$a['attendance']['proxies'] ?></dd></div>
                 <div><dt>Sem direito a voto</dt><dd><?= (int)$a['attendance']['without_vote'] ?></dd></div>
                 <div><dt>Itens da pauta</dt><dd><?= count($a['items']) ?></dd></div>
             </dl>
+            <?php if (!empty($a['urgent'])): ?>
+                <div class="erp-alert erp-alert--warning" role="note"><?= $icon('alert') ?><div><strong>Convocação de urgência.</strong>Motivo, impresso no edital: <?= $this->e((string)$a['urgent_reason']) ?></div></div>
+            <?php endif; ?>
             <?php if ($a['status'] === 'cancelled'): ?>
                 <div class="erp-alert" role="note"><?= $icon('info') ?><div><strong>Assembleia cancelada.</strong><?= $this->e((string)$a['cancel_reason']) ?></div></div>
             <?php endif; ?>
             <?php if ($kind === 'manage'): $buttons = Screens::actions($a['status'], $canManageAssembly, $canConvene); ?>
-                <?php if ($a['status'] === 'draft'): ?><p class="erp-field__hint">O edital sai pela fila de avisos com pelo menos <?= Assemblies::MIN_NOTICE_DAYS ?> dias até a primeira convocação. Fora de produção, os e-mails vão só para o log ou para a caixa de teste.<?= $canManageAssembly && !$canConvene ? ' Convocar também exige a permissão de enviar comunicados.' : '' ?></p><?php endif; ?>
+                <?php if ($a['status'] === 'draft'): ?><p class="erp-field__hint">O edital sai pela fila de avisos com pelo menos <?= Assemblies::days(!empty($a['urgent']) ? $noticeDays['urgent'] : $noticeDays['normal']) ?> até a primeira convocação<?= !empty($a['urgent']) ? ' (convocação de urgência)' : '' ?>. Fora de produção, os e-mails vão só para o log ou para a caixa de teste.<?= $canManageAssembly && !$canConvene ? ' Convocar também exige a permissão de enviar comunicados.' : '' ?></p><?php endif; ?>
                 <?php if ($a['status'] === 'convened'): ?><p class="erp-field__hint">A assembleia abre a partir do horário da primeira convocação.</p><?php endif; ?>
                 <?php if ($a['status'] === 'open'): ?><p class="erp-field__hint">Encerrar exige todos os itens apurados em <a href="<?= $this->e(erp_url($catalog['pages']['AP-017']['route'] ?? '/comunicacao/votacao') . '?assembleia=' . (int)$a['id']) ?>">Votação</a>. A ata é gerada no encerramento e não muda mais.</p><?php endif; ?>
-                <?php if ($buttons !== []): ?>
+                <?php $canEdit = $canManageAssembly && in_array($a['status'], ['draft', 'convened'], true); ?>
+                <?php if ($canEdit): ?>
+                    <div class="erp-alert erp-alert--danger" role="alert" tabindex="-1" data-assembly-action-error hidden><?= $icon('alert') ?><div><strong>Não deu para convocar.</strong><span data-assembly-action-message></span>
+                        <div class="erp-form__actions"><button type="button" class="erp-btn erp-btn--primary erp-btn--sm" data-assembly-edit-open><?= $icon('edit', 'erp-icon--sm') ?>Editar a assembleia</button></div></div></div>
+                <?php endif; ?>
+                <?php if ($buttons !== [] || $canEdit): ?>
                     <div class="erp-form__actions">
                         <?php foreach ($buttons as $action): if ($action === 'cancel') continue; ?>
                             <button type="button" class="erp-btn<?= $action === 'close' ? '' : ' erp-btn--primary' ?>" data-assembly-action data-api="<?= $this->e($api('/' . (int)$a['id'] . '/' . $action)) ?>"
@@ -91,6 +101,12 @@ $this->insert('components/layout/page-head', [
                                 data-done="<?= $this->e(['convene' => 'Edital publicado na fila de avisos.', 'open' => 'Assembleia aberta.', 'close' => 'Assembleia encerrada e ata gerada.'][$action]) ?>"><?= ['convene' => 'Convocar', 'open' => 'Abrir a assembleia', 'close' => 'Encerrar e gerar a ata'][$action] ?></button>
                         <?php endforeach; ?>
                     </div>
+                    <?php if ($canEdit): ?>
+                        <details class="erp-assembly-cancel erp-assembly-edit" data-assembly-edit-box>
+                            <summary class="erp-btn"><?= $icon('edit', 'erp-icon--sm') ?>Editar a assembleia</summary>
+                            <?php $this->insert('pages/assemblies/form', ['a' => $a, 'noticeDays' => $noticeDays, 'formApi' => $api('/' . (int)$a['id'] . '/edit'), 'icon' => $icon]); ?>
+                        </details>
+                    <?php endif; ?>
                     <?php if (in_array('cancel', $buttons, true)): ?>
                         <details class="erp-assembly-cancel">
                             <summary class="erp-btn erp-btn--danger">Cancelar a assembleia</summary>
@@ -234,30 +250,7 @@ $this->insert('components/layout/page-head', [
             <?php if ($assemblyContext === null): ?>
                 <div class="erp-alert" role="note"><?= $icon('info') ?><div><strong>Escolha um condomínio na barra superior para criar uma assembleia.</strong>A lista abaixo mostra todos os condomínios do seu escopo.</div></div>
             <?php else: ?>
-                <form class="erp-card erp-form" data-assembly-create aria-labelledby="as-new-title" novalidate>
-                    <div class="erp-card__head"><div><h2 id="as-new-title">Nova assembleia</h2><p>Fica em rascunho até a convocação. O edital sai com pelo menos <?= Assemblies::MIN_NOTICE_DAYS ?> dias de antecedência.</p></div></div>
-                    <div class="erp-form__grid">
-                        <div class="erp-field erp-col-12"><label for="as-title">Título</label><input class="erp-input" id="as-title" name="title" minlength="5" maxlength="160" required></div>
-                        <div class="erp-field erp-col-4"><label for="as-kind">Tipo</label><select class="erp-select" id="as-kind" name="kind" required><?php foreach (Screens::KINDS as $value => $label): ?><option value="<?= $value ?>"><?= $label ?></option><?php endforeach; ?></select></div>
-                        <div class="erp-field erp-col-4"><label for="as-mode">Formato</label><select class="erp-select" id="as-mode" name="mode" required><?php foreach (Screens::MODES as $value => $label): ?><option value="<?= $value ?>"><?= $label ?></option><?php endforeach; ?></select></div>
-                        <div class="erp-field erp-col-4"><label for="as-location">Local ou link da sala</label><input class="erp-input" id="as-location" name="location" minlength="3" maxlength="255" required></div>
-                        <div class="erp-field erp-col-6"><label for="as-first">Primeira convocação</label><input class="erp-input" type="datetime-local" id="as-first" name="first_call_at" min="<?= date('Y-m-d\TH:i') ?>" required></div>
-                        <div class="erp-field erp-col-6"><label for="as-second">Segunda convocação</label><input class="erp-input" type="datetime-local" id="as-second" name="second_call_at" aria-describedby="as-second-hint"><small class="erp-field__hint" id="as-second-hint">Opcional. Pelo menos 30 minutos depois da primeira.</small></div>
-                    </div>
-                    <fieldset class="erp-assembly-agenda"><legend>Pauta (de 1 a <?= Assemblies::MAX_ITEMS ?> itens)</legend>
-                        <ol class="erp-assembly-agenda__list" data-agenda-list></ol>
-                        <button type="button" class="erp-btn erp-btn--sm" data-agenda-add data-max="<?= Assemblies::MAX_ITEMS ?>"><?= $icon('plus', 'erp-icon--sm') ?>Adicionar item</button>
-                    </fieldset>
-                    <template data-agenda-template><li class="erp-assembly-agenda__item" data-agenda-item><div class="erp-form__grid">
-                        <div class="erp-field erp-col-6"><label>Assunto</label><input class="erp-input" name="item_title" minlength="3" maxlength="160" required></div>
-                        <div class="erp-field erp-col-3"><label>Base do voto</label><select class="erp-select" name="vote_basis" required><?php foreach (Screens::BASES as $value => $label): ?><option value="<?= $value ?>"><?= $label ?></option><?php endforeach; ?></select></div>
-                        <div class="erp-field erp-col-3"><label>Quórum</label><select class="erp-select" name="quorum" required><?php foreach (Assemblies::QUORUM_LABELS as $value => $label): ?><option value="<?= $value ?>"><?= $this->e(ucfirst($label)) ?></option><?php endforeach; ?></select></div>
-                        <div class="erp-field erp-col-10"><label>Descrição</label><input class="erp-input" name="item_description" maxlength="2000"></div>
-                        <div class="erp-field erp-field--actions erp-col-2"><button type="button" class="erp-btn erp-btn--sm erp-btn--ghost" data-agenda-remove>Remover</button></div>
-                    </div></li></template>
-                    <div data-form-error aria-live="assertive"></div>
-                    <div class="erp-form__actions"><button type="submit" class="erp-btn erp-btn--primary">Criar rascunho</button></div>
-                </form>
+                <?php $this->insert('pages/assemblies/form', ['a' => null, 'noticeDays' => $noticeDays, 'formApi' => $api(), 'icon' => $icon]); ?>
             <?php endif; ?>
         <?php endif; ?>
 

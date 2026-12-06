@@ -59,12 +59,18 @@ final class AssemblyScreens
         try {
             $service = new Assemblies();
             $list = $service->list($user, $context);
+            // Prazos do edital do condomínio da barra (ADR 0779), para o texto da Nova assembleia.
+            if ($context !== null) {
+                $data['assemblyNoticeDays'] = ['normal' => $service->noticeDays($context, false), 'urgent' => $service->noticeDays($context, true)];
+            }
             $data['assemblies'] = $list;
             $selected = self::selected($_GET['assembleia'] ?? null, $list['data'], self::DEFAULT_STATUS[$kind] ?? []);
             if ($selected !== null) {
                 try {
                     $detail = $service->find($user, $selected);
                     $data['assemblyDetail'] = $detail;
+                    $data['assemblyNoticeDays'] = ['normal' => $service->noticeDays((int)$detail['condominium_id'], false),
+                        'urgent' => $service->noticeDays((int)$detail['condominium_id'], true)];
                     // Edital no editor enquanto é rascunho (ADR 0735).
                     if ($kind === 'manage' && $detail['status'] === 'draft') {
                         $data['assemblyNotice'] = $service->notice($user, $selected);

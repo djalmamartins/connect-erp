@@ -30,6 +30,8 @@ use Source\Support\Audit;
  *  POST /api/v1/assemblies/{id}/items/{item}/close
  *  POST /api/v1/assemblies/{id}/close
  *  POST /api/v1/assemblies/{id}/cancel {reason}
+ *  POST /api/v1/assemblies/{id}/edit {os campos do POST}           rascunho ou convocada; na convocada, mudar o edital publica o
+ *                                                               edital retificado (também erp.announcements.manage; ADR 0779)
  *  GET  /api/v1/assemblies/{id}/attendance-report[?format=csv]   AP-088
  *  GET  /api/v1/assemblies/{id}/results[?format=csv]             AP-092
  *  GET  /api/v1/assemblies/{id}/notice                          edital para o editor (ADR 0735)
@@ -127,6 +129,15 @@ final class Assemblies
         [$user] = $this->write();
         if ($user !== null) {
             $this->run(200, fn () => (new Service())->close($user, $this->id($data)));
+        }
+    }
+
+    /** @param array{id?:string} $data */
+    public function update(array $data): void
+    {
+        [$user, $body] = $this->write();
+        if ($user !== null) {
+            $this->run(200, fn () => (new Service())->update($user, $this->id($data), $body, Access::can('erp.announcements.manage', $user)));
         }
     }
 

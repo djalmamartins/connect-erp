@@ -18,8 +18,8 @@ use Source\Support\Audit;
  *
  * - create() (AP-018): rascunho com a pauta; cada item tem a base do voto (fração ideal ou uma unidade,
  *   um voto) e o quórum (simples, absoluto, dois terços ou unanimidade).
- * - convene(): edital pelo comunicado da outbox (ADR 0059), com pelo menos MIN_NOTICE_DAYS dias até a
- *   primeira convocação. Nada é enviado aqui: fora de produção a fila só registra em log ou caixa de teste.
+ * - convene(): edital pelo comunicado da outbox (ADR 0059), com a antecedência do condomínio até a primeira
+ *   convocação (noticeDays: padrão MIN_NOTICE_DAYS; na convocação de urgência, o prazo curto, ADR 0779). Nada é enviado aqui: fora de produção a fila só registra em log ou caixa de teste.
  * - open(), checkIn() (AP-088): presença por unidade, com procuração no Disco Virtual. A unidade com conta
  *   vencida em aberto na abertura fica registrada como presente, mas não vota (Código Civil, art. 1.335, III).
  * - startVoting(), vote(), closeItem() (AP-017): um item em votação por vez; um voto por unidade e item, com
@@ -31,7 +31,12 @@ use Source\Support\Audit;
  */
 final class Assemblies
 {
+    /** Antecedência padrão do edital; cada condomínio põe a da convenção (condominiums.assembly_notice_days, ADR 0779). */
     public const MIN_NOTICE_DAYS = 8;
+    /** Antecedência padrão da convocação de urgência (condominiums.assembly_urgent_notice_days, ADR 0779). */
+    public const URGENT_NOTICE_DAYS = 1;
+    /** Espera mínima da segunda chamada por formato (ADR 0779): virtual 15 minutos; presencial e híbrida 30. */
+    public const SECOND_CALL_MINUTES = ['presencial' => 30, 'virtual' => 15, 'hibrida' => 30];
     public const MAX_ITEMS = 20;
     public const MAX_LIST = 200;
     /** Teto da lista de presença (uma linha por unidade; ADR 0094). */
@@ -137,6 +142,22 @@ final class Assemblies
         return $items;
     }
 
+    /** Espera mínima entre a primeira e a segunda chamada, em minutos (regra pura, ADR 0779). */
+    public static function secondCallMinutes(string $mode): int
+    {
+        return self::SECOND_CALL_MINUTES[$mode] ?? 30;
+    }
+
+    /** Parágrafo da urgência no edital (regra pura, ADR 0779): vazio se a convocação não for de urgência. */
+    public static function urgencyText(array $assembly): string
+    {
+        if (empty($assembly['urgent'])) {
+            return '';
+        }
+        return 'Convocação de urgência, com prazo reduzido conforme a convenção do condomínio, pelo seguinte motivo: '
+            . rtrim(trim((string)($assembly['urgent_reason'] ?? '')), '.') . '.';
+    }
+
     /** Texto do edital (regra pura). */
     public static function noticeText(array $assembly, array $items): string
     {
@@ -147,6 +168,9 @@ final class Assemblies
         ];
         if (!empty($assembly['second_call_at'])) {
             $lines[] = 'Segunda convocação: ' . substr((string)$assembly['second_call_at'], 0, 16);
+        }
+        if (($urgency = self::urgencyText($assembly)) !== '') {
+            $lines[] = $urgency;
         }
         $lines[] = '';
         $lines[] = 'Ordem do dia:';
@@ -188,6 +212,8 @@ final class Assemblies
         $html = '<p>Prezados Senhores Condôminos,</p>'
             . '<p>Na qualidade de administradora do condomínio, a <strong>Connect Condomínios</strong> vem por meio desta convocar os Senhores Condôminos para participarem da <strong>'
             . $e($name) . '</strong>, a realizar-se ' . $call . ', ' . ($assembly['mode'] === 'presencial' ? 'em ' : 'no ') . '<strong>' . $e((string)$assembly['location']) . '</strong>.</p>'
+            . (($urgency = self::urgencyText($assembly)) !== '' ? '<p><strong>' . $e($urgency) . '</strong></p>' : '')
+            . (!empty($assembly['rectified']) ? '<p><strong>Edital retificado:</strong> este edital substitui o anterior. Mudou ' . $e(self::listing((array)$assembly['rectified'])) . '.</p>' : '')
             . '<p>A Assembleia terá a seguinte</p><p>ORDEM DO DIA:</p><ol>';
         foreach ($items as $item) {
             $html .= '<li>' . $e((string)$item['title']) . '.</li>';
@@ -238,11 +264,14 @@ final class Assemblies
     }
 
     /**
-     * @param array{condominium_id?:mixed, kind?:mixed, mode?:mixed, title?:mixed, location?:mixed, first_call_at?:mixed, second_call_at?:mixed, items?:mixed} $input
+     * Campos da assembleia (regra pura), os mesmos na criação e na edição: tipo, formato, título, local, as duas
+     * chamadas (a segunda espera secondCallMinutes do formato, ADR 0779), a urgência com o motivo e a pauta.
+     *
+     * @return array{kind:string, mode:string, title:string, location:string, first:\DateTimeImmutable, second:?\DateTimeImmutable,
+     *   urgent:bool, reason:?string, items:list<array{title:string, description:?string, vote_basis:string, quorum:string}>}
      */
-    public function create(User $user, array $input): array
+    public static function fields(array $input): array
     {
-        $condominium = $this->condominium($user, $input['condominium_id'] ?? null);
         $kind = $input['kind'] ?? null;
         $mode = $input['mode'] ?? null;
         if (!in_array($kind, self::KINDS, true)) {
@@ -257,16 +286,38 @@ final class Assemblies
         $second = null;
         if (($input['second_call_at'] ?? null) !== null && $input['second_call_at'] !== '') {
             $second = self::dateTime($input['second_call_at'], 'a segunda convocação');
-            if ($second < $first->modify('+30 minutes')) {
-                throw new InvalidArgumentException('A segunda convocação é pelo menos 30 minutos depois da primeira.');
+            $wait = self::secondCallMinutes($mode);
+            if ($second < $first->modify('+' . $wait . ' minutes')) {
+                throw new InvalidArgumentException(sprintf('A segunda convocação é pelo menos %d minutos depois da primeira%s.', $wait,
+                    $mode === 'virtual' ? ' na assembleia virtual' : ''));
             }
         }
+        // ADR 0779: convocação de urgência, com prazo curto; o motivo vai no edital.
+        $urgent = filter_var($input['urgent'] ?? false, FILTER_VALIDATE_BOOL);
+        if ($urgent && $kind !== 'extraordinaria') {
+            throw new InvalidArgumentException('A convocação de urgência é só para assembleia extraordinária.');
+        }
+        $reason = $urgent ? Announcements::line($input['urgent_reason'] ?? null, 10, 500, 'o motivo da urgência') : null;
         $items = self::agenda($input['items'] ?? null);
+        return ['kind' => (string)$kind, 'mode' => (string)$mode, 'title' => $title, 'location' => $location, 'first' => $first, 'second' => $second,
+            'urgent' => $urgent, 'reason' => $reason, 'items' => $items];
+    }
+
+    /**
+     * @param array{condominium_id?:mixed, kind?:mixed, mode?:mixed, title?:mixed, location?:mixed, first_call_at?:mixed, second_call_at?:mixed,
+     *   urgent?:mixed, urgent_reason?:mixed, items?:mixed} $input
+     */
+    public function create(User $user, array $input): array
+    {
+        $condominium = $this->condominium($user, $input['condominium_id'] ?? null);
+        ['kind' => $kind, 'mode' => $mode, 'title' => $title, 'location' => $location, 'first' => $first, 'second' => $second, 'urgent' => $urgent,
+            'reason' => $reason, 'items' => $items] = self::fields($input);
         $this->pdo->beginTransaction();
         try {
-            $this->pdo->prepare('INSERT INTO erp_assemblies (condominium_id, kind, mode, title, location, first_call_at, second_call_at, created_by, updated_by)
-                VALUES (:c, :k, :m, :t, :l, :f, :s, :u, :u2)')->execute(['c' => $condominium, 'k' => $kind, 'm' => $mode, 't' => $title, 'l' => $location,
-                'f' => $first->format('Y-m-d H:i:s'), 's' => $second?->format('Y-m-d H:i:s'), 'u' => (int)$user->id, 'u2' => (int)$user->id]);
+            $this->pdo->prepare('INSERT INTO erp_assemblies (condominium_id, kind, mode, urgent, urgent_reason, title, location, first_call_at, second_call_at, created_by, updated_by)
+                VALUES (:c, :k, :m, :ur, :ug, :t, :l, :f, :s, :u, :u2)')->execute(['c' => $condominium, 'k' => $kind, 'm' => $mode, 'ur' => $urgent ? 1 : 0,
+                'ug' => $reason, 't' => $title, 'l' => $location, 'f' => $first->format('Y-m-d H:i:s'), 's' => $second?->format('Y-m-d H:i:s'),
+                'u' => (int)$user->id, 'u2' => (int)$user->id]);
             $id = (int)$this->pdo->lastInsertId();
             $insert = $this->pdo->prepare('INSERT INTO erp_assembly_items (assembly_id, position, title, description, vote_basis, quorum) VALUES (:a, :p, :t, :d, :b, :q)');
             foreach ($items as $i => $item) {
@@ -279,8 +330,131 @@ final class Assemblies
             }
             throw $error;
         }
-        Audit::record('create', 'erp_assemblies', $id, null, ['kind' => $kind, 'mode' => $mode, 'title' => $title, 'first_call_at' => $first->format('Y-m-d H:i'), 'items' => count($items)]);
+        Audit::record('create', 'erp_assemblies', $id, null, ['kind' => $kind, 'mode' => $mode, 'urgent' => $urgent, 'urgent_reason' => $reason, 'title' => $title,
+            'first_call_at' => $first->format('Y-m-d H:i'), 'items' => count($items)]);
         return $this->find($user, $id);
+    }
+
+    /** O que mudou no que sai no edital (regra pura, ADR 0779): vazio se só o título mudou. */
+    public static function noticeChanges(array $row, array $itemsBefore, array $fields): array
+    {
+        $at = static fn (mixed $v): string => $v === null || $v === '' ? '' : substr((string)$v, 0, 16);
+        $changes = [];
+        if ($row['kind'] !== $fields['kind']) {
+            $changes[] = 'o tipo';
+        }
+        if ($row['mode'] !== $fields['mode']) {
+            $changes[] = 'o formato';
+        }
+        if ($row['location'] !== $fields['location']) {
+            $changes[] = 'o local';
+        }
+        if ($at($row['first_call_at']) !== $fields['first']->format('Y-m-d H:i') || $at($row['second_call_at']) !== ($fields['second']?->format('Y-m-d H:i') ?? '')) {
+            $changes[] = 'a data ou o horário';
+        }
+        if ((bool)($row['urgent'] ?? false) !== $fields['urgent'] || (string)($row['urgent_reason'] ?? '') !== (string)($fields['reason'] ?? '')) {
+            $changes[] = 'a urgência';
+        }
+        $agenda = static fn (array $items): array => array_map(static fn (array $i): array => [(string)$i['title'], ($i['description'] ?? null) ?: null,
+            (string)$i['vote_basis'], (string)$i['quorum']], array_values($items));
+        if ($agenda($itemsBefore) !== $agenda($fields['items'])) {
+            $changes[] = 'a pauta';
+        }
+        return $changes;
+    }
+
+    /** "a, b e c" (regra pura). */
+    public static function listing(array $parts): string
+    {
+        $parts = array_values($parts);
+        return count($parts) < 2 ? (string)($parts[0] ?? '') : implode(', ', array_slice($parts, 0, -1)) . ' e ' . end($parts);
+    }
+
+    /**
+     * Edita a assembleia em rascunho ou convocada (ADR 0779). Rascunho: muda tudo, nada sai. Convocada: se mudou o
+     * que está no edital (tipo, formato, local, data, urgência ou pauta), todos precisam ser convocados de novo
+     * (Código Civil, art. 1.354) com o prazo da convenção contado de hoje: o edital anterior é cancelado e sai um
+     * edital retificado. Só o título muda sem novo edital. Aberta, encerrada ou cancelada não muda.
+     *
+     * @param bool $canAnnounce quem publica o edital retificado precisa de erp.announcements.manage (como no convene)
+     */
+    public function update(User $user, int $id, array $input, bool $canAnnounce = true, ?\DateTimeImmutable $now = null): array
+    {
+        $now ??= new \DateTimeImmutable();
+        $row = $this->row($user, $id);
+        if (!in_array($row['status'], ['draft', 'convened'], true)) {
+            throw new DomainException('Só o rascunho ou a assembleia convocada podem ser editados. Depois de aberta, a assembleia segue a pauta do edital; para mudar, cancele e convoque outra.');
+        }
+        $f = self::fields($input);
+        $changes = self::noticeChanges($row, $this->items($id), $f);
+        $republish = $row['status'] === 'convened' && $changes !== [];
+        $condominium = (int)$row['condominium_id'];
+        if ($republish) {
+            if (!$canAnnounce) {
+                throw new DomainException('Mudar ' . self::listing($changes) . ' da assembleia convocada publica um novo edital: exige a permissão de enviar comunicados.');
+            }
+            $days = $this->noticeDays($condominium, $f['urgent']);
+            $deadline = $now->modify('+' . $days . ' days');
+            if ($f['first'] < $deadline) {
+                throw new DomainException(sprintf('Mudou %s: todos precisam ser convocados de novo, com %s de antecedência (convenção do condomínio). Ponha a primeira convocação em %s ou depois%s.',
+                    self::listing($changes), self::days($days), $deadline->format('d/m/Y H:i'), $f['urgent'] ? '' : ', ou marque a convocação de urgência se a convenção permitir'));
+            }
+        }
+        $this->pdo->beginTransaction();
+        try {
+            $lock = $this->pdo->prepare('SELECT status FROM erp_assemblies WHERE id = :id FOR UPDATE');
+            $lock->execute(['id' => $id]);
+            if ($lock->fetchColumn() !== $row['status']) {
+                throw new DomainException('A assembleia mudou enquanto você editava. Recarregue.');
+            }
+            $this->pdo->prepare('UPDATE erp_assemblies SET kind = :k, mode = :m, urgent = :ur, urgent_reason = :ug, title = :t, location = :l, first_call_at = :f,
+                second_call_at = :s, notice_body = IF(:reset = 1, NULL, notice_body), updated_by = :u WHERE id = :id')->execute(['k' => $f['kind'], 'm' => $f['mode'],
+                'ur' => $f['urgent'] ? 1 : 0, 'ug' => $f['reason'], 't' => $f['title'], 'l' => $f['location'], 'f' => $f['first']->format('Y-m-d H:i:s'),
+                's' => $f['second']?->format('Y-m-d H:i:s'), 'reset' => $republish ? 1 : 0, 'u' => (int)$user->id, 'id' => $id]);
+            if (in_array('a pauta', $changes, true)) {
+                // Antes de abrir não há voto: a pauta é trocada inteira.
+                $this->pdo->prepare('DELETE FROM erp_assembly_items WHERE assembly_id = :a')->execute(['a' => $id]);
+                $insert = $this->pdo->prepare('INSERT INTO erp_assembly_items (assembly_id, position, title, description, vote_basis, quorum) VALUES (:a, :p, :t, :d, :b, :q)');
+                foreach ($f['items'] as $i => $item) {
+                    $insert->execute(['a' => $id, 'p' => $i + 1, 't' => $item['title'], 'd' => $item['description'], 'b' => $item['vote_basis'], 'q' => $item['quorum']]);
+                }
+            }
+            $this->pdo->commit();
+        } catch (\Throwable $error) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $error;
+        }
+        $notice = null;
+        if ($republish) {
+            $announcements = new Announcements($this->pdo, $this->scope);
+            if ($row['announcement_id'] !== null) {
+                try {
+                    $announcements->cancel($user, (int)$row['announcement_id'], 'Substituído pelo edital retificado.');
+                } catch (DomainException) {
+                    // o edital anterior já estava cancelado
+                }
+            }
+            $fresh = $this->row($user, $id) + ['rectified' => $changes];
+            try {
+                $notice = $announcements->announce($user, ['condominium_id' => $condominium,
+                    'subject' => mb_substr('Edital de convocação (retificado): ' . $f['title'], 0, 120),
+                    'body' => self::noticeHtml($fresh, $this->items($id), $this->city($condominium))]);
+            } catch (\Throwable $error) {
+                // Sem edital válido, a assembleia volta a rascunho para ser convocada de novo.
+                $this->pdo->prepare("UPDATE erp_assemblies SET status = 'draft', convened_at = NULL, announcement_id = NULL WHERE id = :id AND status = 'convened'")->execute(['id' => $id]);
+                throw $error;
+            }
+            $this->pdo->prepare('UPDATE erp_assemblies SET announcement_id = :n, convened_at = NOW() WHERE id = :id')->execute(['n' => (int)$notice['id'], 'id' => $id]);
+        }
+        Audit::record('update', 'erp_assemblies', $id, ['kind' => $row['kind'], 'mode' => $row['mode'], 'title' => $row['title'], 'location' => $row['location'],
+            'first_call_at' => $row['first_call_at'], 'second_call_at' => $row['second_call_at'], 'urgent' => (bool)($row['urgent'] ?? false)],
+            ['kind' => $f['kind'], 'mode' => $f['mode'], 'title' => $f['title'], 'location' => $f['location'], 'first_call_at' => $f['first']->format('Y-m-d H:i'),
+            'second_call_at' => $f['second']?->format('Y-m-d H:i'), 'urgent' => $f['urgent'], 'changes' => $changes,
+            'rectified_announcement_id' => $notice === null ? null : (int)$notice['id']]);
+        return $this->find($user, $id) + ['changes' => $changes, 'rectified' => $republish,
+            'notice_stale' => $row['status'] === 'draft' && $changes !== [] && ($row['notice_body'] ?? null) !== null];
     }
 
     /**
@@ -294,8 +468,11 @@ final class Assemblies
         if ($assembly['status'] !== 'draft') {
             throw new DomainException('Só o rascunho pode ser convocado.');
         }
-        if (new \DateTimeImmutable((string)$assembly['first_call_at']) < $now->modify('+' . self::MIN_NOTICE_DAYS . ' days')) {
-            throw new DomainException(sprintf('O edital sai com pelo menos %d dias de antecedência: mude a data da primeira convocação.', self::MIN_NOTICE_DAYS));
+        $urgent = !empty($assembly['urgent']);
+        $days = $this->noticeDays((int)$assembly['condominium_id'], $urgent);
+        if (new \DateTimeImmutable((string)$assembly['first_call_at']) < $now->modify('+' . $days . ' days')) {
+            throw new DomainException(sprintf('O edital %ssai com pelo menos %s de antecedência: mude a data da primeira convocação.',
+                $urgent ? 'de urgência ' : '', self::days($days)));
         }
         if (!$this->transition($id, 'draft', 'convened', $user, 'convened_at')) {
             throw new DomainException('A assembleia mudou enquanto você convocava. Recarregue.');
@@ -635,6 +812,29 @@ final class Assemblies
             'footnote' => 'Código de conferência da ata gerada (SHA-256): ' . (string)$row['minutes_sha256']];
     }
 
+    /**
+     * Antecedência mínima do edital, em dias, do condomínio (ADR 0779): a da convenção, cadastrada no condomínio,
+     * ou o padrão. Na convocação de urgência, o prazo curto (nunca maior que o normal).
+     */
+    public function noticeDays(int $condominium, bool $urgent): int
+    {
+        try {
+            $stmt = $this->pdo->prepare('SELECT assembly_notice_days, assembly_urgent_notice_days FROM condominiums WHERE id = ?');
+            $stmt->execute([$condominium]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
+        } catch (\PDOException) {
+            $row = [];   // banco sem a migration 20261206_2010: vale o padrão
+        }
+        $normal = max(1, (int)($row['assembly_notice_days'] ?? self::MIN_NOTICE_DAYS));
+        return $urgent ? min($normal, max(1, (int)($row['assembly_urgent_notice_days'] ?? self::URGENT_NOTICE_DAYS))) : $normal;
+    }
+
+    /** "1 dia", "8 dias" (regra pura). */
+    public static function days(int $days): string
+    {
+        return $days . ($days === 1 ? ' dia' : ' dias');
+    }
+
     /** Cidade do condomínio para o fecho do edital ("Belo Horizonte, 30 de novembro de 2026"); vazio se não houver. */
     private function city(int $condominium): string
     {
@@ -847,7 +1047,8 @@ final class Assemblies
     {
         return [
             'id' => (int)$r['id'], 'condominium_id' => (int)$r['condominium_id'], 'condominium_name' => $r['condominium_name'] ?? null,
-            'kind' => (string)$r['kind'], 'mode' => (string)$r['mode'], 'title' => (string)$r['title'], 'location' => (string)$r['location'],
+            'kind' => (string)$r['kind'], 'mode' => (string)$r['mode'], 'urgent' => !empty($r['urgent']),
+            'urgent_reason' => ($r['urgent_reason'] ?? null) ?: null, 'title' => (string)$r['title'], 'location' => (string)$r['location'],
             'first_call_at' => (string)$r['first_call_at'], 'second_call_at' => $r['second_call_at'], 'status' => (string)$r['status'],
             'announcement_id' => $r['announcement_id'] === null ? null : (int)$r['announcement_id'], 'convened_at' => $r['convened_at'],
             'opened_at' => $r['opened_at'], 'closed_at' => $r['closed_at'], 'cancel_reason' => $r['cancel_reason'],
