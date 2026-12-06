@@ -43,6 +43,20 @@ final class BankingTest extends TestCase
         self::assertSame('000201PIXDOBANCO', BankCharges::pixOf(['adapter' => 'inter', 'pix_copy_paste' => ' 000201PIXDOBANCO '] + $row));
     }
 
+    /** Boleto impresso sempre com código de barras (06/12/2026): o do banco; no sandbox interno, um de teste com o banco 000. */
+    public function testBarcodeOfPrintsBankCodeOrSandboxTestCode(): void
+    {
+        $row = ['adapter' => 'sandbox', 'status' => 'registered', 'our_number' => '0000000008', 'amount_cents' => 123456, 'due_on' => '2026-12-10', 'barcode' => 'SANDBOX00000000008'];
+        $code = BankCharges::barcodeOf($row);
+        self::assertSame(44, strlen((string)$code));
+        self::assertStringStartsWith('000', (string)$code, 'Banco 000 não existe: não é pagável.');
+        self::assertNotSame([], \Source\Services\Erp\BillingLetter::itfWidths($code));
+        self::assertNull(BankCharges::barcodeOf(['status' => 'cancelled'] + $row));
+        $inter = '07790001161234567890123456789012345678901234';
+        self::assertSame(substr($inter, 0, 44), BankCharges::barcodeOf(['adapter' => 'inter', 'barcode' => substr($inter, 0, 44)] + $row));
+        self::assertNull(BankCharges::barcodeOf(['adapter' => 'inter', 'barcode' => null] + $row));
+    }
+
     public function testUnknownAdapterIsRefused(): void
     {
         $this->expectException(InvalidArgumentException::class);

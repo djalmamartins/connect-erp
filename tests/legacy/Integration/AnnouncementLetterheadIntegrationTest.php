@@ -118,6 +118,30 @@ final class AnnouncementLetterheadIntegrationTest extends TestCase
         self::assertGreaterThan(0, $board['id']);
     }
 
+    /** Botão "Todos os condomínios" (ADR 0775): escopo inteiro, sem quem está fora, e o sem unidade fica de fora sem barrar. */
+    public function testAllCondominiumsUsesScopeAndSkipsWithoutUnits(): void
+    {
+        $this->pdo->prepare('INSERT INTO condominiums (name, status) VALUES (?, ?)')->execute(['Edifício Savassi Sem Unidades', 'active']);
+        $empty = (int)$this->pdo->lastInsertId();
+        (new CondominiumScope($this->pdo))->grant((int)$this->admin->id, $empty);
+        $service = new Announcements($this->pdo);
+
+        $created = $service->announce($this->admin, ['all_condominiums' => true, 'subject' => 'Recesso de fim de ano', 'body' => 'A administração fecha de 24/12 a 01/01.',
+            'condominium_ids' => [$this->gamma]]);
+        $ids = array_map('intval', array_column($created['batch'], 'condominium_id'));
+        sort($ids);
+        self::assertSame([$this->alpha, $this->beta], $ids, 'Só o escopo, ignorando a lista enviada.');
+        self::assertSame(['Edifício Savassi Sem Unidades'], $created['skipped']);
+        self::assertSame(0, (int)$this->pdo->query("SELECT COUNT(*) FROM erp_announcements WHERE condominium_id = {$this->gamma}")->fetchColumn());
+
+        try {
+            $service->announce($this->admin, ['all_condominiums' => true, 'audience' => 'units', 'unit_ids' => [$this->unitA], 'subject' => 'Só unidades', 'body' => 'Texto do comunicado.']);
+            self::fail('Unidades com todos os condomínios.');
+        } catch (InvalidArgumentException) {
+            self::assertSame(2, (int)$this->pdo->query('SELECT COUNT(*) FROM erp_announcements')->fetchColumn(), 'Nada novo.');
+        }
+    }
+
     public function testEditDoesNotNotifyAgainAndMovesScheduledEvents(): void
     {
         $service = new Announcements($this->pdo);

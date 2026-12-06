@@ -8,7 +8,7 @@ menu: Comunicação > Canais > Comunicados Gerais
 icone: list-outline
 situacao: funciona
 relacionados: agendada, enderecos, assembleia-virtual, votacao, imprimir-e-salvar-em-pdf
-palavras: e-mail, descadastrar, comunicados gerais, comunicação, AP-111, anexo, papel timbrado, PDF, grupos, proprietário, inquilino, conselho, vários condomínios
+palavras: e-mail, descadastrar, comunicados gerais, comunicação, AP-111, anexo, papel timbrado, PDF, grupos, proprietário, inquilino, conselho, vários condomínios, todos os condomínios, etiquetas, tags
 manual: sim
 rascunho: nao
 ---
@@ -33,7 +33,7 @@ legenda: Tela Comunicados Gerais
 2. Em **Anexos**, escolha até 5 arquivos de até 10 MB cada (PDF, imagem, planilha). Eles ficam no [[Documentos > Disco Virtual]] do condomínio, na pasta **Comunicados**.
 3. Em **Para quem**, marque os grupos: Proprietário, Inquilino, Morador, Síndico e conselho e Responsável financeiro. Sem nenhum marcado, todos veem.
 4. Em **Fica no app até**, escolha a data da remoção automática: no dia seguinte o comunicado some do app e do portal (continua no ERP). Vazio, ele fica.
-5. Escolha **Todas as unidades** ou só algumas, e **Agora** ou **Agendar**.
+5. Em **Enviar para**, confira os condomínios (veja abaixo). Com um condomínio só, escolha **Todas as unidades** ou só algumas. Depois, **Agora** ou **Agendar**.
 6. Se o comunicado precisa chegar na caixa de e-mail, marque **Também enviar por e-mail**.
 7. Clique em {{Salvar e publicar}} e confirme.
 
@@ -47,11 +47,25 @@ recorte: main form:not([method=get])
 3: main form:not([method=get]) button:has-text("Salvar e publicar") | Botão {{Salvar e publicar}}
 ```
 
-### Vários condomínios de uma vez
+### Para quais condomínios
 
-Marque **Enviar para vários condomínios** e escolha os condomínios (até 50). Sai um comunicado em cada um, para todas as unidades, com os mesmos anexos guardados no Disco Virtual de cada condomínio. Se um deles falhar, nenhum é criado.
+Em **Enviar para**, o botão tem duas posições:
 
->! Com vários condomínios não dá para escolher unidades: vai para todas as unidades de cada um.
+- **Escolher condomínios**: o campo já vem com o condomínio da barra superior. Para somar outro, comece a digitar o nome (por exemplo, "Bela"), escolha na lista com o mouse ou com as setas e o **Enter**, e ele entra como uma etiqueta. Repita para os outros. Para tirar um, clique no **×** da etiqueta ou apague com **Backspace** no campo vazio.
+- **Todos os condomínios**: vai para todos os condomínios ativos do seu acesso, sem precisar escolher um por um. O condomínio que ainda não tem unidade ativa fica de fora, e o aviso de publicado diz quais foram.
+
+```tela comunicados-gerais-enviar-para
+rota: /comunicacao/comunicados-gerais
+condominio: residencial-jardim-das-acacias
+legenda: Enviar para, com o campo de etiquetas
+recorte: main [data-comm-target]
+1: main [data-comm-target] .erp-segmented | Escolher condomínios ou Todos os condomínios
+2: main [data-comm-target] .erp-tags__input | Digite o nome e escolha na lista
+```
+
+Com dois ou mais condomínios, sai um comunicado em cada um, para todas as unidades, com os mesmos anexos guardados no Disco Virtual de cada condomínio. Se um deles falhar, nenhum é criado. Antes de publicar, o sistema pede confirmação dizendo para quantos condomínios vai.
+
+>! Escolher unidades só dá com um condomínio, o da barra superior. Com vários ou com todos, vai para todas as unidades de cada um.
 
 ## Também por e-mail
 

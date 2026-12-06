@@ -1343,3 +1343,32 @@ td.is-num .erp-inline-form + .erp-btn { margin-top: var(--erp-space-2, 8px); }
 
 /* Código de ativação do app Connect Ponto na linha da pessoa (ADR 0721) */
 .erp-clock-code { display: inline-block; margin-top: 4px; font-size: 1.15rem; letter-spacing: .12em; font-variant-numeric: tabular-nums; color: var(--erp-text, inherit); user-select: all; }
+
+/* Enviar para: botão de duas posições e campo de tags (ADR 0775) ------------------------------------------- */
+.erp-segmented { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--erp-border-strong); border-radius: var(--erp-radius-pill); background: var(--erp-surface); }
+.erp-segmented__option { position: relative; margin: 0; cursor: pointer; }
+.erp-segmented__option input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.erp-segmented__option span { display: block; padding: 6px 14px; border-radius: var(--erp-radius-pill); color: var(--erp-muted); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.erp-segmented__option input:checked + span { background: var(--erp-brand); color: var(--erp-on-brand); }
+.erp-segmented__option input:focus-visible + span { outline: 2px solid var(--erp-focus); outline-offset: 2px; }
+.erp-comm-target { display: grid; gap: 8px; min-width: 0; }
+.erp-comm-target__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; }
+.erp-comm-target__head .erp-field__label { margin: 0; }
+.erp-comm-target .erp-field__hint { margin: 0; }
+.erp-tags-on { border: 0; padding: 0; margin: 0; }
+.erp-tags-on > .erp-charge-units__grid { display: none; }
+.erp-tags { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 44px; padding: 5px 8px; border: 1px solid var(--erp-border-strong); border-radius: var(--erp-radius-md); background: var(--erp-surface); cursor: text; }
+.erp-tags:focus-within { border-color: var(--erp-brand); box-shadow: 0 0 0 4px var(--erp-ring); }
+.erp-tags__chips { display: contents; list-style: none; margin: 0; padding: 0; }
+.erp-tags .erp-chip { font-size: 13px; border: 1px solid var(--erp-brand-line); }
+.erp-tags__input { flex: 1 1 200px; min-width: 120px; height: 32px; border: 0; outline: 0; padding: 0 4px; background: transparent; color: var(--erp-text); font: inherit; }
+.erp-tags__list { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 40; max-height: 280px; overflow-y: auto; list-style: none; margin: 0; padding: 6px; border: 1px solid var(--erp-border); border-radius: var(--erp-radius-md); background: var(--erp-surface); box-shadow: var(--erp-shadow-raised); }
+.erp-tags__list [role="option"] { padding: 9px 12px; border-radius: var(--erp-radius-sm); cursor: pointer; }
+.erp-tags__list [role="option"].is-active, .erp-tags__list [role="option"]:hover { background: var(--erp-brand-soft); }
+.erp-tags__list mark { background: none; color: var(--erp-brand-ink); font-weight: 700; }
+.erp-tags__empty { padding: 9px 12px; color: var(--erp-muted); }
+.erp-comm-all { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--erp-brand-line); border-radius: var(--erp-radius-md); background: var(--erp-brand-soft); }
+.erp-comm-all[hidden], .erp-comm-target [hidden] { display: none; }
+.erp-comm-all__icon { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--erp-brand); color: var(--erp-on-brand); }
+.erp-comm-all__icon svg { width: 18px; height: 18px; }
+.erp-comm-all strong { display: block; }
