@@ -1,8 +1,8 @@
-# 0766 — Grupo "Agenda" do menu do ERP passa a se chamar "SAC"
+# 0770 — Grupo "Agenda" do menu do ERP passa a se chamar "SAC"
 
 - Status: Aceito
 - Data: 06/12/2026
-- ERP: 1.9.27
+- ERP: 1.9.31
 - Relacionadas: 0398 (menu Agenda/Portaria/Leituras), 0631 (SAC e o balão), 0660 (app do SAC)
 
 ## Contexto

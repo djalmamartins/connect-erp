@@ -28,6 +28,21 @@ final class BankingTest extends TestCase
         self::assertSame('sandbox', BankAdapters::get()->name());
     }
 
+    /** Pix do balcão (ADR 0766): o sandbox interno tem Pix de teste que nenhum banco paga; o do banco vem como está. */
+    public function testSandboxPixIsFakeAndPixOfPrefersTheBankCode(): void
+    {
+        $ok = (new SandboxBankAdapter())->registerCharge(['our_number' => '0000000007', 'amount_cents' => 50000, 'due_on' => '2026-11-10', 'description' => 'Taxa']);
+        self::assertSame('SANDBOX-PIX TESTE-NAO-PAGAVEL 0000000007 50000 20261110', $ok['pix_copy_paste']);
+        self::assertStringStartsNotWith('000201', $ok['pix_copy_paste'], 'Não é um Pix EMV do Banco Central.');
+        self::assertNull((new SandboxBankAdapter())->getCharge('0000000007', null)['pix_copy_paste'], 'Consulta não regrava o Pix com valor zero.');
+
+        $row = ['adapter' => 'sandbox', 'status' => 'registered', 'our_number' => '0000000008', 'amount_cents' => 1234, 'due_on' => '2026-12-10', 'pix_copy_paste' => null];
+        self::assertSame('SANDBOX-PIX TESTE-NAO-PAGAVEL 0000000008 1234 20261210', BankCharges::pixOf($row), 'Boleto antigo do sandbox ganha o Pix de teste.');
+        self::assertNull(BankCharges::pixOf(['status' => 'cancelled'] + $row));
+        self::assertNull(BankCharges::pixOf(['adapter' => 'inter'] + $row), 'Banco real sem Pix: sem botão.');
+        self::assertSame('000201PIXDOBANCO', BankCharges::pixOf(['adapter' => 'inter', 'pix_copy_paste' => ' 000201PIXDOBANCO '] + $row));
+    }
+
     public function testUnknownAdapterIsRefused(): void
     {
         $this->expectException(InvalidArgumentException::class);
