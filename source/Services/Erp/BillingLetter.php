@@ -397,7 +397,7 @@ final class BillingLetter
         if (preg_match('#^https?://#', $path)) {
             return $path;
         }
-        $base = defined('CONF_URL_BASE') ? rtrim((string)CONF_URL_BASE, '/') : 'https://www.connectcondominios.com.br';
+        $base = defined('CONF_URL_SSL') ? rtrim((string)CONF_URL_SSL, '/') : \Source\Support\SiteUrl::FALLBACK;
         return $base . $path;
     }
 }
