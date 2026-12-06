@@ -23,6 +23,7 @@ use Source\Services\Resident\ResidentProfile;
 use Source\Services\Resident\ResidentSession;
 use Source\Services\Resident\ResidentCertificates;
 use Source\Services\Resident\ResidentHousehold;
+use Source\Services\Resident\ResidentPetsVehicles;
 use Source\Services\Resident\ResidentNotAllowed;
 use Source\Services\Resident\ResidentTickets;
 use Source\Services\Resident\ResidentTwoFactor;
@@ -651,6 +652,42 @@ final class AppScreens extends Controller
     public function unit(): void
     {
         $this->page('unit', null, 'pages/unit', 'Unidade', fn (User $u, array $link): array => ['petsVehicles' => $this->portal->petsVehicles($link)]);
+    }
+
+    /** POST /minha-unidade/veiculos — proprietário, inquilino ou morador cadastra o veículo da unidade (ADR 0777). */
+    public function addVehicle(array $data): void
+    {
+        $this->action(null, '/minha-unidade#veiculos', $data, function (User $u, array $link) use ($data): string {
+            $car = (new ResidentPetsVehicles())->addVehicle($u, $link, self::only($data, ['plate', 'kind', 'model', 'color']));
+            return 'Veículo cadastrado: ' . $car['plate'] . '. A portaria e a administração já veem no ERP.';
+        }, '/minha-unidade?novo=veiculo#veiculos');
+    }
+
+    /** POST /minha-unidade/pets — proprietário, inquilino ou morador cadastra o pet da unidade (ADR 0777). */
+    public function addPet(array $data): void
+    {
+        $this->action(null, '/minha-unidade#pets', $data, function (User $u, array $link) use ($data): string {
+            $pet = (new ResidentPetsVehicles())->addPet($u, $link, self::only($data, ['name', 'species', 'size', 'breed', 'vaccinated']));
+            return 'Pet cadastrado: ' . $pet['name'] . '. A administração já vê no ERP.';
+        }, '/minha-unidade?novo=pet#pets');
+    }
+
+    /** POST /minha-unidade/veiculos/{id}/remover — tira o veículo da unidade (exclusão lógica com auditoria). */
+    public function removeVehicle(array $data): void
+    {
+        $this->action(null, '/minha-unidade#veiculos', $data, function (User $u, array $link) use ($data): string {
+            $car = (new ResidentPetsVehicles())->remove($u, $link, 'vehicle', (int)($data['id'] ?? 0));
+            return 'Veículo ' . $car['plate'] . ' retirado da unidade.';
+        });
+    }
+
+    /** POST /minha-unidade/pets/{id}/remover — tira o pet da unidade (exclusão lógica com auditoria). */
+    public function removePet(array $data): void
+    {
+        $this->action(null, '/minha-unidade#pets', $data, function (User $u, array $link) use ($data): string {
+            $pet = (new ResidentPetsVehicles())->remove($u, $link, 'pet', (int)($data['id'] ?? 0));
+            return $pet['name'] . ' retirado da unidade.';
+        });
     }
 
     /** POST /unidade — troca o vínculo que está vendo (só entre os da própria conta). */

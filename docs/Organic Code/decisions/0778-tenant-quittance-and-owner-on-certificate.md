@@ -32,7 +32,7 @@
     regra do ADR 0638 continua intacta.
 - CPF/CNPJ inteiro no papel (quem recebe é o próprio interessado ou a imobiliária dele). A verificação pública
   continua sem nome, CPF, unidade ou valores (ADR 0098).
-- Migration 20261206_1950 (enum e Studio > Versões), ERP 1.9.43.
+- Migration 20261206_1950 (enum e Studio > Versões), ERP 1.9.45.
 
 ## Consequências
 
