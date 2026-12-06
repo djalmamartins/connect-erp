@@ -2,7 +2,7 @@
 
 - Status: Aceito
 - Data: 06/12/2026
-- ERP: 1.9.40
+- ERP: 1.9.42
 - Relacionadas: 0735 (comunicado em vários condomínios), 0741 (seletor de condomínio com pesquisa), 0687 (sugestão ao digitar)
 
 ## Contexto
