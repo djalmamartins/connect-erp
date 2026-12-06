@@ -14,8 +14,8 @@ use Source\Support\Erp\CondominiumContext;
 
 /**
  * Telas de acesso (ADR 0147) contra o banco: imobiliárias com os usuários livres para vincular (sem papel, sem
- * acesso e nunca quem concede), convites que pedem um condomínio, a matriz do portal ligada por padrão (ADR 0768),
- * o convite pelo papel que cuida dos moradores (Operador, ADR 0768) e a demonstração sem permissão.
+ * acesso e nunca quem concede), convites que pedem um condomínio, a matriz do portal ligada por padrão (ADR 0769),
+ * o convite pelo papel que cuida dos moradores (Operador, ADR 0769) e a demonstração sem permissão.
  */
 final class AccessScreensIntegrationTest extends TestCase
 {
@@ -82,13 +82,13 @@ final class AccessScreensIntegrationTest extends TestCase
 
         $portal = (new AccessScreens())->data($this->admin, 'AP-153');
         self::assertSame(array_keys(ResidentPortalPermissions::FEATURES), array_column($portal['portalMatrix'], 'feature'));
-        self::assertSame([true], array_values(array_unique(array_column($portal['portalMatrix'], 'enabled'))), 'ADR 0768: tudo começa ligado.');
+        self::assertSame([true], array_values(array_unique(array_column($portal['portalMatrix'], 'enabled'))), 'ADR 0769: tudo começa ligado.');
         self::assertTrue(ResidentPortalPermissions::enabled($this->pdo, $this->alpha, 'boletos'));
         (new ResidentPortalPermissions($this->pdo))->set($this->admin, $this->alpha, 'boletos', false);
         self::assertFalse((new AccessScreens())->data($this->admin, 'AP-153')['portalMatrix'][0]['enabled']);
         self::assertFalse(ResidentPortalPermissions::enabled($this->pdo, $this->alpha, 'boletos'));
 
-        // Ligar todas / Desligar todas (ADR 0768): todas as funções de uma vez, com auditoria só do que mudou.
+        // Ligar todas / Desligar todas (ADR 0769): todas as funções de uma vez, com auditoria só do que mudou.
         $before = (int)$this->pdo->query("SELECT COUNT(*) FROM system_audit_logs WHERE entity = 'erp_resident_portal_permissions'")->fetchColumn();
         $all = (new ResidentPortalPermissions($this->pdo))->setAll($this->admin, $this->alpha, false);
         self::assertSame([false], array_values(array_unique(array_column($all, 'enabled'))));
@@ -104,7 +104,7 @@ final class AccessScreensIntegrationTest extends TestCase
         }
     }
 
-    /** ADR 0768: o Operador (cadastros de moradores, sem administrar acessos) vê e envia convites; o portal continua fora. */
+    /** ADR 0769: o Operador (cadastros de moradores, sem administrar acessos) vê e envia convites; o portal continua fora. */
     public function testOperatorInvitesResidentsWithoutAccessAdmin(): void
     {
         $id = $this->createUser(['level' => 2]);

@@ -23,7 +23,7 @@ use Source\Services\Resident\ResidentTicketClosed;
 use Source\Services\Resident\ResidentTickets;
 
 /**
- * Aplicativo do morador (ADR 0302): vínculo válido, matriz ligada por padrão (ADR 0768) e desligada nos testes, isolamento por unidade e
+ * Aplicativo do morador (ADR 0302): vínculo válido, matriz ligada por padrão (ADR 0769) e desligada nos testes, isolamento por unidade e
  * condomínio, cadastros pelas regras do ERP e auditoria.
  */
 final class ResidentAppIntegrationTest extends TestCase
@@ -53,7 +53,7 @@ final class ResidentAppIntegrationTest extends TestCase
         $this->admin = (new User())->findById($adminId);
         $this->morador = $this->resident($this->alpha, $this->unitA, 'Ana Moradora', 'owner');
         $this->vizinho = $this->resident($this->alpha, $this->unitB, 'Beto Vizinho', 'resident');
-        // ADR 0768: o portal começa ligado; aqui os dois condomínios partem com tudo desligado pela equipe, para cada
+        // ADR 0769: o portal começa ligado; aqui os dois condomínios partem com tudo desligado pela equipe, para cada
         // teste ligar só o que usa (o padrão ligado é conferido em testNewCondominiumStartsWithEverythingOn).
         $off = $this->pdo->prepare('INSERT INTO erp_resident_portal_permissions (condominium_id, feature, enabled) VALUES (?, ?, 0)');
         foreach ([$this->alpha, $this->beta] as $condominium) {
@@ -68,7 +68,7 @@ final class ResidentAppIntegrationTest extends TestCase
         $this->pdo->prepare('DELETE FROM erp_resident_portal_permissions WHERE condominium_id = ?')->execute([$this->alpha]);
         $features = (new ResidentLinks($this->pdo))->forUser($this->morador)[0]['features'];
         foreach (['boletos', 'reservations', 'announcements', 'documents', 'accountability', 'assemblies'] as $feature) {
-            self::assertContains($feature, $features, "ADR 0768: {$feature} começa ligado.");
+            self::assertContains($feature, $features, "ADR 0769: {$feature} começa ligado.");
         }
     }
 

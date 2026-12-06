@@ -988,7 +988,7 @@ p { margin: 0; }
 .erp-reverse .erp-inline-form { min-width: 280px; justify-content: flex-start; }
 .erp-reverse .erp-inline-form > .erp-input { flex: 1 1 140px; width: auto; }
 .erp-select.erp-select--sm { height: 32px; min-height: 32px; min-width: 180px; padding-top: 0; padding-bottom: 0; font-size: 13px; }
-/* Convite de moradores em lista com marcar todos (ADR 0768). */
+/* Convite de moradores em lista com marcar todos (ADR 0769). */
 .erp-access-bulk { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 8px; }
 .erp-access-bulk__actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .erp-access-invite-list { max-height: 420px; overflow-y: auto; }

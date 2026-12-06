@@ -50,7 +50,7 @@ final class ResidentPortalAdoptionTest extends TestCase
             array_combine(array_column($report['rows'], 'situation'), array_column($report['rows'], 'residents')));
         self::assertSame(['residents' => 4, 'with_access' => 1, 'to_invite' => 0], $report['totals']);
         self::assertSame(['inhabited' => 3, 'with_access' => 1, 'without_access' => 2], $report['units']);
-        self::assertSame(count(\Source\Services\Erp\ResidentPortalPermissions::FEATURES) - 1, $report['enabled'], 'ADR 0768: tudo ligado menos reservas.');
+        self::assertSame(count(\Source\Services\Erp\ResidentPortalPermissions::FEATURES) - 1, $report['enabled'], 'ADR 0769: tudo ligado menos reservas.');
         self::assertSame($before, (int)$this->pdo->query('SELECT COUNT(*) FROM system_audit_logs')->fetchColumn(), 'Somente leitura.');
         $json = (string)json_encode($report, JSON_UNESCAPED_UNICODE);
         foreach (['Pessoa de teste', '52998224725', '529.982', '@', 'exemplo', 'token'] as $needle) {

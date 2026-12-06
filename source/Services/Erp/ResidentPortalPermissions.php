@@ -12,7 +12,7 @@ use Source\Services\CondominiumScope;
 use Source\Support\Audit;
 
 /**
- * Matriz do portal do morador por condomínio (AP-153, ADR 0090). Desde o ADR 0768 (Djalma, 06/12/2026) tudo começa
+ * Matriz do portal do morador por condomínio (AP-153, ADR 0090). Desde o ADR 0769 (Djalma, 06/12/2026) tudo começa
  * LIGADO: função que ninguém mexeu ainda (linha ausente) = true, até a equipe desligar. Condomínio inválido, função
  * desconhecida ou erro de leitura continuam false (fail-closed). Aqui só fica a configuração; o portal do morador
  * consulta enabled() antes de mostrar cada função. Toda mudança vai para a auditoria com o antes e o depois.
@@ -35,7 +35,7 @@ final class ResidentPortalPermissions
         $this->scope = $scope ?? new CondominiumScope($this->pdo);
     }
 
-    /** Função ainda não configurada no condomínio (ADR 0768): começa ligada. */
+    /** Função ainda não configurada no condomínio (ADR 0769): começa ligada. */
     public const DEFAULT_ENABLED = true;
 
     /** Valor do pedido (regra pura): só true/false, 1/0 ou "true"/"false". Outro valor = erro, nunca ligado por engano. */
@@ -119,7 +119,7 @@ final class ResidentPortalPermissions
     }
 
     /**
-     * Liga ou desliga todas as funções do condomínio de uma vez (ADR 0768, botões Ligar todas / Desligar todas).
+     * Liga ou desliga todas as funções do condomínio de uma vez (ADR 0769, botões Ligar todas / Desligar todas).
      * Uma transação; cada função que muda vai para a auditoria como na caixa de uma por uma.
      */
     public function setAll(User $admin, int $condominiumId, mixed $value): array

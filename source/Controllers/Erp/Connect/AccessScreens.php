@@ -23,9 +23,9 @@ use Source\Support\Erp\CondominiumContext;
  *    desativar, vincular usuário comum, conceder e revogar condomínio, desvincular;
  *  - AP-152 Criação de usuários para moradores: convites do condomínio e o convite em lote (exige também
  *    erp.residents.view, como na API);
- *  - AP-153 Permissões de Moradores: a matriz do portal do morador do condomínio, tudo ligado por padrão (ADR 0768).
+ *  - AP-153 Permissões de Moradores: a matriz do portal do morador do condomínio, tudo ligado por padrão (ADR 0769).
  * Ver exige erp.access_admin.view; mudar, erp.access_admin.manage. O convite (AP-152) é da equipe que cuida dos
- * moradores (ADR 0768): ver e enviar pedem erp.residents.manage, como as boas-vindas da lista (ADR 0710), e quem
+ * moradores (ADR 0769): ver e enviar pedem erp.residents.manage, como as boas-vindas da lista (ADR 0710), e quem
  * pode também cadastra o morador ali mesmo. E-mail, telefone e documento chegam
  * mascarados. Sem banco ou sem permissão, accessReady false = a tela segue com a demonstração.
  */
@@ -43,7 +43,7 @@ final class AccessScreens
         return ['AP-148' => 'erp.access_admin.view', 'AP-152' => self::INVITE_PERMISSION, 'AP-153' => 'erp.access_admin.view'];
     }
 
-    /** ADR 0768 (Djalma, 06/12/2026): Operador e Gerente convidam moradores; antes só o Administrador global via a tela. */
+    /** ADR 0769 (Djalma, 06/12/2026): Operador e Gerente convidam moradores; antes só o Administrador global via a tela. */
     public const INVITE_PERMISSION = 'erp.residents.manage';
 
     /** @return array<string, mixed> */

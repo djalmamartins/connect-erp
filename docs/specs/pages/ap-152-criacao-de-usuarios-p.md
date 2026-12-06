@@ -14,8 +14,8 @@ sozinho: só entra com convite, e a conta nasce ligada ao cadastro dele.
 ## Campos, controles, filtros, colunas e links
 - Pede um condomínio na barra superior.
 - Lista dos convites do condomínio com morador, e-mail, enviado em, vale até e situação, e a ação de revogar o pendente (com confirmação).
-- Convite em lote dos moradores ativos em lista (unidade, morador, vínculo, e-mail, situação), com "Marcar todos", "Desmarcar todos" e a caixa do cabeçalho; quem não tem e-mail aparece desabilitado e fica fora do marcar todos (ADR 0768).
-- Botão "Novo morador" (quem tem `erp.residents.manage`): modal com unidade, vínculo, nome, CPF/CNPJ, e-mail e telefone, gravada por `POST /api/v1/residents` (o mesmo cadastro de Proprietários e inquilinos); a pessoa volta marcada na lista (ADR 0768).
+- Convite em lote dos moradores ativos em lista (unidade, morador, vínculo, e-mail, situação), com "Marcar todos", "Desmarcar todos" e a caixa do cabeçalho; quem não tem e-mail aparece desabilitado e fica fora do marcar todos (ADR 0769).
+- Botão "Novo morador" (quem tem `erp.residents.manage`): modal com unidade, vínculo, nome, CPF/CNPJ, e-mail e telefone, gravada por `POST /api/v1/residents` (o mesmo cadastro de Proprietários e inquilinos); a pessoa volta marcada na lista (ADR 0769).
 - O convite de uma pessoa só também sai da ficha e da lista de pessoas, por e-mail ou pelo WhatsApp, com a coluna "Acesso ao app" (Sem acesso, Convite enviado, Convite vencido ou Já entrou) (ADR 0710).
 - API REST:
   - `GET/POST /api/v1/resident-invitations` e `POST /api/v1/resident-invitations/{id}/revoke`;
@@ -30,7 +30,7 @@ sozinho: só entra com convite, e a conta nasce ligada ao cadastro dele.
 - A saída do morador da unidade revoga os convites pendentes (ADR 0206); a adesão ao portal é acompanhada no relatório da ADR 0268.
 
 ## Permissões e segurança
-- Tela em lote (ADR 0768, antes `erp.access_admin.*`): `erp.residents.view` e `erp.residents.manage` para ver, convidar e revogar, como o convite individual. Operador, Gerente e Administrador global usam; Financeiro não vê. O menu esconde a tela de quem não tem a permissão (ADR 0685).
+- Tela em lote (ADR 0769, antes `erp.access_admin.*`): `erp.residents.view` e `erp.residents.manage` para ver, convidar e revogar, como o convite individual. Operador, Gerente e Administrador global usam; Financeiro não vê. O menu esconde a tela de quem não tem a permissão (ADR 0685).
 - Convite individual pela ficha: `erp.residents.view` e `erp.residents.manage`.
 - Só morador ativo, com e-mail e CPF ou CNPJ válido (422 "Cadastre o documento do morador antes de convidar.").
 - Token de 32 bytes aleatórios, criado na entrega, válido por 7 dias e de uso único; um convite pendente por morador (o novo revoga o anterior); teto de 200 convites por condomínio em 24 horas.

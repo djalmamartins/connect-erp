@@ -8,7 +8,7 @@
   O PDF continua só como referência; as regras abaixo são decisões do Connect ERP.
 
 ## Objetivo funcional
-Escolher, por condomínio, quais funções o aplicativo do morador mostra. Desde o ADR 0768 tudo começa ligado:
+Escolher, por condomínio, quais funções o aplicativo do morador mostra. Desde o ADR 0769 tudo começa ligado:
 a função que ninguém mexeu vale como ligada até a equipe desligar. Botões "Ligar todas" e "Desligar todas"
 (`POST /api/v1/resident-portal-permissions/all {condominium_id, enabled}`, uma transação, auditoria por função).
 

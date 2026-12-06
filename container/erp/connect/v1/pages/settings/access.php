@@ -7,7 +7,7 @@
  * @var array $currentPage @var string $accessKind @var ?int $accessContext @var ?string $accessError @var bool $accessNeedsCondo @var bool $canManageAccess
  * @var list<array> $agencies @var array<int, string> $scopeCondominiums @var list<array> $eligibleUsers
  * @var list<array> $invitations @var list<array> $invitableResidents @var list<array> $portalMatrix
- * @var bool $canCreateResident @var list<array{id:int,condominium_id:int,label:string}> $residentUnits (ADR 0768)
+ * @var bool $canCreateResident @var list<array{id:int,condominium_id:int,label:string}> $residentUnits (ADR 0769)
  */
 use Source\Controllers\Erp\Connect\AccessScreens as Screens;
 use Source\Controllers\Erp\Connect\ReportScreens as RS;

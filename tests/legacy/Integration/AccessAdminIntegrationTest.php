@@ -130,7 +130,7 @@ final class AccessAdminIntegrationTest extends TestCase
         self::assertFalse($service->accept(ResidentInvitations::newToken(), $user), 'Token inventado não vale.');
     }
 
-    /** ADR 0768: a matriz começa ligada; desligar grava e audita, e cada condomínio tem a sua. */
+    /** ADR 0769: a matriz começa ligada; desligar grava e audita, e cada condomínio tem a sua. */
     public function testPortalMatrixStartsOnAndIsAudited(): void
     {
         $service = new ResidentPortalPermissions($this->pdo);

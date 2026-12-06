@@ -63,7 +63,7 @@ final class AccessAdminTest extends TestCase
         self::assertFalse(ResidentPortalPermissions::enabled($pdo, 0, 'boletos'));
     }
 
-    /** ADR 0768: função que ninguém mexeu começa ligada; a linha gravada manda; erro e função desconhecida seguem desligados. */
+    /** ADR 0769: função que ninguém mexeu começa ligada; a linha gravada manda; erro e função desconhecida seguem desligados. */
     public function testPortalStartsOnUntilTurnedOff(): void
     {
         self::assertTrue(ResidentPortalPermissions::DEFAULT_ENABLED);

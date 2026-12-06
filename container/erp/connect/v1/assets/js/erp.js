@@ -2352,14 +2352,14 @@
         if (toggleAll) { toggleAll.checked = usable.length > 0 && marked === usable.length; toggleAll.indeterminate = marked > 0 && marked < usable.length; }
       };
       boxes.forEach(function (b) { b.addEventListener('change', count); });
-      /* Marcar / desmarcar todos de uma vez (ADR 0768): só as caixas liberadas (morador sem e-mail fica de fora). */
+      /* Marcar / desmarcar todos de uma vez (ADR 0769): só as caixas liberadas (morador sem e-mail fica de fora). */
       var setAll = function (on) { usable.forEach(function (b) { b.checked = on; }); count(); };
       $$('[data-access-check]', form).forEach(function (control) {
         var mode = control.getAttribute('data-access-check');
         if (mode === 'toggle') control.addEventListener('change', function () { setAll(control.checked); });
         else control.addEventListener('click', function () { setAll(mode === 'all'); });
       });
-      /* Morador cadastrado pela modal "Novo morador" volta marcado depois do recarregamento (ADR 0768). */
+      /* Morador cadastrado pela modal "Novo morador" volta marcado depois do recarregamento (ADR 0769). */
       try {
         var fresh = window.sessionStorage && sessionStorage.getItem('erp-access-new-resident');
         if (fresh && usable.length) {
@@ -2439,7 +2439,7 @@
       });
     });
     var portal = $('[data-portal-api]', root);
-    /* Ligar todas / Desligar todas (ADR 0768): uma chamada, depois a tela recarrega com a matriz nova. */
+    /* Ligar todas / Desligar todas (ADR 0769): uma chamada, depois a tela recarrega com a matriz nova. */
     if (portal) $$('[data-portal-all]', portal).forEach(function (button) {
       button.addEventListener('click', function () {
         var on = button.getAttribute('data-portal-all') === '1';

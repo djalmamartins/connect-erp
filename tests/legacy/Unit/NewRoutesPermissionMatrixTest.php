@@ -59,7 +59,7 @@ final class NewRoutesPermissionMatrixTest extends TestCase
         self::assertStringNotContainsString('erp.access_admin', $access['partnerView'], 'A consulta do parceiro não exige papel de administrador.');
         self::assertStringContainsString("'erp.residents.view'", $access['invite']);
         self::assertStringContainsString("'erp.residents.view'", $access['invitations']);
-        // ADR 0768: convite é da equipe que cuida dos moradores (Operador, Gerente), não de quem administra acessos.
+        // ADR 0769: convite é da equipe que cuida dos moradores (Operador, Gerente), não de quem administra acessos.
         foreach (['invite', 'invitations', 'revokeInvitation'] as $method) {
             self::assertStringContainsString("'erp.residents.manage'", $access[$method], "AccessAdmin::{$method} sem erp.residents.manage.");
         }

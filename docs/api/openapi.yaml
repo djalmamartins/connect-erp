@@ -9064,7 +9064,7 @@ paths:
   /resident-invitations:
     get:
       operationId: listResidentInvitations
-      summary: Convites do condomínio, sem token e com e-mail mascarado (AP-152, erp.residents.view e erp.residents.manage, ADR 0768)
+      summary: Convites do condomínio, sem token e com e-mail mascarado (AP-152, erp.residents.view e erp.residents.manage, ADR 0769)
       security: [{ session: [] }]
       parameters: [{ name: condominium_id, in: query, required: true, schema: { type: integer } }]
       responses:
@@ -9075,7 +9075,7 @@ paths:
         '422': { $ref: '#/components/responses/ValidationFailed' }
     post:
       operationId: inviteResidents
-      summary: Convida moradores pela outbox; token de uso único, 7 dias (erp.residents.view e erp.residents.manage, ADR 0768)
+      summary: Convida moradores pela outbox; token de uso único, 7 dias (erp.residents.view e erp.residents.manage, ADR 0769)
       security: [{ session: [], csrf: [] }]
       requestBody:
         required: true
@@ -9119,7 +9119,7 @@ paths:
   /resident-invitations/{id}/revoke:
     post:
       operationId: revokeResidentInvitation
-      summary: Revoga o convite pendente (erp.residents.manage, ADR 0768)
+      summary: Revoga o convite pendente (erp.residents.manage, ADR 0769)
       security: [{ session: [], csrf: [] }]
       parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
       responses:
@@ -9132,7 +9132,7 @@ paths:
   /resident-portal-permissions:
     get:
       operationId: residentPortalMatrix
-      summary: Matriz do portal do morador do condomínio; tudo começa ligado (ADR 0768) (AP-153, erp.access_admin.view)
+      summary: Matriz do portal do morador do condomínio; tudo começa ligado (ADR 0769) (AP-153, erp.access_admin.view)
       security: [{ session: [] }]
       parameters: [{ name: condominium_id, in: query, required: true, schema: { type: integer } }]
       responses:
@@ -9158,7 +9158,7 @@ paths:
   /resident-portal-permissions/all:
     post:
       operationId: setAllResidentPortalPermissions
-      summary: Liga ou desliga todas as funções do portal no condomínio de uma vez, com auditoria do que mudou (ADR 0768, erp.access_admin.manage)
+      summary: Liga ou desliga todas as funções do portal no condomínio de uma vez, com auditoria do que mudou (ADR 0769, erp.access_admin.manage)
       security: [{ session: [], csrf: [] }]
       requestBody:
         required: true

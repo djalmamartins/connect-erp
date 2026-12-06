@@ -54,7 +54,7 @@ final class TalkResidentsTest extends TestCase
         $resident->execute([$this->beta, $betaUnit, 'B - 201', 'owner', 'Fora Escopo', '31999998888', null]);
         $this->outside = (int)$this->pdo->lastInsertId();
 
-        // ADR 0768: sem linha a função vale ligada; aqui só estas ficam ligadas, o resto foi desligado pela equipe.
+        // ADR 0769: sem linha a função vale ligada; aqui só estas ficam ligadas, o resto foi desligado pela equipe.
         $on = ['announcements', 'reservations', 'deliveries', 'assemblies', 'boletos'];
         foreach (array_keys(\Source\Services\Erp\ResidentPortalPermissions::FEATURES) as $feature) {
             $this->pdo->prepare('INSERT INTO erp_resident_portal_permissions (condominium_id, feature, enabled) VALUES (?, ?, ?)')->execute([$this->alpha, $feature, in_array($feature, $on, true) ? 1 : 0]);
