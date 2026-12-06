@@ -70,7 +70,7 @@ Em **Unidade > Moradores** aparece quem mora na unidade: proprietário, inquilin
 
 Ao tocar em {{Bloquear inquilino}}, o app pede confirmação. O vínculo termina no mesmo dia e o inquilino perde o acesso ao app. Em seguida, o app oferece {{Cadastrar novo inquilino}}. Os vínculos encerrados ficam no fim da lista.
 
-Essa parte depende da função **Moradores da unidade** na matriz do portal, que começa desligada.
+Essa parte depende da função **Moradores da unidade** na matriz do portal, que começa ligada (dá para desligar por condomínio).
 
 ## CND (certidão negativa de débitos)
 
@@ -82,7 +82,7 @@ A CND segue a função **Boletos** do portal, ou seja, aparece para o proprietá
 
 ## Ligar e desligar funções
 
-Cada função é ligada por condomínio na matriz do portal do morador. Tudo começa desligado. Uma função desligada some do menu do app e, se o morador tentar abrir por um atalho antigo, vê o aviso "Função desligada".
+Cada função é ligada ou desligada por condomínio na matriz do portal do morador. Tudo começa ligado. Uma função desligada some do menu do app e, se o morador tentar abrir por um atalho antigo, vê o aviso "Função desligada".
 
 ## Segurança
 

@@ -2695,7 +2695,7 @@ return [
         ],
     ],
     'AP-152' => [
-        'faz' => 'Convidar moradores por e-mail para criarem a própria conta, acompanhar os convites e revogar o que ainda está pendente.',
+        'faz' => 'Convidar moradores por e-mail para criarem a própria conta, marcar todos de uma vez, cadastrar um morador novo ali mesmo e acompanhar os convites.',
         'artigo' => 'criacao-de-usuarios-para-moradores',
         'topicos' => [
             [
@@ -2705,6 +2705,10 @@ return [
             [
                 'id' => 'como-convidar',
                 'title' => 'Como convidar',
+            ],
+            [
+                'id' => 'cadastrar-um-morador-sem-sair-da-tela',
+                'title' => 'Cadastrar um morador sem sair da tela',
             ],
         ],
     ],

@@ -1734,10 +1734,11 @@ $assert($PE::situation(['reversal_of_id' => 3, 'status' => 'active'])[0] === 'Es
 $AC = Source\Controllers\Erp\Connect\AccessScreens::class;
 foreach ($AC::PAGES as $acPage => $acKind) {
     $assert(Source\Controllers\Erp\Connect\Panel::ownTemplate($acPage, ['accessReady' => false]) === null && Source\Controllers\Erp\Connect\Panel::ownTemplate($acPage, ['accessReady' => true]) === 'pages/settings/access'
-        && Source\Controllers\Erp\Connect\Panel::pagePermissions()[$acPage] === 'erp.access_admin.view', "{$acPage}: tela própria só com dados");
+        && Source\Controllers\Erp\Connect\Panel::pagePermissions()[$acPage] === ($acPage === 'AP-152' ? 'erp.residents.manage' : 'erp.access_admin.view'), "{$acPage}: tela própria só com dados");
 }
 $acData = static fn (string $kind, array $over = []): array => $over + ['accessReady' => true, 'accessKind' => $kind, 'accessContext' => 1, 'accessError' => null, 'accessNeedsCondo' => false,
-    'canManageAccess' => true, 'agencies' => [], 'scopeCondominiums' => [], 'eligibleUsers' => [], 'invitations' => [], 'invitableResidents' => [], 'portalMatrix' => []];
+    'canManageAccess' => true, 'agencies' => [], 'scopeCondominiums' => [], 'eligibleUsers' => [], 'invitations' => [], 'invitableResidents' => [], 'portalMatrix' => [],
+    'canCreateResident' => false, 'residentUnits' => []];
 $html = $agreementPage('AP-148', 'pages/settings/access', $acData('partners', ['scopeCondominiums' => [1 => 'Alpha <A>', 2 => 'Beta'], 'eligibleUsers' => [['id' => 9, 'label' => 'Caio <C> · c***@x.com']],
     'agencies' => [['id' => 3, 'name' => 'Imob <Sul>', 'document' => '12.***.***/0001-**', 'email' => 'c***@imob.com', 'phone' => '(11) ****-1234', 'status' => 'active',
         'users' => [['user_id' => 7, 'name' => 'Duda <D>', 'email' => 'd***@imob.com', 'condominium_ids' => [1]]]],
@@ -1754,19 +1755,25 @@ $html = $agreementPage('AP-152', 'pages/settings/access', $acData('invitations',
     ['id' => 5, 'name' => 'Eva <E>', 'unit_label' => '101', 'relationship' => 'owner', 'email' => 'e***@x.com', 'has_email' => true],
     ['id' => 6, 'name' => 'Fabio', 'unit_label' => '102', 'relationship' => 'tenant', 'email' => '', 'has_email' => false]],
     'invitations' => [['id' => 11, 'resident_id' => 5, 'name' => 'Eva <E>', 'email' => 'e***@x.com', 'status' => 'pending', 'expires_at' => '2026-11-17 10:00:00', 'accepted_at' => null, 'created_at' => '2026-11-10 10:00:00'],
-        ['id' => 12, 'resident_id' => 7, 'name' => 'Gil', 'email' => 'g***@x.com', 'status' => 'expired', 'expires_at' => '2026-11-01 10:00:00', 'accepted_at' => null, 'created_at' => '2026-10-25 10:00:00']]]), 'real');
+        ['id' => 12, 'resident_id' => 7, 'name' => 'Gil', 'email' => 'g***@x.com', 'status' => 'expired', 'expires_at' => '2026-11-01 10:00:00', 'accepted_at' => null, 'created_at' => '2026-10-25 10:00:00']],
+    'canCreateResident' => true, 'residentUnits' => [['id' => 31, 'condominium_id' => 1, 'label' => 'Bloco <A> - 101']]]), 'real');
 $common($html, 'AP-152', 'Criação de usuários para moradores');
-$assert(str_contains($html, '/api/v1/resident-invitations') && str_contains($html, 'name="resident_ids[]" value="5"') && str_contains($html, 'value="6" disabled') && str_contains($html, 'convite pendente')
+$assert(str_contains($html, '/api/v1/resident-invitations') && str_contains($html, 'name="resident_ids[]" value="5"') && str_contains($html, 'value="6" disabled') && str_contains($html, 'Convite pendente')
+    && str_contains($html, 'data-access-check="all"') && str_contains($html, 'data-access-check="none"') && str_contains($html, 'data-access-check="toggle"') && str_contains($html, 'Marcar todos (1)')
+    && str_contains($html, 'data-erp-modal-open="ac-new-resident"') && str_contains($html, 'id="ac-new-resident"') && str_contains($html, '/api/v1/residents"') && str_contains($html, 'data-remember-new')
+    && str_contains($html, '<option value="31">Bloco &lt;A&gt; - 101</option>') && str_contains($html, '<option value="tenant">Inquilino</option>')
     && str_contains($html, '/api/v1/resident-invitations/11/revoke') && !str_contains($html, '/resident-invitations/12/revoke') && str_contains($html, 'Vencido') && str_contains($html, 'Eva &lt;E&gt;'), 'AP-152: convites e convite em lote');
+$html = $agreementPage('AP-152', 'pages/settings/access', $acData('invitations', ['invitableResidents' => [['id' => 5, 'name' => 'Eva', 'unit_label' => '101', 'relationship' => 'owner', 'email' => 'e***@x.com', 'has_email' => true]]]));
+$assert(str_contains($html, 'data-access-check="all"') && !str_contains($html, 'ac-new-resident') && !str_contains($html, '/api/v1/residents"'), 'AP-152: sem erp.residents.manage não cadastra morador');
 $html = $agreementPage('AP-152', 'pages/settings/access', $acData('invitations', ['accessNeedsCondo' => true, 'accessContext' => null]));
 $assert(str_contains($html, 'Escolha um condomínio') && !str_contains($html, 'data-erp-access'), 'AP-152: pede o condomínio');
 $html = $agreementPage('AP-153', 'pages/settings/access', $acData('portal', ['portalMatrix' => [['feature' => 'boletos', 'label' => 'Boletos e segunda via', 'enabled' => true, 'updated_at' => '2026-11-09 08:00:00'],
     ['feature' => 'documents', 'label' => 'Documentos do condomínio', 'enabled' => false, 'updated_at' => null]]]), 'real');
 $common($html, 'AP-153', 'Permissões de Moradores');
 $assert(str_contains($html, 'data-portal-api') && str_contains($html, '/api/v1/resident-portal-permissions') && str_contains($html, 'data-portal-feature="boletos" checked') && str_contains($html, 'data-portal-feature="documents">')
-    && str_contains($html, 'Ligado') && str_contains($html, 'Desligado'), 'AP-153: matriz do portal');
+    && str_contains($html, 'Ligado') && str_contains($html, 'Desligado') && str_contains($html, 'data-portal-all="1"') && str_contains($html, 'data-portal-all="0"'), 'AP-153: matriz do portal');
 $html = $agreementPage('AP-153', 'pages/settings/access', $acData('portal', ['canManageAccess' => false, 'portalMatrix' => [['feature' => 'boletos', 'label' => 'Boletos', 'enabled' => false, 'updated_at' => null]]]));
-$assert(str_contains($html, 'data-portal-feature="boletos" disabled'), 'AP-153: só leitura sem erp.access_admin.manage');
+$assert(str_contains($html, 'data-portal-feature="boletos" disabled') && !str_contains($html, 'data-portal-all'), 'AP-153: só leitura sem erp.access_admin.manage');
 $assert($AC::condominiumNames([2, 9, 1], [1 => 'A', 2 => 'B']) === ['B', 'A'], 'acessos: nomes dos condomínios');
 
 // Administração, relatórios enviados, usuários e permissões do ERP com dados reais (ADR 0150, sobre o ADR 0168).

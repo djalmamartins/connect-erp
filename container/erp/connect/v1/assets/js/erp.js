@@ -2404,8 +2404,29 @@
     $$('[data-access-form]', root).forEach(function (form) {
       var counter = $('[data-access-count]', form);
       var boxes = $$('input[type="checkbox"][name$="[]"]', form);
-      var count = function () { if (counter) counter.textContent = '(' + boxes.filter(function (b) { return b.checked; }).length + ' marcados)'; };
+      var toggleAll = $('[data-access-check="toggle"]', form);
+      var usable = boxes.filter(function (b) { return !b.disabled; });
+      var count = function () {
+        var marked = boxes.filter(function (b) { return b.checked; }).length;
+        if (counter) counter.textContent = '(' + marked + ' marcados)';
+        if (toggleAll) { toggleAll.checked = usable.length > 0 && marked === usable.length; toggleAll.indeterminate = marked > 0 && marked < usable.length; }
+      };
       boxes.forEach(function (b) { b.addEventListener('change', count); });
+      /* Marcar / desmarcar todos de uma vez (ADR 0769): só as caixas liberadas (morador sem e-mail fica de fora). */
+      var setAll = function (on) { usable.forEach(function (b) { b.checked = on; }); count(); };
+      $$('[data-access-check]', form).forEach(function (control) {
+        var mode = control.getAttribute('data-access-check');
+        if (mode === 'toggle') control.addEventListener('change', function () { setAll(control.checked); });
+        else control.addEventListener('click', function () { setAll(mode === 'all'); });
+      });
+      /* Morador cadastrado pela modal "Novo morador" volta marcado depois do recarregamento (ADR 0769). */
+      try {
+        var fresh = window.sessionStorage && sessionStorage.getItem('erp-access-new-resident');
+        if (fresh && usable.length) {
+          usable.forEach(function (b) { if (b.value === fresh) { b.checked = true; var row = b.closest('tr'); if (row && row.scrollIntoView) row.scrollIntoView({ block: 'nearest' }); } });
+          sessionStorage.removeItem('erp-access-new-resident');
+        }
+      } catch (e) { /* sem sessionStorage: só não marca */ }
       count(); // já começa certo quando a tela vem com caixas marcadas (ex.: condomínio da barra superior)
       form.addEventListener('submit', function (event) {
         event.preventDefault();
@@ -2431,11 +2452,26 @@
         call('POST', form.getAttribute('data-api'), body)
           .then(function (result) {
             var skipped = result && result.data && result.data.skipped;
+            if (form.hasAttribute('data-remember-new') && result && result.data && result.data.id) {
+              try { sessionStorage.setItem('erp-access-new-resident', String(result.data.id)); } catch (e) { /* segue sem marcar */ }
+            }
             toast(form.getAttribute('data-done') || 'Salvo.', 'success');
             if (skipped && skipped.length) toast(skipped.length + ' morador(es) ficaram de fora (sem e-mail, não encontrado ou limite do dia).', 'warning');
             reload();
           })
-          .catch(function (error) { busy(button, false); if (!formError(form, error.message)) toast(error.message, 'danger'); });
+          .catch(function (error) {
+            busy(button, false);
+            var message = error.message;
+            /* Erro de campo do cadastro (422 com fields): diz qual campo, com o rótulo da tela. */
+            if (error.fields && typeof error.fields === 'object') {
+              message = Object.keys(error.fields).map(function (name) {
+                var field = $('[name="' + name + '"]', form);
+                var label = field && field.id ? $('label[for="' + field.id + '"]', form) : null;
+                return (label ? label.textContent.trim() : name) + ': ' + error.fields[name];
+              }).join(' · ') || message;
+            }
+            if (!formError(form, message)) toast(message, 'danger');
+          });
       });
     });
     /* Permissões do ERP (ADR 0150): caixa do papel e exceção do usuário gravam na hora e voltam se a API recusar. */
@@ -2463,6 +2499,20 @@
       });
     });
     var portal = $('[data-portal-api]', root);
+    /* Ligar todas / Desligar todas (ADR 0769): uma chamada, depois a tela recarrega com a matriz nova. */
+    if (portal) $$('[data-portal-all]', portal).forEach(function (button) {
+      button.addEventListener('click', function () {
+        var on = button.getAttribute('data-portal-all') === '1';
+        var go = button.hasAttribute('data-confirm') ? askFrom(button, 'data-confirm') : Promise.resolve(true);
+        go.then(function (yes) {
+          if (!yes) return;
+          busy(button, true);
+          call('POST', portal.getAttribute('data-portal-api') + '/all', { condominium_id: condo, enabled: on })
+            .then(function () { toast(on ? 'Todas as funções ligadas no portal.' : 'Todas as funções desligadas no portal.', 'success'); reload(); })
+            .catch(function (error) { busy(button, false); toast(error.message, 'danger'); });
+        });
+      });
+    });
     if (portal) $$('[data-portal-feature]', portal).forEach(function (input) {
       input.addEventListener('change', function () {
         var on = input.checked;
