@@ -9,7 +9,7 @@ use Source\Controllers\Erp\Connect\BillingPreviewScreens;
 use Source\Controllers\Erp\Connect\Panel;
 use Source\Services\Erp\MonthlyBillingPreview;
 
-/** CN-025 Prévia da cobrança do mês (ADR 0783): colunas, totais por unidade, emitido x falta emitir, mês anterior. */
+/** CN-025 Prévia da cobrança do mês (ADR 0786): colunas, totais por unidade, emitido x falta emitir, mês anterior. */
 final class MonthlyBillingPreviewTest extends TestCase
 {
     private static function item(int $unit, string $source, string $column, int $cents, bool $paid = false): array

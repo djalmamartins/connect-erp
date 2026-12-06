@@ -60,7 +60,7 @@ final class Panel extends Controller
         'CN-014' => 'erp.gatehouse_app.view',
         // Uso dos aplicativos (ADR 0732): moradores pela permissão de ver moradores; a equipe ainda pede erp.users.view.
         'CN-019' => 'erp.residents.view',
-        // Prévia da cobrança do mês (ADR 0783): mesma permissão da API e da conferência do faturamento.
+        // Prévia da cobrança do mês (ADR 0786): mesma permissão da API e da conferência do faturamento.
         'CN-025' => 'erp.entries.view',
         // Telas que já pediam a permissão nos dados mas apareciam no menu para todos (ADR 0685): agora o menu esconde.
         'AP-003' => 'erp.units.view', 'AP-167' => 'erp.units.view', 'CN-008' => 'erp.management_fees.view', 'CN-024' => 'erp.nfse.view',

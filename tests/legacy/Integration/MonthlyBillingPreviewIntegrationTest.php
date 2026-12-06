@@ -13,7 +13,7 @@ use Source\Services\Erp\MeterReadings;
 use Source\Services\Erp\MonthlyBillingPreview;
 use Source\Services\Erp\Registry\RegistryService;
 
-/** CN-025 Prévia da cobrança do mês (ADR 0783) no MariaDB: fatura em preparação e emitida, leitura antes e depois de cobrar, sem contar duas vezes, e escopo. */
+/** CN-025 Prévia da cobrança do mês (ADR 0786) no MariaDB: fatura em preparação e emitida, leitura antes e depois de cobrar, sem contar duas vezes, e escopo. */
 final class MonthlyBillingPreviewIntegrationTest extends TestCase
 {
     private int $alpha;

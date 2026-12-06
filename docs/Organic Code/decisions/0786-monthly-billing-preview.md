@@ -1,8 +1,8 @@
-# 0783 — Prévia da cobrança do mês por unidade (CN-025)
+# 0786 — Prévia da cobrança do mês por unidade (CN-025)
 
 - Status: Aceito
 - Data: 06/12/2026
-- ERP: 1.9.49
+- ERP: 1.9.51
 - Relacionadas: 0033 (faturas), 0045 (leituras), 0057 e 0073 (cobranças extras), 0184 (extrato da unidade),
   0198 (conferência do faturamento), 0331 e 0600 (boleto único), 0640 (formas de rateio), 0635 (base única de relatório)
 
@@ -52,4 +52,4 @@ serviço `MonthlyBillingPreview` (somente leitura, sem tabela nova).
 - O valor é o que vai para o boleto único da unidade quando todas as contas têm o mesmo vencimento; vencimentos
   diferentes podem sair em boletos separados (regra do ADR 0331, sem mudança).
 - Descontos de pontualidade e multa/juros de atraso não entram (só aparecem no pagamento).
-- Sem migration de estrutura; só a linha 1.9.49 de Studio › Versões (`20261206_2310`).
+- Sem migration de estrutura; só a linha 1.9.51 de Studio › Versões (`20261206_2310`).

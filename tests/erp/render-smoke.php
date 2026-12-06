@@ -516,7 +516,7 @@ foreach ($catalog['pages'] as $id => $page) {
         continue;
     }
     if ($id === 'CN-025') {
-        // Prévia da cobrança do mês (ADR 0783): colunas, falta emitir, sem cobrança, variação, detalhe com links e escape.
+        // Prévia da cobrança do mês (ADR 0786): colunas, falta emitir, sem cobrança, variação, detalhe com links e escape.
         $item = static fn (array $over = []): array => $over + ['unit_id' => 1, 'source' => 'issued', 'column' => 'Taxa <condominial>', 'description' => 'Taxa 2026-12 — <b>101</b>',
             'amount_cents' => 50000, 'due_on' => '2026-12-10', 'paid' => false, 'entry_id' => 9];
         $assembled = \Source\Services\Erp\MonthlyBillingPreview::assemble([1 => ['label' => 'A-101', 'active' => true], 2 => ['label' => 'A-102', 'active' => true]],
@@ -764,7 +764,7 @@ $html = $invoicePage([$invoiceRow()], false);
 $assert(str_contains($html, 'data-invoice-open=') && !str_contains($html, 'data-invoice-issue=') && !str_contains($html, 'data-invoice-cancel=') && !str_contains($html, 'id="invoice-prepare"'), 'AP-032: sem erp.invoices.manage só consulta');
 $html = $render('pages/finance/invoices', $layoutData->invoke($panel, $user, 'AP-032', ['invoices' => ['data' => [], 'total' => 0, 'page' => 1, 'per_page' => 25, 'pages' => 0], 'canManageInvoices' => true,
     'unbilledReadings' => [['competence' => '2026-11', 'kind' => 'agua', 'label' => 'Água', 'units' => 3, 'amount_cents' => 12345]]]));
-$assert(str_contains($html, 'Água de 11/2026 ainda não cobrada') && str_contains($html, 'R$ 123,45') && str_contains($html, 'competencia=2026-11&amp;tipo=agua'), 'AP-032: aviso da água não cobrada com link para as Leituras (ADR 0783)');
+$assert(str_contains($html, 'Água de 11/2026 ainda não cobrada') && str_contains($html, 'R$ 123,45') && str_contains($html, 'competencia=2026-11&amp;tipo=agua'), 'AP-032: aviso da água não cobrada com link para as Leituras (ADR 0786)');
 $html = $invoicePage([], true, 'empty');
 $assert(str_contains($html, 'Nenhuma fatura encontrada') && str_contains($html, 'Preparar fatura'), 'AP-032: lista vazia orienta a preparar');
 

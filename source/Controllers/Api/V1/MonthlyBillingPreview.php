@@ -12,7 +12,7 @@ use Source\Services\Erp\MonthlyBillingPreview as Service;
 use Source\Support\Access;
 
 /**
- * Prévia da cobrança do mês (CN-025, ADR 0783), somente leitura:
+ * Prévia da cobrança do mês (CN-025, ADR 0786), somente leitura:
  *  GET /api/v1/reports/monthly-billing-preview?condominium_id=&competence=AAAA-MM
  * Quanto cada unidade paga na competência: contas a receber emitidas, faturas em preparação e leituras ainda não
  * cobradas. Exige erp.access e erp.entries.view. Fora do escopo = 404; entrada inválida = 422.

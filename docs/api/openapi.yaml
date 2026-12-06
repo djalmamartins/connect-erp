@@ -2444,7 +2444,7 @@ paths:
   /reports/monthly-billing-preview:
     get:
       operationId: monthlyBillingPreview
-      summary: Prévia da cobrança do mês por unidade, com uma coluna por fatura, água, gás, energia e demais receitas, o emitido, o que falta emitir (fatura em preparação e leitura não cobrada) e o mês anterior (erp.entries.view, CN-025, ADR 0783)
+      summary: Prévia da cobrança do mês por unidade, com uma coluna por fatura, água, gás, energia e demais receitas, o emitido, o que falta emitir (fatura em preparação e leitura não cobrada) e o mês anterior (erp.entries.view, CN-025, ADR 0786)
       security: [{ session: [] }]
       parameters:
         - { name: condominium_id, in: query, required: true, schema: { type: integer, minimum: 1 } }

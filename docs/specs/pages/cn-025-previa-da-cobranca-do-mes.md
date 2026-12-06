@@ -2,7 +2,7 @@
 
 - Rota: `/erp/financeiro/previa-da-cobranca` (Panel + `BillingPreviewScreens`, template `pages/finance/billing-preview`)
 - API: `GET /api/v1/reports/monthly-billing-preview?condominium_id=&competence=AAAA-MM` (`MonthlyBillingPreview::build`)
-- Situação: CONFIRMADA (pedido do Djalma em 06/12/2026; ADR 0783)
+- Situação: CONFIRMADA (pedido do Djalma em 06/12/2026; ADR 0786)
 - Permissões: `erp.access` + `erp.entries.view`.
 
 ## Conteúdo

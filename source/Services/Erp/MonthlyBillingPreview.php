@@ -11,7 +11,7 @@ use Source\Models\User;
 use Source\Services\CondominiumScope;
 
 /**
- * Prévia da cobrança do mês (CN-025, ADR 0783), somente leitura: quanto cada unidade vai pagar na competência, somando
+ * Prévia da cobrança do mês (CN-025, ADR 0786), somente leitura: quanto cada unidade vai pagar na competência, somando
  * tudo o que entra no boleto do mês, antes e depois de emitir. Pedido do Djalma em 06/12/2026 ("como vejo quanto uma
  * unidade vai pagar de condomínio no mês?"). Nada é gravado: só lê o que já existe.
  *
@@ -125,7 +125,7 @@ final class MonthlyBillingPreview
     }
 
     /**
-     * Leituras com valor e ainda não cobradas do condomínio, por competência e tipo (aviso da tela Faturas, ADR 0783):
+     * Leituras com valor e ainda não cobradas do condomínio, por competência e tipo (aviso da tela Faturas, ADR 0786):
      * a água/gás/energia não entra por fatura, vira conta a receber da unidade no Faturar da tela Leituras.
      *
      * @return list<array{competence:string, kind:string, label:string, units:int, amount_cents:int}>

@@ -1,6 +1,6 @@
 <?php
 /**
- * Financeiro › Prévia da cobrança do mês (CN-025, ADR 0783): quanto cada unidade paga na competência, uma coluna por
+ * Financeiro › Prévia da cobrança do mês (CN-025, ADR 0786): quanto cada unidade paga na competência, uma coluna por
  * fatura, água, gás, energia e cobranças extras, com o total, o que já foi emitido, o que falta emitir e o mês anterior.
  * Dados de MonthlyBillingPreview::build() (BillingPreviewScreens). ?unidade=ID abre o detalhe da unidade.
  * Imprimir pela base única (?imprimir=1, ADR 0635).

@@ -13,7 +13,7 @@ use Source\Support\AppLogger;
 use Source\Support\Erp\CondominiumContext;
 
 /**
- * Financeiro › Prévia da cobrança do mês (CN-025, ADR 0783): quanto cada unidade paga na competência, com cada fatura,
+ * Financeiro › Prévia da cobrança do mês (CN-025, ADR 0786): quanto cada unidade paga na competência, com cada fatura,
  * a água/gás/energia, as cobranças extras e o total, antes e depois de emitir. Lê pelo mesmo serviço da API
  * (GET /api/v1/reports/monthly-billing-preview), no condomínio da barra superior (obrigatório). ?competencia=AAAA-MM
  * (padrão: o mês de hoje) e ?unidade=ID abre o detalhe da unidade. Ver exige erp.entries.view. Imprimir pela base

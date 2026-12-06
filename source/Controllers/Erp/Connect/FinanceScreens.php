@@ -109,7 +109,7 @@ final class FinanceScreens
         $data['canManageCharges'] = Access::can('erp.bank_charges.view', $user) && Access::can('erp.bank_charges.manage', $user);
         // Dia de vencimento padrão (AP-157): preenche o vencimento ao preparar a fatura.
         $data['defaultDueDay'] = (int)\Source\Services\Erp\ErpSettings::value(Connect::getInstance(), CondominiumContext::id(), 'finance.default_due_day');
-        // Leituras com valor ainda não cobradas (ADR 0783): a água não entra por fatura; o aviso leva ao Faturar das Leituras.
+        // Leituras com valor ainda não cobradas (ADR 0786): a água não entra por fatura; o aviso leva ao Faturar das Leituras.
         $data['unbilledReadings'] = [];
         if (CondominiumContext::id() !== null && Access::can('erp.meter_readings.view', $user)) {
             try {
