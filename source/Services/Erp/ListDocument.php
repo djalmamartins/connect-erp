@@ -11,6 +11,7 @@ use setasign\Fpdi\PdfParser\StreamReader;
 use InvalidArgumentException;
 use PDO;
 use Source\Core\Connect;
+use Source\Support\Erp\ReportMoney;
 use Source\Support\Letterhead;
 use ZipArchive;
 
@@ -160,10 +161,11 @@ final class ListDocument
         $e = static fn (string $t): string => htmlspecialchars($t, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $rows = array_slice($table['rows'], 0, self::MAX_PDF_ROWS);
         $cut ??= count($table['rows']) - count($rows);
-        $numeric = [];
-        foreach ($table['header'] as $i => $label) {
-            $numeric[$i] = $rows !== [] && array_filter($rows, static fn (array $r): bool => ($r[$i] ?? '') !== '' && self::number(self::plain((string)$r[$i])) === null) === [];
-        }
+        // ADR 0768: tudo à esquerda; só dinheiro à direita e com "R$ " (cabeçalho junto). Número que não é dinheiro
+        // (quantidade, dias, %, fração, consumo) fica à esquerda. A regra é a mesma para todos (ReportMoney).
+        $plainRows = array_map(static fn (array $r): array => array_map(static fn ($c): string => self::plain((string)$c), $r), $rows);
+        $money = ReportMoney::columns(array_map('strval', $table['header']), $plainRows);
+        $cents = array_map(static fn ($label): bool => ReportMoney::centsHeader((string)$label), $table['header']);
         // Leiaute do modelo 3 (revisão de 15/11, pedido do Djalma de 16/11: "manter tudo igual"): logo à esquerda e os
         // dados da Connect centralizados à direita, linha escura, data à direita, condomínio e título centralizados em
         // negrito, tabela com cabeçalho em negrito entre linhas cinza e rodapé com linha, site e página em negrito itálico.
@@ -174,7 +176,11 @@ final class ListDocument
             . 'table.list{width:100%;border-collapse:collapse}table.next{page-break-before:always}thead{display:table-header-group}'
             . 'table.list th{text-align:left;font-weight:bold;color:#222;border-top:1px solid #d6d6d6;border-bottom:1px solid #d6d6d6;padding:6px 8px}'
             . 'table.list td{padding:7px 8px;border-bottom:1px solid #dedede;vertical-align:middle}tr{page-break-inside:avoid}'
-            . '.list td.sheet{padding:0;border:0}.num{text-align:right;white-space:nowrap}.empty,.cut{text-align:center;color:#666;padding:14px}</style></head><body>';
+            . '.list td.sheet{padding:0;border:0}table.list th.is-money,table.list td.is-money{text-align:right;white-space:nowrap;padding-right:16px}'
+            // Tabela larga (ADR 0768): com muitas colunas a letra e o espaço diminuem para caber na folha deitada, sem cortar
+            // as últimas colunas nem o cabeçalho da Connect na direita.
+            . 'table.list.dense th,table.list.dense td{font-size:8px;padding:5px 4px}table.list.dense2 th,table.list.dense2 td{font-size:7px;padding:4px 3px}table.list.dense .is-money,table.list.dense2 .is-money{padding-right:10px}table.list .is-money:last-child{padding-right:8px}'
+            . 'table.list th{vertical-align:bottom}table.list td{word-wrap:break-word}.empty,.cut{text-align:center;color:#666;padding:14px}</style></head><body>';
         // O cabeçalho inteiro (Connect, data, condomínio e título) fica no thead para se repetir em cada página, como no modelo.
         // Papel timbrado padrão (ADR 0754): logo, razão social e CNPJ; endereço e contatos vão no rodapé.
         $sheetHead = Letterhead::head();
@@ -183,19 +189,21 @@ final class ListDocument
             . '<div class="title">' . $e($meta['title']) . '</div></div>';
         $head = '<thead><tr><td class="sheet" colspan="' . max(1, count($table['header'])) . '">' . $sheetHead . '</td></tr><tr>';
         foreach ($table['header'] as $i => $label) {
-            $head .= '<th' . ($numeric[$i] ? ' class="num"' : '') . '>' . $e((string)$label) . '</th>';
+            $head .= '<th' . ($money[$i] ? ' class="is-money"' : '') . '>' . $e($money[$i] ? ReportMoney::header((string)$label) : (string)$label) . '</th>';
         }
         $head .= '</tr></thead>';
         // Uma tabela por folha (ADR 0383): o Dompdf gasta memória e tempo que crescem mais que a quantidade de linhas
         // numa tabela só (2.000 linhas: 1,2 GB e 98 s; 5.000 estourava 2 GB). Blocos de PDF_ROWS_PER_SHEET linhas, cada um
         // com o mesmo cabeçalho e começando numa folha nova, deixam o custo proporcional e a folha igual à de antes.
         $chunks = $rows === [] ? [[]] : array_chunk($rows, self::PDF_ROWS_PER_SHEET);
+        $density = self::density(count($table['header']));
         foreach ($chunks as $index => $chunk) {
-            $html .= '<table class="list' . ($index > 0 ? ' next' : '') . '">' . $head . '<tbody>';
+            $html .= '<table class="list' . $density . ($index > 0 ? ' next' : '') . '">' . $head . '<tbody>';
             foreach ($chunk as $row) {
                 $html .= '<tr>';
                 foreach ($table['header'] as $i => $label) {
-                    $html .= '<td' . ($numeric[$i] ? ' class="num"' : '') . '>' . $e(self::plain((string)($row[$i] ?? ''))) . '</td>';
+                    $cell = self::plain((string)($row[$i] ?? ''));
+                    $html .= $money[$i] ? '<td class="is-money">' . $e(ReportMoney::cell($cell, $cents[$i])) . '</td>' : '<td>' . $e($cell) . '</td>';
                 }
                 $html .= '</tr>';
             }
@@ -208,6 +216,16 @@ final class ListDocument
             $html .= '<p class="cut">' . $cut . ' linha(s) a mais não couberam no PDF. Baixe em Excel para ver tudo.</p>';
         }
         return $html . '</body></html>';
+    }
+
+    /** Classe de densidade da tabela do PDF pela quantidade de colunas (regra pura): até 9 normal, 10 a 12 "dense", mais "dense2". */
+    public static function density(int $columns): string
+    {
+        return match (true) {
+            $columns > 12 => ' dense2',
+            $columns > 9 => ' dense',
+            default => '',
+        };
     }
 
     private static function pdf(array $table, array $meta): string
