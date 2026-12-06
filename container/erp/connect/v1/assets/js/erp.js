@@ -1535,7 +1535,7 @@
       });
     });
 
-    /* Pix no balcão (ADR 0766): abre o QR Code e o copia e cola do boleto, gerados no servidor. */
+    /* Pix no balcão (ADR 0768): abre o QR Code e o copia e cola do boleto, gerados no servidor. */
     var pixDialog = $('[data-charge-pix-dialog]', root);
     if (pixDialog) {
       var pixCode = $('[data-pix-code]', pixDialog);
@@ -2634,6 +2634,38 @@
     if (reportParams) {
       if (document.readyState === 'complete') { readReportParams(); } else { window.addEventListener('load', readReportParams); }
     }
+    /* ADR 0768: na folha de impressão/PDF tudo fica à esquerda; só dinheiro ("R$ ...") vai à direita, com o cabeçalho
+       da coluna junto. Marca as células com .is-money (o CSS da .erp-report-sheet alinha); a tela não muda. */
+    var reportMoney = /^[−-]?\s*R\$\s/;
+    $$('.erp-report-sheet table').forEach(function (table) {
+      var columns = {};
+      Array.prototype.forEach.call(table.querySelectorAll('tbody tr, tfoot tr'), function (row) {
+        var col = 0;
+        Array.prototype.forEach.call(row.cells, function (cell) {
+          var span = cell.colSpan || 1;
+          var text = cell.textContent.replace(/\s+/g, ' ').trim();
+          if (span === 1 && text !== '' && text !== '—') {
+            var money = reportMoney.test(text);
+            if (money) { cell.classList.add('is-money'); }
+            if (!columns[col]) { columns[col] = { money: 0, other: 0 }; }
+            columns[col][money ? 'money' : 'other'] += 1;
+          }
+          col += span;
+        });
+      });
+      /* Cabeçalho da coluna de dinheiro à direita, e o "—" (sem valor) nela também, para a coluna ficar reta. */
+      Array.prototype.forEach.call(table.querySelectorAll('thead tr, tbody tr, tfoot tr'), function (row) {
+        var col = 0;
+        var head = row.parentNode && row.parentNode.tagName === 'THEAD';
+        Array.prototype.forEach.call(row.cells, function (cell) {
+          var span = cell.colSpan || 1;
+          var info = columns[col];
+          var empty = cell.textContent.trim() === '—';
+          if (span === 1 && info && info.money > 0 && info.other === 0 && (head || empty)) { cell.classList.add('is-money'); }
+          col += span;
+        });
+      });
+    });
   }
   $$('[data-erp-unit-documents]').forEach(function (root) {
     var api = root.getAttribute('data-api');

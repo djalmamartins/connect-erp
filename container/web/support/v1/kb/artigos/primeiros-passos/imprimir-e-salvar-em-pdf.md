@@ -42,6 +42,16 @@ legenda: O relatório como folha A4, pronto para imprimir
 
 Botões, abas, paginação e o quadro "Sobre esta tela" ficam de fora, porque são da tela e não do relatório.
 
+## Alinhamento das colunas
+
+No relatório impresso e em todo PDF do sistema, as colunas seguem uma regra só:
+
+- **Tudo à esquerda**: textos, datas, unidades, quantidades, dias de atraso, percentuais, fração ideal, consumo e leituras.
+- **Dinheiro à direita**, sempre com **R$** no formato brasileiro, por exemplo **R$ 1.234,56** (valor negativo sai como **−R$ 10,50**).
+- O **título da coluna** segue a coluna: à direita em cima dos valores em dinheiro, à esquerda no resto.
+
+Nos PDFs com muitas colunas, a letra fica um pouco menor para a tabela inteira caber na folha deitada. Na tela do sistema nada muda, e o Excel e o CSV continuam com o número puro (1234,56), para somar na planilha.
+
 >! O relatório usa as mesmas permissões da tela. Se você não pode ver um condomínio ou uma unidade na tela, também não pode imprimi-los.
 
 ## Documentos com modelo próprio

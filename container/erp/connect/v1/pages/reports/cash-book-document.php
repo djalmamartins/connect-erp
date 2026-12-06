@@ -9,8 +9,9 @@
  */
 use Source\Services\Erp\CashBookDocument as Doc;
 
-$brl = static fn (int $cents): string => ($cents < 0 ? '−R$ ' : 'R$ ') . number_format(abs($cents) / 100, 2, ',', '.');
-$num = static fn (int $cents): string => $cents === 0 ? '' : number_format(abs($cents) / 100, 2, ',', '.');
+// ADR 0768: dinheiro sempre com "R$ " e à direita (classe .n); o resto à esquerda. Entrada/saída zerada fica em branco.
+$brl = static fn (int $cents): string => \Source\Support\Erp\ReportMoney::brl($cents);
+$num = static fn (int $cents): string => $cents === 0 ? '' : \Source\Support\Erp\ReportMoney::brl(abs($cents));
 $date = static fn (string $d): string => preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $d, $m) ? "{$m[3]}/{$m[2]}/{$m[1]}" : $d;
 $condo = $book['condominium'];
 $month = Doc::monthLabel((string)$book['competence']);
@@ -112,7 +113,7 @@ $embedded = array_values(array_filter($annexes, static fn (array $a): bool => $a
         <thead><tr><th>Conta</th><th class="n">Saldo anterior</th><th class="n">Entradas</th><th class="n">Saídas</th><th class="n">Saldo final</th></tr></thead>
         <tbody>
         <?php foreach ($book['banks'] as $bank): ?>
-            <tr><td><?= $this->e($bank['name']) ?><?php if ((int)$bank['transfers_in_cents'] + (int)$bank['transfers_out_cents'] > 0): ?><span class="sub">Inclui transferências entre contas: +<?= $this->e($num((int)$bank['transfers_in_cents']) ?: '0,00') ?> / −<?= $this->e($num((int)$bank['transfers_out_cents']) ?: '0,00') ?></span><?php endif; ?></td>
+            <tr><td><?= $this->e($bank['name']) ?><?php if ((int)$bank['transfers_in_cents'] + (int)$bank['transfers_out_cents'] > 0): ?><span class="sub">Inclui transferências entre contas: +<?= $this->e($num((int)$bank['transfers_in_cents']) ?: $brl(0)) ?> / −<?= $this->e($num((int)$bank['transfers_out_cents']) ?: $brl(0)) ?></span><?php endif; ?></td>
                 <td class="n"><?= $this->e($brl((int)$bank['opening_cents'])) ?></td><td class="n in"><?= $this->e($num((int)$bank['received_cents'])) ?></td>
                 <td class="n out"><?= $this->e($num((int)$bank['paid_cents'])) ?></td><td class="n"><?= $this->e($brl((int)$bank['closing_cents'])) ?></td></tr>
         <?php endforeach; ?>
@@ -127,7 +128,7 @@ $embedded = array_values(array_filter($annexes, static fn (array $a): bool => $a
     <table class="grid">
         <thead><tr><th>Nº</th><th>Data</th><th>Histórico</th><th>Documento</th><th>Anexos</th><th class="n">Entrada</th><th class="n">Saída</th><th class="n">Saldo</th></tr></thead>
         <tbody>
-            <tr class="muted"><td></td><td class="nw"><?= $this->e($date($book['from'])) ?></td><td colspan="5">Saldo anterior</td><td class="n"><?= $this->e($num((int)$book['opening_cents']) ?: '0,00') ?></td></tr>
+            <tr class="muted"><td></td><td class="nw"><?= $this->e($date($book['from'])) ?></td><td colspan="5">Saldo anterior</td><td class="n"><?= $this->e($brl((int)$book['opening_cents'])) ?></td></tr>
         <?php foreach ($book['lines'] as $line): ?>
             <tr>
                 <td class="nw"><?= (int)$line['seq'] ?></td>
@@ -137,22 +138,22 @@ $embedded = array_values(array_filter($annexes, static fn (array $a): bool => $a
                 <td><?php foreach ($line['annex_refs'] as $ref): ?><span class="ref"><?= $this->e($ref) ?></span><?php endforeach; ?></td>
                 <td class="n in"><?= $this->e($num((int)$line['in_cents'])) ?></td>
                 <td class="n out"><?= $this->e($num((int)$line['out_cents'])) ?></td>
-                <td class="n"><?= $this->e(($line['balance_cents'] < 0 ? '−' : '') . (number_format(abs((int)$line['balance_cents']) / 100, 2, ',', '.'))) ?></td>
+                <td class="n"><?= $this->e($brl((int)$line['balance_cents'])) ?></td>
             </tr>
         <?php endforeach; ?>
         </tbody>
-        <tfoot><tr><td colspan="5">Totais do mês</td><td class="n"><?= $this->e($num((int)$book['in_cents']) ?: '0,00') ?></td><td class="n"><?= $this->e($num((int)$book['out_cents']) ?: '0,00') ?></td><td class="n"><?= $this->e(($book['closing_cents'] < 0 ? '−' : '') . number_format(abs((int)$book['closing_cents']) / 100, 2, ',', '.')) ?></td></tr></tfoot>
+        <tfoot><tr><td colspan="5">Totais do mês</td><td class="n"><?= $this->e($brl((int)$book['in_cents'])) ?></td><td class="n"><?= $this->e($brl((int)$book['out_cents'])) ?></td><td class="n"><?= $this->e($brl((int)$book['closing_cents'])) ?></td></tr></tfoot>
     </table>
     <?php endif; ?>
 
     <?php if ($book['accounts'] !== []): ?>
     <h2>Resumo por conta</h2>
     <table class="grid">
-        <thead><tr><th>Natureza</th><th>Código</th><th>Conta</th><th class="n">Lançamentos</th><th class="n">Total</th></tr></thead>
+        <thead><tr><th>Natureza</th><th>Código</th><th>Conta</th><th>Lançamentos</th><th class="n">Total</th></tr></thead>
         <tbody>
         <?php foreach ($book['accounts'] as $account): ?>
             <tr><td><?= $account['nature'] === 'receita' ? 'Receita' : 'Despesa' ?></td><td class="nw"><?= $this->e($account['code']) ?></td><td><?= $this->e($account['name']) ?></td>
-                <td class="n"><?= (int)$account['entries'] ?></td><td class="n <?= $account['nature'] === 'receita' ? 'in' : 'out' ?>"><?= $this->e($brl((int)$account['total_cents'])) ?></td></tr>
+                <td><?= (int)$account['entries'] ?></td><td class="n <?= $account['nature'] === 'receita' ? 'in' : 'out' ?>"><?= $this->e($brl((int)$account['total_cents'])) ?></td></tr>
         <?php endforeach; ?>
         </tbody>
     </table>
