@@ -153,7 +153,8 @@ class User extends Model
             $this->password = passwd($this->password);
         }
 
-        $this->data = (object)filter_var_array((array)$this->data, FILTER_SANITIZE_FULL_SPECIAL_CHARS);
+        // Escapa só & < > " ' e conserta "Mar&iacute;lia" para "Marília" (ADR 0775): o FULL_SPECIAL_CHARS gravava o acento como entidade.
+        $this->data = (object)\Source\Support\TextEntities::cleanArray((array)$this->data);
         // Campos opcionais tipados não podem ser persistidos como string vazia
         // em bancos executando com modo SQL estrito.
         // sac_*: presença e autorização do balão do SAC (ADR 0631), nulas até a pessoa usar o atendimento.
