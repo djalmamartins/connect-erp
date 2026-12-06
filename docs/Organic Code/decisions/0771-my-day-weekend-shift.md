@@ -23,3 +23,8 @@ Campos novos na API do Meu Dia: eventos `shifted_from`, `shift_label` ("Era sáb
 - Rotinas automáticas por papel (ADR 0758) já usavam dias úteis e não mudam.
 - ERP 1.9.34.
 - Junto (pedido do Djalma, 06/12): no Meu Dia do ERP, as setas e a faixa dos dias guardam a rolagem da página (sessionStorage `erp.myday.scroll`), para a tela não voltar ao topo a cada dia.
+
+## Correção (06/12/2026, ERP 1.9.37)
+No Mac do Djalma a migration `20261206_1600` não rodou (o teste da main parou antes) e o Meu Dia deu 500 por falta da coluna
+`shifted_from`. `WeekendShift::stored()` confere a coluna uma vez por conexão: sem ela, o Meu Dia lê `NULL AS shifted_from` e
+grava sem o dia original, até a migration rodar. Teste: `MyDayRecurringVisitsTest::testMyDayKeepsWorkingBeforeTheWeekendMigrationRuns`.

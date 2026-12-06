@@ -29,6 +29,9 @@ final class WeekendShift
     private const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 
     private PDO $pdo;
+
+    /** @var array<int, bool> */
+    private static array $stored = [];
     /** @var array<int, list<string>> */
     private array $cache = [];
 
@@ -82,6 +85,29 @@ final class WeekendShift
     }
 
     /** Feriados do estado e da cidade do condomínio (cache); sem condomínio ou sem cidade/UF: nenhum. @return list<string> */
+    /**
+     * A coluna studio_calendar_events.shifted_from já existe? (migration 20261206_1600). Enquanto a migration
+     * não roda, o Meu Dia segue funcionando sem guardar o dia original, em vez de dar erro 500.
+     */
+    public static function stored(PDO $pdo): bool
+    {
+        $key = spl_object_id($pdo);
+        if (!isset(self::$stored[$key])) {
+            try {
+                self::$stored[$key] = $pdo->query("SHOW COLUMNS FROM studio_calendar_events LIKE 'shifted_from'")->fetch() !== false;
+            } catch (\Throwable) {
+                self::$stored[$key] = false;
+            }
+        }
+        return self::$stored[$key];
+    }
+
+    /** Esquece o que sabe da coluna (testes e depois de rodar migrations). */
+    public static function forgetStored(): void
+    {
+        self::$stored = [];
+    }
+
     public function local(?int $condominiumId): array
     {
         if ($condominiumId === null || $condominiumId <= 0) {

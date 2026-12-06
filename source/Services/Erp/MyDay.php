@@ -457,11 +457,13 @@ final class MyDay
         if ($before >= $today->format('Y-m-d')) {   // a sexta que já passou não serve: fica no dia escolhido
             $day = $before;
         }
-        $this->pdo->prepare('INSERT INTO studio_calendar_events (title, description, starts_at, ends_at, type, status, assigned_to, condominium_id, ticket_id, shifted_from, created_by)
-            VALUES (?, ?, ?, ?, ?, \'scheduled\', ?, ?, ?, ?, ?)')->execute([
+        $stored = WeekendShift::stored($this->pdo);
+        $this->pdo->prepare('INSERT INTO studio_calendar_events (title, description, starts_at, ends_at, type, status, assigned_to, condominium_id, ticket_id, '
+            . ($stored ? 'shifted_from, ' : '') . 'created_by)
+            VALUES (?, ?, ?, ?, ?, \'scheduled\', ?, ?, ?, ' . ($stored ? '?, ' : '') . '?)')->execute(array_merge([
             $title, $text('description', 2000) ?: null, "{$day} {$start}:00", $end !== null ? "{$day} {$end}:00" : null, $type,
-            $assignee, $condominiumId, $ticketId, $original !== $day ? $original : null, (int)$viewer->id,
-        ]);
+            $assignee, $condominiumId, $ticketId], $stored ? [$original !== $day ? $original : null] : [], [(int)$viewer->id,
+        ]));
         $id = (int)$this->pdo->lastInsertId();
         Audit::record('create', 'studio_calendar_events', $id, null, ['title' => $title, 'starts_at' => "{$day} {$start}:00",
             'assigned_to' => $assignee, 'condominium_id' => $condominiumId, 'ticket_id' => $ticketId, 'shifted_from' => $original !== $day ? $original : null]);
@@ -553,7 +555,7 @@ final class MyDay
      */
     public function pushForward(User $viewer, int $eventId): array
     {
-        $stmt = $this->pdo->prepare('SELECT id, starts_at, ends_at, shifted_from, condominium_id, assigned_to, created_by FROM studio_calendar_events WHERE id = ?');
+        $stmt = $this->pdo->prepare('SELECT id, starts_at, ends_at, ' . (WeekendShift::stored($this->pdo) ? 'shifted_from' : 'NULL AS shifted_from') . ', condominium_id, assigned_to, created_by FROM studio_calendar_events WHERE id = ?');
         $stmt->execute([$eventId]);
         $event = $stmt->fetch(PDO::FETCH_ASSOC);
         $mine = is_array($event) && in_array((int)$viewer->id, [(int)$event['assigned_to'], (int)$event['created_by']], true);
@@ -576,7 +578,7 @@ final class MyDay
     {
         $todayKey = $today->format('Y-m-d');
         $stmt = $this->pdo->prepare("SELECT e.id, e.title, e.description, e.starts_at, e.ends_at, e.type, e.status, e.condominium_id, e.ticket_id,
-                e.recurrence_id, e.shifted_from, c.name AS condominium, t.protocol, t.status AS ticket_status
+                e.recurrence_id, " . (WeekendShift::stored($this->pdo) ? 'e.shifted_from' : 'NULL AS shifted_from') . ", c.name AS condominium, t.protocol, t.status AS ticket_status
             FROM studio_calendar_events e
             LEFT JOIN condominiums c ON c.id = e.condominium_id
             LEFT JOIN studio_support_tickets t ON t.id = e.ticket_id
