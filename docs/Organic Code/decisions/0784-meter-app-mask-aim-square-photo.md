@@ -2,8 +2,8 @@
 
 - Status: Aceito
 - Data: 06/12/2026
-- Versões: app Leituras 1.2.0 (ERP continua 1.9.49; só o app mudou)
-- Migration: 20261206_2215 (Studio > Versões, junto com o ADR 0783)
+- Versões: app Leituras 1.2.0 (ERP continua 1.9.52; só o app mudou)
+- Migration: 20261206_2300 (Studio > Versões, junto com o ADR 0783)
 
 ## Contexto
 

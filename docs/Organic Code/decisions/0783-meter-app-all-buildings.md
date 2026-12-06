@@ -2,8 +2,8 @@
 
 - Status: Aceito
 - Data: 06/12/2026
-- Versões: ERP 1.9.49, app Leituras 1.1.1
-- Migration: 20261206_2215 (só Studio > Versões)
+- Versões: ERP 1.9.52, app Leituras 1.1.1
+- Migration: 20261206_2300 (só Studio > Versões)
 
 ## Contexto
 
