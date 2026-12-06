@@ -146,6 +146,8 @@ final class Definitions
                     'apportion_percent' => ['label' => 'Percentual definido no rateio (%)', 'type' => 'decimal', 'scale' => 4, 'min' => 0, 'max_value' => 100, 'span' => 3,
                         'hint' => 'Só para a fatura rateada pelo percentual definido; os das unidades somam 100%'],
                     'cib' => ['label' => 'Código CIB', 'type' => 'cib', 'span' => 3, 'search' => true, 'hint' => 'Cadastro Imobiliário Brasileiro (CPF do imóvel): 7 caracteres e o dígito'],
+                    // Inscrição do IPTU (ADR 0764): vai na nota fiscal do condomínio, no grupo do imóvel, junto com o CIB.
+                    'iptu_registration' => ['label' => 'Inscrição do IPTU', 'type' => 'text', 'max' => 30, 'span' => 3, 'search' => true, 'hint' => 'Inscrição imobiliária da prefeitura (no carnê do IPTU)'],
                     // Revisão de 15/11 (ADR 0310): marca da equipe; 'shown' troca o Sim/Não por Vazia/Ocupada na lista.
                     'is_vacant' => ['label' => 'Unidade vazia', 'type' => 'bool', 'span' => 6, 'list' => true, 'list_label' => 'Ocupação', 'shown' => ['Ocupada', 'Vazia'],
                         'hint' => 'Marque quando ninguém mora na unidade (sem proprietário residente nem inquilino).'],

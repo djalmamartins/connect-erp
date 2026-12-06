@@ -108,6 +108,17 @@ return [
         ],
     ],
 
+    'CN-024' => [
+        'faz' => 'Guarda o certificado digital A1 de cada condomínio, a situação fiscal (não obrigado, taxas abaixo de 80% ou regime regular) e mostra quanto da receita veio das taxas nos últimos 12 meses. No regime regular, cada boleto pago vira uma nota fiscal para quem pagou.',
+        'por_tras' => [
+            'A senha e o certificado ficam cifrados no cofre do sistema; ninguém consegue exportar.',
+            'A cada hora, o sistema procura boletos pagos dos condomínios em regime regular, monta a declaração (DPS), assina com o certificado do condomínio e envia à API da NFS-e Nacional.',
+            'Se a Receita não responder, tenta de novo até 6 vezes. Se recusar, a nota mostra o motivo.',
+            'Todo dia o sistema confere a regra dos 80% e o vencimento dos certificados e avisa no sininho.',
+            'Toda gravação entra no histórico.',
+        ],
+    ],
+
     'CN-014' => [
         'faz' => 'Ativa o tablet ou celular da portaria do prédio para o app Connect Portaria e cadastra os porteiros, cada um com um PIN de 4 números.',
         'por_tras' => [

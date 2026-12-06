@@ -3524,4 +3524,34 @@ return [
             ],
         ],
     ],
+    'CN-024' => [
+        'faz' => 'Envie e troque o certificado digital A1 de cada condomínio, informe a situação fiscal, acompanhe a parte das taxas na receita (regra dos 80%) e as notas fiscais emitidas para quem pagou.',
+        'artigo' => 'nota-fiscal',
+        'topicos' => [
+            [
+                'id' => 'quem-precisa-emitir-nota',
+                'title' => 'Quem precisa emitir nota',
+            ],
+            [
+                'id' => 'taxas-na-receita',
+                'title' => 'Taxas na receita',
+            ],
+            [
+                'id' => 'situacao-fiscal',
+                'title' => 'Situação fiscal',
+            ],
+            [
+                'id' => 'enviar-ou-trocar-o-certificado',
+                'title' => 'Enviar ou trocar o certificado',
+            ],
+            [
+                'id' => 'as-notas',
+                'title' => 'As notas',
+            ],
+            [
+                'id' => 'teste-e-producao',
+                'title' => 'Teste e produção',
+            ],
+        ],
+    ],
 ];

@@ -432,6 +432,41 @@ foreach ($catalog['pages'] as $id => $page) {
         $assert(!str_contains($html, '/minha-empresa/contas-fixas/4"') && !str_contains($html, 'name="variable_amount"') && !str_contains($html, 'Nova conta fixa'), 'CN-018: sem manage só consulta');
         continue;
     }
+    if ($id === 'CN-024') {
+        // Nota fiscal do condomínio (ADR 0764): lista, conta dos 80%, certificado sem segredo, notas com tomador mascarado, CSRF e escape.
+        $nfProfile = static fn (array $over = []): array => $over + ['saved' => true, 'condominium_id' => 7, 'situation' => 'regular_opt_in', 'starts_on' => '2027-01-01',
+            'issue_moment' => 'payment', 'city_code' => '3106200', 'operation_code' => '000001', 'cst' => '410', 'class_code' => '410999', 'nbs_code' => null,
+            'dps_series' => '00001', 'next_dps_number' => 3, 'updated_at' => '2026-12-05 10:00:00'];
+        $nfShare = static fn (array $over = []): array => $over + ['from' => '2025-12-01', 'to' => '2026-11-30', 'unit_cents' => 7000000, 'other_cents' => 3000000,
+            'total_cents' => 10000000, 'percent' => 70.0, 'level' => 'below'];
+        $nfCert = ['holder_name' => 'CONDOMINIO <b>BELAS ARTES</b>', 'holder_document' => '12.345.678/0001-95', 'issuer_name' => 'AC Teste', 'serial_hint' => '…ABCD1234',
+            'valid_from' => '2026-01-10', 'expires_on' => '2027-01-10', 'days_left' => 36, 'state' => 'valid', 'updated_at' => '2026-12-05 10:00:00'];
+        $nfDocs = [['id' => 11, 'unit_label' => 'Apto 101', 'environment' => 'restricted', 'amount_cents' => 115000, 'paid_on' => '2026-12-04', 'status' => 'issued',
+            'status_label' => 'Emitida', 'dps' => '00001-1', 'access_key' => str_repeat('3', 50), 'nfse_number' => '77', 'message' => null, 'taker_name' => 'Maria <i>Teste</i>',
+            'taker_document' => '***.456.789-**', 'issued_at' => '2026-12-04 10:00:00', 'emailed' => true],
+            ['id' => 12, 'unit_label' => 'Apto 102', 'environment' => 'restricted', 'amount_cents' => 98000, 'paid_on' => '2026-12-04', 'status' => 'blocked',
+            'status_label' => 'Falta dado', 'dps' => null, 'access_key' => null, 'nfse_number' => null, 'message' => 'Tomador sem CPF.', 'taker_name' => null,
+            'taker_document' => null, 'issued_at' => null, 'emailed' => false]];
+        $nfCondo = ['id' => 7, 'name' => 'Residencial <b>Belas Artes</b>', 'profile' => $nfProfile(), 'share' => $nfShare(), 'certificate' => $nfCert, 'documents' => $nfDocs,
+            'counts' => ['waiting' => 0, 'pending' => 0, 'blocked' => 1, 'issued' => 1, 'rejected' => 0, 'failed' => 0, 'cancelled' => 0]];
+        $nfData = static fn (array $over = []): array => $over + ['nfse' => ['enabled' => true, 'environment' => 'restricted', 'condominium' => $nfCondo, 'list' => []],
+            'nfseError' => null, 'canManage' => true, 'flash' => null];
+        $html = $render('pages/condominiums/nfse', $layoutData->invoke($panel, $user, 'CN-024', $nfData()));
+        $common($html, $id, 'Nota fiscal');
+        $save('cn-024', $html);
+        $assert(str_contains($html, 'produção restrita') && str_contains($html, 'Abaixo de 80%') && str_contains($html, 'Certificado válido até') && str_contains($html, '10/01/2027')
+            && !str_contains($html, '<b>BELAS') && !str_contains($html, '<i>Teste') && str_contains($html, '***.456.789-**') && !str_contains($html, 'name="password" value'), 'CN-024: 80%, certificado, tomador mascarado e escape');
+        $assert(str_contains($html, '/notas/11/xml') && str_contains($html, '/notas/12/emitir') && str_contains($html, 'type="file"') && str_contains($html, 'enctype="multipart/form-data"')
+            && substr_count($html, "name='csrf'") >= substr_count($html, '<form method="post"') && !str_contains($html, 'Exportar'), 'CN-024: ações, envio do certificado com CSRF e sem exportar');
+        $html = $render('pages/condominiums/nfse', $layoutData->invoke($panel, $user, 'CN-024', $nfData(['canManage' => false])));
+        $assert(!str_contains($html, '/notas/12/emitir') && !str_contains($html, 'type="file"'), 'CN-024: sem manage só consulta');
+        $html = $render('pages/condominiums/nfse', $layoutData->invoke($panel, $user, 'CN-024', $nfData(['nfse' => ['enabled' => false, 'environment' => 'restricted', 'condominium' => null,
+            'list' => [['id' => 7, 'name' => 'Residencial <b>Belas Artes</b>', 'profile' => $nfProfile(), 'share' => $nfShare(['percent' => 82.0, 'level' => 'near']), 'certificate' => null]]]])));
+        $assert(str_contains($html, 'Notas fiscais desligadas') && str_contains($html, '?condominio=7') && str_contains($html, 'Perto de 80%') && !str_contains($html, '<b>Belas'), 'CN-024: lista e chave desligada');
+        $html = $render('pages/condominiums/nfse', $layoutData->invoke($panel, $user, 'CN-024', $nfData(['nfse' => null])));
+        $assert(str_contains($html, 'Nota fiscal indisponível'), 'CN-024: sem banco');
+        continue;
+    }
     if ($id === 'CN-008') {
         // Honorários (ADR 0402): total mensal, contrato, pedido da nota só com a chave ligada, escape e CSRF.
         $contract = static fn (array $over = []): array => $over + ['id' => 3, 'condominium_id' => 7, 'monthly_fee_cents' => 250000, 'start_date' => '2026-01-01', 'end_date' => null,

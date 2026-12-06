@@ -4659,6 +4659,32 @@ paths:
         '409': { description: 'Nota já emitida ou pedido mudou de situação' }
         '419': { $ref: '#/components/responses/CsrfInvalid' }
         '422': { description: 'Motivo inválido' }
+  /condominiums/{id}/nfse:
+    get:
+      operationId: condominiumNfse
+      summary: Nota fiscal do condomínio (NFS-e Nacional) com situação fiscal, taxas na receita dos últimos 12 meses, certificado A1 (só metadados) e notas com tomador mascarado (erp.access e erp.nfse.view, ADR 0764)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: '{ data: { enabled, environment, condominium_id, profile, share{fees_cents,total_cents,percent,level}, certificate{holder_name,document,expires_on,state}|null, documents[], counts } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /nfse-documents/{id}/issue:
+    post:
+      operationId: issueNfseDocument
+      summary: Põe a nota (esperando, recusada, sem resposta ou com dado faltando) de novo na fila e já tenta emitir (erp.access, erp.nfse.view e erp.nfse.manage, ADR 0764)
+      security: [{ session: [], csrf: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: '{ data: { status, message } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'Notas desligadas ou a nota não pode ser enviada de novo' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
   /company-finance/summary:
     get:
       operationId: companyFinanceSummary

@@ -34,7 +34,7 @@ final class NotificationQueue extends Controller
     public const EVENTS = ['waitlist.called' => 'Lista de espera chamada', 'invoice.issued' => 'Fatura emitida', 'bank_charge.issued' => 'Boleto emitido',
         'agreement.created' => 'Acordo criado', 'agreement.breached' => 'Acordo quebrado', 'reservation.approved' => 'Reserva aprovada',
         'announcement.published' => 'Comunicado', 'announcement.email' => 'Comunicado por e-mail', 'collection.reminder' => 'Aviso de cobrança', 'resident.invitation' => 'Convite de morador', 'accountability.published' => 'Prestação de contas',
-        'charge.due_today' => 'Boleto vence hoje', 'charge.overdue' => 'Boleto em atraso'];
+        'charge.due_today' => 'Boleto vence hoje', 'charge.overdue' => 'Boleto em atraso', 'nfse.issued' => 'Nota fiscal da taxa'];
     public const MODES = ['log' => 'Só registro (nada é enviado)', 'sandbox' => 'Caixa de teste', 'production' => 'Envio real'];
 
     public function __construct()

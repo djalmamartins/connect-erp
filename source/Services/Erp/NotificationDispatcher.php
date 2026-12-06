@@ -61,6 +61,8 @@ final class NotificationDispatcher
         // Boleto no dia do vencimento e atraso com 10, 15, 30, 45 e 60 dias (ADR 0601, ResidentChargeNotices).
         'charge.due_today' => ['template' => 'charge-due-today', 'subject' => 'Seu boleto do condomínio vence hoje', 'audience' => 'billing'],
         'charge.overdue' => ['template' => 'charge-overdue', 'subject' => 'Boleto do condomínio em atraso', 'audience' => 'billing'],
+        // Nota fiscal da taxa (ADR 0764): só para quem pagou (o tomador da nota), uma vez por nota.
+        'nfse.issued' => ['template' => 'nfse-issued', 'subject' => 'Nota fiscal da taxa do condomínio', 'audience' => 'resident'],
     ];
 
     private PDO $pdo;

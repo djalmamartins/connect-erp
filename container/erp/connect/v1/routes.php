@@ -197,6 +197,15 @@ foreach ($erpBases as $erpIndex => $erpBase) {
     $route->post("/condominios/honorarios/{id}", "ManagementFeeScreens:save");
     $route->post("/condominios/honorarios/{id}/nota", "ManagementFeeScreens:request");
 
+    // Nota fiscal do condomínio (CN-024, ADR 0764): situação fiscal, 80%, certificado A1 e notas; CSRF e PRG.
+    $route->get(\Source\Controllers\Erp\Connect\NfseScreens::ROUTE, "NfseScreens:index");
+    $route->post(\Source\Controllers\Erp\Connect\NfseScreens::ROUTE . "/notas/{id}/emitir", "NfseScreens:issue");
+    $route->get(\Source\Controllers\Erp\Connect\NfseScreens::ROUTE . "/notas/{id}/dps", "NfseScreens:dps");
+    $route->get(\Source\Controllers\Erp\Connect\NfseScreens::ROUTE . "/notas/{id}/xml", "NfseScreens:xml");
+    $route->post(\Source\Controllers\Erp\Connect\NfseScreens::ROUTE . "/{id}/situacao", "NfseScreens:saveProfile");
+    $route->post(\Source\Controllers\Erp\Connect\NfseScreens::ROUTE . "/{id}/certificado", "NfseScreens:saveCertificate");
+    $route->post(\Source\Controllers\Erp\Connect\NfseScreens::ROUTE . "/{id}/certificado/remover", "NfseScreens:removeCertificate");
+
     // Minha empresa (CN-016 a CN-018, ADR 0703): o financeiro da própria Connect, só Administrador global; CSRF e PRG.
     $route->get(\Source\Controllers\Erp\Connect\CompanyFinanceScreens::ROUTE, "CompanyFinanceScreens:dashboard");
     $route->get(\Source\Controllers\Erp\Connect\CompanyFinanceScreens::ENTRIES_ROUTE, "CompanyFinanceScreens:entries");
@@ -258,7 +267,7 @@ foreach ($erpBases as $erpIndex => $erpBase) {
 
     // Uma rota por página do catálogo (exceto as que têm controller próprio, registradas acima).
     foreach ($erpCatalog['pages'] as $pageId => $page) {
-        if (in_array($page['route'], ['/dashboard', '/meu-dia', '/condominios', '/operacional/vistorias', '/operacional/chamados', '/operacional/ponto', '/configuracoes/fila-de-avisos', '/condominios/honorarios', '/condominios/imobiliaria', '/operacional/app-da-portaria', '/comunicacao/propostas', '/configuracoes/dados-pessoais'], true) || in_array($pageId, $erpRegistryPages, true)
+        if (in_array($page['route'], ['/dashboard', '/meu-dia', '/condominios', '/operacional/vistorias', '/operacional/chamados', '/operacional/ponto', '/configuracoes/fila-de-avisos', '/condominios/honorarios', '/condominios/nota-fiscal', '/condominios/imobiliaria', '/operacional/app-da-portaria', '/comunicacao/propostas', '/configuracoes/dados-pessoais'], true) || in_array($pageId, $erpRegistryPages, true)
             || $page['group'] === 'minha-empresa'   // Minha empresa (ADR 0703): as três telas têm controller próprio, registrado acima
             || isset(\Source\Controllers\Erp\Connect\EntryShortcutScreens::NEW_ENTRY_ROUTES[$page['route']])) {
             continue;
