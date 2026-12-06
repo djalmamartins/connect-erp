@@ -9,7 +9,7 @@
  */
 use Source\Services\Erp\CashBookDocument as Doc;
 
-// ADR 0766: dinheiro sempre com "R$ " e à direita (classe .n); o resto à esquerda. Entrada/saída zerada fica em branco.
+// ADR 0768: dinheiro sempre com "R$ " e à direita (classe .n); o resto à esquerda. Entrada/saída zerada fica em branco.
 $brl = static fn (int $cents): string => \Source\Support\Erp\ReportMoney::brl($cents);
 $num = static fn (int $cents): string => $cents === 0 ? '' : \Source\Support\Erp\ReportMoney::brl(abs($cents));
 $date = static fn (string $d): string => preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $d, $m) ? "{$m[3]}/{$m[2]}/{$m[1]}" : $d;

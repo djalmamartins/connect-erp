@@ -51,7 +51,8 @@ final class SandboxBankAdapter implements BankAdapter
     public function getCharge(string $ourNumber, ?string $externalId): array
     {
         // No sandbox, a consulta de um título pendente confirma o registro.
-        return ['external_id' => $externalId ?? 'SBX-' . $ourNumber] + $this->registered($ourNumber, 0, date('Y-m-d'));
+        // Sem o valor aqui: não regrava o Pix de teste (a tela monta o certo pelo título, BankCharges::pixOf).
+        return ['external_id' => $externalId ?? 'SBX-' . $ourNumber, 'pix_copy_paste' => null] + $this->registered($ourNumber, 0, date('Y-m-d'));
     }
 
     public function cancelCharge(string $ourNumber, ?string $externalId): array
@@ -129,7 +130,16 @@ final class SandboxBankAdapter implements BankAdapter
         return [
             'status' => 'registered', 'external_id' => 'SBX-' . $ourNumber,
             'digitable_line' => 'SANDBOX ' . $digits . ' ' . str_pad((string)$amountCents, 10, '0', STR_PAD_LEFT) . ' ' . str_replace('-', '', $dueOn),
-            'barcode' => 'SANDBOX' . $digits, 'error' => null,
+            'barcode' => 'SANDBOX' . $digits, 'pix_copy_paste' => self::pixCode($ourNumber, $amountCents, $dueOn), 'error' => null,
         ];
+    }
+
+    /**
+     * Pix de mentira do sandbox interno (ADR 0766): mostra o botão Pix e o QR na tela e no boleto impresso
+     * sem ser um Pix de verdade. Não segue o padrão EMV do Banco Central, então nenhum app de banco paga.
+     */
+    public static function pixCode(string $ourNumber, int $amountCents, string $dueOn): string
+    {
+        return 'SANDBOX-PIX TESTE-NAO-PAGAVEL ' . preg_replace('/\D/', '', $ourNumber) . ' ' . $amountCents . ' ' . preg_replace('/\D/', '', $dueOn);
     }
 }

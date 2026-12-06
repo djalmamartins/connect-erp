@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Source\Support\Erp;
 
 /**
- * Regra única de alinhamento dos relatórios em PDF e na impressão (ADR 0766, pedido do Djalma de 06/12/2026):
+ * Regra única de alinhamento dos relatórios em PDF e na impressão (ADR 0768, pedido do Djalma de 06/12/2026):
  * todo conteúdo à esquerda; só dinheiro à direita, sempre com "R$ " no formato brasileiro (R$ 1.234,56).
  * O cabeçalho da coluna segue o alinhamento dela. Número que não é dinheiro (quantidade, dias, %, fração ideal,
  * consumo, leitura, nº da unidade) fica à esquerda como texto. As telas não mudam; o CSV e o Excel também não.

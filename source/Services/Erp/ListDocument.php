@@ -161,7 +161,7 @@ final class ListDocument
         $e = static fn (string $t): string => htmlspecialchars($t, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $rows = array_slice($table['rows'], 0, self::MAX_PDF_ROWS);
         $cut ??= count($table['rows']) - count($rows);
-        // ADR 0766: tudo à esquerda; só dinheiro à direita e com "R$ " (cabeçalho junto). Número que não é dinheiro
+        // ADR 0768: tudo à esquerda; só dinheiro à direita e com "R$ " (cabeçalho junto). Número que não é dinheiro
         // (quantidade, dias, %, fração, consumo) fica à esquerda. A regra é a mesma para todos (ReportMoney).
         $plainRows = array_map(static fn (array $r): array => array_map(static fn ($c): string => self::plain((string)$c), $r), $rows);
         $money = ReportMoney::columns(array_map('strval', $table['header']), $plainRows);
@@ -177,7 +177,7 @@ final class ListDocument
             . 'table.list th{text-align:left;font-weight:bold;color:#222;border-top:1px solid #d6d6d6;border-bottom:1px solid #d6d6d6;padding:6px 8px}'
             . 'table.list td{padding:7px 8px;border-bottom:1px solid #dedede;vertical-align:middle}tr{page-break-inside:avoid}'
             . '.list td.sheet{padding:0;border:0}table.list th.is-money,table.list td.is-money{text-align:right;white-space:nowrap;padding-right:16px}'
-            // Tabela larga (ADR 0766): com muitas colunas a letra e o espaço diminuem para caber na folha deitada, sem cortar
+            // Tabela larga (ADR 0768): com muitas colunas a letra e o espaço diminuem para caber na folha deitada, sem cortar
             // as últimas colunas nem o cabeçalho da Connect na direita.
             . 'table.list.dense th,table.list.dense td{font-size:8px;padding:5px 4px}table.list.dense2 th,table.list.dense2 td{font-size:7px;padding:4px 3px}table.list.dense .is-money,table.list.dense2 .is-money{padding-right:10px}table.list .is-money:last-child{padding-right:8px}'
             . 'table.list th{vertical-align:bottom}table.list td{word-wrap:break-word}.empty,.cut{text-align:center;color:#666;padding:14px}</style></head><body>';

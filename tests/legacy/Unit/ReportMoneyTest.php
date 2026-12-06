@@ -9,7 +9,7 @@ use Source\Services\Erp\ListDocument;
 use Source\Support\Erp\ReportMoney;
 
 /**
- * ADR 0766 (Djalma, 06/12/2026): nos relatórios em PDF e na impressão, tudo à esquerda; só dinheiro à direita,
+ * ADR 0768 (Djalma, 06/12/2026): nos relatórios em PDF e na impressão, tudo à esquerda; só dinheiro à direita,
  * sempre com "R$ " no formato brasileiro. O cabeçalho segue a coluna.
  */
 final class ReportMoneyTest extends TestCase

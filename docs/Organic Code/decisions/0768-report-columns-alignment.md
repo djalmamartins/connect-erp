@@ -1,8 +1,8 @@
-# 0766 — Colunas dos relatórios em PDF: tudo à esquerda, dinheiro à direita com R$
+# 0768 — Colunas dos relatórios em PDF: tudo à esquerda, dinheiro à direita com R$
 
 - Status: Aceito
 - Data: 06/12/2026
-- ERP: 1.9.27
+- ERP: 1.9.29
 - Relacionadas: 0314 (PDF e Excel das listas), 0383 (PDF em lotes), 0635 (base única de relatório, ?imprimir=1),
   0652 (prestação de contas em A4), 0754 (papel timbrado padrão)
 

@@ -7,7 +7,7 @@
  * @var array $doc AccountabilityDocument::build() @var bool $forPdf @var ?string $back @var array $issuer
  * @var string $logo @var string $today @var string $longToday @var callable $imageSrc
  */
-// ADR 0766: dinheiro sempre com "R$ " e à direita (classe .n); o resto à esquerda.
+// ADR 0768: dinheiro sempre com "R$ " e à direita (classe .n); o resto à esquerda.
 $num = static fn (int $cents): string => \Source\Support\Erp\ReportMoney::brl($cents);
 $date = static fn (?string $d): string => is_string($d) && preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $d, $m) ? "{$m[3]}/{$m[2]}/{$m[1]}" : '';
 $condo = $doc['condominium'];
