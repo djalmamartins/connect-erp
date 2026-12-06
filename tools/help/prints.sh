@@ -42,7 +42,10 @@ echo "== 3/5 servidor dos prints (porta 8089 dentro do app)"
 stop_server() { docker compose exec -T app sh -c 'pkill -f "php -S 0.0.0.0:[8]089" 2>/dev/null; true' || true; }
 stop_server
 # O log do servidor fica em /tmp/help-prints-server.log dentro do app (aparece aqui se ele não subir).
-docker compose exec -d -e MOVESOS_ENV=local -e APP_URL=http://localhost:8089 \
+# CONNECT_2FA_ENFORCE_FROM vazio: o servidor dos prints (só a base fictícia, só dentro do app) não cobra o 2FA da conta
+# de demonstração. O .env do lab liga o 2FA (testar-main.sh, passo 6b) e os prints paravam em "defina HELP_TOTP_SECRET".
+# Variável presente e vazia vence o .env (Config.php só lê do .env o que o ambiente não trouxe).
+docker compose exec -d -e MOVESOS_ENV=local -e APP_URL=http://localhost:8089 -e CONNECT_2FA_ENFORCE_FROM= \
   -e MOVESOS_DB_HOST=legacy-db -e MOVESOS_DB_PORT=3306 -e MOVESOS_DB_NAME="$db" -e MOVESOS_DB_USER=root -e MOVESOS_DB_PASS="$root_pass" \
   -e DB_HOST=legacy-db -e DB_PORT=3306 -e DB_NAME="$db" -e DB_USER=root -e DB_PASS="$root_pass" \
   app sh -c 'exec php -S 0.0.0.0:8089 tools/help/router.php >/tmp/help-prints-server.log 2>&1'

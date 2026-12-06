@@ -116,7 +116,9 @@ fi
 # versão do repositório (o git pull traz a nova, e o próximo acesso gera de novo).
 # Vale para todo app em apps/ (morador, meu-dia, sac, leituras, portaria, ponto e os que vierem; ADR 0702).
 generated="container/app/connect/v1/assets/style.css container/app/connect/v1/assets/scripts.js container/erp/connect/v1/assets/erp.min.css container/erp/connect/v1/assets/erp.min.js"
-for file in apps/*/tsconfig.json apps/*/package-lock.json; do
+# package.json e app.json: o prebuild do tools/apps/simulador.sh regrava os dois; se ele foi fechado sem chegar ao
+# fim (janela fechada, Mac desligado), o devolver_arquivos_app não rodou e a pasta ficava "alterada" (06/12/2026).
+for file in apps/*/tsconfig.json apps/*/package-lock.json apps/*/package.json apps/*/app.json; do
   [ -f "$file" ] && generated="$generated $file"
 done
 restored=""
