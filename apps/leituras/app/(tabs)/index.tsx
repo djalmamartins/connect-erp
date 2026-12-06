@@ -3,7 +3,7 @@ import { router, type Href } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import type { Kind } from '../../src/api/leituras';
 import { useWork } from '../../src/lib/WorkContext';
-import { competenceLabel, distanceLabel, KIND_LABEL, KIND_METER, nextMeter } from '../../src/lib/reading';
+import { competenceLabel, distanceLabel, groupByUnit, KIND_LABEL } from '../../src/lib/reading';
 import { colors, fonts, space } from '../../src/theme';
 import { dialog } from '../../src/ui/Dialog';
 import { Body, Button, Card, ErrorBox, Loading, Screen } from '../../src/ui/kit';
@@ -17,7 +17,9 @@ export default function Inicio() {
   const { building, buildings, route, competence } = work;
   const pending = work.pendingFor(building?.id ?? null);
 
-  const next = route ? nextMeter(route.meters, work.meterState) : null;
+  // Sem sequência (ADR 0787): quanto falta e a pessoa escolhe a unidade na aba Prédio.
+  const missing = route ? route.meters.filter((m) => work.meterState(m) === 'todo').length : 0;
+  const missingUnits = route ? groupByUnit(route.meters).filter((g) => g.meters.some((m) => work.meterState(m) === 'todo')).length : 0;
   // Progresso: o que o ERP já tem mais o que está guardado no celular esperando envio.
   const progress = (kind: Kind) => {
     const base = route?.kinds[kind] ?? building?.kinds[kind];
@@ -121,13 +123,13 @@ export default function Inicio() {
                 ),
               )}
             </Card>
-            {next ? (
+            {missing > 0 ? (
               <Card>
-                <Text style={styles.small}>Próximo relógio</Text>
+                <Text style={styles.small}>Falta ler</Text>
                 <Text style={styles.next}>
-                  {next.unit_label} · {KIND_LABEL[next.kind]}
+                  {missing} relógio(s) em {missingUnits} unidade(s)
                 </Text>
-                <Text style={styles.small}>{[`${KIND_METER[next.kind]} nº ${next.number}`, next.where].filter(Boolean).join(' · ')}</Text>
+                <Text style={styles.small}>Escolha a unidade em que você está, na ordem que preferir.</Text>
               </Card>
             ) : (
               <Card>
@@ -135,9 +137,7 @@ export default function Inicio() {
                 <Body muted>{pending.length > 0 ? `${pending.length} leitura(s) esperando envio na aba Enviar.` : 'As leituras do mês já estão no ERP.'}</Body>
               </Card>
             )}
-            {next && !route.closed ? (
-              <Button title="Fazer leitura" onPress={() => router.push(`/leitura/${next.meter_id}` as Href)} />
-            ) : null}
+            {missing > 0 && !route.closed ? <Button title="Escolher a unidade" onPress={() => router.push('/predios' as Href)} /> : null}
           </>
         )
       ) : null}

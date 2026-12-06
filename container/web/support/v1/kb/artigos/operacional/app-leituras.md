@@ -39,13 +39,14 @@ Prédio que ainda não tem localização aparece no fim da lista. Ao chegar nele
 
 ## Fazer a leitura
 
-1. No **Início**, veja quantos relógios faltam de cada tipo e qual é o próximo. Toque em **Fazer leitura**.
+1. No **Início**, veja quantos relógios e unidades faltam. Toque em **Escolher a unidade** (ou abra a aba **Prédio**).
+   A lista mostra cada unidade com um botão por relógio: **Água**, **Gás**, **Energia**. Escolha **Do térreo para cima** ou **Do alto para baixo**, conforme você anda pelo prédio, ou busque pelo número da unidade (ex.: 1001). Toque no relógio que está na sua frente: não há sequência obrigatória (no duplex, leia o gás em cima e a água embaixo, na ordem que quiser).
 2. A câmera abre com a unidade e o número do relógio no alto. Ponha o relógio no **quadrado verde**, com os números na **faixa tracejada**. Use o raio para ligar a lanterna em lugar escuro.
 3. Segure o celular parado. O app lê os números sozinho e, quando lê o mesmo número duas vezes seguidas, abre a conferência já preenchida, sem precisar tocar no botão. Se demorar, tire a foto pelo botão. Os pretos são a parte inteira e os vermelhos (litros) entram como decimais.
 4. Na tela **Conferir a leitura**, confira o número com o relógio. Toque nas caixas para corrigir. Aparecem a leitura anterior e o consumo do mês.
-5. Toque em **Confirmar e ir para o próximo**. A leitura vai para o ERP na hora e o app já abre o próximo relógio. O caminho é **por unidade**: depois da água do 101 vem o gás do 101, e só então o 102. Assim você não precisa percorrer o prédio duas vezes.
+5. Toque em **Confirmar**. A leitura vai para o ERP na hora e o app volta para a lista do prédio, para você escolher o próximo.
 
-> No alto da câmera e da conferência ficam os botões **Água**, **Gás** e **Energia** da mesma unidade. Toque para trocar de relógio sem sair da unidade; o que já foi lido aparece com ✓.
+> No alto da câmera e da conferência ficam os botões **Água**, **Gás** e **Energia** da mesma unidade. Toque para trocar de relógio sem voltar à lista; o que já foi lido aparece com ✓.
 
 Sem acesso ao relógio (morador viajando, caixa trancada) ou relógio quebrado, toque em **Pular**. O relógio fica marcado como pulado no celular e continua sem leitura no ERP. Para ler depois, toque nele na aba **Prédio**.
 

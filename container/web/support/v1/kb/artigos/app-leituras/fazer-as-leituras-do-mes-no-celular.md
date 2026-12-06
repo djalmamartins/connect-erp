@@ -18,17 +18,17 @@ rota: /
 legenda: Início do Connect Leituras
 1: text=Residencial Serra do Curral >> nth=0 | O prédio onde você está
 2: text=Leituras deste mês | Quanto falta de cada tipo
-3: text=Próximo relógio | O próximo da sequência
-4: text="Fazer leitura" | Começa a leitura
+3: text=Falta ler | Quanto falta no prédio
+4: text="Escolher a unidade" | Abre a lista das unidades
 ```
 
 ## Passo a passo
 
-1. No Início, confira o prédio e o que falta no mês (água, gás e energia).
-2. Toque em {{Fazer leitura}}. O app abre o **próximo relógio** da sequência, com a unidade e onde ele fica.
+1. No Início, confira o prédio e o que falta no mês. Toque em {{Escolher a unidade}}.
+2. Na lista, escolha a unidade e o relógio (**Água**, **Gás** ou **Energia**). Use **Do alto para baixo** se for descer a escada, ou busque pelo número da unidade. Não há ordem obrigatória.
 3. Ponha o relógio no **quadrado verde**, com os números na faixa tracejada, e segure parado. O app lê os números sozinho e abre a conferência preenchida. Se demorar, tire a foto pelo botão.
 4. Confira o número na tela **Conferir a leitura**. Se o app leu errado, toque nos números e corrija. Na água e no gás, digite só os números: a vírgula entra sozinha antes dos 3 últimos.
-5. Toque em {{Confirmar e ir para o próximo}}. A leitura vai para o ERP com a foto, e o app abre o próximo relógio da **mesma unidade** (depois da água, o gás) e só então a unidade seguinte. Os botões **Água** e **Gás** no alto trocam de relógio na mesma unidade.
+5. Toque em {{Confirmar}}. A leitura vai para o ERP com a foto e o app volta para a lista. Os botões **Água** e **Gás** no alto trocam de relógio na mesma unidade.
 
 ```tela app-leituras-conferir
 app: leituras
@@ -37,7 +37,7 @@ legenda: Conferir a leitura
 1: text=Número do relógio | O número lido na foto, para corrigir
 2: text=Consumo do mês | Leitura de agora menos a anterior
 3: text=Pode ser vazamento | Aviso quando o consumo foge da média
-4: text="Confirmar e ir para o próximo" | Grava e vai para o próximo
+4: text="Confirmar" | Grava e volta para a lista
 ```
 
 ## Quando o consumo foge do normal

@@ -175,7 +175,7 @@ export type MeterState = 'done' | 'pending' | 'failed' | 'skipped' | 'todo';
 const KIND_ORDER: Record<Kind, number> = { agua: 0, gas: 1, energia: 2 };
 
 /**
- * Ordem do caminho no prédio (ADR 0785): unidade por unidade ("101", "102", "201"... com número em ordem natural),
+ * Ordem do prédio (ADR 0787): unidade por unidade ("101", "102", "201"... com número em ordem natural),
  * e dentro da unidade água, gás e energia. Relógio sem unidade (da área comum) vai no fim. Regra pura.
  */
 export function byUnit(meters: Meter[]): Meter[] {
@@ -196,22 +196,32 @@ export function unitSiblings(meters: Meter[], current: Meter): Meter[] {
   return byUnit(meters.filter((m) => m.unit_id === current.unit_id));
 }
 
+export type UnitGroup = { key: string; label: string; meters: Meter[] };
+
 /**
- * Próximo relógio a ler (ADR 0785): primeiro o que falta na mesma unidade (fez a água do 101, vem o gás do 101); depois
- * a unidade seguinte no caminho; no fim, volta para os que ficaram para trás. Só conta o que não tem leitura no ERP,
- * não espera envio e não foi pulado. Acabou tudo, null.
+ * Relógios agrupados por unidade para a pessoa escolher qual ler (ADR 0787): "up" do térreo para cima (101, 102,
+ * 201... 1001), "down" do alto para baixo (1001... 101), para quem começa no último andar e desce a escada. Dentro da
+ * unidade, água, gás e energia. Área comum (sem unidade) no fim, um grupo por relógio. Regra pura.
  */
-export function nextMeter(meters: Meter[], state: (m: Meter) => MeterState, currentId: number | null = null): Meter | null {
-  const open = (m: Meter) => state(m) === 'todo' && m.meter_id !== currentId;
-  const path = byUnit(meters);
-  const index = currentId === null ? -1 : path.findIndex((m) => m.meter_id === currentId);
-  if (index >= 0) {
-    const current = path[index];
-    const sameUnit = current.unit_id !== null ? path.find((m) => m.unit_id === current.unit_id && open(m)) : undefined;
-    if (sameUnit) return sameUnit;
-    return path.slice(index + 1).find(open) ?? path.slice(0, index).find(open) ?? null;
+export function groupByUnit(meters: Meter[], order: 'up' | 'down' = 'up'): UnitGroup[] {
+  const groups: UnitGroup[] = [];
+  for (const m of byUnit(meters)) {
+    const key = m.unit_id !== null ? `u${m.unit_id}` : `m${m.meter_id}`;
+    const last = groups[groups.length - 1];
+    if (last && last.key === key) last.meters.push(m);
+    else groups.push({ key, label: m.unit_label || `Área comum · ${m.number}`, meters: [m] });
   }
-  return path.find(open) ?? null;
+  if (order === 'down') {
+    const units = groups.filter((g) => g.key.startsWith('u')).reverse();
+    return [...units, ...groups.filter((g) => g.key.startsWith('m'))];
+  }
+  return groups;
+}
+
+/** Busca pela unidade: "101" acha "101" e "Bloco A - 101"; vazio mostra tudo. */
+export function matchUnit(group: UnitGroup, term: string): boolean {
+  const t = term.trim().toLocaleLowerCase('pt-BR');
+  return t === '' || group.label.toLocaleLowerCase('pt-BR').includes(t);
 }
 
 /** "a 40 m daqui", "a 1,2 km daqui" ou "" sem distância. */

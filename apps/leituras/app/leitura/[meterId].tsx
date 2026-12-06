@@ -9,7 +9,7 @@ import type { Meter } from '../../src/api/leituras';
 import { today } from '../../src/lib/format';
 import { currentPosition } from '../../src/lib/location';
 import { cropToFrame, frameOnPhoto, ocrAvailable, readFrame, shrinkForUpload, squareAround } from '../../src/lib/ocr';
-import { AUTO_DECIMALS, checkConsumption, consumption, formatReading, guessReading, KIND_LABEL, KIND_METER, maskReading, meterKey, nextMeter, unitSiblings, parseReading, toInput, toMaskedInput, type Check } from '../../src/lib/reading';
+import { AUTO_DECIMALS, checkConsumption, consumption, formatReading, guessReading, KIND_LABEL, KIND_METER, maskReading, meterKey, unitSiblings, parseReading, toInput, toMaskedInput, type Check } from '../../src/lib/reading';
 import { useWork } from '../../src/lib/WorkContext';
 import { colors, fonts, radius, space } from '../../src/theme';
 import { dialog } from '../../src/ui/Dialog';
@@ -29,7 +29,7 @@ const AIM_MATCHES = 2;
 /**
  * Leitura de um relógio (ADR 0695): câmera com a moldura nos números, leitura dos números na foto no próprio
  * celular e a conferência (número em caixas para corrigir, consumo e aviso quando foge da média). Confirmar guarda
- * no celular e manda ao ERP na hora; sem internet, vai depois. Depois abre o próximo relógio do mesmo tipo.
+ * no celular e manda ao ERP na hora; sem internet, vai depois. Depois volta para a lista do prédio, onde a pessoa escolhe o próximo (ADR 0787).
  */
 export default function Leitura() {
   const { meterId } = useLocalSearchParams<{ meterId: string }>();
@@ -83,17 +83,17 @@ export default function Leitura() {
         });
         if (choice === null) return;
         work.skip(meter, ['Sem acesso ao relógio', 'Relógio quebrado ou ilegível', 'Outro motivo'][choice]);
-        goNext(work.route!.meters, meter);
+        backToList();
       }}
     />
   ) : (
     <CheckStep meter={meter} shot={shot} ocr={ocr} value={value} setValue={setValue} onRetake={() => setPhase('camera')} />
   );
 
-  function goNext(meters: Meter[], current: Meter) {
-    const next = nextMeter(meters, (m) => (m.meter_id === current.meter_id ? 'skipped' : work.meterState(m)), current.meter_id);
-    if (next) router.replace(`/leitura/${next.meter_id}` as Href);
-    else router.back();
+  /** Volta para a lista do prédio, onde a pessoa escolhe o próximo relógio (ADR 0787). */
+  function backToList() {
+    if (router.canGoBack()) router.back();
+    else router.replace('/predios' as Href);
   }
 }
 
@@ -333,9 +333,12 @@ function CheckStep({ meter, shot, ocr, value, setValue, onRetake }: { meter: Met
         return;
       }
       dialog.toast(result === 'sent' ? 'Leitura no ERP' : 'Sem internet: guardada para enviar depois');
-      const next = nextMeter(work.route!.meters, (m) => (m.meter_id === meter.meter_id ? 'pending' : work.meterState(m)), meter.meter_id);
-      if (next) router.replace(`/leitura/${next.meter_id}` as Href);
-      else router.replace({ pathname: '/enviado', params: { done: '1', condominium: work.route!.condominium.name } } as unknown as Href);
+      // Sem sequência (ADR 0787): volta para a lista do prédio e a pessoa escolhe o próximo; acabou tudo, a tela de fim.
+      const left = work.route!.meters.some((m) => m.meter_id !== meter.meter_id && work.meterState(m) === 'todo');
+      if (left) {
+        if (router.canGoBack()) router.back();
+        else router.replace('/predios' as Href);
+      } else router.replace({ pathname: '/enviado', params: { done: '1', condominium: work.route!.condominium.name } } as unknown as Href);
     } finally {
       setSaving(false);
     }
@@ -424,7 +427,7 @@ function CheckStep({ meter, shot, ocr, value, setValue, onRetake }: { meter: Met
             <TextInput value={notes} onChangeText={setNotes} maxLength={255} placeholder="Ex.: relógio embaçado, vazamento aparente" placeholderTextColor={colors.faint} style={styles.notes} multiline />
           </Card>
 
-          {!billed ? <Button title="Confirmar e ir para o próximo" onPress={() => void confirm()} busy={saving} disabled={parsed === null} /> : null}
+          {!billed ? <Button title="Confirmar" onPress={() => void confirm()} busy={saving} disabled={parsed === null} /> : null}
           <Button title={shot ? 'Tirar outra foto' : 'Tirar foto do relógio'} variant="secondary" onPress={onRetake} />
         </ScrollView>
       </KeyboardAvoidingView>
@@ -433,7 +436,7 @@ function CheckStep({ meter, shot, ocr, value, setValue, onRetake }: { meter: Met
 }
 
 /**
- * Água, gás e energia da mesma unidade lado a lado (ADR 0785): o leiturista que está no 101 faz a água e troca para o
+ * Água, gás e energia da mesma unidade lado a lado (ADR 0787): o leiturista que está no 101 faz a água e troca para o
  * gás sem atravessar o prédio. Com um relógio só na unidade, mostra só o tipo. Feito ou guardado aparece com ✓.
  */
 function UnitSwitch({ meter, dark = false }: { meter: Meter; dark?: boolean }) {
@@ -453,10 +456,10 @@ function UnitSwitch({ meter, dark = false }: { meter: Meter; dark?: boolean }) {
             accessibilityState={{ selected: current }}
             accessibilityLabel={`${KIND_LABEL[m.kind]}${done ? ', já lido' : ''}`}
             hitSlop={6}
-            style={[styles.switchPill, dark ? styles.switchPillDark : null, current ? styles.switchPillOn : null]}
+            style={[styles.switchPill, dark ? styles.switchPillDark : null, current ? (dark ? styles.switchPillOn : styles.switchPillOnLight) : null]}
           >
-            {done ? <Ionicons name="checkmark" size={14} color={current ? colors.text : dark ? '#fff' : colors.success} /> : null}
-            <Text style={[styles.switchText, dark && !current ? { color: '#fff' } : null]}>{KIND_LABEL[m.kind]}</Text>
+            {done ? <Ionicons name="checkmark" size={14} color={current ? (dark ? colors.text : '#fff') : dark ? '#fff' : colors.success} /> : null}
+            <Text style={[styles.switchText, (dark && !current) || (!dark && current) ? { color: '#fff' } : null]}>{KIND_LABEL[m.kind]}</Text>
           </Pressable>
         );
       })}
@@ -496,6 +499,7 @@ const styles = StyleSheet.create({
   switchPill: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 6, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   switchPillDark: { borderColor: 'rgba(255,255,255,0.5)', backgroundColor: 'rgba(0,0,0,0.35)' },
   switchPillOn: { backgroundColor: '#fff', borderColor: '#fff' },
+  switchPillOnLight: { backgroundColor: colors.brand, borderColor: colors.brand },
   switchText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.text },
   hintWrap: { position: 'absolute', top: '62%', left: space[6], right: space[6], alignItems: 'center', gap: 4 },
   hint: { fontFamily: fonts.regular, fontSize: 15, color: '#fff', textAlign: 'center' },

@@ -10,8 +10,9 @@ import {
   guessReading,
   issueTag,
   maskReading,
-  nextMeter,
   byUnit,
+  groupByUnit,
+  matchUnit,
   unitSiblings,
   parseReading,
   toInput,
@@ -82,7 +83,7 @@ describe('números lidos na foto', () => {
   });
 });
 
-describe('próximo relógio', () => {
+describe('unidades do prédio (ADR 0787)', () => {
   const meter = (id: number, kind: Meter['kind'], unit: number | null, label: string): Meter => ({
     meter_id: id, kind, unit: 'm³', number: `H${id}`, where: null, unit_id: unit, unit_label: label, previous_reading: 0, previous_read_on: null, average: null, reading: null, issues: [],
   });
@@ -91,25 +92,29 @@ describe('próximo relógio', () => {
     meter(1, 'agua', 101, '101'), meter(2, 'agua', 102, '102'), meter(3, 'agua', 1001, '1001'), meter(4, 'agua', 201, '201'),
     meter(5, 'gas', 101, '101'), meter(6, 'gas', 102, '102'), meter(7, 'gas', 201, '201'), meter(8, 'agua', null, ''),
   ];
-  const state = (done: number[]) => (m: Meter): MeterState => (done.includes(m.meter_id) ? 'done' : 'todo');
 
-  it('caminho por unidade: 101 água e gás, 102, 201, 1001 (ordem natural), área comum no fim (ADR 0785)', () => {
+  it('ordem natural por unidade, água antes do gás, área comum no fim', () => {
     expect(byUnit(meters).map((m) => m.meter_id)).toEqual([1, 5, 2, 6, 4, 7, 3, 8]);
     expect(unitSiblings(meters, meters[0]).map((m) => m.kind)).toEqual(['agua', 'gas']);
   });
 
-  it('fez a água da unidade, vem o gás da mesma unidade; depois a unidade seguinte', () => {
-    expect(nextMeter(meters, state([]), null)?.meter_id).toBe(1);
-    expect(nextMeter(meters, state([1]), 1)?.meter_id).toBe(5);
-    expect(nextMeter(meters, state([1, 5]), 5)?.meter_id).toBe(2);
-    // Começou pelo gás: volta para a água da mesma unidade antes de sair dela.
-    expect(nextMeter(meters, state([6]), 6)?.meter_id).toBe(2);
+  it('agrupa por unidade, do térreo para cima ou do alto para baixo', () => {
+    const up = groupByUnit(meters, 'up');
+    expect(up.map((g) => g.label)).toEqual(['101', '102', '201', '1001', 'Área comum · H8']);
+    expect(up[0].meters.map((m) => m.kind)).toEqual(['agua', 'gas']);
+    expect(groupByUnit(meters, 'down').map((g) => g.label)).toEqual(['1001', '201', '102', '101', 'Área comum · H8']);
   });
 
-  it('no fim volta para o que ficou para trás e termina com null', () => {
-    expect(nextMeter(meters, state([2, 4, 6, 7, 3, 8]), 8)?.meter_id).toBe(1);
-    expect(nextMeter(meters, state([1, 2, 3, 4, 5, 6, 7]), 7)?.meter_id).toBe(8);
-    expect(nextMeter(meters, state([1, 2, 3, 4, 5, 6, 7, 8]), 8)).toBeNull();
+  it('duplex: gás e água da mesma unidade ficam juntos para escolher qualquer um', () => {
+    const duplex = [meter(1, 'gas', 7, 'Cobertura 1'), meter(2, 'agua', 7, 'Cobertura 1')];
+    expect(groupByUnit(duplex)[0].meters.map((m) => m.kind)).toEqual(['agua', 'gas']);
+  });
+
+  it('busca pelo número da unidade', () => {
+    const [g101, , , g1001] = groupByUnit(meters);
+    expect(matchUnit(g1001, '1001')).toBe(true);
+    expect(matchUnit(g101, '1001')).toBe(false);
+    expect(matchUnit(g101, ' ')).toBe(true);
   });
 });
 
