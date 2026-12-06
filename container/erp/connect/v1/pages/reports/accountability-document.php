@@ -7,7 +7,8 @@
  * @var array $doc AccountabilityDocument::build() @var bool $forPdf @var ?string $back @var array $issuer
  * @var string $logo @var string $today @var string $longToday @var callable $imageSrc
  */
-$num = static fn (int $cents): string => ($cents < 0 ? '-' : '') . number_format(abs($cents) / 100, 2, ',', '.');
+// ADR 0768: dinheiro sempre com "R$ " e à direita (classe .n); o resto à esquerda.
+$num = static fn (int $cents): string => \Source\Support\Erp\ReportMoney::brl($cents);
 $date = static fn (?string $d): string => is_string($d) && preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $d, $m) ? "{$m[3]}/{$m[2]}/{$m[1]}" : '';
 $condo = $doc['condominium'];
 $demo = $doc['demonstrative'];
@@ -67,7 +68,6 @@ $head = function (string $title, ?string $subtitle = null, bool $first = false) 
         .grid .tot--all td { background: #c9e1d3; border-top: 1px solid #0b3d2e; }
         .grid .grp td { background: #fafcfb; }
         .grid--lines th, .grid--lines td { padding: 4px 4px; font-size: 7.8pt; }
-        .grid .tot td:first-child { padding-left: 14px; }
         .note { color: #5d6b63; font-size: 7.5pt; margin-top: 6px; }
         .centered { text-align: center; font-weight: bold; margin: 18px 0 6px; }
         .proof { text-align: center; margin: 10px 0; page-break-inside: avoid; }
@@ -151,7 +151,7 @@ $head = function (string $title, ?string $subtitle = null, bool $first = false) 
                 <?php endforeach; ?>
                 <tr class="tot"><td colspan="2">Total Grupo</td><td class="n"><?= $num($group['total_cents']) ?></td></tr>
             <?php endforeach; ?>
-            <tr class="tot tot--all"><td colspan="2" style="padding-left:6px">Total Geral</td><td class="n"><?= $num($section['total_cents']) ?></td></tr>
+            <tr class="tot tot--all"><td colspan="2">Total Geral</td><td class="n"><?= $num($section['total_cents']) ?></td></tr>
         <?php endforeach; ?>
         </tbody>
     </table>
@@ -181,7 +181,7 @@ $head = function (string $title, ?string $subtitle = null, bool $first = false) 
 
 <?= $head('Relatório de lançamentos de ' . $range) ?>
     <table class="grid grid--lines">
-        <thead><tr><th>Data</th><th>Tipo</th><th>Lançamento</th><th class="n">Valor (R$)</th><th class="n">Sobras de Rateio (R$)</th><th class="n">Fundo de Reserva (R$)</th></tr></thead>
+        <thead><tr><th>Data</th><th>Tipo</th><th>Lançamento</th><th class="n">Valor</th><th class="n">Sobras de Rateio</th><th class="n">Fundo de Reserva</th></tr></thead>
         <tbody>
         <?php foreach ($doc['expenses'] as $k => $line): ?>
             <tr<?= $k % 2 === 1 ? ' class="z"' : '' ?>><td class="nw"><?= $date($line['paid_on']) ?></td><td>Despesa</td><td><?= $this->e((string)$line['description']) ?></td><td class="n"><?= $num((int)$line['amount_cents']) ?></td>
@@ -240,7 +240,7 @@ $head = function (string $title, ?string $subtitle = null, bool $first = false) 
                 </tbody>
             </table>
             <?php if ((int)$statement['difference_cents'] !== 0): ?>
-                <p class="note">Diferença de R$ <?= $num((int)$statement['difference_cents']) ?> entre o saldo final do extrato e o saldo do livro caixa: confira a conciliação desta conta.</p>
+                <p class="note">Diferença de <?= $num((int)$statement['difference_cents']) ?> entre o saldo final do extrato e o saldo do livro caixa: confira a conciliação desta conta.</p>
             <?php endif; ?>
         </div>
     <?php endforeach; ?>
