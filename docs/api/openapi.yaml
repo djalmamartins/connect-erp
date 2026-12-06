@@ -537,6 +537,12 @@ components:
         status: { type: string, enum: [active, running, done], description: 'active = aberta; segue a situação do chamado (ADR 0305)' }
         has_ticket: { type: boolean }
         protocol: { type: string, nullable: true, description: Protocolo do chamado da ocorrência no Help Desk (ADR 0305) }
+    ResidentVehicle:
+      type: object
+      properties: { id: { type: integer }, plate: { type: string }, kind: { type: string }, kind_label: { type: string }, model: { type: [string, 'null'] }, color: { type: [string, 'null'] }, parking_spot: { type: [string, 'null'] } }
+    ResidentPet:
+      type: object
+      properties: { id: { type: integer }, name: { type: string }, species: { type: string }, species_label: { type: string }, size: { type: [string, 'null'] }, breed: { type: [string, 'null'] }, vaccinated: { type: boolean } }
     ResidentHouseholdMember:
       type: object
       description: Pessoa ligada à unidade (etapa 4 de 15/11)
@@ -11771,9 +11777,73 @@ paths:
               schema:
                 type: object
                 properties:
-                  data: { type: object, properties: { pets: { type: array, items: { type: object, properties: { name: { type: string }, species: { type: string }, size: { type: [string, 'null'] }, breed: { type: [string, 'null'] }, vaccinated: { type: boolean } } } }, vehicles: { type: array, items: { type: object, properties: { plate: { type: string }, kind: { type: string }, model: { type: [string, 'null'] }, color: { type: [string, 'null'] }, parking_spot: { type: [string, 'null'] } } } } } }
+                  data: { type: object, properties: { pets: { type: array, items: { $ref: '#/components/schemas/ResidentPet' } }, vehicles: { type: array, items: { $ref: '#/components/schemas/ResidentVehicle' } }, can_manage: { type: boolean, description: 'Proprietário, inquilino e morador cadastram e tiram (ADR 0777); responsável financeiro só vê' } } }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { description: 'not_resident ou feature_disabled', content: { application/json: { schema: { $ref: '#/components/schemas/ResidentError' } } } }
+  /resident/vehicles:
+    post:
+      operationId: addResidentVehicle
+      tags: [Morador]
+      summary: 'Cadastrar veículo na unidade'
+      description: 'ADR 0777. Mesmo cadastro do ERP (Veículos); condomínio e unidade vêm do vínculo; a vaga fica com a administração. Auditado.'
+      security: [{ session: [] }, { residentApp: [] }]
+      parameters:
+        - { name: resident_id, in: query, required: false, description: 'Vínculo (quem tem mais de uma unidade); padrão = o da sessão ou o primeiro', schema: { type: integer } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [plate, kind], properties: { plate: { type: string, example: ABC1D23 }, kind: { type: string, enum: [carro, moto, utilitario, outro] }, model: { type: string, maxLength: 80 }, color: { type: string, maxLength: 30 } } } } }
+      responses:
+        '201': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/ResidentVehicle' } } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { description: 'not_resident ou not_allowed (responsável financeiro só vê)', content: { application/json: { schema: { $ref: '#/components/schemas/ResidentError' } } } }
+        '422': { description: 'validation_failed (fields: placa inválida, placa já cadastrada no condomínio, nome, espécie)', content: { application/json: { schema: { $ref: '#/components/schemas/ResidentError' } } } }
+  /resident/vehicles/{id}/remove:
+    post:
+      operationId: removeResidentVehicle
+      tags: [Morador]
+      summary: 'Tirar o veículo da unidade'
+      description: 'ADR 0777. Exclusão lógica, só da própria unidade. Auditado.'
+      security: [{ session: [] }, { residentApp: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: resident_id, in: query, required: false, description: 'Vínculo (quem tem mais de uma unidade); padrão = o da sessão ou o primeiro', schema: { type: integer } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/ResidentVehicle' } } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { description: 'not_resident ou not_allowed (responsável financeiro só vê)', content: { application/json: { schema: { $ref: '#/components/schemas/ResidentError' } } } }
+        '404': { description: 'not_found (outra unidade ou já retirado)', content: { application/json: { schema: { $ref: '#/components/schemas/ResidentError' } } } }
+  /resident/pets:
+    post:
+      operationId: addResidentPet
+      tags: [Morador]
+      summary: 'Cadastrar pet na unidade'
+      description: 'ADR 0777. Mesmo cadastro do ERP (Animais de estimação); condomínio e unidade vêm do vínculo. Auditado.'
+      security: [{ session: [] }, { residentApp: [] }]
+      parameters:
+        - { name: resident_id, in: query, required: false, description: 'Vínculo (quem tem mais de uma unidade); padrão = o da sessão ou o primeiro', schema: { type: integer } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [name, species], properties: { name: { type: string, maxLength: 80 }, species: { type: string, enum: [cao, gato, ave, outro] }, size: { type: string, enum: [pequeno, medio, grande] }, breed: { type: string, maxLength: 80 }, vaccinated: { type: boolean } } } } }
+      responses:
+        '201': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/ResidentPet' } } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { description: 'not_resident ou not_allowed (responsável financeiro só vê)', content: { application/json: { schema: { $ref: '#/components/schemas/ResidentError' } } } }
+        '422': { description: 'validation_failed (fields: placa inválida, placa já cadastrada no condomínio, nome, espécie)', content: { application/json: { schema: { $ref: '#/components/schemas/ResidentError' } } } }
+  /resident/pets/{id}/remove:
+    post:
+      operationId: removeResidentPet
+      tags: [Morador]
+      summary: 'Tirar o pet da unidade'
+      description: 'ADR 0777. Exclusão lógica, só da própria unidade. Auditado.'
+      security: [{ session: [] }, { residentApp: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: resident_id, in: query, required: false, description: 'Vínculo (quem tem mais de uma unidade); padrão = o da sessão ou o primeiro', schema: { type: integer } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/ResidentPet' } } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { description: 'not_resident ou not_allowed (responsável financeiro só vê)', content: { application/json: { schema: { $ref: '#/components/schemas/ResidentError' } } } }
+        '404': { description: 'not_found (outra unidade ou já retirado)', content: { application/json: { schema: { $ref: '#/components/schemas/ResidentError' } } } }
   /resident/entries/{id}:
     get:
       operationId: getResidentEntry
