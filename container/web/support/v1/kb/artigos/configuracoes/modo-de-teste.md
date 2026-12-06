@@ -30,6 +30,8 @@ Todo e-mail enviado aparece em **Studio › Notificações**, já enviado ou com
 
 >! No **laboratório**, o modo de teste fica sempre ligado. Nenhum e-mail do laboratório vai para um endereço real.
 
+Os links dos e-mails (convite do morador, senha, boleto, atraso, prestação de contas e comunicado) usam o endereço do ambiente em que foram enviados. No laboratório eles abrem o próprio laboratório, por exemplo `https://www.connect.lab/convite`; na produção, o domínio do site. Um convite enviado antes desta correção ainda leva para o domínio do site: reenvie o convite.
+
 ## Passar para produção
 
 1. No servidor de produção, o `.env` precisa ter **uma vez só** a linha `ERP_MAIL_DELIVERY=production`. Ela é a trava que permite o envio de verdade.
