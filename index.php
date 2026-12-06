@@ -553,6 +553,8 @@ $route->post("/condominiums/{id}/management-fee", "ManagementFees:save", null, \
 $route->get("/condominiums/{id}/nfse-requests", "ManagementFees:requests", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/condominiums/{id}/nfse-requests", "ManagementFees:request", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/nfse-requests/{id}/cancel", "ManagementFees:cancel", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/condominiums/{id}/nfse", "CondominiumNfseApi:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/nfse-documents/{id}/issue", "CondominiumNfseApi:issue", null, \Source\Support\Middleware\ApiAuthenticated::class);
 // Minha empresa: o financeiro da própria Connect (ADR 0703), só para o Administrador global.
 $route->get("/company-finance/summary", "CompanyFinance:summary", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/company-finance/entries", "CompanyFinance:entries", null, \Source\Support\Middleware\ApiAuthenticated::class);

@@ -48,6 +48,7 @@ Cada banco aparece com a sua situação. Hoje o **Banco Inter**, o **Sicoob** e 
 
 - **Notificações no celular do morador** e **Notificações nos apps da equipe**: desligadas, os avisos só ficam registrados e nada chega ao celular. Para ligar, o servidor precisa ter o envio pronto no `.env`: `CONNECT_RESIDENT_PUSH=expo` e `TEAM_PUSH_DELIVERY=expo`.
 - **Notas fiscais (NFS-e)**: é a mesma chave de ERP › Configurações › Financeiro.
+- **Notas fiscais em produção**: com ela desligada, as notas dos condomínios vão para a produção restrita da Receita (teste, sem valor fiscal). Só pode ser ligada no servidor de produção; no laboratório fica travada. Veja [Nota fiscal do condomínio](artigo:nota-fiscal).
 
 Ligar qualquer coisa que sai de verdade pede **PRODUÇÃO** e a sua senha.
 

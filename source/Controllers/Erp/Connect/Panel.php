@@ -61,7 +61,7 @@ final class Panel extends Controller
         // Uso dos aplicativos (ADR 0732): moradores pela permissão de ver moradores; a equipe ainda pede erp.users.view.
         'CN-019' => 'erp.residents.view',
         // Telas que já pediam a permissão nos dados mas apareciam no menu para todos (ADR 0685): agora o menu esconde.
-        'AP-003' => 'erp.units.view', 'AP-167' => 'erp.units.view', 'CN-008' => 'erp.management_fees.view',
+        'AP-003' => 'erp.units.view', 'AP-167' => 'erp.units.view', 'CN-008' => 'erp.management_fees.view', 'CN-024' => 'erp.nfse.view',
         'AP-030' => 'erp.closing.view', 'AP-032' => 'erp.invoices.view', 'AP-033' => 'erp.agreements.view', 'AP-034' => 'erp.agreements.view',
         'AP-035' => 'erp.bank_charges.view', 'AP-036' => 'erp.bank_charges.view', 'AP-037' => 'erp.bank_charges.view', 'AP-038' => 'erp.bank_charges.view',
         'AP-051' => 'erp.entries.view', 'AP-079' => 'erp.entries.view', 'AP-042' => 'erp.meter_readings.view', 'AP-122' => 'erp.documents.view',

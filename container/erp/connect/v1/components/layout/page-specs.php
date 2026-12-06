@@ -286,6 +286,16 @@ return [
         'tabs' => ['Dados', 'Vínculos', 'Histórico'],
         'kpis' => [],
     ],
+    'CN-024' => [
+        'kind' => 'list',
+        'entity' => 'nota fiscal',
+        'gender' => 'a',
+        'columns' => ['Pago em:date', 'Unidade:unit', 'Tomador:person', 'Valor:money', 'Situação:status(Emitida|Falta dado|Recusada pela Receita)'],
+        'fields' => [],
+        'filters' => ['condo'],
+        'tabs' => [],
+        'kpis' => [],
+    ],
     'CN-019' => [
         'kind' => 'report',
         'entity' => 'acesso',

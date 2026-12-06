@@ -26,7 +26,7 @@ final class TestModeSettings
     /** Nome curto da tela => chave gravada. */
     public const SWITCHES = [
         'mail_test' => TestMode::MAIL_TEST, 'mail_to' => TestMode::MAIL_TO, 'mail_queue' => TestMode::MAIL_QUEUE,
-        'resident_push' => TestMode::RESIDENT_PUSH, 'team_push' => TestMode::TEAM_PUSH, 'nfse' => 'nfse.enabled',
+        'resident_push' => TestMode::RESIDENT_PUSH, 'team_push' => TestMode::TEAM_PUSH, 'nfse' => 'nfse.enabled', 'nfse_production' => TestMode::NFSE_PRODUCTION,
     ];
 
     /** Rótulo de cada banco na lista. */
@@ -58,6 +58,9 @@ final class TestModeSettings
             'resident_push' => ['on' => TestMode::push('resident') === 'expo', 'env' => $envPush('CONNECT_RESIDENT_PUSH')],
             'team_push' => ['on' => TestMode::push('team') === 'expo', 'env' => $envPush('TEAM_PUSH_DELIVERY')],
             'nfse' => ErpSettings::value($this->pdo, null, 'nfse.enabled') === true,
+            // Ambiente das notas do condomínio (ADR 0764): produção restrita (teste da Receita) ou produção.
+            'nfse_production' => TestMode::nfseProduction(),
+            'nfse_production_allowed' => defined('CONF_APP_ENV') && CONF_APP_ENV === 'production',
             'banks' => $this->banks(),
         ];
     }
@@ -111,6 +114,9 @@ final class TestModeSettings
             && strtolower(trim((string)(getenv($key === TestMode::TEAM_PUSH ? 'TEAM_PUSH_DELIVERY' : 'CONNECT_RESIDENT_PUSH') ?: 'log'))) !== 'expo') {
             throw new DomainException('Este servidor não tem o envio de notificações ligado: falta ' . ($key === TestMode::TEAM_PUSH ? 'TEAM_PUSH_DELIVERY' : 'CONNECT_RESIDENT_PUSH') . '=expo no .env.');
         }
+        if ($key === TestMode::NFSE_PRODUCTION && $normalized === true && !(defined('CONF_APP_ENV') && CONF_APP_ENV === 'production')) {
+            throw new DomainException('No laboratório as notas ficam sempre na produção restrita da Receita (o ambiente de teste). A produção só existe no servidor de produção.');
+        }
         if (TestMode::goesReal($key, $normalized)) {
             $this->assertConfirmed($user, $confirm, $password);
         }
@@ -119,6 +125,7 @@ final class TestModeSettings
             TestMode::MAIL_TEST => $normalized ? 'Modo de teste ligado: todo e-mail vai só para a caixa de teste.' : 'E-mails em produção: cada e-mail vai para quem deve receber.',
             TestMode::MAIL_TO => 'Caixa de teste salva.',
             TestMode::MAIL_QUEUE => $normalized ? 'Fila de e-mails ligada.' : 'Fila de e-mails pausada: nada sai até ligar de novo.',
+            TestMode::NFSE_PRODUCTION => $normalized ? 'Notas fiscais em produção: valem de verdade na Receita.' : 'Notas fiscais na produção restrita (teste da Receita).',
             default => $normalized ? 'Notificações no celular ligadas.' : 'Notificações no celular desligadas: só ficam registradas.',
         };
     }

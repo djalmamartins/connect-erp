@@ -22,8 +22,8 @@ final class ResidentEmailPolicyTest extends TestCase
 
     public function testOnlyTheFourOutboxEmailsAndTheMarkedAnnouncementAreAllowed(): void
     {
-        // Os quatro da fila (ADR 0601) e o comunicado que a equipe marcou "também por e-mail" (ADR 0736).
-        self::assertSame(['charge.due_today', 'charge.overdue', 'accountability.published', 'resident.invitation', 'announcement.email'], Policy::ALLOWED);
+        // Os quatro da fila (ADR 0601), o comunicado que a equipe marcou "também por e-mail" (ADR 0736) e a nota fiscal da taxa (ADR 0764).
+        self::assertSame(['charge.due_today', 'charge.overdue', 'accountability.published', 'resident.invitation', 'announcement.email', 'nfse.issued'], Policy::ALLOWED);
         foreach (['waitlist.called', 'invoice.issued', 'bank_charge.issued', 'agreement.created', 'agreement.breached', 'reservation.approved',
             'announcement.published', 'collection.reminder'] as $event) {
             self::assertFalse(Policy::allows($event), $event);
