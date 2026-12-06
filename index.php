@@ -694,6 +694,8 @@ $route->get("/assemblies/{id}/notice/pdf", "Assemblies:noticePdf", null, \Source
 $route->post("/assemblies/{id}/minutes-notes", "Assemblies:saveMinutesNotes", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/assemblies/{id}/minutes/pdf", "Assemblies:minutesPdf", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/assemblies/{id}/cancel", "Assemblies:cancel", null, \Source\Support\Middleware\ApiAuthenticated::class);
+// Editar a assembleia em rascunho ou convocada, com edital retificado (ADR 0780).
+$route->post("/assemblies/{id}/edit", "Assemblies:update", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/assemblies/{id}/attendance-report", "Assemblies:attendanceReport", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/assemblies/{id}/results", "Assemblies:results", null, \Source\Support\Middleware\ApiAuthenticated::class);
 // Conferência antes da assembleia (ADR 0211), somente leitura.

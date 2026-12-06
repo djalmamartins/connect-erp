@@ -1579,12 +1579,21 @@ foreach ($AS::PAGES as $asPage => $asKind) {
 }
 $html = $agreementPage('AP-018', 'pages/assemblies/assembly', $asData('manage'), 'real');
 $common($html, 'AP-018', 'Assembleia Virtual');
-$assert(str_contains($html, 'data-erp-assemblies') && str_contains($html, 'data-assembly-create') && str_contains($html, 'data-agenda-template') && str_contains($html, '/api/v1/assemblies')
+$assert(str_contains($html, 'data-erp-assemblies') && str_contains($html, 'data-assembly-form') && str_contains($html, 'data-agenda-template') && str_contains($html, '/api/v1/assemblies')
     && str_contains($html, 'AGO &lt;2026&gt;') && str_contains($html, '?assembleia=9') && str_contains($html, 'Em andamento') && !str_contains($html, 'Interface proposta'), 'AP-018: lista e nova assembleia');
 $html = $agreementPage('AP-018', 'pages/assemblies/assembly', $asData('manage', ['assemblyContext' => null]));
-$assert(!str_contains($html, 'data-assembly-create') && str_contains($html, 'Escolha um condomínio') && str_contains($html, 'Residencial &lt;Teste&gt;'), 'AP-018: sem condomínio não cria');
+$assert(!str_contains($html, 'data-assembly-form') && str_contains($html, 'Escolha um condomínio') && str_contains($html, 'Residencial &lt;Teste&gt;'), 'AP-018: sem condomínio não cria');
 $html = $agreementPage('AP-018', 'pages/assemblies/assembly', $asData('manage', ['assemblyDetail' => $asDetail(['status' => 'draft'])]));
 $assert(str_contains($html, '/api/v1/assemblies/9/convene') && str_contains($html, 'data-assembly-cancel') && !str_contains($html, '/api/v1/assemblies/9/open'), 'AP-018: rascunho convoca ou cancela');
+// ADR 0780: Editar no rascunho e na convocada (com o aviso do edital retificado), erro ao convocar com Editar, urgência e prazos do condomínio.
+$html = $agreementPage('AP-018', 'pages/assemblies/assembly', $asData('manage', ['assemblyNoticeDays' => ['normal' => 10, 'urgent' => 2], 'assemblyDetail' => $asDetail(['status' => 'draft', 'kind' => 'extraordinaria', 'urgent' => true, 'urgent_reason' => 'Prumada <B> rompida'])]));
+$assert(str_contains($html, '/api/v1/assemblies/9/edit') && str_contains($html, 'data-assembly-edit-box') && str_contains($html, 'data-assembly-action-error') && str_contains($html, 'data-mode="edit"')
+    && str_contains($html, 'Aprovar contas &lt;2025&gt;') && str_contains($html, 'Prumada &lt;B&gt; rompida') && str_contains($html, 'pelo menos 2 dias até a primeira convocação (convocação de urgência)')
+    && str_contains($html, 'value="2026-12-01T19:00"') && !str_contains($html, 'edital retificado'), 'AP-018: rascunho com Editar, urgência e prazo do condomínio');
+$html = $agreementPage('AP-018', 'pages/assemblies/assembly', $asData('manage', ['assemblyDetail' => $asDetail(['status' => 'convened'])]));
+$assert(str_contains($html, '/api/v1/assemblies/9/edit') && str_contains($html, 'edital retificado') && str_contains($html, 'art. 1.354'), 'AP-018: convocada edita com edital retificado');
+$html = $agreementPage('AP-018', 'pages/assemblies/assembly', $asData('manage', ['assemblyDetail' => $asDetail()]), 'open');
+$assert(!str_contains($html, '/api/v1/assemblies/9/edit'), 'AP-018: aberta não edita');
 $html = $agreementPage('AP-018', 'pages/assemblies/assembly', $asData('manage', ['canConvene' => false, 'assemblyDetail' => $asDetail(['status' => 'draft'])]));
 $assert(!str_contains($html, '/convene') && str_contains($html, 'permissão de enviar comunicados'), 'AP-018: convocar exige enviar comunicados');
 $html = $agreementPage('AP-018', 'pages/assemblies/assembly', $asData('manage', ['assemblyDetail' => $asDetail(), 'assemblyUnits' => [['id' => 4, 'label' => 'Apto <101>']], 'assemblyDocuments' => [['id' => 6, 'label' => 'Procuração <A>']]]), 'open');

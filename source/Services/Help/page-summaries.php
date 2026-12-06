@@ -57,6 +57,10 @@ return [
                 'title' => 'Cadastrar um condomínio novo',
             ],
             [
+                'id' => 'prazos-das-assembleias',
+                'title' => 'Prazos das assembleias',
+            ],
+            [
                 'id' => 'o-guia-depois-de-salvar',
                 'title' => 'O guia depois de salvar',
             ],
@@ -375,6 +379,14 @@ return [
             [
                 'id' => 'do-edital-a-ata',
                 'title' => 'Do edital à ata',
+            ],
+            [
+                'id' => 'editar-a-assembleia',
+                'title' => 'Editar a assembleia',
+            ],
+            [
+                'id' => 'o-que-diz-a-lei',
+                'title' => 'O que diz a lei',
             ],
         ],
     ],

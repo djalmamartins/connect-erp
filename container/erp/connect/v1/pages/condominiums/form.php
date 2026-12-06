@@ -115,6 +115,16 @@ $this->insert('components/layout/page-head', [
         </div>
     </fieldset>
 
+    <?php // Prazos da convocação de assembleia (ADR 0780): a lei não fixa, vale a convenção do condomínio. ?>
+    <fieldset class="erp-fieldset">
+        <legend>Assembleias</legend>
+        <div class="erp-form__grid">
+            <?= $field('assembly_notice_days', 'Antecedência do edital (dias)', 4, 'number', ['min' => 1, 'max' => 60, 'step' => 1, 'placeholder' => '8'], 'O que diz a convenção. Vazio fica 8 dias.') ?>
+            <?= $field('assembly_urgent_notice_days', 'Antecedência na urgência (dias)', 4, 'number', ['min' => 1, 'max' => 60, 'step' => 1, 'placeholder' => '1'], 'Só para convocação de urgência, se a convenção permitir. Vazio fica 1 dia.') ?>
+            <div class="erp-field erp-col-4"><span class="erp-field__label" aria-hidden="true">&nbsp;</span><span class="erp-field__hint">O Código Civil não fixa esses prazos: vale a convenção do condomínio. A segunda chamada espera 30 minutos na presencial e na híbrida e 15 minutos na virtual.</span></div>
+        </div>
+    </fieldset>
+
     <fieldset class="erp-fieldset">
         <legend>Conta bancária do condomínio</legend>
         <div class="erp-form__grid">
