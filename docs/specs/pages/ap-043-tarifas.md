@@ -15,6 +15,8 @@ FEITO (lista e formulário do motor de cadastros, condomínio da barra superior 
 - Campos: tipo, "de", "até" (vazio = sem limite), preço por m³ ou kWh e vigência.
 - Explicação no topo da tela e na dica do campo "De" de que "10,001" continua a faixa "0 a 10" (ADR 0642).
 - Reajuste em lote por percentual, com nova vigência, prévia e motivo (ADR 0259).
+- FEITO (ADR 0787): faixa pronta no select (`band`: fixa, 0-5, 5-10, 10-15, 15-20, 20-30 ... 90-100, 100+, outra) que
+  preenche De, Até e o nome; tarifa fixa cobrada todo mês, mesmo sem consumo, com as faixas somando por cima (Copasa).
 
 ## Modelo de dados e dependências
 FEITO: cadastro `tariffs` em `Definitions.php` (escopo opcional: sem condomínio é o padrão da Connect; o

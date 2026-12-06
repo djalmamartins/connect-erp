@@ -191,6 +191,21 @@ final class UnitScreens
             return ['meterSheet' => null] + $data;
         }
         $data['canManageReadings'] = Access::can('erp.meter_readings.manage', $user);
+        // Faturas da competência (ADR 0787): no Faturar, a água/gás vai no boleto da fatura da unidade.
+        $data['meterInvoices'] = [];
+        if ($context !== null && Access::can('erp.invoices.view', $user)) {
+            try {
+                $list = (new \Source\Services\Erp\Invoices())->list($user, $context, ['competence' => $competence]);
+                foreach ($list['data'] as $invoice) {
+                    if ($invoice['status'] !== 'cancelled') {
+                        $data['meterInvoices'][] = ['invoice_type_id' => (int)$invoice['invoice_type_id'], 'type_name' => (string)$invoice['type_name'],
+                            'due_on' => (string)$invoice['due_on'], 'status_label' => (string)$invoice['status_label']];
+                    }
+                }
+            } catch (\Throwable $error) {
+                \Source\Support\AppLogger::exception($error, 'erp', ['event_type' => 'meter_invoices_failed']);
+            }
+        }
         return $data;
     }
 

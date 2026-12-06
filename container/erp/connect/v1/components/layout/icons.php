@@ -59,5 +59,9 @@ return [
     'sparkle' => '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',
     // Pix (losango) e código de barras do boleto: ações da lista de boletos (teste do manual, 01/12/2026).
     'pix' => '<path d="M12 3.5 20.5 12 12 20.5 3.5 12Z"/><path d="m8.5 12 3.5-3.5 3.5 3.5-3.5 3.5Z"/>',
+    // Tipo do relógio na lista de Leituras (pedido do Djalma, 06/12/2026): gota da água, chama do gás e raio da energia.
+    'drop' => '<path d="M12 3c3.2 4 6 7.4 6 10.6A6 6 0 0 1 6 13.6C6 10.4 8.8 7 12 3Z"/>',
+    'flame' => '<path d="M12 21a6 6 0 0 0 6-6c0-3.8-2.6-6.2-4.2-9.5-.6 2.4-1.8 3.8-3.3 4.9C9.8 8.9 9.3 7.4 9.6 6 7.6 8 6 10.8 6 15a6 6 0 0 0 6 6Z"/><path d="M12 21a2.5 2.5 0 0 0 2.5-2.5c0-1.8-1.3-2.7-2.5-4.5-1.2 1.8-2.5 2.7-2.5 4.5A2.5 2.5 0 0 0 12 21Z"/>',
+    'bolt' => '<path d="M13 2 4.5 13.5H12L11 22l8.5-11.5H12L13 2Z"/>',
     'barcode' => '<path d="M4 6v12M7 6v12M10 6v12M14 6v12M16 6v12M20 6v12"/>',
 ];
