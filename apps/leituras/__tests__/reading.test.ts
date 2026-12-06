@@ -11,6 +11,8 @@ import {
   issueTag,
   maskReading,
   nextMeter,
+  byUnit,
+  unitSiblings,
   parseReading,
   toInput,
   toMaskedInput,
@@ -81,18 +83,33 @@ describe('números lidos na foto', () => {
 });
 
 describe('próximo relógio', () => {
-  const meter = (id: number, kind: Meter['kind']): Meter => ({
-    meter_id: id, kind, unit: 'm³', number: `H${id}`, where: null, unit_id: id, unit_label: `Apto ${id}`, previous_reading: 0, previous_read_on: null, average: null, reading: null, issues: [],
+  const meter = (id: number, kind: Meter['kind'], unit: number | null, label: string): Meter => ({
+    meter_id: id, kind, unit: 'm³', number: `H${id}`, where: null, unit_id: unit, unit_label: label, previous_reading: 0, previous_read_on: null, average: null, reading: null, issues: [],
   });
-  const meters = [meter(1, 'agua'), meter(2, 'agua'), meter(3, 'agua'), meter(4, 'gas')];
+  // Como o ERP manda: todos os de água e depois todos os de gás.
+  const meters = [
+    meter(1, 'agua', 101, '101'), meter(2, 'agua', 102, '102'), meter(3, 'agua', 1001, '1001'), meter(4, 'agua', 201, '201'),
+    meter(5, 'gas', 101, '101'), meter(6, 'gas', 102, '102'), meter(7, 'gas', 201, '201'), meter(8, 'agua', null, ''),
+  ];
+  const state = (done: number[]) => (m: Meter): MeterState => (done.includes(m.meter_id) ? 'done' : 'todo');
 
-  it('segue no mesmo tipo, volta para os que ficaram para trás e passa ao outro tipo', () => {
-    const state = (done: number[]) => (m: Meter): MeterState => (done.includes(m.meter_id) ? 'done' : 'todo');
+  it('caminho por unidade: 101 água e gás, 102, 201, 1001 (ordem natural), área comum no fim (ADR 0785)', () => {
+    expect(byUnit(meters).map((m) => m.meter_id)).toEqual([1, 5, 2, 6, 4, 7, 3, 8]);
+    expect(unitSiblings(meters, meters[0]).map((m) => m.kind)).toEqual(['agua', 'gas']);
+  });
+
+  it('fez a água da unidade, vem o gás da mesma unidade; depois a unidade seguinte', () => {
     expect(nextMeter(meters, state([]), null)?.meter_id).toBe(1);
-    expect(nextMeter(meters, state([1]), 1)?.meter_id).toBe(2);
-    expect(nextMeter(meters, state([2, 3]), 3)?.meter_id).toBe(1);
-    expect(nextMeter(meters, state([1, 2, 3]), 3)?.meter_id).toBe(4);
-    expect(nextMeter(meters, state([1, 2, 3, 4]), 4)).toBeNull();
+    expect(nextMeter(meters, state([1]), 1)?.meter_id).toBe(5);
+    expect(nextMeter(meters, state([1, 5]), 5)?.meter_id).toBe(2);
+    // Começou pelo gás: volta para a água da mesma unidade antes de sair dela.
+    expect(nextMeter(meters, state([6]), 6)?.meter_id).toBe(2);
+  });
+
+  it('no fim volta para o que ficou para trás e termina com null', () => {
+    expect(nextMeter(meters, state([2, 4, 6, 7, 3, 8]), 8)?.meter_id).toBe(1);
+    expect(nextMeter(meters, state([1, 2, 3, 4, 5, 6, 7]), 7)?.meter_id).toBe(8);
+    expect(nextMeter(meters, state([1, 2, 3, 4, 5, 6, 7, 8]), 8)).toBeNull();
   });
 });
 

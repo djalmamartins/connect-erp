@@ -172,21 +172,46 @@ export function meterKey(meterId: number, competence: string): string {
 
 export type MeterState = 'done' | 'pending' | 'failed' | 'skipped' | 'todo';
 
+const KIND_ORDER: Record<Kind, number> = { agua: 0, gas: 1, energia: 2 };
+
 /**
- * Próximo relógio a ler: o primeiro depois do atual, do mesmo tipo, sem leitura no ERP, sem leitura esperando envio e
- * não pulado; acabou o tipo, o primeiro de outro tipo; acabou tudo, null.
+ * Ordem do caminho no prédio (ADR 0785): unidade por unidade ("101", "102", "201"... com número em ordem natural),
+ * e dentro da unidade água, gás e energia. Relógio sem unidade (da área comum) vai no fim. Regra pura.
+ */
+export function byUnit(meters: Meter[]): Meter[] {
+  const label = (m: Meter) => m.unit_label || `~${m.number}`;
+  return [...meters].sort(
+    (a, b) =>
+      Number(a.unit_id === null) - Number(b.unit_id === null) ||
+      label(a).localeCompare(label(b), 'pt-BR', { numeric: true, sensitivity: 'base' }) ||
+      (a.unit_id ?? 0) - (b.unit_id ?? 0) ||
+      KIND_ORDER[a.kind] - KIND_ORDER[b.kind] ||
+      a.number.localeCompare(b.number, 'pt-BR', { numeric: true }),
+  );
+}
+
+/** Os outros relógios da mesma unidade (água e gás do 101), na ordem do caminho. */
+export function unitSiblings(meters: Meter[], current: Meter): Meter[] {
+  if (current.unit_id === null) return [current];
+  return byUnit(meters.filter((m) => m.unit_id === current.unit_id));
+}
+
+/**
+ * Próximo relógio a ler (ADR 0785): primeiro o que falta na mesma unidade (fez a água do 101, vem o gás do 101); depois
+ * a unidade seguinte no caminho; no fim, volta para os que ficaram para trás. Só conta o que não tem leitura no ERP,
+ * não espera envio e não foi pulado. Acabou tudo, null.
  */
 export function nextMeter(meters: Meter[], state: (m: Meter) => MeterState, currentId: number | null = null): Meter | null {
-  const open = (m: Meter) => state(m) === 'todo';
-  const current = currentId === null ? null : meters.find((m) => m.meter_id === currentId) ?? null;
-  if (current) {
-    const index = meters.indexOf(current);
-    const sameKind = meters.slice(index + 1).find((m) => m.kind === current.kind && open(m));
-    if (sameKind) return sameKind;
-    const before = meters.slice(0, index).find((m) => m.kind === current.kind && open(m));
-    if (before) return before;
+  const open = (m: Meter) => state(m) === 'todo' && m.meter_id !== currentId;
+  const path = byUnit(meters);
+  const index = currentId === null ? -1 : path.findIndex((m) => m.meter_id === currentId);
+  if (index >= 0) {
+    const current = path[index];
+    const sameUnit = current.unit_id !== null ? path.find((m) => m.unit_id === current.unit_id && open(m)) : undefined;
+    if (sameUnit) return sameUnit;
+    return path.slice(index + 1).find(open) ?? path.slice(0, index).find(open) ?? null;
   }
-  return meters.find((m) => m.meter_id !== currentId && open(m)) ?? null;
+  return path.find(open) ?? null;
 }
 
 /** "a 40 m daqui", "a 1,2 km daqui" ou "" sem distância. */

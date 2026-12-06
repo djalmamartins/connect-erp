@@ -43,7 +43,9 @@ Prédio que ainda não tem localização aparece no fim da lista. Ao chegar nele
 2. A câmera abre com a unidade e o número do relógio no alto. Ponha o relógio no **quadrado verde**, com os números na **faixa tracejada**. Use o raio para ligar a lanterna em lugar escuro.
 3. Segure o celular parado. O app lê os números sozinho e, quando lê o mesmo número duas vezes seguidas, abre a conferência já preenchida, sem precisar tocar no botão. Se demorar, tire a foto pelo botão. Os pretos são a parte inteira e os vermelhos (litros) entram como decimais.
 4. Na tela **Conferir a leitura**, confira o número com o relógio. Toque nas caixas para corrigir. Aparecem a leitura anterior e o consumo do mês.
-5. Toque em **Confirmar e ir para o próximo**. A leitura vai para o ERP na hora e o app já abre o próximo relógio do mesmo tipo.
+5. Toque em **Confirmar e ir para o próximo**. A leitura vai para o ERP na hora e o app já abre o próximo relógio. O caminho é **por unidade**: depois da água do 101 vem o gás do 101, e só então o 102. Assim você não precisa percorrer o prédio duas vezes.
+
+> No alto da câmera e da conferência ficam os botões **Água**, **Gás** e **Energia** da mesma unidade. Toque para trocar de relógio sem sair da unidade; o que já foi lido aparece com ✓.
 
 Sem acesso ao relógio (morador viajando, caixa trancada) ou relógio quebrado, toque em **Pular**. O relógio fica marcado como pulado no celular e continua sem leitura no ERP. Para ler depois, toque nele na aba **Prédio**.
 

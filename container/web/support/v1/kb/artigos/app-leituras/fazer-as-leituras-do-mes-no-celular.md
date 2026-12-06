@@ -28,7 +28,7 @@ legenda: Início do Connect Leituras
 2. Toque em {{Fazer leitura}}. O app abre o **próximo relógio** da sequência, com a unidade e onde ele fica.
 3. Ponha o relógio no **quadrado verde**, com os números na faixa tracejada, e segure parado. O app lê os números sozinho e abre a conferência preenchida. Se demorar, tire a foto pelo botão.
 4. Confira o número na tela **Conferir a leitura**. Se o app leu errado, toque nos números e corrija. Na água e no gás, digite só os números: a vírgula entra sozinha antes dos 3 últimos.
-5. Toque em {{Confirmar e ir para o próximo}}. A leitura vai para o ERP com a foto, e o app abre o próximo relógio.
+5. Toque em {{Confirmar e ir para o próximo}}. A leitura vai para o ERP com a foto, e o app abre o próximo relógio da **mesma unidade** (depois da água, o gás) e só então a unidade seguinte. Os botões **Água** e **Gás** no alto trocam de relógio na mesma unidade.
 
 ```tela app-leituras-conferir
 app: leituras

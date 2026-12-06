@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Kind, Meter } from '../../src/api/leituras';
 import { useWork } from '../../src/lib/WorkContext';
-import { formatReading, issueTag, KIND_LABEL, meterKey, type MeterState } from '../../src/lib/reading';
+import { byUnit, formatReading, issueTag, KIND_LABEL, meterKey, type MeterState } from '../../src/lib/reading';
 import { colors, fonts, radius, space } from '../../src/theme';
 import { dialog } from '../../src/ui/Dialog';
 import { Body, Button, Card, Empty, ErrorBox, Loading, Screen } from '../../src/ui/kit';
@@ -32,7 +32,8 @@ export default function Predio() {
 
   const item = (m: Meter) => work.queue.items.find((i) => i.key === meterKey(m.meter_id, competence));
   const look = (m: Meter) => m.issues.length > 0 || item(m)?.flagged === true || work.meterState(m) === 'failed';
-  const meters = (route?.meters ?? []).filter((m) => m.kind === current);
+  // Na ordem do caminho (unidade por unidade, ADR 0785).
+  const meters = byUnit(route?.meters ?? []).filter((m) => m.kind === current);
   const shown = meters.filter((m) => (filter === 'all' ? true : filter === 'todo' ? work.meterState(m) === 'todo' : look(m)));
   const pending = work.pendingFor(building?.id ?? null);
 

@@ -9,7 +9,7 @@ import type { Meter } from '../../src/api/leituras';
 import { today } from '../../src/lib/format';
 import { currentPosition } from '../../src/lib/location';
 import { cropToFrame, frameOnPhoto, ocrAvailable, readFrame, shrinkForUpload, squareAround } from '../../src/lib/ocr';
-import { AUTO_DECIMALS, checkConsumption, consumption, formatReading, guessReading, KIND_LABEL, KIND_METER, maskReading, meterKey, nextMeter, parseReading, toInput, toMaskedInput, type Check } from '../../src/lib/reading';
+import { AUTO_DECIMALS, checkConsumption, consumption, formatReading, guessReading, KIND_LABEL, KIND_METER, maskReading, meterKey, nextMeter, unitSiblings, parseReading, toInput, toMaskedInput, type Check } from '../../src/lib/reading';
 import { useWork } from '../../src/lib/WorkContext';
 import { colors, fonts, radius, space } from '../../src/theme';
 import { dialog } from '../../src/ui/Dialog';
@@ -218,13 +218,11 @@ function CameraStep({ meter, onShot, onTypeInstead, onSkip }: { meter: Meter; on
           <Text style={styles.camSub}>
             {KIND_METER[meter.kind]} nº {meter.number}
           </Text>
+          <UnitSwitch meter={meter} dark />
         </View>
         <Pressable onPress={() => setTorch((t) => !t)} hitSlop={12} accessibilityRole="button" accessibilityLabel={torch ? 'Desligar a lanterna' : 'Ligar a lanterna'}>
           <Ionicons name={torch ? 'flash' : 'flash-outline'} size={24} color="#fff" />
         </Pressable>
-      </View>
-      <View style={styles.kindPill}>
-        <Text style={styles.kindPillText}>{KIND_LABEL[meter.kind]}</Text>
       </View>
       <View pointerEvents="none" style={[styles.hintWrap, view ? { top: Math.min(view.height * 0.72, squareAround(view, box(view)).y + squareAround(view, box(view)).height + space[4]) } : null]}>
         <Text style={styles.hint}>
@@ -365,6 +363,7 @@ function CheckStep({ meter, shot, ocr, value, setValue, onRetake }: { meter: Met
               </Text>
             </View>
           </View>
+          <UnitSwitch meter={meter} />
 
           {shot ? (
             <Card style={styles.photoCard} onPress={() => setZoom((z) => !z)} accessibilityLabel="Ampliar a foto">
@@ -433,6 +432,38 @@ function CheckStep({ meter, shot, ocr, value, setValue, onRetake }: { meter: Met
   );
 }
 
+/**
+ * Água, gás e energia da mesma unidade lado a lado (ADR 0785): o leiturista que está no 101 faz a água e troca para o
+ * gás sem atravessar o prédio. Com um relógio só na unidade, mostra só o tipo. Feito ou guardado aparece com ✓.
+ */
+function UnitSwitch({ meter, dark = false }: { meter: Meter; dark?: boolean }) {
+  const work = useWork();
+  const siblings = work.route ? unitSiblings(work.route.meters, meter) : [meter];
+  return (
+    <View style={[styles.switchRow, dark ? styles.switchRowDark : null]} accessibilityRole="tablist">
+      {siblings.map((m) => {
+        const current = m.meter_id === meter.meter_id;
+        const state = work.meterState(m);
+        const done = state === 'done' || state === 'pending';
+        return (
+          <Pressable
+            key={m.meter_id}
+            onPress={() => (current ? undefined : router.replace(`/leitura/${m.meter_id}` as Href))}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: current }}
+            accessibilityLabel={`${KIND_LABEL[m.kind]}${done ? ', já lido' : ''}`}
+            hitSlop={6}
+            style={[styles.switchPill, dark ? styles.switchPillDark : null, current ? styles.switchPillOn : null]}
+          >
+            {done ? <Ionicons name="checkmark" size={14} color={current ? colors.text : dark ? '#fff' : colors.success} /> : null}
+            <Text style={[styles.switchText, dark && !current ? { color: '#fff' } : null]}>{KIND_LABEL[m.kind]}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 function CheckBox({ check, unit }: { check: Check; unit: string }) {
   if (check.kind === 'negative') {
     return <Text style={[styles.box, styles.boxBad]}>Menor que a leitura anterior. Confira o número.</Text>;
@@ -460,8 +491,12 @@ const styles = StyleSheet.create({
   camTop: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space[4], gap: space[3] },
   camTitle: { fontFamily: fonts.bold, fontSize: 17, color: '#fff' },
   camSub: { fontFamily: fonts.regular, fontSize: 12, color: 'rgba(255,255,255,0.8)' },
-  kindPill: { position: 'absolute', top: '21%', alignSelf: 'center', backgroundColor: '#fff', borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 6 },
-  kindPillText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.text },
+  switchRow: { flexDirection: 'row', gap: space[2], alignSelf: 'center', marginTop: space[2] },
+  switchRowDark: { marginTop: 8 },
+  switchPill: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 6, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  switchPillDark: { borderColor: 'rgba(255,255,255,0.5)', backgroundColor: 'rgba(0,0,0,0.35)' },
+  switchPillOn: { backgroundColor: '#fff', borderColor: '#fff' },
+  switchText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.text },
   hintWrap: { position: 'absolute', top: '62%', left: space[6], right: space[6], alignItems: 'center', gap: 4 },
   hint: { fontFamily: fonts.regular, fontSize: 15, color: '#fff', textAlign: 'center' },
   hintSmall: { fontFamily: fonts.regular, fontSize: 13, color: 'rgba(255,255,255,0.75)', textAlign: 'center' },
