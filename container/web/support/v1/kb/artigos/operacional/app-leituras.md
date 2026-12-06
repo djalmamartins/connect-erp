@@ -40,14 +40,18 @@ Prédio que ainda não tem localização aparece no fim da lista. Ao chegar nele
 ## Fazer a leitura
 
 1. No **Início**, veja quantos relógios faltam de cada tipo e qual é o próximo. Toque em **Fazer leitura**.
-2. A câmera abre com a unidade e o número do relógio no alto. Enquadre **só os números** no retângulo verde. Use o raio para ligar a lanterna em lugar escuro.
-3. Tire a foto. O celular lê os números sozinho: os pretos são a parte inteira e os vermelhos (litros) entram como decimais.
+2. A câmera abre com a unidade e o número do relógio no alto. Ponha o relógio no **quadrado verde**, com os números na **faixa tracejada**. Use o raio para ligar a lanterna em lugar escuro.
+3. Segure o celular parado. O app lê os números sozinho e, quando lê o mesmo número duas vezes seguidas, abre a conferência já preenchida, sem precisar tocar no botão. Se demorar, tire a foto pelo botão. Os pretos são a parte inteira e os vermelhos (litros) entram como decimais.
 4. Na tela **Conferir a leitura**, confira o número com o relógio. Toque nas caixas para corrigir. Aparecem a leitura anterior e o consumo do mês.
 5. Toque em **Confirmar e ir para o próximo**. A leitura vai para o ERP na hora e o app já abre o próximo relógio do mesmo tipo.
 
 Sem acesso ao relógio (morador viajando, caixa trancada) ou relógio quebrado, toque em **Pular**. O relógio fica marcado como pulado no celular e continua sem leitura no ERP. Para ler depois, toque nele na aba **Prédio**.
 
-> A foto não sai do celular para ser lida. Ela só vai para o ERP junto com a leitura, sem os dados de localização da foto.
+> A foto não sai do celular para ser lida. Fica guardada só o **quadrado verde**, pequeno (cerca de 100 KB), e vai para o ERP junto com a leitura, sem os dados de localização da foto.
+
+> Ao digitar a leitura da água ou do gás, a **vírgula entra sozinha** antes dos 3 últimos números: digite todos os números do relógio, pretos e vermelhos, sem vírgula. Na energia não há vírgula automática.
+
+> A leitura automática só existe no app instalado. No Expo Go (versão de teste), tire a foto e digite o número.
 
 >! Confira sempre o número antes de confirmar. A leitura automática ajuda, mas quem responde pela leitura é quem confirma.
 

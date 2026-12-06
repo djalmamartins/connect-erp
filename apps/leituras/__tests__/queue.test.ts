@@ -1,6 +1,6 @@
 import { ApiError } from '../src/api/client';
 import { readingFields } from '../src/api/leituras';
-import { frameOnPhoto } from '../src/lib/ocr';
+import { frameOnPhoto, squareAround } from '../src/lib/ocr';
 import { afterAttempt, dropOldSkips, EMPTY, isOffline, put, skip, type QueueItem } from '../src/lib/queue';
 
 const item = (meterId: number, reading = '10'): QueueItem => ({
@@ -63,5 +63,15 @@ describe('envio e foto', () => {
     expect(f.height).toBeCloseTo(102 / 800, 3);
     expect(f.x).toBeGreaterThan(0.1);
     expect(f.x + f.width).toBeLessThan(0.9);
+  });
+
+  it('quadrado do relógio em volta da faixa dos números, sem sair da tela (ADR 0784)', () => {
+    const sq = squareAround({ width: 400, height: 800 }, { x: 40, y: 272, width: 320, height: 102 });
+    expect(sq).toEqual({ x: 40, y: 163, width: 320, height: 320 });
+    // Foto 3000×4000: o quadrado vira um quadrado em pixels (mesma escala nos dois lados).
+    const f = frameOnPhoto({ width: 400, height: 800 }, { width: 3000, height: 4000 }, sq, 0);
+    expect(f.width * 3000).toBeCloseTo(f.height * 4000, 0);
+    // Faixa no alto da tela: o quadrado encosta no topo em vez de sair.
+    expect(squareAround({ width: 400, height: 800 }, { x: 40, y: 10, width: 320, height: 102 }).y).toBe(0);
   });
 });

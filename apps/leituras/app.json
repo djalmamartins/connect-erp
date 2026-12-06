@@ -12,7 +12,11 @@
       "bundleIdentifier": "br.com.connectcondominios.leituras",
       "infoPlist": {
         "NSCameraUsageDescription": "A câmera fotografa o relógio de água, gás ou energia para ler os números e guardar a foto com a leitura.",
-        "NSLocationWhenInUseUsageDescription": "A localização acha o prédio onde você está para abrir os relógios dele."
+        "NSLocationWhenInUseUsageDescription": "A localização acha o prédio onde você está para abrir os relógios dele.",
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": false,
+          "NSAllowsLocalNetworking": true
+        }
       }
     },
     "android": {

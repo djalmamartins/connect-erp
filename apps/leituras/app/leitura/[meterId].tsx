@@ -8,18 +8,23 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Meter } from '../../src/api/leituras';
 import { today } from '../../src/lib/format';
 import { currentPosition } from '../../src/lib/location';
-import { frameOnPhoto, ocrAvailable, readFrame, shrinkForUpload } from '../../src/lib/ocr';
-import { checkConsumption, consumption, formatReading, guessReading, KIND_LABEL, KIND_METER, meterKey, nextMeter, parseReading, toInput, type Check } from '../../src/lib/reading';
+import { cropToFrame, frameOnPhoto, ocrAvailable, readFrame, shrinkForUpload, squareAround } from '../../src/lib/ocr';
+import { AUTO_DECIMALS, checkConsumption, consumption, formatReading, guessReading, KIND_LABEL, KIND_METER, maskReading, meterKey, nextMeter, parseReading, toInput, toMaskedInput, type Check } from '../../src/lib/reading';
 import { useWork } from '../../src/lib/WorkContext';
 import { colors, fonts, radius, space } from '../../src/theme';
 import { dialog } from '../../src/ui/Dialog';
 import { Body, Button, Card, Loading } from '../../src/ui/kit';
 import { KindIcon } from '../../src/ui/parts';
 
-type Shot = { uri: string; width: number; height: number };
+/** cropped: já recortada no quadrado e pequena (ADR 0784), vai assim para o ERP. */
+type Shot = { uri: string; width: number; height: number; cropped?: boolean };
 
 /** Topo da moldura dos números, em fração da altura da tela. */
 const FRAME_TOP = 0.34;
+
+/** Leitura ao mirar (ADR 0784): intervalo entre as tentativas e quantas leituras iguais seguidas preenchem sozinho. */
+const AIM_INTERVAL_MS = 900;
+const AIM_MATCHES = 2;
 
 /**
  * Leitura de um relógio (ADR 0695): câmera com a moldura nos números, leitura dos números na foto no próprio
@@ -34,7 +39,9 @@ export default function Leitura() {
   const start = useMemo(() => {
     if (!meter) return { known: '', photo: null as string | null };
     const local = work.queue.items.find((i) => i.key === meterKey(meter.meter_id, work.competence));
-    return { known: local?.input.reading ?? (meter.reading ? toInput(meter.reading.reading) : ''), photo: local?.photoUri ?? null };
+    // Já na máscara do tipo (vírgula automática da água e do gás, ADR 0784).
+    const saved = local ? parseReading(local.input.reading) : meter.reading ? meter.reading.reading : null;
+    return { known: toMaskedInput(saved, AUTO_DECIMALS[meter.kind]), photo: local?.photoUri ?? null };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [meterId, meter === null]);
   const [shot, setShot] = useState<Shot | null>(start.photo ? { uri: start.photo, width: 0, height: 0 } : null);
@@ -64,7 +71,7 @@ export default function Leitura() {
       onShot={(s, guess) => {
         setShot(s);
         setOcr(guess);
-        setValue(guess !== null ? toInput(guess) : '');
+        setValue(guess !== null ? toMaskedInput(guess, AUTO_DECIMALS[meter.kind]) : '');
         setPhase('check');
       }}
       onTypeInstead={() => setPhase('check')}
@@ -103,28 +110,78 @@ function CameraStep({ meter, onShot, onTypeInstead, onSkip }: { meter: Meter; on
   const [view, setView] = useState<LayoutRectangle | null>(null);
   const frameWidth = Math.min(width - 64, 320);
   const frameHeight = Math.round(frameWidth * 0.32);
+  // Leitura ao mirar: o que foi visto por último, para mostrar na tela enquanto confirma.
+  const [seen, setSeen] = useState<number | null>(null);
+  const working = useRef(false);
+  const done = useRef(false);
+  const box = (v: LayoutRectangle) => ({ x: (v.width - frameWidth) / 2, y: v.height * FRAME_TOP, width: frameWidth, height: frameHeight });
 
   useEffect(() => {
     if (permission && !permission.granted && permission.canAskAgain) void requestPermission();
   }, [permission, requestPermission]);
 
+  // Leitura ao mirar (ADR 0784): só onde a leitura existe (versão instalada, não o Expo Go). Tira fotos sem som a cada
+  // AIM_INTERVAL_MS, lê os números dentro da moldura e, quando o mesmo número aparece AIM_MATCHES vezes seguidas,
+  // usa aquela foto e abre a conferência com o número preenchido. A pessoa ainda confere antes de enviar.
+  useEffect(() => {
+    if (!ocrAvailable() || !ready || !view) return;
+    let stopped = false;
+    let last: number | null = null;
+    let matches = 0;
+    const timer = setInterval(() => {
+      if (stopped || done.current || working.current || !camera.current) return;
+      working.current = true;
+      void (async () => {
+        try {
+          const photo = await camera.current!.takePictureAsync({ quality: 0.7, exif: false, shutterSound: false });
+          if (stopped || done.current) return;
+          const s = { uri: photo.uri, width: photo.width, height: photo.height };
+          const texts = await readFrame(s.uri, s, frameOnPhoto(view, s, box(view)), false);
+          const guess = guessReading(texts, meter.previous_reading, meter.average).value;
+          matches = guess !== null && guess === last ? matches + 1 : guess !== null ? 1 : 0;
+          last = guess;
+          if (!stopped) setSeen(guess);
+          if (guess !== null && matches >= AIM_MATCHES && !stopped && !done.current) {
+            done.current = true;
+            onShot(await cropToFrame(s.uri, s, frameOnPhoto(view, s, squareAround(view, box(view)), 0)), guess);
+          }
+        } catch {
+          // Foto ou leitura falhou nesta volta: tenta na próxima.
+        } finally {
+          working.current = false;
+        }
+      })();
+    }, AIM_INTERVAL_MS);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, view, meter.meter_id]);
+
   async function take() {
-    if (!camera.current || busy) return;
+    if (!camera.current || busy || done.current) return;
     setBusy(true);
+    // Espera a volta da leitura ao mirar terminar, para a câmera não tirar duas fotos ao mesmo tempo.
+    for (let i = 0; working.current && i < 30; i++) await new Promise((r) => setTimeout(r, 100));
+    if (done.current) return;
+    working.current = true;
     try {
       const photo = await camera.current.takePictureAsync({ quality: 0.85, exif: false, shutterSound: false });
       const s = { uri: photo.uri, width: photo.width, height: photo.height };
       let guess: number | null = null;
       if (ocrAvailable() && view) {
         // A moldura fica centralizada, com o topo a 34% da altura da tela (como no desenho abaixo).
-        const box = { x: (view.width - frameWidth) / 2, y: view.height * FRAME_TOP, width: frameWidth, height: frameHeight };
-        const texts = await readFrame(s.uri, s, frameOnPhoto(view, s, box));
+        const texts = await readFrame(s.uri, s, frameOnPhoto(view, s, box(view)));
         guess = guessReading(texts, meter.previous_reading, meter.average).value;
       }
-      onShot(s, guess);
+      done.current = true;
+      // Guarda só o quadrado verde, pequeno (ADR 0784); a leitura dos números usou a foto inteira, acima.
+      onShot(view ? await cropToFrame(s.uri, s, frameOnPhoto(view, s, squareAround(view, box(view)), 0)) : s, guess);
     } catch {
       await dialog.notice({ title: 'Não deu para tirar a foto', message: 'Tente de novo ou digite o número.', tone: 'error' });
     } finally {
+      working.current = false;
       setBusy(false);
     }
   }
@@ -146,9 +203,12 @@ function CameraStep({ meter, onShot, onTypeInstead, onSkip }: { meter: Meter; on
     <View style={[styles.fill, styles.dark]} onLayout={(e) => setView(e.nativeEvent.layout)}>
       <StatusBar style="light" />
       <CameraView ref={camera} style={StyleSheet.absoluteFill} facing="back" enableTorch={torch} onCameraReady={() => setReady(true)} />
-      <View pointerEvents="none" style={[styles.frameWrap, { top: `${FRAME_TOP * 100}%` }]}>
-        <View style={[styles.frame, { width: frameWidth, height: frameHeight }]} />
-      </View>
+      {view ? (
+        // Quadrado verde = o que fica guardado na foto; a faixa clara dentro dele = onde ficam os números.
+        <View pointerEvents="none" style={[styles.square, squareStyle(squareAround(view, box(view)))]}>
+          <View style={[styles.band, { width: frameWidth - 24, height: frameHeight, top: box(view).y - squareAround(view, box(view)).y }]} />
+        </View>
+      ) : null}
       <View style={[styles.camTop, { paddingTop: insets.top + space[2] }]}>
         <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Fechar">
           <Ionicons name="close" size={28} color="#fff" />
@@ -166,12 +226,16 @@ function CameraStep({ meter, onShot, onTypeInstead, onSkip }: { meter: Meter; on
       <View style={styles.kindPill}>
         <Text style={styles.kindPillText}>{KIND_LABEL[meter.kind]}</Text>
       </View>
-      <View pointerEvents="none" style={styles.hintWrap}>
+      <View pointerEvents="none" style={[styles.hintWrap, view ? { top: Math.min(view.height * 0.72, squareAround(view, box(view)).y + squareAround(view, box(view)).height + space[4]) } : null]}>
         <Text style={styles.hint}>
-          Enquadre só os <Text style={{ fontFamily: fonts.bold }}>números</Text> no retângulo.
+          Relógio no <Text style={{ fontFamily: fonts.bold }}>quadrado verde</Text>, números na faixa tracejada.
         </Text>
         <Text style={styles.hintSmall}>
-          {ocrAvailable() ? 'Os vermelhos (litros) entram como decimais. Você confere antes de enviar.' : 'Nesta versão o app não lê sozinho: depois da foto, digite o número.'}
+          {ocrAvailable()
+            ? seen !== null
+              ? `Lendo: ${formatReading(seen)}. Segure parado mais um instante…`
+              : 'Segure parado: o app lê sozinho e preenche. Os vermelhos (litros) entram como decimais.'
+            : 'No Expo Go o app não lê sozinho: tire a foto e digite o número.'}
         </Text>
       </View>
       <View style={[styles.camBottom, { paddingBottom: insets.bottom + space[5] }]}>
@@ -237,7 +301,10 @@ function CheckStep({ meter, shot, ocr, value, setValue, onRetake }: { meter: Met
     setSaving(true);
     try {
       const here = await currentPosition();
-      const photo = shot && shot.width > 0 ? await shrinkForUpload(shot.uri, shot) : shot ? { uri: shot.uri, name: 'leitura.jpg', type: 'image/jpeg' } : null;
+      const photo = shot?.cropped
+        ? { uri: shot.uri, name: 'leitura.jpg', type: 'image/jpeg' }
+        : shot && shot.width > 0
+          ? await shrinkForUpload(shot.uri, shot) : shot ? { uri: shot.uri, name: 'leitura.jpg', type: 'image/jpeg' } : null;
       const key = meterKey(meter.meter_id, work.competence);
       const result = await work.save({
         key,
@@ -335,8 +402,8 @@ function CheckStep({ meter, shot, ocr, value, setValue, onRetake }: { meter: Met
             <TextInput
               ref={input}
               value={value}
-              onChangeText={(t) => setValue(t.replace(/[^\d.,]/g, '').replace(/([.,].*)[.,]/g, '$1').slice(0, 13))}
-              keyboardType="decimal-pad"
+              onChangeText={(t) => setValue(maskReading(t, AUTO_DECIMALS[meter.kind]))}
+              keyboardType={AUTO_DECIMALS[meter.kind] > 0 ? 'number-pad' : 'decimal-pad'}
               style={styles.hiddenInput}
               editable={!billed}
               accessibilityLabel="Leitura do relógio"
@@ -388,8 +455,8 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   darkTitle: { fontFamily: fonts.bold, fontSize: 20, color: '#fff' },
   darkText: { fontFamily: fonts.regular, fontSize: 15, color: 'rgba(255,255,255,0.8)', textAlign: 'center', lineHeight: 21 },
-  frameWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
-  frame: { borderWidth: 3, borderColor: '#39d17f', borderRadius: 12, shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 8 },
+  square: { position: 'absolute', borderWidth: 3, borderColor: '#39d17f', borderRadius: 14, alignItems: 'center', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 8 },
+  band: { position: 'absolute', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.85)', borderStyle: 'dashed', borderRadius: 8 },
   camTop: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space[4], gap: space[3] },
   camTitle: { fontFamily: fonts.bold, fontSize: 17, color: '#fff' },
   camSub: { fontFamily: fonts.regular, fontSize: 12, color: 'rgba(255,255,255,0.8)' },
@@ -428,3 +495,7 @@ const styles = StyleSheet.create({
   boxBad: { backgroundColor: colors.dangerSoft, color: colors.danger },
   notes: { marginTop: space[2], minHeight: 44, borderRadius: 10, borderWidth: 1, borderColor: colors.border, padding: space[3], fontFamily: fonts.regular, fontSize: 15, color: colors.text },
 });
+
+function squareStyle(r: { x: number; y: number; width: number; height: number }) {
+  return { left: r.x, top: r.y, width: r.width, height: r.height };
+}

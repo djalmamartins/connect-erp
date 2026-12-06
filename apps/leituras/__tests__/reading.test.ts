@@ -9,9 +9,11 @@ import {
   formatReading,
   guessReading,
   issueTag,
+  maskReading,
   nextMeter,
   parseReading,
   toInput,
+  toMaskedInput,
   type MeterState,
 } from '../src/lib/reading';
 
@@ -100,5 +102,38 @@ describe('textos', () => {
     expect(distanceLabel(1240)).toBe('1,2 km daqui');
     expect(distanceLabel(null)).toBe('');
     expect(competenceLabel('2026-11')).toBe('Novembro de 2026');
+  });
+});
+
+describe('vírgula automática ao digitar (ADR 0784)', () => {
+  it('água e gás: a vírgula entra sozinha antes dos 3 últimos dígitos', () => {
+    expect(maskReading('1', 3)).toBe('0,001');
+    expect(maskReading('0,0012', 3)).toBe('0,012');
+    expect(maskReading('1234567', 3)).toBe('1234,567');
+    expect(maskReading('00012345', 3)).toBe('12,345');
+    expect(parseReading(maskReading('00012345', 3))).toBe(12.345);
+  });
+
+  it('apagar volta os dígitos e apagar tudo deixa vazio', () => {
+    expect(maskReading('1234,56', 3)).toBe('123,456');
+    expect(maskReading('0,00', 3)).toBe('');
+    expect(maskReading('', 3)).toBe('');
+  });
+
+  it('no máximo 9 inteiros e 3 decimais', () => {
+    expect(maskReading('1234567890123', 3)).toBe('123456789,012');
+  });
+
+  it('energia: sem vírgula automática, aceita uma vírgula digitada', () => {
+    expect(maskReading('12345', 0)).toBe('12345');
+    expect(maskReading('123.4.5', 0)).toBe('123,45');
+  });
+
+  it('número salvo ou lido na foto já entra na máscara', () => {
+    expect(toMaskedInput(1234.5, 3)).toBe('1234,500');
+    expect(toMaskedInput(0.5, 3)).toBe('0,500');
+    expect(toMaskedInput(0, 3)).toBe('0,000');
+    expect(toMaskedInput(1234.5, 0)).toBe('1234,5');
+    expect(toMaskedInput(null, 3)).toBe('');
   });
 });

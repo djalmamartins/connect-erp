@@ -26,6 +26,35 @@ export function formatReading(value: number | null | undefined, maxDecimals = 3)
   return dec ? `${grouped},${dec}` : grouped;
 }
 
+/**
+ * Casas depois da vírgula que o app põe sozinho ao digitar (ADR 0784): água e gás em m³ com os 3 dígitos vermelhos
+ * (litros); energia em kWh fica sem vírgula automática (a pessoa digita a vírgula se o medidor tiver decimal).
+ */
+export const AUTO_DECIMALS: Record<Kind, number> = { agua: 3, gas: 3, energia: 0 };
+
+/**
+ * Máscara da leitura enquanto digita (ADR 0784). Com casas automáticas, só algarismos: a vírgula entra sozinha antes
+ * dos últimos `decimals` (como valor em dinheiro): "1" → "0,001", "1234567" → "1234,567". Zeros à esquerda saem;
+ * apagar tudo deixa o campo vazio. Sem casas automáticas (energia), aceita algarismos e uma vírgula, como antes.
+ */
+export function maskReading(text: string, decimals: number): string {
+  if (decimals <= 0) {
+    return text.replace(/[^\d.,]/g, '').replace(/\./g, ',').replace(/(,.*),/g, '$1').slice(0, 13);
+  }
+  const digits = text.replace(/\D/g, '').replace(/^0+/, '').slice(0, 9 + decimals);
+  if (digits === '') return '';
+  const padded = digits.padStart(decimals + 1, '0');
+  return `${padded.slice(0, -decimals)},${padded.slice(-decimals)}`;
+}
+
+/** Número para o campo, já na máscara do tipo: 1234.5 → "1234,500" (água/gás) ou "1234,5" (energia). */
+export function toMaskedInput(value: number | null | undefined, decimals: number): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return '';
+  if (decimals <= 0) return toInput(value);
+  if (value === 0) return `0,${'0'.repeat(decimals)}`;
+  return maskReading(value.toFixed(decimals), decimals);
+}
+
 /** Número para o campo de edição: 1234.5 → "1234,5". */
 export function toInput(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '';
