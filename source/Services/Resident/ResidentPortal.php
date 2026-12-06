@@ -677,18 +677,26 @@ final class ResidentPortal
             }, $items->fetchAll(PDO::FETCH_ASSOC))];
     }
 
-    /** Documentos liberados para os moradores (função documents). */
+    /** Documentos liberados para esta pessoa (função documents): todos os moradores, o vínculo dela ou o cargo dela no síndico e conselho (ADR 0782). */
     public function documents(array $link, ?VirtualDisk $disk = null): array
     {
         self::assertFeature($link, 'documents');
-        return ($disk ?? new VirtualDisk($this->pdo))->sharedWithResidents($link['condominium_id']);
+        $disk ??= new VirtualDisk($this->pdo);
+        return $disk->sharedWithResidents((int)$link['condominium_id'], $this->documentViewer($link, $disk));
+    }
+
+    /** Vínculo e cargos ativos de quem abre os documentos (ADR 0782). @return array{relationship:string, roles:list<string>} */
+    private function documentViewer(array $link, VirtualDisk $disk): array
+    {
+        return ['relationship' => (string)($link['relationship'] ?? ''), 'roles' => $disk->boardRoles((int)$link['condominium_id'], (int)($link['resident_id'] ?? 0))];
     }
 
     /** @return array{path:string, mime:string, name:string, size:int} */
     public function documentFile(array $link, int $id, ?VirtualDisk $disk = null): array
     {
         self::assertFeature($link, 'documents');
-        $file = ($disk ?? new VirtualDisk($this->pdo))->sharedFile($id, $link['condominium_id']);
+        $disk ??= new VirtualDisk($this->pdo);
+        $file = $disk->sharedFile($id, (int)$link['condominium_id'], $this->documentViewer($link, $disk));
         if ($file === null) {
             throw new RegistryNotFound();
         }

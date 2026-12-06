@@ -16,7 +16,7 @@ final class Format
     public const ASSEMBLY = ['convened' => ['Convocada', 'info'], 'open' => ['Em andamento', 'warning'], 'closed' => ['Encerrada', 'neutral']];
     public const CARRIERS = ['correios' => 'Correios', 'mercado_livre' => 'Mercado Livre', 'amazon' => 'Amazon', 'outra' => 'Outra'];
     public const PRIORITIES = ['baixa' => 'Baixa', 'media' => 'Média', 'alta' => 'Alta'];
-    public const FOLDERS_ORDER = ['atas', 'contratos', 'plantas', 'notas_fiscais', 'outros'];
+    public const FOLDERS_ORDER = ['atas', 'contratos', 'plantas', 'prestacao_contas', 'documentos', 'comunicados', 'outros'];
     private const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
     public static function money(?int $cents): string

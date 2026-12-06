@@ -602,6 +602,7 @@ $route->post("/documents", "VirtualDisk:store", null, \Source\Support\Middleware
 $route->get("/documents/{id}", "VirtualDisk:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/documents/{id}/download", "VirtualDisk:download", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/documents/{id}/share", "VirtualDisk:share", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/documents/{id}/audience", "VirtualDisk:audience", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->delete("/documents/{id}", "VirtualDisk:destroy", null, \Source\Support\Middleware\ApiAuthenticated::class);
 // Anexos dos lançamentos (ADR 0174): nota fiscal, comprovante e recibo, guardados no Disco Virtual.
 $route->get("/entries/{id}/attachments", "EntryAttachments:index", null, \Source\Support\Middleware\ApiAuthenticated::class);
