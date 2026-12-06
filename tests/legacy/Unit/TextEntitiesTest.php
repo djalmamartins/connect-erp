@@ -7,7 +7,7 @@ namespace MovesOSTests\Unit;
 use PHPUnit\Framework\TestCase;
 use Source\Support\TextEntities;
 
-/** Acento como letra, não como entidade HTML (ADR 0778): "Marília", nunca "Mar&iacute;lia". */
+/** Acento como letra, não como entidade HTML (ADR 0779): "Marília", nunca "Mar&iacute;lia". */
 final class TextEntitiesTest extends TestCase
 {
     public function testAccentStaysLetterAndDangerousCharactersAreEscaped(): void

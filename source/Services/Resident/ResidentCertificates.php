@@ -185,8 +185,14 @@ final class ResidentCertificates
         $unit = $e($doc['unit_label']);
         $condo = $e($doc['condominium_name']);
         if ($doc['result'] === 'clear') {
+            // ADR 0779: com os proprietários gravados, cita o nome e o CPF/CNPJ de cada um.
+            $owners = implode(' e ', array_map(static fn (array $o): string => '<b>' . $e(mb_strtoupper((string)$o['name'])) . '</b>'
+                . (($o['document'] ?? null) ? ', CPF/CNPJ nº ' . $e($o['document']) : ''), is_array($content['owners'] ?? null) ? $content['owners'] : []));
             $text = '<p class="clear">Nada consta.</p><p>Certificamos que a unidade <b>' . $unit . '</b> do ' . $condo
-                . ' não tem contas vencidas em aberto em ' . $date($doc['as_of']) . ', conforme os registros da administradora.</p>';
+                . ($owners !== '' ? ', de propriedade de ' . $owners . ',' : '')
+                . ' não tem contas vencidas em aberto em ' . $date($doc['as_of']) . ', conforme os registros da administradora.</p>'
+                . ($owners !== '' ? '<p>Certidão emitida nos termos do parágrafo único do artigo 4º da Lei nº 4.591/64, alterado pela Lei nº 7.182/84, e do artigo 1.345 do Código Civil, válida exclusivamente até '
+                . $date($doc['as_of']) . '.</p>' : '');
         } else {
             $text = '<p>Certificamos que a unidade <b>' . $unit . '</b> do ' . $condo . ' tem ' . count($overdue) . ' conta(s) vencida(s) em aberto em '
                 . $date($doc['as_of']) . ', no total atualizado de <b>' . $brl((int)$doc['total_cents']) . '</b> (' . $brl((int)($content['overdue_cents'] ?? 0))

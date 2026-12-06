@@ -26,6 +26,12 @@ legenda: Tela Certidão de Débitos
 2: main form:not([method=get]) | Emitir
 ```
 
+## O que sai no documento
+
+A certidão sai no modelo **Termo de nada consta**: o nome, o CNPJ e o endereço do condomínio, a unidade e o nome e o CPF de cada proprietário cadastrado na unidade na data. O texto cita a Lei nº 4.591/64 (artigo 4º) e o artigo 1.345 do Código Civil e vale só até a data de referência. O CPF sai completo no papel; a conferência pelo código, que qualquer pessoa abre, não mostra nome nem CPF.
+
+> A certidão é da unidade: com qualquer conta vencida em aberto, do proprietário ou do inquilino, ela não sai. Para mostrar à imobiliária que o inquilino pagou tudo o que era dele, use a [declaração de quitação do inquilino](artigo:comprovante-de-quitacao).
+
 ## Emitir
 
 O documento é gerado das contas a receber da unidade e fica gravado com um código de verificação. Depois de emitido, não muda; para corrigir, cancele e emita outro.
