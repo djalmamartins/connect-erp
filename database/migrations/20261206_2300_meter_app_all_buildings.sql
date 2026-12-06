@@ -1,5 +1,5 @@
 -- ADR 0783: o app Leituras não achava o prédio que ainda não tinha relógio cadastrado (ele sumia da lista).
--- ERP 1.9.52, app Leituras 1.1.1. ADRs 0784 e 0787: vírgula automática, leitura ao mirar, foto quadrada e escolha da unidade, Leituras 1.2.0. Só registra as versões em Studio > Versões. Idempotente; versões publicadas à
+-- ERP 1.9.52, app Leituras 1.1.1. ADRs 0784 e 0788: vírgula automática, leitura ao mirar, foto quadrada e escolha da unidade, Leituras 1.2.0. Só registra as versões em Studio > Versões. Idempotente; versões publicadas à
 -- mão no Studio não são alteradas.
 INSERT INTO movesos_versions (product,version,name,notes,status,created_by,published_at) VALUES
 ('erp','1.9.52','Prédio sem relógio no app Leituras','Por que subiu: Correção. O app Leituras dizia que não achou o prédio quando ele ainda não tinha relógio cadastrado.
@@ -16,7 +16,7 @@ O que mudou:
 - Na água e no gás, a vírgula entra sozinha antes dos 3 últimos números ao digitar.
 - No app instalado, é só mirar: o app lê os números e preenche sozinho (no Expo Go, digite).
 - A foto guarda só o quadrado verde do relógio, bem menor.
-- Você escolhe a unidade e o relógio na aba Prédio, subindo ou descendo o prédio, com busca pela unidade.
+- Você escolhe a unidade em quadrados na aba Prédio (Água, Gás ou os dois), subindo ou descendo o prédio, com busca e barra de progresso.
 - Água e gás da mesma unidade lado a lado, com botões para trocar entre eles.','archived',NULL,'2026-12-06 23:00:00')
 ON DUPLICATE KEY UPDATE
   notes = IF(created_by IS NULL AND name = 'Fundação', VALUES(notes), notes),

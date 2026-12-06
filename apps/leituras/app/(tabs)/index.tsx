@@ -17,7 +17,7 @@ export default function Inicio() {
   const { building, buildings, route, competence } = work;
   const pending = work.pendingFor(building?.id ?? null);
 
-  // Sem sequência (ADR 0787): quanto falta e a pessoa escolhe a unidade na aba Prédio.
+  // Sem sequência (ADR 0788): quanto falta e a pessoa escolhe a unidade na aba Prédio.
   const missing = route ? route.meters.filter((m) => work.meterState(m) === 'todo').length : 0;
   const missingUnits = route ? groupByUnit(route.meters).filter((g) => g.meters.some((m) => work.meterState(m) === 'todo')).length : 0;
   // Progresso: o que o ERP já tem mais o que está guardado no celular esperando envio.

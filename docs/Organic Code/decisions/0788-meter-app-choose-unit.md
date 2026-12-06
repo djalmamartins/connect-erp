@@ -1,4 +1,4 @@
-# ADR 0787 — App Leituras: a pessoa escolhe a unidade e o relógio, sem sequência
+# ADR 0788 — App Leituras: a pessoa escolhe a unidade e o relógio, sem sequência
 
 - Status: Aceito
 - Data: 06/12/2026
@@ -21,10 +21,16 @@ Djalma (06/12, duas mensagens):
 
 - Sem sequência automática: `nextMeter` saiu. Depois de **Confirmar** (ou **Pular**), o app volta para a lista do
   prédio e a pessoa escolhe o próximo; acabou tudo, abre a tela de fim como antes.
-- Aba **Prédio** = "Escolha a unidade": uma linha por unidade (`groupByUnit`) com um botão por relógio (Água, Gás,
-  Energia), cada um com a situação (falta, lido com o número, esperando envio, pulado, para olhar). Busca pelo número
-  da unidade (`matchUnit`) e ordem **Do térreo para cima** ou **Do alto para baixo** (número em ordem natural: 101,
-  102, 201, 1001). Filtros Todas / Faltam / Para olhar contam unidades. Área comum (sem unidade) no fim.
+- Aba **Prédio** = "Escolha a unidade", no modelo que o Djalma enviou e aprovou na prévia de 06/12
+  (/mnt/project-files/app-leituras/previa-unidades/): no alto **Água**, **Gás** ou **Os dois** (Todos com energia) e
+  o botão de ordem **Do térreo** / **Do alto** (número em ordem natural: 101, 102, 201, 1001; `groupByUnit`); busca
+  pela unidade ou bloco (`matchUnit`); barra "X de Y lidos" com a porcentagem; unidades em quadrados de 4 colunas
+  (`shortUnit`: número grande e bloco pequeno), separadas em **Sem leitura** / **Com leitura** (em Os dois: **Falta
+  algum** / **Tudo lido**, `unitDone`), que abrem e fecham. Cor do quadrado: branco falta, verde lido, azul esperando
+  envio, amarelo para olhar, borda vermelha tracejada pulado. Num tipo, o quadrado abre a câmera do relógio; em Os
+  dois, mostra gota e chama (cheias com ✓ quando lidas) e, ao tocar, pergunta qual ler, com o lugar de cada relógio,
+  ou pula a unidade. Área comum (sem unidade) no fim. Busca pelo nome do responsável ficou de fora: o app não recebe
+  nome de morador (ADR 0695).
 - Na câmera e na conferência, botões Água / Gás / Energia da mesma unidade (`UnitSwitch`, com ✓ no já lido) para
   trocar sem voltar à lista.
 - Início mostra quanto falta (relógios e unidades) e o botão **Escolher a unidade**, no lugar de "Próximo relógio".
@@ -32,5 +38,5 @@ Djalma (06/12, duas mensagens):
 
 ## Consequências
 
-- Testes Jest: ordem natural, subir/descer, duplex junto na mesma unidade, busca.
+- Testes Jest: ordem natural, subir/descer, duplex junto na mesma unidade, busca, nome curto e unidade lida.
 - Não testado em celular de verdade nesta entrega.

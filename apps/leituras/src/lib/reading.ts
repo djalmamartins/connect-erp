@@ -175,7 +175,7 @@ export type MeterState = 'done' | 'pending' | 'failed' | 'skipped' | 'todo';
 const KIND_ORDER: Record<Kind, number> = { agua: 0, gas: 1, energia: 2 };
 
 /**
- * Ordem do prédio (ADR 0787): unidade por unidade ("101", "102", "201"... com número em ordem natural),
+ * Ordem do prédio (ADR 0788): unidade por unidade ("101", "102", "201"... com número em ordem natural),
  * e dentro da unidade água, gás e energia. Relógio sem unidade (da área comum) vai no fim. Regra pura.
  */
 export function byUnit(meters: Meter[]): Meter[] {
@@ -199,7 +199,7 @@ export function unitSiblings(meters: Meter[], current: Meter): Meter[] {
 export type UnitGroup = { key: string; label: string; meters: Meter[] };
 
 /**
- * Relógios agrupados por unidade para a pessoa escolher qual ler (ADR 0787): "up" do térreo para cima (101, 102,
+ * Relógios agrupados por unidade para a pessoa escolher qual ler (ADR 0788): "up" do térreo para cima (101, 102,
  * 201... 1001), "down" do alto para baixo (1001... 101), para quem começa no último andar e desce a escada. Dentro da
  * unidade, água, gás e energia. Área comum (sem unidade) no fim, um grupo por relógio. Regra pura.
  */
@@ -216,6 +216,22 @@ export function groupByUnit(meters: Meter[], order: 'up' | 'down' = 'up'): UnitG
     return [...units, ...groups.filter((g) => g.key.startsWith('m'))];
   }
   return groups;
+}
+
+/**
+ * Nome curto da unidade para o quadrado da lista (ADR 0788): "A - 101" → { main: "101", sub: "A" };
+ * "Bloco A · Apto 103" → { main: "103", sub: "Bloco A" }; "Casa 3" fica inteiro. Regra pura.
+ */
+export function shortUnit(label: string): { main: string; sub: string } {
+  const parts = label.split(/\s+[·-]\s+/).map((p) => p.trim()).filter(Boolean);
+  if (parts.length === 0) return { main: label, sub: '' };
+  const last = parts[parts.length - 1].replace(/^(apto\.?|apartamento|ap\.?)\s+/i, '');
+  return { main: last, sub: parts.slice(0, -1).join(' · ') };
+}
+
+/** Situação de uma unidade na lista: falta algum relógio do recorte ou está tudo lido (lido = no ERP ou esperando envio). */
+export function unitDone(group: UnitGroup, state: (m: Meter) => MeterState): boolean {
+  return group.meters.every((m) => state(m) === 'done' || state(m) === 'pending');
 }
 
 /** Busca pela unidade: "101" acha "101" e "Bloco A - 101"; vazio mostra tudo. */
