@@ -36,7 +36,7 @@ e o QR Code do Pix no boleto. A conferência mostrou:
 - Nenhum dado sai para serviço externo de QR.
 - Se o banco não devolver Pix, não há botão; "Consultar no banco" atualiza o código.
 
-## Correção de 06/12/2026 (ERP 1.9.40)
+## Correção de 06/12/2026 (ERP 1.9.42)
 
 O Djalma viu o boleto impresso sem código de barras. CONFIRMADO: o sandbox interno grava `SANDBOX…` em `barcode`,
 que não é numérico, e o ITF-25 da carta não desenha nada (já era assim antes do Pix). `BankCharges::barcodeOf()`
