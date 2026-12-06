@@ -10,7 +10,7 @@ namespace Source\Services\Erp;
  * O catálogo (catalog.php) continua dizendo o endereço, o grupo de permissão e a migalha de cada página; o menu
  * é uma camada só de organização por cima dele, montada aqui. Assim o menu muda sem mudar nenhum endereço.
  *
- * - "novo" (padrão): Agenda, Portaria e Leituras no 1º nível, no lugar do grupo "Operacional" (auditoria do
+ * - "novo" (padrão): SAC (antes "Agenda", ADR 0770), Portaria e Leituras no 1º nível, no lugar do grupo "Operacional" (auditoria do
  *   APControle, 17/11/2026). As páginas de NEW_MOVES mudam de lugar; todas as outras ficam no grupo, na seção e
  *   na ordem do catálogo, inclusive as páginas criadas depois.
  * - "atual": o menu de antes, igual ao catálogo, guardado a pedido do Djalma. Cada pessoa escolhe no rodapé da
@@ -27,7 +27,7 @@ final class ErpNav
         ['dashboard', 'Dashboard', 'home'],
         ['condominios', 'Condomínios', 'building'],
         ['cadastros', 'Cadastros', 'users'],
-        ['agenda', 'Agenda', 'calendar'],
+        ['agenda', 'SAC', 'calendar'],
         ['portaria', 'Portaria', 'shield'],
         ['leituras', 'Leituras', 'gauge'],
         ['financeiro', 'Financeiro', 'wallet'],
