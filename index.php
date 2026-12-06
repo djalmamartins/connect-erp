@@ -970,6 +970,19 @@ if (erp_host()) {
 } else {
 
 /**
+ * Convite do morador no host do site (ADR 0773): o e-mail da fila, enviado pelo scheduler, leva para
+ * www.<domínio>/convite (CONF_URL_SSL, ADR 0767). Antes só o ERP, o app e o Studio tinham a rota e o
+ * link dava 404. Fica fora do CONF_ACCESS_SITE: o convite precisa abrir mesmo com o site desligado.
+ */
+$route->namespace("Source\\Controllers\\Web\\Connect");
+$route->group(null);
+$route->get("/convite/{token}", "ResidentInvite:open");
+$route->post("/convite/abrir", "ResidentInvite:claim");
+$route->get("/convite", "ResidentInvite:form");
+$route->post("/convite", "ResidentInvite:accept");
+$route->namespace(null);
+
+/**
  * WEB ROUTES
  */
 if (CONF_ACCESS_SITE || $developerBypass) {
