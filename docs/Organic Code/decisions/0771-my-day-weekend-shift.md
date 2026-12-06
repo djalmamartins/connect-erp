@@ -22,3 +22,4 @@ Campos novos na API do Meu Dia: eventos `shifted_from`, `shift_label` ("Era sáb
 - Compromissos já marcados antes desta versão não são movidos (só o que for marcado ou gerado daqui em diante).
 - Rotinas automáticas por papel (ADR 0758) já usavam dias úteis e não mudam.
 - ERP 1.9.34.
+- Junto (pedido do Djalma, 06/12): no Meu Dia do ERP, as setas e a faixa dos dias guardam a rolagem da página (sessionStorage `erp.myday.scroll`), para a tela não voltar ao topo a cada dia.

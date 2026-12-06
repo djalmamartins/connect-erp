@@ -11,7 +11,8 @@ O que mudou:
 - Quem está com a tarefa pode passar para a segunda (o próximo dia útil) com um botão.
 - A tarefa "Todo dia" não roda no sábado, no domingo e nos feriados.
 - Conta a pagar que vence no sábado, no domingo ou num feriado aparece na segunda (o próximo dia útil); a guia de imposto continua no dia útil anterior.
-- Os feriados são os nacionais, os dias sem banco e os do estado e da cidade do condomínio.','archived',NULL,'2026-12-06 16:00:00')
+- Os feriados são os nacionais, os dias sem banco e os do estado e da cidade do condomínio.
+- Ao andar pelos dias (setas ou faixa), a página fica na mesma posição, sem voltar ao topo.','archived',NULL,'2026-12-06 16:00:00')
 ON DUPLICATE KEY UPDATE
   notes = IF(created_by IS NULL AND name = 'Fundação', VALUES(notes), notes),
   published_at = IF(created_by IS NULL AND name = 'Fundação', VALUES(published_at), published_at),
