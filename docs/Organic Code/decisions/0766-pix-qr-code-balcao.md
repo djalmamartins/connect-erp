@@ -35,3 +35,10 @@ e o QR Code do Pix no boleto. A conferência mostrou:
 - Boletos reais (Inter, Sicoob) mostram o Pix que o banco devolveu, sem alteração no cadastro.
 - Nenhum dado sai para serviço externo de QR.
 - Se o banco não devolver Pix, não há botão; "Consultar no banco" atualiza o código.
+
+## Correção de 06/12/2026 (ERP 1.9.39)
+
+O Djalma viu o boleto impresso sem código de barras. CONFIRMADO: o sandbox interno grava `SANDBOX…` em `barcode`,
+que não é numérico, e o ITF-25 da carta não desenha nada (já era assim antes do Pix). `BankCharges::barcodeOf()`
+passa a ser a fonte do código impresso: o do banco (44 dígitos) ou, no sandbox interno, um código de teste com o
+banco 000, que não existe e não é pagável. Os boletos do Inter e do Sicoob não mudam.

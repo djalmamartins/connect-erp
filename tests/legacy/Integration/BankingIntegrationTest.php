@@ -151,6 +151,19 @@ final class BankingIntegrationTest extends TestCase
         $this->charges->pix($this->admin, (int)$charge['id']);
     }
 
+    /** Boleto impresso do sandbox com código de barras e QR do Pix (correção de 06/12/2026). */
+    public function testSandboxLetterHasBarcodeAndPixQr(): void
+    {
+        $charge = $this->charges->issue($this->admin, $this->entries[0], $this->bank);
+        $service = new \Source\Services\Erp\BillingLetter($this->pdo);
+        $letter = $service->build($this->admin, (int)$charge['id']);
+        self::assertSame(44, strlen($letter['charge']['barcode']));
+        $html = $service->html($letter, true);
+        self::assertStringContainsString('alt="Código de barras"', $html);
+        self::assertStringContainsString('alt="QR code do Pix"', $html);
+        self::assertStringStartsWith('%PDF', $service->pdf($letter));
+    }
+
     public function testClosedCompetenceGoesToReviewAndScope(): void
     {
         $charge = $this->charges->issue($this->admin, $this->entries[0], $this->bank);
