@@ -154,14 +154,30 @@ $this->insert('components/layout/page-head', [
                 <form class="erp-card erp-form" data-announce-form data-api="<?= $this->e(url('/api/v1/announcements')) ?>" data-condominium="<?= (int)$commContext ?>" aria-labelledby="announce-title" novalidate>
                     <div class="erp-card__head"><div><h2 id="announce-title">Novo comunicado</h2><p>Aparece no app e no portal do morador, com aviso no sininho. Por e-mail, só se você marcar.</p></div><a class="erp-btn erp-btn--sm" href="#comm-list-title">Ir para a lista</a></div>
                     <div class="erp-form__grid">
-                        <div class="erp-field erp-col-8"><span class="erp-field__label">Condomínio</span><p class="erp-comm-condo"><strong><?= $this->e($currentName) ?></strong></p></div>
                         <?php if (count($commCondominiums) > 1): ?>
-                            <div class="erp-field erp-col-4"><label class="erp-check"><input type="checkbox" data-comm-many> Enviar para vários condomínios</label></div>
-                            <fieldset class="erp-field erp-col-12 erp-charge-units" data-comm-condos hidden>
-                                <legend>Condomínios <span class="erp-muted" data-comm-condos-count></span></legend>
-                                <div class="erp-charge-units__grid"><?php foreach ($commCondominiums as $c): ?><label class="erp-check"><input type="checkbox" name="condominium_ids" value="<?= (int)$c['id'] ?>"<?= (int)$c['id'] === (int)$commContext ? ' checked' : '' ?>> <?= $this->e($c['name']) ?></label><?php endforeach; ?></div>
-                                <small class="erp-field__hint">Sai um comunicado igual para cada condomínio, cada um com os seus anexos. A escolha de unidades fica só para um condomínio.</small>
-                            </fieldset>
+                            <?php /* Enviar para (ADR 0774): "Escolher condomínios" com o campo de tags (o condomínio da barra já vem
+                                     escolhido) ou "Todos os condomínios", que o servidor resolve pelo escopo. Sem JavaScript, as caixas
+                                     continuam funcionando. */ ?>
+                            <div class="erp-field erp-col-12 erp-comm-target" data-comm-target>
+                                <div class="erp-comm-target__head">
+                                    <span class="erp-field__label" id="comm-target-label">Enviar para <span class="erp-muted" data-comm-condos-count></span></span>
+                                    <div class="erp-segmented" role="radiogroup" aria-labelledby="comm-target-label">
+                                        <label class="erp-segmented__option"><input type="radio" name="comm_target" value="pick" checked><span>Escolher condomínios</span></label>
+                                        <label class="erp-segmented__option"><input type="radio" name="comm_target" value="all"><span>Todos os condomínios (<?= count($commCondominiums) ?>)</span></label>
+                                    </div>
+                                </div>
+                                <fieldset class="erp-charge-units erp-comm-target__pick" data-comm-condos data-erp-tags data-erp-tags-placeholder="Digite o nome de outro condomínio…" data-erp-tags-empty="Nenhum condomínio com esse nome.">
+                                    <legend class="erp-sr-only">Condomínios do comunicado</legend>
+                                    <div class="erp-charge-units__grid"><?php foreach ($commCondominiums as $c): ?><label class="erp-check"><input type="checkbox" name="condominium_ids" value="<?= (int)$c['id'] ?>"<?= (int)$c['id'] === (int)$commContext ? ' checked' : '' ?>> <?= $this->e($c['name']) ?></label><?php endforeach; ?></div>
+                                </fieldset>
+                                <div class="erp-comm-all" data-comm-all hidden>
+                                    <span class="erp-comm-all__icon" aria-hidden="true"><?= $icon('check') ?></span>
+                                    <div><strong>Vai para todos os <?= count($commCondominiums) ?> condomínios do seu acesso</strong><small class="erp-field__hint">Todas as unidades ativas de cada um. Condomínio sem unidade ativa fica de fora. Antes de enviar, o sistema pede confirmação.</small></div>
+                                </div>
+                                <small class="erp-field__hint" data-comm-target-hint>Já vem com o condomínio da barra de cima. Com um só condomínio, dá para escolher unidades; com dois ou mais, sai um comunicado igual para cada um, para todas as unidades, cada um com os seus anexos.</small>
+                            </div>
+                        <?php else: ?>
+                            <div class="erp-field erp-col-12"><span class="erp-field__label">Condomínio</span><p class="erp-comm-condo"><strong><?= $this->e($currentName) ?></strong></p></div>
                         <?php endif; ?>
                         <?= $announceFields('announce', null) ?>
                         <fieldset class="erp-field erp-col-12 erp-comm-when" data-comm-audience><legend>Unidades</legend>

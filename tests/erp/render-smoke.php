@@ -1194,6 +1194,14 @@ $assert(str_contains($html, 'data-erp-communication') && str_contains($html, 'da
     && str_contains($html, 'Apto &lt;101&gt;') && str_contains($html, 'Todas as unidades ativas (2)') && str_contains($html, 'type="datetime-local"') && str_contains($html, 'Obra na &lt;garagem&gt;')
     && str_contains($html, '>Enviado</span>') && str_contains($html, '>Agendado</span>') && str_contains($html, '>Cancelado</span>') && substr_count($html, 'data-cancel-open') === 1
     && str_contains($html, '/api/v1/announcements/32/cancel') && str_contains($html, 'id="shortcut-cancel"') && (bool)preg_match('~name=[\x27"]csrf[\x27"]~', $html), 'AP-111: enviar, lista com situação e cancelar só o que não saiu');
+// Enviar para (ADR 0774): botão Escolher / Todos os condomínios e campo de tags sobre as caixas (que seguem sem JavaScript).
+$manyCondos = [['id' => 1, 'name' => 'Residencial Aurora', 'status' => 'active'], ['id' => 2, 'name' => 'Edifício <Savassi>', 'status' => 'active'], ['id' => 3, 'name' => 'Lafayette', 'status' => 'active']];
+$html = $agreementPage('AP-111', 'pages/communication/announcements', $commData(['commCondominiums' => $manyCondos]), 'many');
+$assert(str_contains($html, 'data-comm-target') && str_contains($html, 'name="comm_target" value="pick" checked') && str_contains($html, 'Todos os condomínios (3)')
+    && str_contains($html, 'data-erp-tags ') && str_contains($html, 'name="condominium_ids" value="1" checked') && str_contains($html, 'Edifício &lt;Savassi&gt;')
+    && str_contains($html, 'data-comm-all hidden') && str_contains($html, 'Vai para todos os 3 condomínios') && !str_contains($html, 'data-comm-many'), 'AP-111: Enviar para com tags e Todos os condomínios (ADR 0774)');
+$html = $agreementPage('AP-111', 'pages/communication/announcements', $commData(['commCondominiums' => [$manyCondos[0]]]));
+$assert(!str_contains($html, 'data-comm-target') && str_contains($html, 'erp-comm-condo'), 'AP-111: com um condomínio só, sem a escolha');
 $html = $agreementPage('AP-111', 'pages/communication/announcements', $commData(['commContext' => null, 'commUnits' => []]));
 $assert(!str_contains($html, 'data-announce-form') && str_contains($html, 'Escolha um condomínio na barra superior para enviar') && str_contains($html, '<th scope="col">Condomínio</th>'), 'AP-111: em todos os condomínios pede a escolha');
 $html = $agreementPage('AP-111', 'pages/communication/announcements', $commData(['commCanManage' => false]));

@@ -413,6 +413,113 @@
     });
   }
 
+  /* Campo de tags para escolher vários itens (ADR 0774) ----------------------
+   * Um <fieldset data-erp-tags> com caixas de marcar vira um campo onde se digita o nome, escolhe na lista
+   * (setas e Enter, ou clique) e o item entra como etiqueta; o × ou o Backspace no campo vazio tira. As caixas
+   * continuam no HTML e são a fonte da verdade (sem JavaScript, elas aparecem e funcionam): o componente só
+   * marca e desmarca e dispara "change". Busca sem acento e sem maiúscula. Feito para condomínios, serve para
+   * qualquer lista de caixas. Atributos: data-erp-tags-placeholder e data-erp-tags-empty. */
+  var tagFold = function (text) { return String(text).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); };
+  var tagEscape = function (text) { return String(text).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  $$('[data-erp-tags]').forEach(function (fieldset, index) {
+    var items = $$('input[type="checkbox"]', fieldset).map(function (box) {
+      var label = box.closest('label');
+      var name = (label ? label.textContent : box.value).trim();
+      return { box: box, name: name, key: tagFold(name) };
+    });
+    if (items.length === 0) return;
+    var base = 'erp-tags-' + index;
+    var legend = $('legend', fieldset);
+    var wrap = document.createElement('div');
+    wrap.className = 'erp-tags';
+    wrap.innerHTML = '<ul class="erp-tags__chips" aria-label="Escolhidos"></ul><input type="text" class="erp-tags__input" role="combobox" autocomplete="off" aria-autocomplete="list" aria-expanded="false">'
+      + '<ul class="erp-tags__list" role="listbox" hidden></ul>';
+    var chips = $('.erp-tags__chips', wrap);
+    var input = $('.erp-tags__input', wrap);
+    var list = $('.erp-tags__list', wrap);
+    list.id = base + '-list';
+    input.id = base + '-input';
+    input.setAttribute('aria-controls', list.id);
+    input.placeholder = fieldset.getAttribute('data-erp-tags-placeholder') || 'Digite para procurar…';
+    if (legend) { legend.id = legend.id || base + '-legend'; input.setAttribute('aria-labelledby', legend.id); }
+    fieldset.appendChild(wrap);
+    fieldset.classList.add('erp-tags-on');
+    var shown = [];
+    var active = 0;
+
+    var close = function () { list.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
+    var setActive = function (i) {
+      active = Math.max(0, Math.min(i, shown.length - 1));
+      $$('[role="option"]', list).forEach(function (li, j) { li.classList.toggle('is-active', j === active); li.setAttribute('aria-selected', j === active ? 'true' : 'false'); });
+      var current = shown[active];
+      if (current) { input.setAttribute('aria-activedescendant', base + '-opt-' + active); var node = $('#' + base + '-opt-' + active); if (node) node.scrollIntoView({ block: 'nearest' }); }
+    };
+    var open = function () {
+      var term = tagFold(input.value.trim());
+      shown = items.filter(function (it) { return !it.box.checked && !it.box.disabled && (term === '' || it.key.indexOf(term) !== -1); });
+      list.innerHTML = '';
+      if (shown.length === 0) {
+        if (term === '') { close(); return; }
+        list.innerHTML = '<li class="erp-tags__empty">' + tagEscape(fieldset.getAttribute('data-erp-tags-empty') || 'Nada encontrado.') + '</li>';
+      }
+      shown.forEach(function (it, j) {
+        var li = document.createElement('li');
+        li.id = base + '-opt-' + j;
+        li.setAttribute('role', 'option');
+        var at = term === '' ? -1 : it.key.indexOf(term);
+        li.innerHTML = at < 0 ? tagEscape(it.name)
+          : tagEscape(it.name.slice(0, at)) + '<mark>' + tagEscape(it.name.slice(at, at + term.length)) + '</mark>' + tagEscape(it.name.slice(at + term.length));
+        li.addEventListener('mousedown', function (event) { event.preventDefault(); choose(it); });
+        list.appendChild(li);
+      });
+      list.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+      setActive(0);
+    };
+    var render = function () {
+      chips.innerHTML = '';
+      items.filter(function (it) { return it.box.checked; }).forEach(function (it) {
+        var li = document.createElement('li');
+        li.className = 'erp-chip';
+        li.appendChild(document.createTextNode(it.name));
+        if (!it.box.disabled) {
+          var remove = document.createElement('button');
+          remove.type = 'button';
+          remove.setAttribute('aria-label', 'Tirar ' + it.name);
+          remove.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+          remove.addEventListener('click', function () { toggle(it, false); input.focus(); });
+          li.appendChild(remove);
+        }
+        chips.appendChild(li);
+      });
+      chips.hidden = chips.children.length === 0;
+    };
+    var toggle = function (it, on) {
+      it.box.checked = on;
+      it.box.dispatchEvent(new Event('change', { bubbles: true }));
+      render();
+    };
+    var choose = function (it) { toggle(it, true); input.value = ''; open(); };
+
+    input.addEventListener('input', open);
+    input.addEventListener('focus', open);
+    input.addEventListener('blur', close);
+    input.addEventListener('keydown', function (event) {
+      if (event.key === 'ArrowDown') { event.preventDefault(); if (list.hidden) open(); else setActive(active + 1); }
+      else if (event.key === 'ArrowUp') { event.preventDefault(); setActive(active - 1); }
+      else if (event.key === 'Enter') { if (!list.hidden && shown[active]) { event.preventDefault(); choose(shown[active]); } else if (input.value.trim() !== '') { event.preventDefault(); } }
+      else if (event.key === 'Escape') { if (!list.hidden) { event.preventDefault(); close(); } }
+      else if (event.key === 'Backspace' && input.value === '') {
+        var last = items.filter(function (it) { return it.box.checked && !it.box.disabled; }).pop();
+        if (last) toggle(last, false);
+      }
+    });
+    wrap.addEventListener('mousedown', function (event) { if (event.target === wrap || event.target === chips) { event.preventDefault(); input.focus(); } });
+    items.forEach(function (it) { it.box.addEventListener('change', render); });
+    fieldset._erpTags = { refresh: render, focus: function () { input.focus(); } };
+    render();
+  });
+
   /* Seletor de condomínio (ADR 0741): o <select> nativo continua no HTML (sem JavaScript, o botão Trocar
      envia). Com JavaScript vira um botão que abre uma lista com campo de busca: filtra pelo nome enquanto
      digita (sem acento e sem maiúscula), setas movem, Enter escolhe, Esc fecha. Escolher já envia; o
@@ -3813,50 +3920,65 @@
       var boxes = $$('[name="unit_ids"]', announceForm);
       var unitsCount = $('[data-comm-units-count]', announceForm);
       var audienceBox = $('[data-comm-audience]', announceForm);
-      var many = $('[data-comm-many]', announceForm);
+      // Enviar para (ADR 0774): "Escolher condomínios" (campo de tags) ou "Todos os condomínios" (o servidor resolve pelo escopo).
+      var target = $('[data-comm-target]', announceForm);
       var condosBox = $('[data-comm-condos]', announceForm);
+      var allBox = $('[data-comm-all]', announceForm);
+      var targetHint = $('[data-comm-target-hint]', announceForm);
       var condoBoxes = $$('[name="condominium_ids"]', announceForm);
       var condosCount = $('[data-comm-condos-count]', announceForm);
+      var context = parseInt(announceForm.getAttribute('data-condominium'), 10);
+      var toAll = function () { var r = $('[name="comm_target"]:checked', announceForm); return !!r && r.value === 'all'; };
+      var pickedCondos = function () { return condoBoxes.filter(function (b) { return b.checked; }).map(function (b) { return parseInt(b.value, 10); }); };
+      // Escolher unidades só vale com um condomínio só, o da barra (as unidades da lista são dele).
+      var onlyContext = function () { if (!target) return true; var p = pickedCondos(); return !toAll() && p.length === 1 && p[0] === context; };
       var recount = function () { unitsCount.textContent = '(' + boxes.filter(function (b) { return b.checked; }).length + ' de ' + boxes.length + ')'; };
-      var recountCondos = function () { if (condosCount) condosCount.textContent = '(' + condoBoxes.filter(function (b) { return b.checked; }).length + ' de ' + condoBoxes.length + ')'; };
+      var syncTarget = function () {
+        if (!target) return;
+        var all = toAll();
+        var n = pickedCondos().length;
+        condosBox.hidden = all;
+        allBox.hidden = !all;
+        if (targetHint) targetHint.hidden = all;
+        if (condosCount) condosCount.textContent = !all && n > 1 ? '(' + n + ' condomínios)' : '';
+        var single = onlyContext();
+        audienceBox.hidden = !single;
+        if (!single) { $('[name="audience"][value="all"]', announceForm).checked = true; unitsBox.hidden = true; }
+      };
       boxes.forEach(function (b) { b.addEventListener('change', recount); });
-      condoBoxes.forEach(function (b) { b.addEventListener('change', recountCondos); });
-      recountCondos();
+      condoBoxes.forEach(function (b) { b.addEventListener('change', syncTarget); });
+      $$('[name="comm_target"]', announceForm).forEach(function (r) { r.addEventListener('change', syncTarget); });
+      syncTarget();
       $$('[name="audience"]', announceForm).forEach(function (radio) {
         radio.addEventListener('change', function () { unitsBox.hidden = $('[name="audience"]:checked', announceForm).value !== 'units'; });
-      });
-      if (many) many.addEventListener('change', function () {
-        condosBox.hidden = !many.checked;
-        // Vários condomínios: sempre todas as unidades de cada um.
-        audienceBox.hidden = many.checked;
-        if (many.checked) { $('[name="audience"][value="all"]', announceForm).checked = true; unitsBox.hidden = true; }
       });
       announceForm.addEventListener('submit', function (event) {
         event.preventDefault();
         if (!formValid(announceForm)) return;
-        var multi = many && many.checked;
-        var condos = multi ? checkedValues(announceForm, 'condominium_ids').map(function (v) { return parseInt(v, 10); }) : [parseInt(announceForm.getAttribute('data-condominium'), 10)];
-        if (condos.length === 0) { formError(announceForm, 'Escolha ao menos um condomínio.', condoBoxes[0]); return; }
-        var audience = multi ? 'all' : $('[name="audience"]:checked', announceForm).value;
+        var all = target ? toAll() : false;
+        var condos = all ? [] : (target ? pickedCondos() : [context]);
+        if (!all && condos.length === 0) { formError(announceForm, 'Escolha ao menos um condomínio.', condoBoxes[0]); if (condosBox._erpTags) condosBox._erpTags.focus(); return; }
+        var audience = onlyContext() ? $('[name="audience"]:checked', announceForm).value : 'all';
         var units = boxes.filter(function (b) { return b.checked; }).map(function (b) { return parseInt(b.value, 10); });
         if (audience === 'units' && units.length === 0) { formError(announceForm, 'Escolha ao menos uma unidade.', boxes[0]); return; }
         var problem = filesProblem(announceForm);
         if (problem) { formError(announceForm, problem, $('[name="files"]', announceForm)); return; }
         var body = commonFields(announceForm);
-        body.condominium_ids = condos;
+        if (all) body.all_condominiums = true; else body.condominium_ids = condos;
         body.audience = audience;
         body.unit_ids = audience === 'units' ? units : null;
         body.send_at = sendAt(announceForm);
         var emailBox = $('[name="send_email"]', announceForm);
         body.send_email = !!(emailBox && emailBox.checked);
         var when = body.send_at ? 'publicado em ' + stamp(body.send_at) : 'publicado agora';
-        var where = condos.length > 1 ? condos.length + ' condomínios' : (audience === 'units' ? units.length : boxes.length) + ' unidade(s)';
+        var where = all ? 'todos os ' + condoBoxes.length + ' condomínios do seu acesso' : condos.length > 1 ? condos.length + ' condomínios' : (audience === 'units' ? units.length : boxes.length) + ' unidade(s)';
         ErpUI.confirm({ title: 'Publicar o comunicado "' + body.subject + '"?', tone: 'primary', message: 'Vai para ' + where + ', ' + when + '. Aparece no app e no portal' + (body.send_email ? ' e também vai por e-mail para quem aceita comunicado.' : '; não vai por e-mail.'), undo: true, undoText: 'Depois dá para editar o texto ou cancelar o que ainda não saiu.', confirmLabel: body.send_at ? 'Agendar comunicado' : 'Publicar agora' }).then(function (yes) {
           if (!yes) return;
           post(announceForm, announceForm.getAttribute('data-api'), body, function (data) {
             var ids = data.batch ? data.batch.map(function (b) { return b.id; }) : [data.id];
             uploadAll(announceForm, ids).then(function () {
-              toast(condos.length > 1 ? 'Comunicado publicado em ' + condos.length + ' condomínios.' : sentMessage(data, 'Comunicado'), 'success');
+              var skipped = data.skipped && data.skipped.length ? ' Ficaram de fora, sem unidade ativa: ' + data.skipped.join(', ') + '.' : '';
+              toast((ids.length > 1 ? 'Comunicado publicado em ' + ids.length + ' condomínios.' : sentMessage(data, 'Comunicado')) + skipped, skipped ? 'warning' : 'success');
               window.setTimeout(function () { window.location.href = route + '?comunicado=' + encodeURIComponent(data.id); }, 600);
             }).catch(function (error) {
               toast('O comunicado foi salvo, mas um anexo não subiu: ' + error.message + ' Abra o comunicado e envie de novo em Editar.', 'danger');
