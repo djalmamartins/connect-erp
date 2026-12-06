@@ -6,7 +6,7 @@ UPDATE `users` SET `last_name` = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE
 
 -- Studio > Versões (idempotente; versão publicada à mão no Studio não é alterada).
 INSERT INTO movesos_versions (product,version,name,notes,status,created_by,published_at) VALUES
-('erp','1.9.43','Acentos certos nos nomes','Por que subiu: Correção. No SAC o nome aparecia como "Mar&iacute;lia" em vez de "Marília".
+('erp','1.9.44','Acentos certos nos nomes','Por que subiu: Correção. No SAC o nome aparecia como "Mar&iacute;lia" em vez de "Marília".
 
 O que mudou:
 - O cadastro grava a letra acentuada, e os nomes já gravados foram consertados.
@@ -16,4 +16,4 @@ ON DUPLICATE KEY UPDATE
   published_at = IF(created_by IS NULL AND name = 'Fundação', VALUES(published_at), published_at),
   name = IF(created_by IS NULL AND name = 'Fundação', VALUES(name), name);
 
-UPDATE movesos_versions SET status = IF(version = '1.9.43', 'current', 'archived') WHERE product = 'erp' AND NOT EXISTS (SELECT 1 FROM (SELECT id FROM movesos_versions WHERE product = 'erp' AND created_by IS NOT NULL AND published_at > '2026-12-06 20:00:00') manual);
+UPDATE movesos_versions SET status = IF(version = '1.9.44', 'current', 'archived') WHERE product = 'erp' AND NOT EXISTS (SELECT 1 FROM (SELECT id FROM movesos_versions WHERE product = 'erp' AND created_by IS NOT NULL AND published_at > '2026-12-06 20:00:00') manual);

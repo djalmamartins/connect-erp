@@ -243,10 +243,19 @@ final class Announcements
      *
      * send_email (ADR 0736): também por e-mail; cada unidade vira announcement.email na fila em vez de
      * announcement.published (que fica só no histórico, ADR 0601).
+     *
+     * all_condominiums (ADR 0775, botão "Todos os condomínios"): o servidor pega todos os condomínios ativos do
+     * escopo de quem envia, sem o teto de MAX_CONDOMINIUMS, sempre para todas as unidades; os que não têm unidade
+     * ativa ficam de fora e voltam em "skipped" (nomes), em vez de barrar o lote inteiro.
      */
     public function announce(User $user, array $input): array
     {
-        $condominiums = array_map(fn (int $id): int => $this->condominium($user, $id), self::condominiumIds($input));
+        $all = filter_var($input['all_condominiums'] ?? false, FILTER_VALIDATE_BOOL);
+        $condominiums = $all ? $this->scope->allowedIds($user)
+            : array_map(fn (int $id): int => $this->condominium($user, $id), self::condominiumIds($input));
+        if ($condominiums === []) {
+            throw new InvalidArgumentException('Você não tem condomínio ativo no seu acesso.');
+        }
         $subject = self::line($input['subject'] ?? null, 5, 120, 'o assunto');
         $body = self::richText($input['body'] ?? null, 10, self::MAX_BODY, 'o texto do comunicado');
         $sendAt = self::sendAt($input['send_at'] ?? null);
@@ -258,19 +267,27 @@ final class Announcements
         $attachmentsOnly = filter_var($input['print_attachments_only'] ?? false, FILTER_VALIDATE_BOOL);
         $email = filter_var($input['send_email'] ?? false, FILTER_VALIDATE_BOOL);
         $audience = ($input['audience'] ?? 'all') === 'units' ? 'units' : 'all';
-        if ($audience === 'units' && count($condominiums) > 1) {
+        if ($audience === 'units' && ($all || count($condominiums) > 1)) {
             throw new InvalidArgumentException('Para escolher unidades, envie para um condomínio só.');
         }
         $targets = [];
+        $skipped = [];
         foreach ($condominiums as $condominium) {
             $units = $this->units($condominium, $audience === 'units' ? (self::unitIds($input['unit_ids'] ?? []) ?? []) : null);
+            if ($units === [] && $all) {
+                $skipped[] = $condominium;
+                continue;
+            }
             if ($units === []) {
                 throw new InvalidArgumentException(count($condominiums) > 1
                     ? 'Um dos condomínios escolhidos não tem unidade ativa. Tire-o do lote.' : 'Não há unidades ativas para o comunicado.');
             }
             $targets[$condominium] = $units;
         }
-        $batch = count($condominiums) > 1 ? bin2hex(random_bytes(16)) : null;
+        if ($targets === []) {
+            throw new InvalidArgumentException('Nenhum condomínio do seu acesso tem unidade ativa.');
+        }
+        $batch = count($targets) > 1 ? bin2hex(random_bytes(16)) : null;
         $created = [];
         $this->pdo->beginTransaction();
         try {
@@ -300,6 +317,9 @@ final class Announcements
         if ($batch !== null) {
             $first['batch'] = array_map(fn (array $c): array => ['id' => $c[0], 'condominium_id' => (int)$this->row($user, $c[0])['condominium_id'],
                 'condominium_name' => (string)$this->row($user, $c[0])['condominium_name']], $created);
+        }
+        if ($all) {
+            $first['skipped'] = $this->condominiumNames($skipped);
         }
         return $first;
     }
@@ -653,6 +673,17 @@ final class Announcements
             $out[(int)$row['subject_id']]['recipients'] = ($out[(int)$row['subject_id']]['recipients'] ?? 0) + (int)$row['people'];
         }
         return $out;
+    }
+
+    /** @param list<int> $ids @return list<string> nomes em ordem alfabética */
+    private function condominiumNames(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        $stmt = $this->pdo->prepare('SELECT name FROM condominiums WHERE id IN (' . implode(',', array_fill(0, count($ids), '?')) . ') ORDER BY name');
+        $stmt->execute(array_values($ids));
+        return array_map('strval', $stmt->fetchAll(PDO::FETCH_COLUMN));
     }
 
     private function condominium(User $user, mixed $value): int

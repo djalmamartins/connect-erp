@@ -2,7 +2,7 @@
 
 - Status: Aceito
 - Data: 06/12/2026
-- Versão: ERP 1.9.43
+- Versão: ERP 1.9.44
 
 ## Contexto
 
