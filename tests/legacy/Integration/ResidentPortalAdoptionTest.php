@@ -42,7 +42,7 @@ final class ResidentPortalAdoptionTest extends TestCase
         $this->resident('103', 'owner', '529.982.247-25', null);
         $this->invitation($accepted, 'accepted', '-1 day');
         $this->invitation($pending, 'pending', '+5 days');
-        $this->pdo->prepare("INSERT INTO erp_resident_portal_permissions (condominium_id, feature, enabled) VALUES (?, 'boletos', 1)")->execute([$this->condominium]);
+        $this->pdo->prepare("INSERT INTO erp_resident_portal_permissions (condominium_id, feature, enabled) VALUES (?, 'boletos', 1), (?, 'reservations', 0)")->execute([$this->condominium, $this->condominium]);
         $before = (int)$this->pdo->query('SELECT COUNT(*) FROM system_audit_logs')->fetchColumn();
 
         $report = (new ResidentPortalAdoption($this->pdo))->build($this->admin, $this->condominium);
@@ -50,7 +50,7 @@ final class ResidentPortalAdoptionTest extends TestCase
             array_combine(array_column($report['rows'], 'situation'), array_column($report['rows'], 'residents')));
         self::assertSame(['residents' => 4, 'with_access' => 1, 'to_invite' => 0], $report['totals']);
         self::assertSame(['inhabited' => 3, 'with_access' => 1, 'without_access' => 2], $report['units']);
-        self::assertSame(1, $report['enabled']);
+        self::assertSame(count(\Source\Services\Erp\ResidentPortalPermissions::FEATURES) - 1, $report['enabled'], 'ADR 0769: tudo ligado menos reservas.');
         self::assertSame($before, (int)$this->pdo->query('SELECT COUNT(*) FROM system_audit_logs')->fetchColumn(), 'Somente leitura.');
         $json = (string)json_encode($report, JSON_UNESCAPED_UNICODE);
         foreach (['Pessoa de teste', '52998224725', '529.982', '@', 'exemplo', 'token'] as $needle) {

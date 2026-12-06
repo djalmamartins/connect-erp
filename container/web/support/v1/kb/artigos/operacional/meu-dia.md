@@ -101,7 +101,7 @@ Quando terminar, use o botão de concluir (✓) no compromisso. Para desmarcar, 
 
 ## Manutenções agendadas
 
-Toda manutenção cadastrada em [[Agenda > Atendimento > Manutenções]] aparece no Meu Dia de **toda a equipe**, no dia da data prevista, para ninguém esquecer: revisão do elevador, limpeza da caixa d'água, bombas, extintores, para-raios.
+Toda manutenção cadastrada em [[SAC > Atendimento > Manutenções]] aparece no Meu Dia de **toda a equipe**, no dia da data prevista, para ninguém esquecer: revisão do elevador, limpeza da caixa d'água, bombas, extintores, para-raios.
 
 - Cada pessoa vê as manutenções dos condomínios do seu acesso. Quem acessa todos os condomínios vê todas.
 - No alto do dia aparece **Manutenção:** com o serviço e o condomínio, a periodicidade e o fornecedor. Clique para abrir a manutenção.
@@ -166,7 +166,7 @@ O item **Meu Dia** do menu lateral mostra em vermelho quantas tarefas estão atr
 
 ## Vistoria que vira chamado
 
-Em [[Agenda > Atendimento > Vistorias]], no {{Configurar}}, cada plano de vistoria tem um **Responsável**. Quando a vistoria está para vencer, o sistema abre um chamado de vistoria para essa pessoa, que aparece no Meu Dia dela. Ao concluir a vistoria, o chamado é resolvido sozinho, e o que teve problema vira um chamado de pendências do condomínio.
+Em [[SAC > Atendimento > Vistorias]], no {{Configurar}}, cada plano de vistoria tem um **Responsável**. Quando a vistoria está para vencer, o sistema abre um chamado de vistoria para essa pessoa, que aparece no Meu Dia dela. Ao concluir a vistoria, o chamado é resolvido sozinho, e o que teve problema vira um chamado de pendências do condomínio.
 
 ## Aparecer no balão do SAC
 

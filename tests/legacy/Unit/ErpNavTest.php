@@ -47,7 +47,7 @@ final class ErpNavTest extends TestCase
         $catalog = self::catalog();
         $nav = ErpNav::build($catalog, 'novo');
         self::assertArrayNotHasKey('operacional', $nav);
-        self::assertSame(['Agenda', 'Portaria', 'Leituras'], [$nav['agenda']['label'], $nav['portaria']['label'], $nav['leituras']['label']]);
+        self::assertSame(['SAC', 'Portaria', 'Leituras'], [$nav['agenda']['label'], $nav['portaria']['label'], $nav['leituras']['label']]);
         $names = static fn (string $key): array => array_map(static fn (array $item): string => $catalog['pages'][$item[0]]['name'], $nav[$key]['items']);
         self::assertSame(['Chamados', 'Ocorrências', 'Manutenções', 'Vistorias', 'Ponto dos funcionários', 'Reservas Áreas Comuns', 'Agendamentos Pendentes', 'Lista de espera', 'Agendamentos', 'Configurações', 'Seguros', 'Contratos'], $names('agenda'));
         self::assertSame(['Relógios', 'Leituras', 'Tarifas', 'Importação de Leituras'], $names('leituras'));

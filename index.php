@@ -714,6 +714,7 @@ $route->get("/resident-welcome/{id}", "ResidentWelcome:show", null, \Source\Supp
 $route->post("/resident-welcome/{id}", "ResidentWelcome:send", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/resident-portal-permissions", "AccessAdmin:portal", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/resident-portal-permissions", "AccessAdmin:setPortal", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/resident-portal-permissions/all", "AccessAdmin:setPortalAll", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/communication-addresses", "Announcements:addresses", null, \Source\Support\Middleware\ApiAuthenticated::class);
 // Cobrança e multas (ADR 0080): multas pendentes, atendimento de cobrança e casos judiciais (só acompanhamento).
 $route->get("/pending-fines", "Collections:fines", null, \Source\Support\Middleware\ApiAuthenticated::class);

@@ -130,13 +130,14 @@ final class AccessAdminIntegrationTest extends TestCase
         self::assertFalse($service->accept(ResidentInvitations::newToken(), $user), 'Token inventado não vale.');
     }
 
-    public function testPortalMatrixStartsOffAndIsAudited(): void
+    /** ADR 0769: a matriz começa ligada; desligar grava e audita, e cada condomínio tem a sua. */
+    public function testPortalMatrixStartsOnAndIsAudited(): void
     {
         $service = new ResidentPortalPermissions($this->pdo);
-        self::assertSame(array_fill(0, count(ResidentPortalPermissions::FEATURES), false), array_column($service->matrix($this->admin, $this->alpha), 'enabled'));
-        $service->set($this->admin, $this->alpha, 'reservations', true);
-        self::assertTrue(ResidentPortalPermissions::enabled($this->pdo, $this->alpha, 'reservations'));
-        self::assertFalse(ResidentPortalPermissions::enabled($this->pdo, $this->beta, 'reservations'), 'Cada condomínio tem a sua matriz.');
+        self::assertSame(array_fill(0, count(ResidentPortalPermissions::FEATURES), true), array_column($service->matrix($this->admin, $this->alpha), 'enabled'));
+        $service->set($this->admin, $this->alpha, 'reservations', false);
+        self::assertFalse(ResidentPortalPermissions::enabled($this->pdo, $this->alpha, 'reservations'));
+        self::assertTrue(ResidentPortalPermissions::enabled($this->pdo, $this->beta, 'reservations'), 'Cada condomínio tem a sua matriz.');
         self::assertSame(1, (int)$this->pdo->query("SELECT COUNT(*) FROM system_audit_logs WHERE entity = 'erp_resident_portal_permissions'")->fetchColumn());
         $this->expectFailure(fn () => $service->set($this->admin, $this->alpha, 'financeiro', true), InvalidArgumentException::class, 'função desconhecida');
         $this->expectFailure(fn () => $service->set($this->admin, $this->beta, 'boletos', true), CondominiumAccessDenied::class, 'condomínio fora do escopo');

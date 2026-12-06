@@ -2011,7 +2011,7 @@ return [
         ],
     ],
     'AP-112' => [
-        'faz' => 'Ocorrências do dia a dia do condomínio, como barulho, vazamento ou dano, com a unidade e a prioridade. Toda ocorrência já nasce como chamado no SAC: o atendimento e a situação ficam no chamado, em Agenda > Atendimento > Chamados.',
+        'faz' => 'Ocorrências do dia a dia do condomínio, como barulho, vazamento ou dano, com a unidade e a prioridade. Toda ocorrência já nasce como chamado no SAC: o atendimento e a situação ficam no chamado, em SAC > Atendimento > Chamados.',
         'artigo' => 'ocorrencias',
         'topicos' => [
             [
@@ -2695,7 +2695,7 @@ return [
         ],
     ],
     'AP-152' => [
-        'faz' => 'Convidar moradores por e-mail para criarem a própria conta, acompanhar os convites e revogar o que ainda está pendente.',
+        'faz' => 'Convidar moradores por e-mail para criarem a própria conta, marcar todos de uma vez, cadastrar um morador novo ali mesmo e acompanhar os convites.',
         'artigo' => 'criacao-de-usuarios-para-moradores',
         'topicos' => [
             [
@@ -2705,6 +2705,10 @@ return [
             [
                 'id' => 'como-convidar',
                 'title' => 'Como convidar',
+            ],
+            [
+                'id' => 'cadastrar-um-morador-sem-sair-da-tela',
+                'title' => 'Cadastrar um morador sem sair da tela',
             ],
         ],
     ],
