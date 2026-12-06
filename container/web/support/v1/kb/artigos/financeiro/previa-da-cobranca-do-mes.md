@@ -58,9 +58,9 @@ Clique no número da unidade para ver cada item: de onde veio, a descrição, a 
 
 ## A água não aparece na fatura
 
-A água não é um tipo de fatura. Cada leitura vira a conta da **própria unidade** quando você clica em **Faturar** na tela [Leituras](artigo:leituras), no mês e no tipo certos. Enquanto isso não acontece, a prévia mostra a água em amarelo como **falta emitir**, e a tela [Faturas](artigo:faturas) avisa no topo que há água ainda não cobrada, com o link para as Leituras.
+A água não é um tipo de fatura. Cada leitura vira a conta da **própria unidade** quando você clica em **Faturar** na tela [Leituras](artigo:leituras), no mês e no tipo certos, e vai **no mesmo boleto** da fatura do mês da unidade. Enquanto isso não acontece, a prévia mostra a água em amarelo como **falta emitir**, e a tela [Faturas](artigo:faturas) avisa no topo que há água ainda não cobrada, com o link para as Leituras.
 
-Se a leitura aparece com R$ 0,00, falta a tarifa do tipo em **Operacional > Leituras e consumo > Tarifas** (por exemplo, a tarifa da Copasa).
+Se a leitura aparece com R$ 0,00, falta a tarifa do tipo em [[Leituras > Tarifas]] (por exemplo, a tarifa fixa e as faixas da Copasa). No gás, você também pode dividir a conta do prédio pelo consumo ao faturar.
 
 ## Boleto único
 

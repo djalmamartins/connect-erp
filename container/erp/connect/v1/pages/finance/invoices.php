@@ -54,7 +54,7 @@ $this->insert('components/layout/page-head', [
     <?php foreach ($unbilledReadings ?? [] as $pending): ?>
         <div class="erp-alert erp-alert--warning" role="status"><?= $icon('alert') ?><div>
             <strong><?= $this->e($pending['label']) ?> de <?= $this->e($month($pending['competence'])) ?> ainda não cobrada:</strong>
-            <?= (int)$pending['units'] ?> unidade(s), <?= $this->e($brl($pending['amount_cents'])) ?>. <?= $this->e($pending['label']) ?> não entra por fatura: cada leitura vira a conta da própria unidade no botão Faturar da tela Leituras.
+            <?= (int)$pending['units'] ?> unidade(s), <?= $pending['amount_cents'] > 0 ? $this->e($brl($pending['amount_cents'])) : 'valor a definir (sem tarifa: divida a conta do prédio ao faturar)' ?>. <?= $this->e($pending['label']) ?> não entra por fatura: cada leitura vai no boleto da fatura da própria unidade pelo botão Faturar da tela Leituras. Fature antes de gerar os boletos.
             <a href="<?= $this->e(erp_url('/operacional/leituras') . '?' . http_build_query(['competencia' => $pending['competence'], 'tipo' => $pending['kind']])) ?>">Abrir Leituras de <?= $this->e($month($pending['competence'])) ?></a>
         </div></div>
     <?php endforeach; ?>

@@ -6,7 +6,7 @@
  * (erp.js, data-erp-meter-readings). Leitura já cobrada não muda. Leitura feita pelo app Leituras (ADR 0695) mostra o
  * link da foto do relógio.
  * @var array $currentPage @var list<array> $meterSheet @var string $meterCompetence @var string $meterKind @var bool $canManageReadings
- * @var array<int, array{issues:list<string>, ratio:?float}> $meterIssues
+ * @var array<int, array{issues:list<string>, ratio:?float}> $meterIssues @var list<array> $meterInvoices (faturas da competência, ADR 0787)
  */
 $this->layout('default');
 $route = erp_url($currentPage['route']);
@@ -35,6 +35,9 @@ $consumption = array_sum(array_map(static fn (array $r): float => (float)$r['rea
 $amount = array_sum(array_map(static fn (array $r): int => (int)$r['reading']['amount_cents'], $read));
 $billed = count(array_filter($read, static fn (array $r): bool => !empty($r['reading']['billed'])));
 $billable = count(array_filter($read, static fn (array $r): bool => empty($r['reading']['billed']) && (int)$r['reading']['amount_cents'] > 0));
+// Divisão da conta do prédio pelo consumo (ADR 0787): basta a leitura com consumo, mesmo sem tarifa.
+$splittable = count(array_filter($read, static fn (array $r): bool => empty($r['reading']['billed']) && (float)$r['reading']['consumption'] > 0));
+$meterInvoices ??= [];
 $noTariff = count(array_filter($read, static fn (array $r): bool => $r['reading']['tariff_valid_from'] === null && (float)$r['reading']['consumption'] > 0));
 $manyCondos = count(array_unique(array_column($rows, 'condominium_id'))) > 1;
 $routes = static fn (string $id): string => erp_url($catalog['pages'][$id]['route'] ?? '');
@@ -105,24 +108,30 @@ $this->insert('components/layout/page-head', [
                 <?php if ($canManageReadings): ?>
                     <div class="erp-form__actions erp-meter-actions">
                         <span class="erp-muted" data-meter-changes role="status" aria-live="polite">Nenhuma leitura alterada.</span>
-                        <?php if ($billable > 0): ?><button type="button" class="erp-btn" data-meter-bill<?= $context === null ? ' disabled title="Escolha um condomínio na barra superior para faturar"' : '' ?>><?= $icon('wallet', 'erp-icon--sm') ?>Faturar <?= $billable ?> unidade(s)</button><?php endif; ?>
+                        <?php if ($billable > 0 || $splittable > 0): ?><button type="button" class="erp-btn" data-meter-bill<?= $context === null ? ' disabled title="Escolha um condomínio na barra superior para faturar"' : '' ?>><?= $icon('wallet', 'erp-icon--sm') ?>Faturar <?= max($billable, $splittable) ?> unidade(s)</button><?php endif; ?>
                         <button type="submit" class="erp-btn erp-btn--primary"><?= $icon('check', 'erp-icon--sm') ?>Salvar leituras</button>
                     </div>
-                    <?php if ($billable > 0 && $context === null): ?><p class="erp-muted erp-meter-note">Para faturar, escolha um condomínio na barra superior: a cobrança é feita por condomínio.</p><?php endif; ?>
+                    <?php if (($billable > 0 || $splittable > 0) && $context === null): ?><p class="erp-muted erp-meter-note">Para faturar, escolha um condomínio na barra superior: a cobrança é feita por condomínio.</p><?php endif; ?>
                 <?php endif; ?>
             <?php endif; ?>
         </form>
     </section>
 
-    <?php if ($canManageReadings && $billable > 0 && $context !== null): ?>
+    <?php if ($canManageReadings && ($billable > 0 || $splittable > 0) && $context !== null): ?>
     <dialog class="erp-modal" id="meter-bill" aria-labelledby="meter-bill-title">
         <form data-meter-bill-form>
             <div class="erp-modal__head"><h2 id="meter-bill-title">Faturar <?= $this->e(mb_strtolower($kinds[$meterKind])) ?> de <?= $this->e($month($meterCompetence)) ?></h2><button type="button" class="erp-btn erp-btn--ghost erp-btn--sm" data-erp-modal-close aria-label="Fechar"><?= $icon('close', 'erp-icon--sm') ?></button></div>
             <div class="erp-modal__body">
                 <p>Gera uma conta a receber para cada uma das <?= $billable ?> leitura(s) com valor e ainda não cobradas, no total de <strong><?= $this->e($brl(array_sum(array_map(static fn (array $r): int => empty($r['reading']['billed']) ? (int)$r['reading']['amount_cents'] : 0, $read)))) ?></strong>.</p>
                 <div class="erp-form__grid">
+                    <div class="erp-field erp-col-12"><label for="mr-bundle">Boleto</label><select class="erp-select" id="mr-bundle" name="bundle_invoice_type_id" data-meter-bundle>
+                        <?php foreach ($meterInvoices as $inv): ?><option value="<?= (int)$inv['invoice_type_id'] ?>" data-due="<?= $this->e($inv['due_on']) ?>">No boleto da fatura <?= $this->e($inv['type_name']) ?> (<?= $this->e(mb_strtolower($inv['status_label'])) ?>, vence <?= $this->e(date('d/m/Y', (int)strtotime($inv['due_on']))) ?>)</option><?php endforeach; ?>
+                        <option value="0">Boleto separado</option>
+                    </select><?php if ($meterInvoices === []): ?><p class="erp-field__hint">Não há fatura de <?= $this->e($month($meterCompetence)) ?>. Para a <?= $this->e(mb_strtolower($kinds[$meterKind])) ?> sair no mesmo boleto da taxa condominial, prepare a fatura antes em Financeiro › Faturas.</p><?php else: ?><p class="erp-field__hint">Cada unidade paga um boleto só: a fatura do mês mais a <?= $this->e(mb_strtolower($kinds[$meterKind])) ?> dela. Fature antes de gerar os boletos da fatura.</p><?php endif; ?></div>
                     <div class="erp-field erp-col-8"><label for="mr-chart">Conta do plano</label><select class="erp-select" id="mr-chart" name="chart_account_id" required data-meter-chart><option value="">Carregando…</option></select></div>
                     <div class="erp-field erp-col-4"><label for="mr-due">Vencimento</label><input class="erp-input" type="date" id="mr-due" name="due_on" required></div>
+                    <div class="erp-field erp-col-12"><label for="mr-split">Dividir a conta do prédio pelo consumo (opcional)</label><input class="erp-input" type="text" inputmode="decimal" id="mr-split" name="split_total_cents" placeholder="Ex.: 1.250,00" data-meter-split>
+                        <p class="erp-field__hint">Digite o total da conta da <?= $meterKind === 'gas' ? 'Gasmig ou do GLP' : ($meterKind === 'agua' ? 'Copasa' : 'Cemig') ?> e cada unidade paga a parte do consumo dela, fechando no centavo. Vazio: vale o valor calculado pela tarifa.</p></div>
                 </div>
                 <p class="erp-muted">É tudo ou nada: se uma conta não passar nas regras dos lançamentos (por exemplo, competência fechada), nenhuma é criada. Cobrar de novo não duplica, e a leitura cobrada não muda mais.</p>
             </div>

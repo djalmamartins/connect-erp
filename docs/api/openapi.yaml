@@ -6867,9 +6867,9 @@ paths:
       security: [{ session: [], csrf: [] }]
       requestBody:
         required: true
-        content: { application/json: { schema: { type: object, required: [condominium_id, competence, kind, chart_account_id, due_on], properties: { condominium_id: { type: integer }, competence: { type: string }, kind: { type: string, enum: [agua, gas, energia] }, chart_account_id: { type: integer, description: 'Conta analítica de receita' }, due_on: { type: string, format: date } } } } }
+        content: { application/json: { schema: { type: object, required: [condominium_id, competence, kind, chart_account_id], properties: { condominium_id: { type: integer }, competence: { type: string }, kind: { type: string, enum: [agua, gas, energia] }, chart_account_id: { type: integer, description: 'Conta analítica de receita' }, due_on: { type: string, format: date, description: 'Vazio com fatura: o vencimento da fatura' }, bundle_invoice_type_id: { type: [integer, string, 'null'], description: 'Tipo da fatura em cujo boleto a conta entra (ADR 0787); vazio = a fatura da competência; 0 = boleto separado' }, split_total_cents: { type: [string, integer, 'null'], description: 'Total da conta do prédio (1.234,56 ou centavos) dividido pelo consumo das leituras não cobradas (ADR 0787)' } } } } }
       responses:
-        '200': { description: '{ data: { competence, kind, created: [entry_id], skipped } }' }
+        '200': { description: '{ data: { competence, kind, created: [entry_id], skipped, bundle_invoice_type_id } }' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }

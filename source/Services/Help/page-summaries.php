@@ -849,6 +849,10 @@ return [
         'artigo' => 'leituras',
         'topicos' => [
             [
+                'id' => 'faturar-um-boleto-so-por-unidade',
+                'title' => 'Faturar: um boleto só por unidade',
+            ],
+            [
                 'id' => 'outros-botoes-da-tela',
                 'title' => 'Outros botões da tela',
             ],
@@ -869,6 +873,14 @@ return [
             [
                 'id' => 'como-cadastrar',
                 'title' => 'Como cadastrar',
+            ],
+            [
+                'id' => 'tarifa-fixa',
+                'title' => 'Tarifa fixa',
+            ],
+            [
+                'id' => 'gas-vendido-por-kg-conversor-para-m3',
+                'title' => 'Gás vendido por kg: conversor para m³',
             ],
             [
                 'id' => 'como-as-faixas-se-encadeiam',

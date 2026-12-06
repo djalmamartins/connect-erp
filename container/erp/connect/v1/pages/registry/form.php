@@ -43,6 +43,9 @@ $this->insert('components/layout/page-head', [
                     'attachment' => (($registryAttachment ?? null)['field'] ?? null) === $name ? $registryAttachment : null,
                 ]);
             } ?>
+            <?php if ($definition['slug'] === 'tariffs' && !$readonly) {
+                $this->insert('components/forms/gas-kg-converter');   // ADR 0787: preço do GLP por kg → valor por m³
+            } ?>
             <?php if (($entryUnits ?? false) === true) {
                 $this->insert('components/forms/entry-units', ['units' => $units ?? [], 'values' => $values, 'error' => $errors['extra_unit_ids'] ?? null]);
             } ?>
