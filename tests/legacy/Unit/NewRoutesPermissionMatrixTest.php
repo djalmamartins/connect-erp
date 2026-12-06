@@ -18,7 +18,7 @@ final class NewRoutesPermissionMatrixTest extends TestCase
     private const REQUIRED = [
         'Assemblies' => ["'erp.access'", "'erp.assemblies.view'", "'erp.assemblies.manage'", "'erp.announcements.manage'", "'erp.agreements.view'"],
         'PaymentReports' => ["'erp.access'", "'erp.entries.view'", "'erp.agreements.view'", "'erp.bank_accounts.view'"],
-        'AccessAdmin' => ["'erp.access'", "'erp.access_admin.view'", "'erp.access_admin.manage'", "'erp.partner.view'", "'erp.residents.view'"],
+        'AccessAdmin' => ["'erp.access'", "'erp.access_admin.view'", "'erp.access_admin.manage'", "'erp.partner.view'", "'erp.residents.view'", "'erp.residents.manage'"],
         'IntegrationStatus' => ["'erp.access'", "'erp.settings.view'"],
         // ADR 0096: módulos revisados no ciclo 45.
         'ErpSettings' => ["'erp.access'", "'erp.settings.view'", "'erp.settings.manage'", "'erp.units.manage'"],
@@ -59,6 +59,11 @@ final class NewRoutesPermissionMatrixTest extends TestCase
         self::assertStringNotContainsString('erp.access_admin', $access['partnerView'], 'A consulta do parceiro não exige papel de administrador.');
         self::assertStringContainsString("'erp.residents.view'", $access['invite']);
         self::assertStringContainsString("'erp.residents.view'", $access['invitations']);
+        // ADR 0768: convite é da equipe que cuida dos moradores (Operador, Gerente), não de quem administra acessos.
+        foreach (['invite', 'invitations', 'revokeInvitation'] as $method) {
+            self::assertStringContainsString("'erp.residents.manage'", $access[$method], "AccessAdmin::{$method} sem erp.residents.manage.");
+        }
+        self::assertStringContainsString('$this->write()', $access['setPortalAll'], 'Ligar todas exige erp.access_admin.manage (write padrão).');
         $reports = $this->publicMethods('PaymentReports');
         self::assertStringContainsString("'erp.agreements.view'", $reports['calculation']);
         self::assertStringContainsString("'erp.bank_accounts.view'", $reports['transfers']);

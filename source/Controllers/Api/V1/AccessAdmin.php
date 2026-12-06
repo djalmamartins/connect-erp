@@ -18,7 +18,7 @@ use Source\Support\Access;
 
 /**
  * Acesso de imobiliárias e moradores (ADR 0090). Ver exige erp.access_admin.view; mudar, erp.access_admin.manage;
- * a consulta do parceiro, erp.partner.view. CSRF e sessão no middleware ApiAuthenticated.
+ * a consulta do parceiro, erp.partner.view; os convites de morador, erp.residents.view e erp.residents.manage (ADR 0768). CSRF e sessão no middleware ApiAuthenticated.
  *  GET  /api/v1/partner-agencies                                   AP-148
  *  POST /api/v1/partner-agencies {name, document, email, phone}
  *  POST /api/v1/partner-agencies/{id}/deactivate
@@ -32,6 +32,7 @@ use Source\Support\Access;
  *  POST /api/v1/resident-invitations/{id}/revoke
  *  GET  /api/v1/resident-portal-permissions?condominium_id=        AP-153
  *  POST /api/v1/resident-portal-permissions {condominium_id, feature, enabled}
+ *  POST /api/v1/resident-portal-permissions/all {condominium_id, enabled}    todas de uma vez (ADR 0768)
  */
 final class AccessAdmin
 {
@@ -106,7 +107,8 @@ final class AccessAdmin
 
     public function invitations(): void
     {
-        $user = $this->authorize(['erp.access_admin.view', 'erp.residents.view']);
+        // ADR 0768: o convite é da equipe que cuida dos moradores (Operador, Gerente), como as boas-vindas (ADR 0710).
+        $user = $this->authorize(['erp.residents.view', 'erp.residents.manage']);
         if ($user !== null) {
             $this->run(200, fn () => (new ResidentInvitations())->list($user, $this->required($_GET['condominium_id'] ?? null)));
         }
@@ -114,7 +116,7 @@ final class AccessAdmin
 
     public function invite(): void
     {
-        [$user, $body] = $this->write('erp.residents.view');
+        [$user, $body] = $this->write(['erp.residents.view', 'erp.residents.manage']);
         if ($user !== null) {
             $this->run(201, fn () => (new ResidentInvitations())->invite($user, $this->required($body['condominium_id'] ?? null),
                 is_array($body['resident_ids'] ?? null) ? $body['resident_ids'] : []));
@@ -124,7 +126,7 @@ final class AccessAdmin
     /** @param array{id?:string} $data */
     public function revokeInvitation(array $data): void
     {
-        [$user] = $this->write();
+        [$user] = $this->write(['erp.residents.view', 'erp.residents.manage']);
         if ($user !== null) {
             $this->run(200, fn () => (new ResidentInvitations())->revoke($user, $this->id($data, 'id')));
         }
@@ -146,6 +148,15 @@ final class AccessAdmin
         }
     }
 
+    /** ADR 0768: liga ou desliga todas as funções do portal de uma vez (botões Ligar todas / Desligar todas). */
+    public function setPortalAll(): void
+    {
+        [$user, $body] = $this->write();
+        if ($user !== null) {
+            $this->run(200, fn () => (new ResidentPortalPermissions())->setAll($user, $this->required($body['condominium_id'] ?? null), $body['enabled'] ?? null));
+        }
+    }
+
     private function run(int $status, callable $action): void
     {
         try {
@@ -161,10 +172,13 @@ final class AccessAdmin
         }
     }
 
-    /** @return array{0: ?User, 1: array} */
-    private function write(?string $extra = null): array
+    /**
+     * @param list<string>|null $permissions as permissões exigidas; sem a lista, as de administrar acessos
+     * @return array{0: ?User, 1: array}
+     */
+    private function write(?array $permissions = null): array
     {
-        $user = $this->authorize(array_values(array_filter(['erp.access_admin.view', 'erp.access_admin.manage', $extra])));
+        $user = $this->authorize($permissions ?? ['erp.access_admin.view', 'erp.access_admin.manage']);
         if ($user === null) {
             return [null, []];
         }

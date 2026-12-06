@@ -12,8 +12,9 @@ use Source\Services\CondominiumScope;
 use Source\Support\Audit;
 
 /**
- * Matriz do portal do morador por condomínio (AP-153, ADR 0090). Tudo começa desligado: linha ausente,
- * condomínio inexistente ou função desconhecida = false. Aqui só fica a configuração; o portal do morador
+ * Matriz do portal do morador por condomínio (AP-153, ADR 0090). Desde o ADR 0768 (Djalma, 06/12/2026) tudo começa
+ * LIGADO: função que ninguém mexeu ainda (linha ausente) = true, até a equipe desligar. Condomínio inválido, função
+ * desconhecida ou erro de leitura continuam false (fail-closed). Aqui só fica a configuração; o portal do morador
  * consulta enabled() antes de mostrar cada função. Toda mudança vai para a auditoria com o antes e o depois.
  */
 final class ResidentPortalPermissions
@@ -33,6 +34,9 @@ final class ResidentPortalPermissions
         $this->pdo = $pdo ?? Connect::getInstance();
         $this->scope = $scope ?? new CondominiumScope($this->pdo);
     }
+
+    /** Função ainda não configurada no condomínio (ADR 0768): começa ligada. */
+    public const DEFAULT_ENABLED = true;
 
     /** Valor do pedido (regra pura): só true/false, 1/0 ou "true"/"false". Outro valor = erro, nunca ligado por engano. */
     public static function flag(mixed $value): bool
@@ -61,7 +65,8 @@ final class ResidentPortalPermissions
             if (PHP_SAPI === 'cli') {
                 $stmt = $pdo->prepare('SELECT enabled FROM erp_resident_portal_permissions WHERE condominium_id = :c AND feature = :f');
                 $stmt->execute(['c' => $condominiumId, 'f' => $feature]);
-                return (int)$stmt->fetchColumn() === 1;
+                $value = $stmt->fetchColumn();
+                return $value === false ? self::DEFAULT_ENABLED : (int)$value === 1;
             }
             $key = spl_object_id($pdo) . ':' . $condominiumId;
             if (!isset(self::$loaded[$key])) {
@@ -73,7 +78,7 @@ final class ResidentPortalPermissions
                 }
                 self::$loaded[$key] = $map;
             }
-            return self::$loaded[$key][$feature] ?? false;
+            return self::$loaded[$key][$feature] ?? self::DEFAULT_ENABLED;
         } catch (\Throwable) {
             return false;
         }
@@ -91,7 +96,7 @@ final class ResidentPortalPermissions
         }
         $out = [];
         foreach (self::FEATURES as $feature => $label) {
-            $out[] = ['feature' => $feature, 'label' => $label, 'enabled' => (int)($saved[$feature]['enabled'] ?? 0) === 1, 'updated_at' => $saved[$feature]['updated_at'] ?? null];
+            $out[] = ['feature' => $feature, 'label' => $label, 'enabled' => isset($saved[$feature]) ? (int)$saved[$feature]['enabled'] === 1 : self::DEFAULT_ENABLED, 'updated_at' => $saved[$feature]['updated_at'] ?? null];
         }
         return $out;
     }
@@ -109,6 +114,39 @@ final class ResidentPortalPermissions
         self::$loaded = [];
         if ($before !== $enabled) {
             Audit::record('update', 'erp_resident_portal_permissions', $condominiumId, ['feature' => $feature, 'enabled' => $before], ['feature' => $feature, 'enabled' => $enabled]);
+        }
+        return $this->matrix($admin, $condominiumId);
+    }
+
+    /**
+     * Liga ou desliga todas as funções do condomínio de uma vez (ADR 0768, botões Ligar todas / Desligar todas).
+     * Uma transação; cada função que muda vai para a auditoria como na caixa de uma por uma.
+     */
+    public function setAll(User $admin, int $condominiumId, mixed $value): array
+    {
+        $this->scope->assertAccess($admin, $condominiumId);
+        $enabled = self::flag($value);
+        $before = [];
+        foreach ($this->matrix($admin, $condominiumId) as $row) {
+            $before[$row['feature']] = $row['enabled'];
+        }
+        $stmt = $this->pdo->prepare('INSERT INTO erp_resident_portal_permissions (condominium_id, feature, enabled, updated_by) VALUES (:c, :f, :e, :u)
+            ON DUPLICATE KEY UPDATE enabled = VALUES(enabled), updated_by = VALUES(updated_by)');
+        $this->pdo->beginTransaction();
+        try {
+            foreach (array_keys(self::FEATURES) as $feature) {
+                $stmt->execute(['c' => $condominiumId, 'f' => $feature, 'e' => $enabled ? 1 : 0, 'u' => (int)$admin->id]);
+            }
+            $this->pdo->commit();
+        } catch (\Throwable $error) {
+            $this->pdo->rollBack();
+            throw $error;
+        }
+        self::$loaded = [];
+        foreach ($before as $feature => $was) {
+            if ($was !== $enabled) {
+                Audit::record('update', 'erp_resident_portal_permissions', $condominiumId, ['feature' => $feature, 'enabled' => $was], ['feature' => $feature, 'enabled' => $enabled]);
+            }
         }
         return $this->matrix($admin, $condominiumId);
     }

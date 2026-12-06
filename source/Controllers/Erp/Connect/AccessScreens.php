@@ -10,6 +10,7 @@ use Source\Services\CondominiumAccessDenied;
 use Source\Services\CondominiumScope;
 use Source\Services\Erp\PartnerAccess;
 use Source\Services\Erp\Registry\RegistryNotFound;
+use Source\Services\Erp\Registry\RegistryService;
 use Source\Services\Erp\ResidentInvitations;
 use Source\Services\Erp\ResidentPortalPermissions;
 use Source\Support\Access;
@@ -22,8 +23,10 @@ use Source\Support\Erp\CondominiumContext;
  *    desativar, vincular usuário comum, conceder e revogar condomínio, desvincular;
  *  - AP-152 Criação de usuários para moradores: convites do condomínio e o convite em lote (exige também
  *    erp.residents.view, como na API);
- *  - AP-153 Permissões de Moradores: a matriz do portal do morador do condomínio, tudo desligado por padrão.
- * Ver exige erp.access_admin.view; mudar, erp.access_admin.manage. E-mail, telefone e documento chegam
+ *  - AP-153 Permissões de Moradores: a matriz do portal do morador do condomínio, tudo ligado por padrão (ADR 0768).
+ * Ver exige erp.access_admin.view; mudar, erp.access_admin.manage. O convite (AP-152) é da equipe que cuida dos
+ * moradores (ADR 0768): ver e enviar pedem erp.residents.manage, como as boas-vindas da lista (ADR 0710), e quem
+ * pode também cadastra o morador ali mesmo. E-mail, telefone e documento chegam
  * mascarados. Sem banco ou sem permissão, accessReady false = a tela segue com a demonstração.
  */
 final class AccessScreens
@@ -37,20 +40,26 @@ final class AccessScreens
     /** @return array<string, string> */
     public static function pagePermissions(): array
     {
-        return array_fill_keys(array_keys(self::PAGES), 'erp.access_admin.view');
+        return ['AP-148' => 'erp.access_admin.view', 'AP-152' => self::INVITE_PERMISSION, 'AP-153' => 'erp.access_admin.view'];
     }
+
+    /** ADR 0768 (Djalma, 06/12/2026): Operador e Gerente convidam moradores; antes só o Administrador global via a tela. */
+    public const INVITE_PERMISSION = 'erp.residents.manage';
 
     /** @return array<string, mixed> */
     public function data(User $user, string $id): array
     {
         $kind = self::PAGES[$id] ?? null;
         $extra = self::EXTRA_PERMISSION[$id] ?? null;
-        if ($kind === null || Connect::databaseDisabled() || !Access::can('erp.access_admin.view', $user) || ($extra !== null && !Access::can($extra, $user))) {
+        $view = self::pagePermissions()[$id] ?? 'erp.access_admin.view';
+        if ($kind === null || Connect::databaseDisabled() || !Access::can($view, $user) || ($extra !== null && !Access::can($extra, $user))) {
             return ['accessReady' => false];
         }
         $context = CondominiumContext::id();
+        $canManage = $kind === 'invitations' ? Access::can(self::INVITE_PERMISSION, $user) : Access::can('erp.access_admin.manage', $user);
         $data = ['accessReady' => false, 'accessKind' => $kind, 'accessContext' => $context, 'accessError' => null,
-            'accessNeedsCondo' => $kind !== 'partners' && $context === null, 'canManageAccess' => Access::can('erp.access_admin.manage', $user)];
+            'accessNeedsCondo' => $kind !== 'partners' && $context === null, 'canManageAccess' => $canManage,
+            'canCreateResident' => $kind === 'invitations' && Access::can('erp.residents.manage', $user), 'residentUnits' => []];
         try {
             $pdo = Connect::getInstance();
             if ($kind === 'partners') {
@@ -62,6 +71,9 @@ final class AccessScreens
                     if ($kind === 'invitations') {
                         $data['invitations'] = (new ResidentInvitations())->list($user, $context);
                         $data['invitableResidents'] = (new ResidentInvitations($pdo))->residents($context);
+                        if ($data['canCreateResident']) {
+                            $data['residentUnits'] = array_values(array_filter((new RegistryService($pdo))->units($user), static fn (array $u): bool => $u['condominium_id'] === $context));
+                        }
                     } else {
                         $data['portalMatrix'] = (new ResidentPortalPermissions())->matrix($user, $context);
                     }

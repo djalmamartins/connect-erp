@@ -7,6 +7,7 @@
  * @var array $currentPage @var string $accessKind @var ?int $accessContext @var ?string $accessError @var bool $accessNeedsCondo @var bool $canManageAccess
  * @var list<array> $agencies @var array<int, string> $scopeCondominiums @var list<array> $eligibleUsers
  * @var list<array> $invitations @var list<array> $invitableResidents @var list<array> $portalMatrix
+ * @var bool $canCreateResident @var list<array{id:int,condominium_id:int,label:string}> $residentUnits (ADR 0768)
  */
 use Source\Controllers\Erp\Connect\AccessScreens as Screens;
 use Source\Controllers\Erp\Connect\ReportScreens as RS;
@@ -20,7 +21,7 @@ $api = static fn (string $path): string => url('/api/v1' . $path);
 $leads = [
     'partners' => 'Imobiliárias parceiras e os usuários delas. O parceiro só consulta unidades e moradores dos condomínios concedidos, com contatos mascarados; nada de financeiro.',
     'invitations' => 'Convite por e-mail para o morador criar a própria conta. O convite vale ' . ResidentInvitations::VALID_DAYS . ' dias e é de uso único.',
-    'portal' => 'O que o portal do morador mostra neste condomínio. Tudo começa desligado.',
+    'portal' => 'O que o portal do morador mostra neste condomínio. Tudo começa ligado.',
 ];
 $this->insert('components/layout/page-head', [
     'pageEyebrow' => $catalog['groups'][$currentPage['group']]['label'] . ($currentPage['section'] ? ' · ' . $currentPage['section'] : ''),
@@ -109,18 +110,58 @@ $this->insert('components/layout/page-head', [
     <?php if ($kind === 'invitations' && $accessError === null): $pendingIds = array_column(array_filter($invitations, static fn (array $i): bool => $i['status'] === 'pending'), 'resident_id'); ?>
         <?php if ($canManageAccess): ?>
             <form class="erp-card erp-form" data-access-form data-api="<?= $this->e($api('/resident-invitations')) ?>" data-condo-field data-done="Convites enviados para a fila." aria-labelledby="ac-invite-title" novalidate>
-                <div class="erp-card__head"><div><h2 id="ac-invite-title">Convidar moradores</h2><p><?= $this->e($condoName) ?> · só morador ativo com e-mail e CPF/CNPJ válido no cadastro. Um convite novo substitui o pendente. Até <?= ResidentInvitations::MAX_PER_DAY ?> convites por dia.</p></div></div>
+                <div class="erp-card__head"><div><h2 id="ac-invite-title">Convidar moradores</h2><p><?= $this->e($condoName) ?> · só morador ativo com e-mail e CPF/CNPJ válido no cadastro. Um convite novo substitui o pendente. Até <?= ResidentInvitations::MAX_PER_DAY ?> convites por dia.</p></div>
+                    <?php if ($canCreateResident): ?><button type="button" class="erp-btn erp-btn--primary erp-btn--sm" data-erp-modal-open="ac-new-resident"><?= $icon('plus', 'erp-icon--sm') ?>Novo morador</button><?php endif; ?></div>
                 <?php if ($invitableResidents === []): ?>
-                    <p class="erp-field__hint">O condomínio não tem morador ativo. Cadastre em Cadastros › Pessoas.</p>
-                <?php else: ?>
-                    <fieldset class="erp-field erp-charge-units"><legend>Moradores <span class="erp-muted" data-access-count>(0 marcados)</span></legend>
-                        <div class="erp-charge-units__grid erp-charge-units__grid--people"><?php foreach ($invitableResidents as $r): ?><label class="erp-check<?= $r['has_email'] ? '' : ' erp-muted' ?>"><input type="checkbox" name="resident_ids[]" value="<?= (int)$r['id'] ?>"<?= $r['has_email'] ? '' : ' disabled' ?>> <span><?= $this->e($r['unit_label'] . ' · ' . $r['name']) ?> <small class="erp-muted"><?= $this->e(Screens::RELATIONSHIPS[$r['relationship']] ?? $r['relationship']) ?> · <?= $r['has_email'] ? $this->e($r['email']) : 'sem e-mail' ?><?= in_array($r['id'], $pendingIds, true) ? ' · convite pendente' : '' ?></small></span></label><?php endforeach; ?></div>
-                    </fieldset>
-                    <p class="erp-field__hint">O convite sai pela fila de avisos. Fora de produção, os e-mails vão só para o log ou para a caixa de teste.</p>
+                    <p class="erp-field__hint">O condomínio não tem morador ativo.<?= $canCreateResident ? ' Cadastre pelo botão Novo morador.' : ' Cadastre em Cadastros › Proprietários e inquilinos.' ?></p>
+                <?php else: $withEmail = count(array_filter($invitableResidents, static fn (array $r): bool => $r['has_email'])); ?>
+                    <div class="erp-access-bulk">
+                        <strong>Moradores <span class="erp-muted" data-access-count>(0 marcados)</span></strong>
+                        <div class="erp-access-bulk__actions">
+                            <button type="button" class="erp-btn erp-btn--sm" data-access-check="all"><?= $icon('check', 'erp-icon--sm') ?>Marcar todos (<?= $withEmail ?>)</button>
+                            <button type="button" class="erp-btn erp-btn--sm erp-btn--ghost" data-access-check="none">Desmarcar todos</button>
+                        </div>
+                    </div>
+                    <div class="erp-table-wrap erp-access-invite-list" role="region" aria-label="Moradores para convidar" tabindex="0"><table class="erp-table">
+                        <thead><tr><th scope="col" class="is-check"><input type="checkbox" data-access-check="toggle" aria-label="Marcar todos os moradores com e-mail"></th><th scope="col">Unidade</th><th scope="col">Morador</th><th scope="col">Vínculo</th><th scope="col">E-mail</th><th scope="col">Situação</th></tr></thead>
+                        <tbody><?php foreach ($invitableResidents as $r): $rid = (int)$r['id']; $pending = in_array($r['id'], $pendingIds, true); ?><tr<?= $r['has_email'] ? '' : ' class="erp-muted"' ?>>
+                            <td class="is-check"><input type="checkbox" id="ac-res-<?= $rid ?>" name="resident_ids[]" value="<?= $rid ?>"<?= $r['has_email'] ? '' : ' disabled' ?>></td>
+                            <td class="erp-nowrap"><label for="ac-res-<?= $rid ?>"><?= $this->e($r['unit_label']) ?></label></td>
+                            <td><label for="ac-res-<?= $rid ?>"><?= $this->e($r['name']) ?></label></td>
+                            <td><?= $this->e(Screens::RELATIONSHIPS[$r['relationship']] ?? $r['relationship']) ?></td>
+                            <td><?= $r['has_email'] ? $this->e($r['email']) : 'sem e-mail' ?></td>
+                            <td><?php if (!$r['has_email']): ?><span class="erp-badge erp-badge--plain">Sem e-mail</span><?php elseif ($pending): ?><span class="erp-badge erp-badge--warning">Convite pendente</span><?php else: ?><span class="erp-muted">—</span><?php endif; ?></td>
+                        </tr><?php endforeach; ?></tbody>
+                    </table></div>
+                    <p class="erp-field__hint">Quem está sem e-mail fica de fora: complete o cadastro para convidar. O convite sai pela fila de avisos. Fora de produção, os e-mails vão só para o log ou para a caixa de teste.</p>
                     <div data-form-error aria-live="assertive"></div>
                     <div class="erp-form__actions"><button type="submit" class="erp-btn erp-btn--primary"><?= $icon('megaphone', 'erp-icon--sm') ?>Enviar convites</button></div>
                 <?php endif; ?>
             </form>
+            <?php if ($canCreateResident): ?>
+                <dialog class="erp-modal erp-modal--wide" id="ac-new-resident" aria-labelledby="ac-new-resident-title">
+                    <form data-access-form data-api="<?= $this->e($api('/residents')) ?>" data-condo-field data-int="unit_id" data-remember-new data-done="Morador cadastrado e já marcado para o convite." novalidate>
+                        <div class="erp-modal__head"><h2 id="ac-new-resident-title">Novo morador</h2><button type="button" class="erp-btn erp-btn--ghost erp-btn--sm" data-erp-modal-close aria-label="Fechar"><?= $icon('close', 'erp-icon--sm') ?></button></div>
+                        <div class="erp-modal__body">
+                            <p><?= $this->e($condoName) ?> · o cadastro é o mesmo de Cadastros › Proprietários e inquilinos. Com e-mail e CPF/CNPJ, a pessoa já volta marcada na lista para receber o convite.</p>
+                            <div class="erp-form__grid">
+                                <?php if ($residentUnits !== []): ?>
+                                    <div class="erp-field erp-col-6"><label for="ac-nr-unit">Unidade</label><select class="erp-select" id="ac-nr-unit" name="unit_id" required><option value="">Selecione</option><?php foreach ($residentUnits as $u): ?><option value="<?= (int)$u['id'] ?>"><?= $this->e($u['label']) ?></option><?php endforeach; ?></select></div>
+                                <?php else: ?>
+                                    <div class="erp-field erp-col-6"><label for="ac-nr-unit-label">Unidade</label><input class="erp-input" id="ac-nr-unit-label" name="unit_label" maxlength="40" required><span class="erp-field__hint">Nenhuma unidade cadastrada ainda: digite a unidade.</span></div>
+                                <?php endif; ?>
+                                <div class="erp-field erp-col-6"><label for="ac-nr-rel">Vínculo</label><select class="erp-select" id="ac-nr-rel" name="relationship" required><?php foreach (Screens::RELATIONSHIPS as $key => $label): ?><option value="<?= $this->e($key) ?>"><?= $this->e($label) ?></option><?php endforeach; ?></select></div>
+                                <div class="erp-field erp-col-12"><label for="ac-nr-name">Nome completo ou razão social</label><input class="erp-input" id="ac-nr-name" name="name" minlength="2" maxlength="160" required autocomplete="off"></div>
+                                <div class="erp-field erp-col-6"><label for="ac-nr-doc">CPF/CNPJ</label><input class="erp-input" id="ac-nr-doc" name="document" inputmode="numeric" maxlength="18" data-mask="document" required></div>
+                                <div class="erp-field erp-col-6"><label for="ac-nr-phone">Telefone</label><input class="erp-input" type="tel" id="ac-nr-phone" name="phone" maxlength="20" data-mask="phone"></div>
+                                <div class="erp-field erp-col-12"><label for="ac-nr-email">E-mail</label><input class="erp-input" type="email" id="ac-nr-email" name="email" maxlength="254" required><span class="erp-field__hint">O convite vai para este e-mail.</span></div>
+                            </div>
+                            <div data-form-error aria-live="assertive"></div>
+                        </div>
+                        <div class="erp-modal__foot"><button type="button" class="erp-btn" data-erp-modal-close>Cancelar</button><button type="submit" class="erp-btn erp-btn--primary"><?= $icon('plus', 'erp-icon--sm') ?>Cadastrar morador</button></div>
+                    </form>
+                </dialog>
+            <?php endif; ?>
         <?php endif; ?>
         <section class="erp-card" aria-labelledby="ac-inv-title">
             <div class="erp-card__head"><div><h2 id="ac-inv-title">Convites</h2><p><?= $this->e($condoName) ?> · <?= count($invitations) ?> convite(s).</p></div></div>
@@ -143,7 +184,11 @@ $this->insert('components/layout/page-head', [
 
     <?php if ($kind === 'portal' && $accessError === null): ?>
         <section class="erp-card" aria-labelledby="ac-portal-title" data-portal-api="<?= $this->e($api('/resident-portal-permissions')) ?>">
-            <div class="erp-card__head"><div><h2 id="ac-portal-title">Portal do morador</h2><p><?= $this->e($condoName) ?> · cada função muda na hora e fica na auditoria.</p></div></div>
+            <div class="erp-card__head"><div><h2 id="ac-portal-title">Portal do morador</h2><p><?= $this->e($condoName) ?> · cada função muda na hora e fica na auditoria.</p></div>
+                <?php if ($canManageAccess): ?><div class="erp-access-bulk__actions">
+                    <button type="button" class="erp-btn erp-btn--sm" data-portal-all="1"><?= $icon('check', 'erp-icon--sm') ?>Ligar todas</button>
+                    <button type="button" class="erp-btn erp-btn--sm erp-btn--ghost" data-portal-all="0" data-confirm="Desligar todas as funções do portal neste condomínio? Os moradores deixam de ver boletos, reservas, comunicados e o resto no app." data-confirm-undo="sim" data-confirm-undo-text="Dá para ligar de novo nesta tela, uma a uma ou com Ligar todas." data-confirm-tone="danger">Desligar todas</button>
+                </div><?php endif; ?></div>
             <div class="erp-table-wrap" role="region" aria-labelledby="ac-portal-title" tabindex="0"><table class="erp-table">
                 <thead><tr><th scope="col">Função</th><th scope="col">No portal</th><th scope="col">Alterado em</th></tr></thead>
                 <tbody><?php foreach ($portalMatrix as $f): ?><tr>
@@ -152,7 +197,7 @@ $this->insert('components/layout/page-head', [
                     <td class="erp-nowrap"><?= $f['updated_at'] ? $this->e(RS::brDate((string)$f['updated_at'], true)) : '<span class="erp-muted">—</span>' ?></td>
                 </tr><?php endforeach; ?></tbody>
             </table></div>
-            <p class="erp-field__hint">O portal do morador ainda está desligado no início da operação: esta matriz já vale quando ele for liberado.</p>
+            <p class="erp-field__hint">Toda função começa ligada; desligue só o que o condomínio não quer mostrar aos moradores.</p>
         </section>
     <?php endif; ?>
 </div>
