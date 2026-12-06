@@ -15,6 +15,8 @@ $links = [
 ];
 ?>
 <div class="erp-entry-shortcuts" data-entry-shortcuts data-condominium="<?= (int)$entryCondominium ?>" role="toolbar" aria-label="Atalhos dos lançamentos">
+    <?php /* O cliente da API (erp.js, apiClient da barra) lê o token deste campo para o cabeçalho X-CSRF-Token de copiar e excluir. */ ?>
+    <?php if ($picks): ?><?= csrf_input() ?><?php endif; ?>
     <?php foreach ($links as [$href, $iconName, $label, $tone]): ?>
         <a class="erp-btn erp-btn--sm <?= $tone ?>" href="<?= $this->e(erp_url($href)) ?>"><?= $icon($iconName, 'erp-icon--sm') ?><?= $label ?></a>
     <?php endforeach; ?>

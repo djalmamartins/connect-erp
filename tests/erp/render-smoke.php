@@ -1989,6 +1989,7 @@ $save('page-ap-020-shortcuts', $html);
 $assert(str_contains($html, 'data-entry-shortcuts') && str_contains($html, '/financeiro/lancar-receita"') && str_contains($html, '/financeiro/lancar-despesa"') && str_contains($html, '/importacoes/lancamentos-planilha"')
     && str_contains($html, 'situacao=inactive') && str_contains($html, 'data-entry-pick') && str_contains($html, 'value="31" data-entry-pick') && str_contains($html, 'id="entry-copy-dialog"') && str_contains($html, '/api/v1/entries/copy')
     && str_contains($html, '/api/v1/entries/cancel') && str_contains($html, 'Marcar o lançamento Copasa &lt;água&gt;'), 'AP-020: atalhos, marcação, copiar e excluir (ADR 0313)');
+$assert(preg_match("~data-entry-shortcuts[^>]*>\\s*<input type='hidden' name='csrf' value='[0-9a-f]{64}'/>~", $html) === 1, 'AP-020: barra de atalhos leva o token CSRF que copiar e excluir mandam no cabeçalho (ADR 0784)');
 $html = $entryList(['filters' => ['condominium_id' => null, 'include_standard' => true, 'status' => null, 'filter' => null, 'q' => null, 'page' => 1, 'per_page' => 50]]);
 $assert(str_contains($html, 'data-entry-shortcuts') && !str_contains($html, 'data-entry-pick') && !str_contains($html, 'entry-copy-dialog') && str_contains($html, 'escolha um condomínio na barra superior'), 'AP-020: sem condomínio, atalhos sem marcação');
 $assert(!str_contains($entryList(['canManage' => false]), 'data-entry-shortcuts'), 'AP-020: só consulta, sem atalhos');
