@@ -2441,6 +2441,20 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+  /reports/monthly-billing-preview:
+    get:
+      operationId: monthlyBillingPreview
+      summary: Prévia da cobrança do mês por unidade, com uma coluna por fatura, água, gás, energia e demais receitas, o emitido, o que falta emitir (fatura em preparação e leitura não cobrada) e o mês anterior (erp.entries.view, CN-025, ADR 0783)
+      security: [{ session: [] }]
+      parameters:
+        - { name: condominium_id, in: query, required: true, schema: { type: integer, minimum: 1 } }
+        - { name: competence, in: query, required: true, schema: { type: string, pattern: '^\d{4}-\d{2}$' } }
+      responses:
+        '200': { description: '{ data: { condominium_id, competence, previous_competence, columns[{ name, total_cents }], summary{ units, without_charge, with_pending, big_changes, total_cents, issued_cents, pending_cents, previous_total_cents }, units[{ unit_id, unit_label, active, cells{ coluna: cents }, total_cents, issued_cents, pending_cents, previous_cents, variation_percent, big_change, items[{ source (issued|draft|reading), column, description, amount_cents, due_on, paid, entry_id }] }] } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
   /reports/collection-progress:
     get:
       operationId: collectionProgress

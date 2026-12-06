@@ -515,6 +515,26 @@ foreach ($catalog['pages'] as $id => $page) {
         $assert(str_contains($html, 'Condomínio não encontrado'), 'CN-019: fora do escopo');
         continue;
     }
+    if ($id === 'CN-025') {
+        // Prévia da cobrança do mês (ADR 0783): colunas, falta emitir, sem cobrança, variação, detalhe com links e escape.
+        $item = static fn (array $over = []): array => $over + ['unit_id' => 1, 'source' => 'issued', 'column' => 'Taxa <condominial>', 'description' => 'Taxa 2026-12 — <b>101</b>',
+            'amount_cents' => 50000, 'due_on' => '2026-12-10', 'paid' => false, 'entry_id' => 9];
+        $assembled = \Source\Services\Erp\MonthlyBillingPreview::assemble([1 => ['label' => 'A-101', 'active' => true], 2 => ['label' => 'A-102', 'active' => true]],
+            [$item(), $item(['source' => 'reading', 'column' => 'Água', 'kind' => 'agua', 'amount_cents' => 4000, 'description' => 'Água 2026-12', 'due_on' => null, 'entry_id' => null])], [1 => 40000]);
+        $pvData = static fn (array $over = []): array => $over + ['previewReady' => true, 'previewContext' => 7, 'previewError' => null, 'previewCompetence' => '2026-12', 'previewUnit' => 1,
+            'preview' => ['condominium_id' => 7, 'competence' => '2026-12', 'previous_competence' => '2026-11'] + $assembled];
+        $html = $render('pages/finance/billing-preview', $layoutData->invoke($panel, $user, 'CN-025', $pvData()));
+        $common($html, $id, 'Prévia da cobrança do mês');
+        $save('cn-025', $html);
+        $assert(str_contains($html, 'Taxa &lt;condominial&gt;') && !str_contains($html, '<b>101</b>') && str_contains($html, 'R$ 540,00') && str_contains($html, 'Sem cobrança')
+            && str_contains($html, '+35%') && str_contains($html, 'Faturar em Leituras') && str_contains($html, 'tipo=agua') && str_contains($html, 'id="bp-detail"')
+            && str_contains($html, 'unidade=2') && str_contains($html, 'data-erp-print'), 'CN-025: colunas, total, sem cobrança, variação, detalhe com link e escape');
+        $html = $render('pages/finance/billing-preview', $layoutData->invoke($panel, $user, 'CN-025', $pvData(['previewContext' => null, 'preview' => null])));
+        $assert(str_contains($html, 'Escolha um condomínio'), 'CN-025: pede o condomínio da barra');
+        $html = $render('pages/finance/billing-preview', $layoutData->invoke($panel, $user, 'CN-025', $pvData(['previewUnit' => null])));
+        $assert(!str_contains($html, 'id="bp-detail"'), 'CN-025: detalhe só com ?unidade');
+        continue;
+    }
     if ($id === 'CN-014') {
         // App da portaria (ADR 0696): aparelhos e porteiros, código de ativação uma vez, escape e CSRF.
         $ghData = static fn (array $over = []): array => $over + ['gatehouseContext' => 7, 'gatehouseError' => null, 'canManage' => true, 'flash' => null,
@@ -742,6 +762,9 @@ preg_match_all('~\sid="([^"]+)"~', $html, $ids);
 $assert(array_keys(array_filter(array_count_values($ids[1]), static fn (int $n): bool => $n > 1)) === [], 'AP-032: sem ids duplicados');
 $html = $invoicePage([$invoiceRow()], false);
 $assert(str_contains($html, 'data-invoice-open=') && !str_contains($html, 'data-invoice-issue=') && !str_contains($html, 'data-invoice-cancel=') && !str_contains($html, 'id="invoice-prepare"'), 'AP-032: sem erp.invoices.manage só consulta');
+$html = $render('pages/finance/invoices', $layoutData->invoke($panel, $user, 'AP-032', ['invoices' => ['data' => [], 'total' => 0, 'page' => 1, 'per_page' => 25, 'pages' => 0], 'canManageInvoices' => true,
+    'unbilledReadings' => [['competence' => '2026-11', 'kind' => 'agua', 'label' => 'Água', 'units' => 3, 'amount_cents' => 12345]]]));
+$assert(str_contains($html, 'Água de 11/2026 ainda não cobrada') && str_contains($html, 'R$ 123,45') && str_contains($html, 'competencia=2026-11&amp;tipo=agua'), 'AP-032: aviso da água não cobrada com link para as Leituras (ADR 0783)');
 $html = $invoicePage([], true, 'empty');
 $assert(str_contains($html, 'Nenhuma fatura encontrada') && str_contains($html, 'Preparar fatura'), 'AP-032: lista vazia orienta a preparar');
 

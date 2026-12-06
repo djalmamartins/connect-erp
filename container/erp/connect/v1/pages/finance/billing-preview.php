@@ -1,0 +1,91 @@
+<?php
+/**
+ * Financeiro › Prévia da cobrança do mês (CN-025, ADR 0783): quanto cada unidade paga na competência, uma coluna por
+ * fatura, água, gás, energia e cobranças extras, com o total, o que já foi emitido, o que falta emitir e o mês anterior.
+ * Dados de MonthlyBillingPreview::build() (BillingPreviewScreens). ?unidade=ID abre o detalhe da unidade.
+ * Imprimir pela base única (?imprimir=1, ADR 0635).
+ * @var array $currentPage @var ?array $preview @var string $previewCompetence @var ?int $previewUnit @var ?int $previewContext @var ?string $previewError
+ */
+use Source\Services\Erp\MonthlyBillingPreview;
+
+$this->layout('default');
+$route = erp_url($currentPage['route']);
+$brl = static fn (int $cents): string => 'R$ ' . number_format($cents / 100, 2, ',', '.');
+$month = static fn (string $value): string => substr($value, 5, 2) . '/' . substr($value, 0, 4);
+$date = static fn (?string $value): string => $value ? date('d/m/Y', (int)strtotime($value)) : '—';
+$link = static fn (array $params): string => $route . '?' . http_build_query($params);
+ob_start(); ?>
+    <button type="button" class="erp-btn" data-erp-print><?= $icon('printer', 'erp-icon--sm') ?>Imprimir</button>
+<?php $actions = (string)ob_get_clean();
+$this->insert('components/layout/page-head', [
+    'pageEyebrow' => $catalog['groups'][$currentPage['group']]['label'] . ($currentPage['section'] ? ' · ' . $currentPage['section'] : ''),
+    'pageTitle' => $currentPage['name'],
+    'pageLead' => 'Quanto cada unidade vai pagar no mês: cada fatura, a água, o gás e as cobranças extras, com o total. Mostra também o que ainda não foi emitido, para conferir antes de gerar os boletos.',
+    'pageActions' => $actions,
+]);
+?>
+<form class="erp-filters" method="get" action="<?= $this->e($route) ?>" aria-label="Filtros">
+    <div class="erp-field erp-field--compact"><label for="bp-month">Competência</label><input class="erp-input" type="month" id="bp-month" name="competencia" value="<?= $this->e($previewCompetence) ?>" required></div>
+    <div class="erp-field erp-field--actions"><button type="submit" class="erp-btn"><?= $icon('filter', 'erp-icon--sm') ?>Ver</button></div>
+</form>
+<?php if ($previewContext === null): ?>
+    <section class="erp-card"><div class="erp-empty"><span class="erp-empty__icon"><?= $icon('building') ?></span><strong>Escolha um condomínio</strong><p>Selecione o condomínio na barra superior para ver quanto cada unidade paga no mês.</p></div></section>
+<?php elseif ($previewError !== null): ?>
+    <div class="erp-alert erp-alert--danger" role="alert"><?= $icon('alert') ?><div><?= $this->e($previewError) ?></div></div>
+<?php elseif ($preview === null): ?>
+    <section class="erp-card"><div class="erp-empty"><span class="erp-empty__icon"><?= $icon('chart') ?></span><strong>Prévia indisponível</strong><p>Sem conexão com o banco de dados.</p></div></section>
+<?php else: $s = $preview['summary']; $cols = array_column($preview['columns'], 'name'); ?>
+<section class="erp-grid erp-grid--kpi" aria-label="Resumo do mês">
+    <?php foreach ([
+        ['Total do mês', $brl($s['total_cents']), $s['units'] . ' unidade(s) em ' . $month($preview['competence']), 'wallet', ''],
+        ['Já emitido', $brl($s['issued_cents']), 'Já está em Contas a receber', 'check', 'success'],
+        ['Falta emitir', $brl($s['pending_cents']), $s['with_pending'] . ' unidade(s) com fatura em preparação ou leitura não cobrada', 'clock', $s['pending_cents'] > 0 ? 'warning' : ''],
+        ['Sem cobrança', (string)$s['without_charge'], 'Unidades ativas sem nada no mês', 'alert', $s['without_charge'] > 0 ? 'danger' : ''],
+        ['Mudou muito', (string)$s['big_changes'], 'Mais de ' . MonthlyBillingPreview::ALERT_PERCENT . '% de diferença de ' . $month($preview['previous_competence']), 'chart', $s['big_changes'] > 0 ? 'warning' : ''],
+    ] as $i => [$label, $value, $meta, $ico, $tone]): $this->insert('components/cards/kpi', ['kpi' => ['label' => $label, 'value' => $value, 'meta' => $meta, 'icon' => $ico, 'tone' => $tone, 'trend' => null], 'delay' => $i * 40]); endforeach; ?>
+</section>
+
+<?php $detail = null; foreach ($preview['units'] as $u) { if ($u['unit_id'] === $previewUnit) { $detail = $u; } } ?>
+<?php if ($detail !== null): ?>
+<section class="erp-card" aria-labelledby="bp-detail" style="margin-top:16px">
+    <div class="erp-card__head"><div><h2 id="bp-detail">Unidade <?= $this->e($detail['unit_label']) ?> · <?= $this->e($month($preview['competence'])) ?></h2><p>Tudo o que a unidade paga no mês. O boleto único junta as contas emitidas da mesma unidade e competência.</p></div>
+        <a class="erp-btn erp-btn--sm" href="<?= $this->e($link(['competencia' => $preview['competence']])) ?>"><?= $icon('close', 'erp-icon--sm') ?>Fechar</a></div>
+    <?php if ($detail['items'] === []): ?>
+        <div class="erp-empty"><span class="erp-empty__icon"><?= $icon('alert') ?></span><strong>Nada para esta unidade no mês</strong><p>Nenhuma fatura, leitura ou cobrança extra. Confira em Faturas se ela participa do rateio.</p></div>
+    <?php else: ?>
+    <div class="erp-table-wrap" role="region" aria-labelledby="bp-detail" tabindex="0"><table class="erp-table erp-report-table">
+        <thead><tr><th scope="col">Item</th><th scope="col">Descrição</th><th scope="col">Situação</th><th scope="col">Vencimento</th><th scope="col" class="is-num">Valor</th></tr></thead>
+        <tbody><?php foreach ($detail['items'] as $it): ?>
+            <tr><td><?= $this->e($it['column']) ?></td><td><?= $this->e($it['description']) ?></td>
+                <td><?php if ($it['source'] === 'issued'): ?><span class="erp-badge erp-badge--<?= $it['paid'] ? 'success' : 'plain' ?>"><?= $it['paid'] ? 'Emitida e paga' : 'Emitida' ?></span><?php else: ?><span class="erp-badge erp-badge--warning"><?= $this->e(MonthlyBillingPreview::SOURCES[$it['source']]) ?></span>
+                    <?php if ($it['source'] === 'reading'): ?><a class="erp-nowrap" href="<?= $this->e(erp_url('/operacional/leituras') . '?' . http_build_query(['competencia' => $preview['competence'], 'tipo' => $it['kind'] ?? 'agua'])) ?>">Faturar em Leituras</a><?php else: ?><a class="erp-nowrap" href="<?= $this->e(erp_url('/financeiro/faturas') . '?' . http_build_query(['competencia' => $preview['competence']])) ?>">Emitir em Faturas</a><?php endif; ?><?php endif; ?></td>
+                <td class="erp-nowrap"><?= $this->e($date($it['due_on'])) ?></td><td class="is-num erp-nowrap"><?= $this->e($brl($it['amount_cents'])) ?></td></tr>
+        <?php endforeach; ?></tbody>
+        <tfoot><tr><th scope="row" colspan="4">Total da unidade</th><td class="is-num erp-nowrap"><strong><?= $this->e($brl($detail['total_cents'])) ?></strong></td></tr></tfoot>
+    </table></div>
+    <?php endif; ?>
+</section>
+<?php endif; ?>
+
+<section class="erp-card" aria-labelledby="bp-units" style="margin-top:16px">
+    <div class="erp-card__head"><div><h2 id="bp-units">Unidades em <?= $this->e($month($preview['competence'])) ?></h2><p>Clique na unidade para ver cada item. Em amarelo, o que ainda não foi emitido.</p></div></div>
+    <?php if ($preview['units'] === []): ?>
+        <div class="erp-empty"><span class="erp-empty__icon"><?= $icon('building') ?></span><strong>Nenhuma unidade ativa</strong><p>Cadastre as unidades em Condomínios › Unidades.</p></div>
+    <?php else: ?>
+    <div class="erp-table-wrap" role="region" aria-labelledby="bp-units" tabindex="0"><table class="erp-table erp-report-table">
+        <thead><tr><th scope="col">Unidade</th><?php foreach ($cols as $c): ?><th scope="col" class="is-num"><?= $this->e($c) ?></th><?php endforeach; ?><th scope="col" class="is-num">Total</th><th scope="col" class="is-num">Falta emitir</th><th scope="col" class="is-num"><?= $this->e($month($preview['previous_competence'])) ?></th></tr></thead>
+        <tbody><?php foreach ($preview['units'] as $u): ?>
+            <tr<?= $u['unit_id'] === $previewUnit ? ' aria-current="true"' : '' ?>>
+                <th scope="row" class="erp-nowrap"><a href="<?= $this->e($link(['competencia' => $preview['competence'], 'unidade' => $u['unit_id']])) ?>#bp-detail"><?= $this->e($u['unit_label']) ?></a><?php if (!$u['active']): ?> <span class="erp-badge">Inativa</span><?php endif; ?></th>
+                <?php foreach ($cols as $c): ?><td class="is-num erp-nowrap"><?= isset($u['cells'][$c]) ? $this->e($brl($u['cells'][$c])) : '<span class="erp-muted">—</span>' ?></td><?php endforeach; ?>
+                <td class="is-num erp-nowrap"><?php if ($u['total_cents'] === 0): ?><span class="erp-badge erp-badge--danger">Sem cobrança</span><?php else: ?><strong><?= $this->e($brl($u['total_cents'])) ?></strong><?php endif; ?></td>
+                <td class="is-num erp-nowrap"><?= $u['pending_cents'] > 0 ? '<span class="erp-badge erp-badge--warning">' . $this->e($brl($u['pending_cents'])) . '</span>' : '<span class="erp-muted">—</span>' ?></td>
+                <td class="is-num erp-nowrap"><?= $u['previous_cents'] === null ? '<span class="erp-muted">—</span>' : $this->e($brl($u['previous_cents'])) ?><?php if ($u['big_change']): ?> <span class="erp-badge erp-badge--warning" title="Diferença em relação ao mês anterior"><?= $this->e(($u['variation_percent'] > 0 ? '+' : '') . number_format($u['variation_percent'], 0, ',', '.') . '%') ?></span><?php endif; ?></td>
+            </tr>
+        <?php endforeach; ?></tbody>
+        <tfoot><tr><th scope="row">Total</th><?php foreach ($preview['columns'] as $c): ?><td class="is-num erp-nowrap"><?= $this->e($brl($c['total_cents'])) ?></td><?php endforeach; ?><td class="is-num erp-nowrap"><strong><?= $this->e($brl($s['total_cents'])) ?></strong></td><td class="is-num erp-nowrap"><?= $this->e($brl($s['pending_cents'])) ?></td><td class="is-num erp-nowrap"><?= $this->e($brl($s['previous_total_cents'])) ?></td></tr></tfoot>
+    </table></div>
+    <?php endif; ?>
+</section>
+<p class="erp-muted" style="margin-top:12px">De onde vem: contas a receber da competência (faturas emitidas, leituras cobradas, cobranças extras, multas e acordos), faturas em preparação e leituras com valor ainda não cobradas. Nada aqui gera cobrança: para emitir, use Faturas e Leituras.</p>
+<?php endif; ?>

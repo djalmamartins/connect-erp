@@ -83,6 +83,12 @@ Na lista, abra a fatura preparada. Confira o valor de cada unidade, ajuste o que
 
 >> Tudo sobre a cobrança: [Boletos](artigo:boletos) e [Acordos](artigo:acordos).
 
+## Água, gás e energia
+
+A água, o gás e a energia não são tipos de fatura: cada leitura vira a conta da própria unidade no botão **Faturar** da tela [Leituras](artigo:leituras). Quando houver leitura com valor ainda não faturada no condomínio, o topo desta tela mostra um aviso amarelo com o mês, quantas unidades, o valor e o link **Abrir Leituras**.
+
+Para ver tudo o que cada unidade paga no mês, somando as faturas e a água, use a [Prévia da cobrança do mês](artigo:previa-da-cobranca-do-mes).
+
 ## Gerar todos os boletos de uma vez
 
 Depois de emitir a fatura, clique em **Gerar boletos** na linha dela. Escolha a conta bancária do condomínio (por exemplo, a do Banco Inter) e confirme. O sistema emite um boleto para cada unidade com a conta a receber em aberto e ainda sem boleto, mostrando o andamento até terminar.
