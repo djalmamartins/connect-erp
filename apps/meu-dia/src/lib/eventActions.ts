@@ -23,7 +23,7 @@ export async function eventActions(api: TeamApi, event: DayEvent, today: string,
   const canStop = !!event.recurrence_id;
   const choice = await dialog.choose({
     title: event.title,
-    message: [shortDay(event.starts_at.slice(0, 10)) + ' · ' + event.start + (event.end ? `–${event.end}` : ''), event.repeat_label ? `Repete: ${event.repeat_label}` : null, event.condominium, event.protocol ? `Chamado ${event.protocol}` : null, event.description || null]
+    message: [shortDay(event.starts_at.slice(0, 10)) + ' · ' + event.start + (event.end ? `–${event.end}` : ''), event.repeat_label ? `Repete: ${event.repeat_label}` : null, event.shift_label ? `${event.shift_label} (fim de semana e feriado vão para o dia útil anterior)` : null, event.condominium, event.protocol ? `Chamado ${event.protocol}` : null, event.description || null]
       .filter(Boolean)
       .join('\n'),
     options: [
@@ -62,7 +62,9 @@ export async function eventActions(api: TeamApi, event: DayEvent, today: string,
 }
 
 async function postpone(api: TeamApi, event: DayEvent, today: string, reload: () => Promise<void>): Promise<void> {
-  const shortcuts = postponeOptions(event, today);
+  // Fim de semana e feriado (ADR 0768): primeiro atalho, passar para o próximo dia útil depois do dia original (a segunda).
+  const forward = event.can_push_forward && event.push_to ? [{ label: `Passar para ${shortDay(event.push_to)}`, date: event.push_to, start: event.start }] : [];
+  const shortcuts = [...forward, ...postponeOptions(event, today).filter((o) => !forward.some((f) => f.date === o.date && f.start === o.start))];
   const choice = await dialog.choose({
     title: 'Adiar para quando?',
     message: event.title,

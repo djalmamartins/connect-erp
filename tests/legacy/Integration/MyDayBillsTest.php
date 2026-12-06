@@ -184,6 +184,23 @@ final class MyDayBillsTest extends TestCase
 
     /* ---------------------------------------------------------------- apoio */
 
+    public function testWeekendBillShowsOnMondayAndTaxGuideOnFriday(): void
+    {
+        // ADR 0768: conta do sábado/domingo aparece na segunda; guia de imposto, na sexta. O vencimento gravado não muda.
+        $me = $this->user(MyDayBills::ROLE, ['erp.access', 'erp.entries.manage'], [$this->serra]);
+        $gas = $this->entry($this->serra, 'Gás · Gasmig', '310,00', '2026-12-12', 'boleto', $this->bankSerra);
+        $fgts = $this->entry($this->serra, 'FGTS', '480,00', '2026-12-20', 'guia', $this->bankSerra);
+        $bills = new MyDayBills($this->pdo, new CondominiumScope($this->pdo));
+        $saturday = new DateTimeImmutable('2026-12-12');
+        $week = $bills->between($me, new DateTimeImmutable('2026-12-14'), new DateTimeImmutable('2026-12-20'), new DateTimeImmutable('2026-12-11'));
+        self::assertSame([[$gas, '2026-12-14', '2026-12-12', 'Era sáb 12/12'], [$fgts, '2026-12-18', '2026-12-20', 'Era dom 20/12']],
+            array_map(static fn (array $b): array => [$b['id'], $b['due_on'], $b['shifted_from'], $b['shift_label']], $week));
+        self::assertSame([], $bills->between($me, $saturday, new DateTimeImmutable('2026-12-13'), $saturday), 'nada no fim de semana');
+        self::assertSame([], $bills->overdue($me, new DateTimeImmutable('2026-12-14')), 'na segunda ainda não está atrasada');
+        self::assertSame([$gas], array_column($bills->overdue($me, new DateTimeImmutable('2026-12-15')), 'id'));
+        self::assertSame('2026-12-12', $this->pdo->query("SELECT due_on FROM erp_entries WHERE id = {$gas}")->fetchColumn());
+    }
+
     public function testCompanyBillsReachWhoManagesMinhaEmpresa(): void
     {
         // ADR 0707: as contas da própria Connect (Minha empresa) entram no Meu Dia de quem cuida delas.

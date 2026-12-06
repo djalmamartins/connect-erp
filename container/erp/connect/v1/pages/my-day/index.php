@@ -218,7 +218,7 @@ $this->insert('components/layout/page-head', [
                         <li class="md-allday__item md-allday__item--maintenance">
                             <?= $icon('settings', 'erp-icon--sm') ?>
                             <a href="<?= erp_url($maintenance['link']) ?>"><strong>Manutenção: <?= $this->e($maintenance['service']) ?> – <?= $this->e($maintenance['condominium']) ?></strong></a>
-                            <small><?= $this->e($maintenance['frequency_label']) ?><?= $maintenance['supplier'] ? ' · ' . $this->e($maintenance['supplier']) : '' ?></small>
+                            <small><?= $this->e($maintenance['frequency_label']) ?><?= $maintenance['supplier'] ? ' · ' . $this->e($maintenance['supplier']) : '' ?><?php if (!empty($maintenance['shift_label'])): ?> · <span class="erp-badge erp-badge--warning"><?= $this->e($maintenance['shift_label']) ?></span><?php endif; ?></small>
                             <?php if ($maintenance['done']): ?><span class="erp-badge erp-badge--success">Concluída</span><?php elseif ($maintenance['overdue']): ?><span class="erp-badge erp-badge--danger">Atrasada</span><?php elseif ($maintenance['status'] === 'running'): ?><span class="erp-badge erp-badge--info">Em execução</span><?php endif; ?>
                         </li>
                     <?php endforeach; ?>
@@ -265,6 +265,7 @@ $this->insert('components/layout/page-head', [
                                     <?php if (!empty($event['repeat_label'])): ?> · <span class="erp-badge erp-badge--plain" title="Tarefa que se repete"><?= $icon('repeat', 'erp-icon--sm') ?><?= $this->e($event['repeat_label']) ?></span><?php endif; ?>
                                     <?php if ($event['ticket_id']): ?> · <a href="<?= erp_url('/operacional/chamados/' . $event['ticket_id']) ?>">Chamado <?= $this->e((string)$event['protocol']) ?></a><?php endif; ?>
                                     <?php if (!empty($event['overdue'])): ?> · <span class="erp-badge erp-badge--danger">Atrasada, levada para hoje</span><?php endif; ?>
+                                    <?php if (!empty($event['shift_label'])): ?> · <span class="erp-badge erp-badge--warning" title="Fim de semana e feriado vão para o dia útil anterior"><?= $this->e($event['shift_label']) ?></span><?php endif; ?>
                                     <?php if ($event['status'] === 'completed'): ?> · <span class="erp-badge erp-badge--success">Feito</span><?php elseif ($event['status'] === 'cancelled'): ?> · <span class="erp-badge erp-badge--plain">Cancelado</span><?php endif; ?>
                                 </small>
                             </div>
@@ -272,6 +273,9 @@ $this->insert('components/layout/page-head', [
                                 <?php if ($event['status'] === 'scheduled'): ?>
                                     <form method="post" action="<?= erp_url($base . '/compromissos/' . $event['id'] . '/situacao') ?>"><?= $back() ?><input type="hidden" name="status" value="completed"><button class="erp-btn erp-btn--sm" type="submit" aria-label="Concluir <?= $this->e($event['title']) ?>"><?= $icon('check', 'erp-icon--sm') ?></button></form>
                                     <form method="post" action="<?= erp_url($base . '/compromissos/' . $event['id'] . '/situacao') ?>"><?= $back() ?><input type="hidden" name="status" value="cancelled"><button class="erp-btn erp-btn--sm erp-btn--ghost" type="submit" aria-label="Cancelar <?= $this->e($event['title']) ?>"><?= $icon('close', 'erp-icon--sm') ?></button></form>
+                                    <?php if (!empty($event['can_push_forward'])): ?>
+                                        <form method="post" action="<?= erp_url($base . '/compromissos/' . $event['id'] . '/proximo-dia-util') ?>"><?= $back() ?><button class="erp-btn erp-btn--sm erp-btn--ghost" type="submit" title="Passar para o próximo dia útil depois do dia original">Passar para <?= $this->e(\Source\Services\Erp\WeekendShift::label((string)$event['push_to'])) ?></button></form>
+                                    <?php endif; ?>
                                 <?php else: ?>
                                     <form method="post" action="<?= erp_url($base . '/compromissos/' . $event['id'] . '/situacao') ?>"><?= $back() ?><input type="hidden" name="status" value="scheduled"><button class="erp-btn erp-btn--sm erp-btn--ghost" type="submit">Reabrir</button></form>
                                 <?php endif; ?>

@@ -139,7 +139,18 @@ final class MyDayMaintenances
               AND m.planned_on BETWEEN :from AND :to
             ORDER BY m.planned_on, c.name, m.service, m.id
             LIMIT " . self::LIMIT);
-        $stmt->execute(['from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d')]);
-        return array_map(static fn (array $row): array => self::present($row, $today), $stmt->fetchAll(PDO::FETCH_ASSOC) ?: []);
+        // Fim de semana e feriado (ADR 0768): a manutenção do sábado é lembrada na sexta (dia útil anterior).
+        $pad = WeekendShift::MAX_DAYS;
+        $stmt->execute(['from' => $from->format('Y-m-d'), 'to' => $to->modify("+{$pad} days")->format('Y-m-d')]);
+        $shift = new WeekendShift($this->pdo);
+        $out = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+            $original = substr((string)$row['planned_on'], 0, 10);
+            $row['planned_on'] = WeekendShift::taskDay($original, $shift->local((int)$row['condominium_id']));
+            if ($row['planned_on'] >= $from->format('Y-m-d') && $row['planned_on'] <= $to->format('Y-m-d')) {
+                $out[] = self::present($row, $today) + WeekendShift::marks($original, $row['planned_on']);
+            }
+        }
+        return $out;
     }
 }

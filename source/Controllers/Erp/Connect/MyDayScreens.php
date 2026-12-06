@@ -115,8 +115,31 @@ final class MyDayScreens extends Controller
         (new Session())->unset('erpMyDayLate');
         $this->flash('success', $made['recurrence_id'] !== null
             ? 'Tarefa que se repete criada: ' . $made['created'] . ($made['created'] === 1 ? ' dia já está' : ' dias já estão') . ' na agenda, e os próximos entram sozinhos.'
-            : 'Compromisso marcado.');
+            : (!empty($made['shifted_from'])
+                ? 'Compromisso marcado para ' . \Source\Services\Erp\WeekendShift::label((string)$made['date']) . ': ' . \Source\Services\Erp\WeekendShift::label((string)$made['shifted_from'])
+                    . ' não é dia útil, então fica no dia útil anterior. Se precisar, passe para o próximo dia útil.'
+                : 'Compromisso marcado.'));
         redirect($back);
+    }
+
+    /** POST /meu-dia/compromissos/{id}/proximo-dia-util — passar para a segunda (ADR 0768). */
+    public function pushForward(array $data): void
+    {
+        $user = $this->guardPost();
+        if ($user === null) {
+            return;
+        }
+        $id = (int)(filter_var($data['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0);
+        try {
+            $moved = $this->service->pushForward($user, $id);
+        } catch (MyDayError $error) {
+            $this->flash('danger', $error->errors !== [] ? (string)array_values($error->errors)[0] : $error->getMessage());
+            redirect($this->backUrl($_POST));
+            return;
+        }
+        (new Session())->unset('erpMyDayLate');
+        $this->flash('success', 'Passou para ' . \Source\Services\Erp\WeekendShift::label(substr($moved['starts_at'], 0, 10)) . '.');
+        redirect($this->backUrl($_POST));
     }
 
     /** POST /meu-dia/repeticoes/{id}/parar — parar de repetir (ADR 0689). */

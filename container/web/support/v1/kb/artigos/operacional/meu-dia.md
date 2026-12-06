@@ -8,7 +8,7 @@ menu: Meu Dia
 icone: time-outline
 situacao: funciona
 relacionados: vistorias, chamados
-palavras: meu dia, agenda, calendário, tarefas, compromisso, agendar, semana, hoje, atrasada, atrasado, ficou para trás, vermelho, SAC, sem responsável, repetir, recorrente, todo mês, todo dia 28, boletos, leitura de água, gás, rotinas, rotinas automáticas, papel, financeiro, operacional, atendente, gerente, auxiliar administrativo, administrador, salário, FGTS, INSS, adiantamento, prestação de contas, cobrança, seguro, mandato do síndico, acompanhar, ficou para trás na equipe, visitas, quinzena, 15 dias, de 15 em 15, de 30 em 30, a partir do dia, dia de início, fechamento, manutenção, manutenções, manutenção agendada, elevador, caixa d'água, bombas, extintores, para-raios, CN-010
+palavras: meu dia, agenda, calendário, tarefas, compromisso, agendar, semana, hoje, atrasada, atrasado, ficou para trás, vermelho, SAC, sem responsável, repetir, recorrente, todo mês, todo dia 28, boletos, leitura de água, gás, rotinas, rotinas automáticas, papel, financeiro, operacional, atendente, gerente, auxiliar administrativo, administrador, salário, FGTS, INSS, adiantamento, prestação de contas, cobrança, seguro, mandato do síndico, acompanhar, ficou para trás na equipe, visitas, quinzena, 15 dias, de 15 em 15, de 30 em 30, a partir do dia, dia de início, fechamento, manutenção, manutenções, manutenção agendada, elevador, caixa d'água, bombas, extintores, para-raios, fim de semana, sábado, domingo, feriado, sexta-feira, segunda-feira, dia útil, passar para segunda, CN-010
 rascunho: nao
 ---
 
@@ -43,6 +43,17 @@ No menu lateral, clique em [[Meu Dia]], logo abaixo do Dashboard. A tela abre se
 3. Escolha o **Tipo** e, se for num condomínio, o **Condomínio**.
 4. Se a tarefa se repete, escolha em **Repetir** (veja abaixo).
 5. Clique em {{Marcar}}.
+
+## Sábado, domingo e feriado
+
+Nada do Meu Dia fica para o fim de semana ou para um feriado:
+
+- **Tarefas, compromissos, visitas e manutenções** que cairiam no sábado, no domingo ou num feriado aparecem no **dia útil anterior** (sábado e domingo vão para a sexta). No compromisso aparece a data original, por exemplo **Era sáb 12/12**.
+- Se precisar, quem está com a tarefa clica em {{Passar para seg 14/12}} (no app, em **Adiar ou mudar o horário**, o primeiro atalho) e ela vai para o próximo dia útil depois da data original.
+- A tarefa que se repete **Todo dia** não aparece no sábado, no domingo e nos feriados.
+- **Contas a pagar** que vencem no sábado, no domingo ou num feriado aparecem no **próximo dia útil** (a segunda), com a etiqueta **Vence sáb 12/12**, e só ficam atrasadas depois desse dia. A **guia de imposto** (FGTS, INSS, DARF) continua no dia útil anterior, como manda a lei. O vencimento gravado na conta não muda.
+- Contam como feriado os nacionais, os dias sem banco (Carnaval, Sexta-feira Santa e Corpus Christi) e os feriados do estado e da cidade do condomínio cadastrados no Livro-caixa.
+- Se você marcar no sábado uma tarefa para o próprio sábado, ela fica no sábado (a sexta já passou).
 
 ## Tarefa que se repete
 

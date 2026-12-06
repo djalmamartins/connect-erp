@@ -23,6 +23,7 @@ $pending = !empty($bill['amount_pending']);
             <?= $this->e((string)$bill['condominium']) ?>
             <?php if (!empty($bill['payment_label'])): ?> · <?= $this->e((string)$bill['payment_label']) ?><?php endif; ?>
             <?php if ($late): ?> · venceu em <?= $this->e(date('d/m', (int)strtotime($due))) ?><?php endif; ?>
+            <?php if (!empty($bill['shifted_from'])): ?> · <span class="erp-badge erp-badge--warning" title="Vencimento no fim de semana ou feriado: paga no dia útil seguinte (guia de imposto, no anterior)">Vence <?= $this->e(\Source\Services\Erp\WeekendShift::label((string)$bill['shifted_from'])) ?></span><?php endif; ?>
         </small>
         <span class="md-bill__tags">
             <?php if ($paid): ?><span class="erp-badge erp-badge--success">Pago em <?= $this->e(date('d/m', (int)strtotime((string)$bill['paid_on']))) ?></span><?php endif; ?>

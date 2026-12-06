@@ -56,6 +56,11 @@ export type DayEvent = {
   /** Tarefa que se repete (ADR 0689): a regra e o rótulo ("Todo dia 28 do mês"). */
   recurrence_id?: number | null;
   repeat_label?: string | null;
+  /** Fim de semana e feriado (ADR 0768): dia original, "Era sáb 12/12", e para onde vai o "Passar para segunda". */
+  shifted_from?: string | null;
+  shift_label?: string | null;
+  can_push_forward?: boolean;
+  push_to?: string | null;
 };
 
 /** O que se escolhe numa tarefa nova (ADR 0701). */
@@ -145,6 +150,8 @@ export type OverdueKind = 'event' | 'ticket' | 'visit' | 'deadline' | 'bill' | '
 export type Bill = {
   /** Negativo nas contas da própria Connect (source company, ADR 0707). */
   id: number;
+  /** Vencimento gravado, quando cai no fim de semana ou feriado e a conta aparece no dia útil (ADR 0768). */
+  shifted_from?: string | null;
   source?: 'condominium' | 'company';
   link?: string;
   amount_pending?: boolean;
@@ -177,6 +184,8 @@ export type Maintenance = {
   service: string;
   supplier: string | null;
   planned_on: string;
+  /** Data marcada no fim de semana ou feriado; planned_on é o dia útil anterior (ADR 0768). */
+  shift_label?: string | null;
   frequency: string;
   frequency_label: string;
   status: 'active' | 'running' | 'done';

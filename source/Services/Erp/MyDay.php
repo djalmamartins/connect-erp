@@ -346,7 +346,7 @@ final class MyDay
      * Com repetição, id é a primeira ocorrência e recurrence_id a regra.
      *
      * @param array<string, mixed> $input
-     * @return array{id:int, recurrence_id:?int, created:int}
+     * @return array{id:int, recurrence_id:?int, created:int, date?:string, shifted_from?:?string}
      * @throws MyDayError
      */
     public function create(User $viewer, array $input, ?DateTimeImmutable $today = null): array
@@ -418,15 +418,21 @@ final class MyDay
             ], $rule, $today);
             return ['id' => (int)$made['first_event_id'], 'recurrence_id' => $made['recurrence_id'], 'created' => $made['created']];
         }
-        $this->pdo->prepare('INSERT INTO studio_calendar_events (title, description, starts_at, ends_at, type, status, assigned_to, condominium_id, ticket_id, created_by)
-            VALUES (?, ?, ?, ?, ?, \'scheduled\', ?, ?, ?, ?)')->execute([
+        // Fim de semana e feriado (ADR 0768): resolve no dia útil anterior e guarda o dia original.
+        $original = $day;
+        $before = WeekendShift::taskDay($day, (new WeekendShift($this->pdo))->local($condominiumId));
+        if ($before >= $today->format('Y-m-d')) {   // a sexta que já passou não serve: fica no dia escolhido
+            $day = $before;
+        }
+        $this->pdo->prepare('INSERT INTO studio_calendar_events (title, description, starts_at, ends_at, type, status, assigned_to, condominium_id, ticket_id, shifted_from, created_by)
+            VALUES (?, ?, ?, ?, ?, \'scheduled\', ?, ?, ?, ?, ?)')->execute([
             $title, $text('description', 2000) ?: null, "{$day} {$start}:00", $end !== null ? "{$day} {$end}:00" : null, $type,
-            $assignee, $condominiumId, $ticketId, (int)$viewer->id,
+            $assignee, $condominiumId, $ticketId, $original !== $day ? $original : null, (int)$viewer->id,
         ]);
         $id = (int)$this->pdo->lastInsertId();
         Audit::record('create', 'studio_calendar_events', $id, null, ['title' => $title, 'starts_at' => "{$day} {$start}:00",
-            'assigned_to' => $assignee, 'condominium_id' => $condominiumId, 'ticket_id' => $ticketId]);
-        return ['id' => $id, 'recurrence_id' => null, 'created' => 1];
+            'assigned_to' => $assignee, 'condominium_id' => $condominiumId, 'ticket_id' => $ticketId, 'shifted_from' => $original !== $day ? $original : null]);
+        return ['id' => $id, 'recurrence_id' => null, 'created' => 1, 'date' => $day, 'shifted_from' => $original !== $day ? $original : null];
     }
 
     /**
@@ -505,6 +511,31 @@ final class MyDay
         return ['starts_at' => $startsAt, 'ends_at' => $endsAt];
     }
 
+    /**
+     * Passar para o próximo dia útil (ADR 0768): a tarefa que caía no sábado, domingo ou feriado e foi para o dia útil
+     * anterior vai para o primeiro dia útil depois do dia original (a segunda), no mesmo horário. Mesmas regras do moveEvent.
+     *
+     * @return array{starts_at: string, ends_at: ?string}
+     * @throws MyDayError
+     */
+    public function pushForward(User $viewer, int $eventId): array
+    {
+        $stmt = $this->pdo->prepare('SELECT id, starts_at, ends_at, shifted_from, condominium_id, assigned_to, created_by FROM studio_calendar_events WHERE id = ?');
+        $stmt->execute([$eventId]);
+        $event = $stmt->fetch(PDO::FETCH_ASSOC);
+        $mine = is_array($event) && in_array((int)$viewer->id, [(int)$event['assigned_to'], (int)$event['created_by']], true);
+        if (!is_array($event) || (!$mine && !$this->canSeeTeam($viewer))) {
+            throw new MyDayError('event', 'Compromisso não encontrado.', 404);
+        }
+        if ($event['shifted_from'] === null) {
+            throw MyDayError::invalid(['date' => 'Este compromisso não caía no fim de semana nem em feriado. Use Adiar para mudar o dia.']);
+        }
+        $local = (new WeekendShift($this->pdo))->local($event['condominium_id'] !== null ? (int)$event['condominium_id'] : null);
+        $date = WeekendShift::nextBusinessDay((string)$event['shifted_from'], $local);
+        $end = $event['ends_at'] !== null ? date('H:i', (int)strtotime((string)$event['ends_at'])) : '';
+        return $this->moveEvent($viewer, $eventId, ['date' => $date, 'start' => date('H:i', (int)strtotime((string)$event['starts_at'])), 'end' => $end]);
+    }
+
     /* ---------------------------------------------------------------- consultas */
 
     /** @return list<array<string, mixed>> */
@@ -512,7 +543,7 @@ final class MyDay
     {
         $todayKey = $today->format('Y-m-d');
         $stmt = $this->pdo->prepare("SELECT e.id, e.title, e.description, e.starts_at, e.ends_at, e.type, e.status, e.condominium_id, e.ticket_id,
-                e.recurrence_id, c.name AS condominium, t.protocol, t.status AS ticket_status
+                e.recurrence_id, e.shifted_from, c.name AS condominium, t.protocol, t.status AS ticket_status
             FROM studio_calendar_events e
             LEFT JOIN condominiums c ON c.id = e.condominium_id
             LEFT JOIN studio_support_tickets t ON t.id = e.ticket_id
@@ -522,7 +553,8 @@ final class MyDay
         $stmt->execute(['user' => $userId, 'creator' => $userId, 'from' => $from->format('Y-m-d 00:00:00'), 'to' => $to->modify('+1 day')->format('Y-m-d 00:00:00')]);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
         $labels = (new MyDayRecurrence($this->pdo))->labels(array_column($rows, 'recurrence_id'));
-        return array_map(static function (array $e) use ($todayKey, $labels): array {
+        $shift = new WeekendShift($this->pdo);
+        return array_map(static function (array $e) use ($todayKey, $labels, $shift): array {
             $start = strtotime((string)$e['starts_at']);
             $end = $e['ends_at'] !== null ? strtotime((string)$e['ends_at']) : null;
             return [
@@ -535,6 +567,10 @@ final class MyDay
                 'ticket_id' => $e['ticket_id'] !== null ? (int)$e['ticket_id'] : null, 'protocol' => $e['protocol'] !== null ? (string)$e['protocol'] : null,
                 'recurrence_id' => $e['recurrence_id'] !== null ? (int)$e['recurrence_id'] : null,
                 'repeat_label' => $e['recurrence_id'] !== null ? ($labels[(int)$e['recurrence_id']] ?? null) : null,
+                // Fim de semana e feriado (ADR 0768): "Era sáb 12/12"; can_push_forward = pode passar para o próximo dia útil.
+                ...WeekendShift::marks($e['shifted_from'] !== null ? (string)$e['shifted_from'] : null, substr((string)$e['starts_at'], 0, 10)),
+                'can_push_forward' => $e['shifted_from'] !== null && $e['status'] === 'scheduled' && substr((string)$e['starts_at'], 0, 10) <= (string)$e['shifted_from'],
+                'push_to' => $e['shifted_from'] !== null ? WeekendShift::nextBusinessDay((string)$e['shifted_from'], $shift->local($e['condominium_id'] !== null ? (int)$e['condominium_id'] : null)) : null,
                 // Ficou para trás (ADR 0658): dia passou, não foi concluído nem cancelado e o chamado dele não foi resolvido.
                 'overdue' => $e['status'] === 'scheduled' && substr((string)$e['starts_at'], 0, 10) < $todayKey
                     && !in_array((string)($e['ticket_status'] ?? ''), self::CLOSED, true),

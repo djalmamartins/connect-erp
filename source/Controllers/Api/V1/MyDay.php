@@ -106,6 +106,12 @@ final class MyDay
         $this->run(fn (User $user, MyDayService $service): array => [200, ['data' => ['id' => (int)($data['id'] ?? 0)] + $service->moveEvent($user, (int)($data['id'] ?? 0), $this->body())]]);
     }
 
+    /** POST /api/v1/my-day/events/{id}/next-business-day — passar para a segunda (ADR 0768) */
+    public function pushForward(array $data): void
+    {
+        $this->run(fn (User $user, MyDayService $service): array => [200, ['data' => ['id' => (int)($data['id'] ?? 0)] + $service->pushForward($user, (int)($data['id'] ?? 0))]]);
+    }
+
     /** GET /api/v1/my-day/team — a equipe para escolher "Para quem" no app Meu Dia (ADR 0659). Exige erp.myday.team. */
     /** POST /api/v1/my-day/bills/{id}/pay — Paguei: baixa a conta (ADR 0706). Corpo: paid_on?, bank_account_id? */
     public function payBill(array $data): void

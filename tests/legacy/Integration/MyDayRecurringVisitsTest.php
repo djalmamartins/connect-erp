@@ -110,8 +110,8 @@ final class MyDayRecurringVisitsTest extends TestCase
 
         $this->expectStatus(404, fn () => (new MyDayRecurrence($this->pdo))->stop($other, $id));
         $removed = (new MyDayRecurrence($this->pdo))->stop($me, $id, new DateTimeImmutable('2026-11-28'));
-        self::assertSame(7, $removed, '29/11 a 05/12');
-        self::assertSame(['2026-11-26', '2026-11-27', '2026-11-28'], $this->pdo->query("SELECT occurs_on FROM studio_calendar_events WHERE recurrence_id = {$id} ORDER BY occurs_on")->fetchAll(\PDO::FETCH_COLUMN));
+        self::assertSame(5, $removed, '30/11 a 04/12: "Todo dia" pula sábado e domingo (ADR 0768)');
+        self::assertSame(['2026-11-26', '2026-11-27'], $this->pdo->query("SELECT occurs_on FROM studio_calendar_events WHERE recurrence_id = {$id} ORDER BY occurs_on")->fetchAll(\PDO::FETCH_COLUMN));
         self::assertSame(['ended', '2026-11-28'], array_values($this->pdo->query("SELECT status, ends_on FROM my_day_recurrences WHERE id = {$id}")->fetch(\PDO::FETCH_ASSOC)));
         self::assertSame([], (new MyDayRecurrence($this->pdo))->listFor((int)$me->id));
         self::assertSame(0, (new MyDayRecurrence($this->pdo))->stop($me, $id), 'parar de novo não faz nada');
@@ -142,7 +142,39 @@ final class MyDayRecurringVisitsTest extends TestCase
         self::assertSame([$made['id']], $sent);
         // Começou no passado: as datas que já passaram não entram em vermelho.
         $past = $this->service->create($me, ['title' => 'Ronda', 'date' => '2026-11-01', 'start' => '09:00', 'repeat' => 'daily'], $today);
-        self::assertSame('2026-11-28', $this->pdo->query("SELECT MIN(occurs_on) FROM studio_calendar_events WHERE recurrence_id = {$past['recurrence_id']}")->fetchColumn());
+        // 28/11 é sábado: "Todo dia" começa na segunda 30/11 (ADR 0768).
+        self::assertSame('2026-11-30', $this->pdo->query("SELECT MIN(occurs_on) FROM studio_calendar_events WHERE recurrence_id = {$past['recurrence_id']}")->fetchColumn());
+    }
+
+    public function testWeekendTaskGoesToFridayAndCanBePushedToMonday(): void
+    {
+        // ADR 0768: sábado e domingo resolvem na sexta; quem está com a tarefa passa para a segunda se precisar.
+        $me = $this->user([], [$this->condo]);
+        $other = $this->user([], [$this->condo]);
+        $made = $this->service->create($me, ['title' => 'Conferir bombas', 'date' => '2026-12-13', 'start' => '10:00', 'end' => '11:00'], new DateTimeImmutable('2026-12-07'));
+        self::assertSame(['2026-12-11', '2026-12-13'], [$made['date'], $made['shifted_from']]);
+        $row = $this->pdo->query("SELECT starts_at, ends_at, shifted_from FROM studio_calendar_events WHERE id = {$made['id']}")->fetch(\PDO::FETCH_ASSOC);
+        self::assertSame(['2026-12-11 10:00:00', '2026-12-11 11:00:00', '2026-12-13'], array_values($row));
+        $day = $this->service->day($me, new DateTimeImmutable('2026-12-11'), new DateTimeImmutable('2026-12-07'));
+        $event = $day['events'][0];
+        self::assertSame(['Era dom 13/12', true, '2026-12-14'], [$event['shift_label'], $event['can_push_forward'], $event['push_to']]);
+
+        $this->expectStatus(404, fn () => $this->service->pushForward($other, $made['id']));
+        self::assertSame(['starts_at' => '2026-12-14 10:00:00', 'ends_at' => '2026-12-14 11:00:00'], $this->service->pushForward($me, $made['id']));
+        $monday = $this->service->day($me, new DateTimeImmutable('2026-12-14'), new DateTimeImmutable('2026-12-07'))['events'][0];
+        self::assertFalse($monday['can_push_forward'], 'já está na segunda');
+
+        $weekday = $this->service->create($me, ['title' => 'Reunião', 'date' => '2026-12-10', 'start' => '09:00'], new DateTimeImmutable('2026-12-07'));
+        self::assertNull($weekday['shifted_from']);
+        $this->expectStatus(422, fn () => $this->service->pushForward($me, $weekday['id']));
+        $today = $this->service->create($me, ['title' => 'Plantão', 'date' => '2026-12-12', 'start' => '09:00'], new DateTimeImmutable('2026-12-12'));
+        self::assertSame(['2026-12-12', null], [$today['date'], $today['shifted_from']], 'marcou no sábado para o sábado: fica');
+
+        // De 30 em 30 dias: a ocorrência do domingo vai para a sexta e guarda o dia previsto.
+        $rule = $this->service->create($me, ['title' => 'Leitura', 'date' => '2026-12-11', 'start' => '08:00', 'repeat' => 'every_30_days', 'repeat_until' => '2027-02-10'], new DateTimeImmutable('2026-12-07'));
+        $dates = $this->pdo->query("SELECT occurs_on, DATE(starts_at) AS day, shifted_from FROM studio_calendar_events WHERE recurrence_id = {$rule['recurrence_id']} ORDER BY occurs_on")->fetchAll(\PDO::FETCH_NUM);
+        self::assertSame([['2026-12-11', '2026-12-11', null], ['2027-01-10', '2027-01-08', '2027-01-10'], ['2027-02-09', '2027-02-05', '2027-02-09']], $dates,
+            '10/01/2027 é domingo; 09/02/2027 é terça de Carnaval (sem banco): vai para a sexta 05/02');
     }
 
     public function testVisitCycleSchedulesMissingBuildingsAndClosesWithTheInspection(): void
