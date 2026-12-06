@@ -1365,6 +1365,11 @@ $common($html, 'AP-042', 'Leituras');
 $assert(str_contains($html, 'data-erp-meter-readings data-api="https://' . $smokeHost . '/api/v1/meter-readings"') && (bool)preg_match('~name=[\x27"]csrf[\x27"]~', $html) && str_contains($html, 'data-competence="2026-11" data-kind="agua"')
     && substr_count($html, 'name="reading"') === 3 && str_contains($html, 'Apto &lt;102&gt;') && str_contains($html, 'A-&lt;2&gt;') && str_contains($html, '12,500 m³') && str_contains($html, 'R$ 87,50')
     && str_contains($html, 'Cobrada') && str_contains($html, 'Sem tarifa') && str_contains($html, '1 leitura(s) sem tarifa vigente') && str_contains($html, 'Faturar 2 unidade(s)') && str_contains($html, 'Escolha um condomínio na barra superior para faturar'), 'AP-042: folha com leituras, cobrada travada, sem tarifa e faturar (a sem tarifa entra pela divisão da conta, ADR 0787)');
+$assert(substr_count($html, 'erp-meter-kind erp-meter-kind--agua') === 4, 'AP-042: gota da água na frente de cada unidade');
+foreach (['gas' => 'erp-meter-kind--gas', 'energia' => 'erp-meter-kind--energia'] as $mrKind => $mrClass) {
+    $mrHtml = $agreementPage('AP-042', 'pages/operational/meter-readings', $mrPage(['meterKind' => $mrKind]), 'manage');
+    $assert(substr_count($mrHtml, $mrClass) === 4 && !str_contains($mrHtml, 'erp-meter-kind--agua'), "AP-042: ícone do {$mrKind} na frente de cada unidade");
+}
 $html = $agreementPage('AP-042', 'pages/operational/meter-readings', $mrPage(['canManageReadings' => false]));
 $assert(!str_contains($html, 'name="reading"') && !str_contains($html, 'data-meter-bill') && !str_contains($html, 'Salvar leituras') && str_contains($html, '112,500'), 'AP-042: sem erp.meter_readings.manage só consulta');
 $html = $agreementPage('AP-042', 'pages/operational/meter-readings', $mrPage(['meterSheet' => [], 'meterKind' => 'energia']));

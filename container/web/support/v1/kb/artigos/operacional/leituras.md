@@ -54,6 +54,8 @@ Depois clique em {{Mostrar}}. Para voltar à lista completa, limpe os filtros.
 - **Cobradas**
 - **Leituras de água · 11/2026**
 
+Na frente de cada unidade aparece o ícone do tipo escolhido: **gota azul** para água, **chama vermelha** para gás e **raio** para energia. Assim fica fácil ver de relance qual leitura você está lançando.
+
 > Leitura menor que a anterior é sinal de erro de digitação ou troca de relógio: confira antes de cobrar.
 
 > Leituras feitas pelo app Leituras no celular chegam aqui com o link Foto do app. As que fogem do normal (muito acima ou abaixo da média, consumo zero) aparecem com o aviso na coluna Situação: abra a foto e confira antes de faturar.

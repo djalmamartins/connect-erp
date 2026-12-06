@@ -12,6 +12,7 @@ $this->layout('default');
 $route = erp_url($currentPage['route']);
 $kinds = \Source\Controllers\Erp\Connect\Panel::METER_KINDS;
 $unitOf = $meterKind === 'energia' ? 'kWh' : 'm³';
+$kindIcon = ['agua' => 'drop', 'gas' => 'flame', 'energia' => 'bolt'][$meterKind] ?? 'drop'; // ícone na frente da unidade
 $brl = static fn (int $cents): string => 'R$ ' . number_format($cents / 100, 2, ',', '.');
 $qty = static fn (float $value): string => number_format($value, 3, ',', '.');
 $month = static fn (string $value): string => substr($value, 5, 2) . '/' . substr($value, 0, 4);
@@ -95,7 +96,7 @@ $this->insert('components/layout/page-head', [
                     <thead><tr><th>Unidade</th><th>Relógio</th><th class="is-num">Anterior</th><th class="is-num">Leitura do mês</th><th class="is-num">Consumo</th><th class="is-num">Valor</th><th>Situação</th></tr></thead>
                     <tbody><?php foreach ($rows as $r): $reading = $r['reading']; $locked = $reading !== null && !empty($reading['billed']); ?>
                         <tr data-meter-row="<?= (int)$r['meter_id'] ?>" data-previous="<?= $this->e(number_format((float)$r['previous'], 3, '.', '')) ?>">
-                            <td><strong class="erp-nowrap"><?= $this->e($r['unit_label']) ?></strong><?php if ($manyCondos || $context === null): ?><br><span class="erp-muted"><?= $this->e((string)$r['condominium_name']) ?></span><?php endif; ?></td>
+                            <td><strong class="erp-nowrap erp-meter-unit"><span class="erp-meter-kind erp-meter-kind--<?= $this->e($meterKind) ?>" title="<?= $this->e($kinds[$meterKind]) ?>"><?= $icon($kindIcon, 'erp-icon--sm') ?></span><?= $this->e($r['unit_label']) ?></strong><?php if ($manyCondos || $context === null): ?><br><span class="erp-muted"><?= $this->e((string)$r['condominium_name']) ?></span><?php endif; ?></td>
                             <td><?= $this->e($r['number']) ?><?php if ($reading !== null && !empty($reading['has_photo'])): ?><br><a class="erp-link erp-nowrap" href="<?= $this->e(url('/api/v1/meter-readings/' . (int)$reading['id'] . '/photo')) ?>" target="_blank" rel="noopener"><?= $icon('eye', 'erp-icon--sm') ?>Foto<?= ($reading['source'] ?? '') === 'app' ? ' do app' : '' ?></a><?php elseif ($reading !== null && ($reading['source'] ?? '') === 'app'): ?><br><span class="erp-muted">Pelo app</span><?php endif; ?></td>
                             <td class="is-num"><?= $qty((float)$r['previous']) ?></td>
                             <td class="is-num"><?php if ($canManageReadings && !$locked): ?><input class="erp-input erp-meter-input" name="reading" inputmode="decimal" autocomplete="off" aria-label="Leitura de <?= $this->e($r['unit_label'] . ', relógio ' . $r['number']) ?>" data-meter-id="<?= (int)$r['meter_id'] ?>" data-original="<?= $reading !== null ? $this->e(number_format((float)$reading['reading'], 3, ',', '')) : '' ?>" value="<?= $reading !== null ? $this->e(number_format((float)$reading['reading'], 3, ',', '')) : '' ?>" placeholder="<?= $this->e(number_format((float)$r['previous'], 3, ',', '')) ?>" pattern="^\d{1,9}([.,]\d{1,3})?$"><?php else: ?><?= $reading !== null ? $qty((float)$reading['reading']) : '—' ?><?php endif; ?></td>
