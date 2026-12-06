@@ -715,6 +715,10 @@ return [
         'artigo' => 'boletos',
         'topicos' => [
             [
+                'id' => 'receber-pelo-pix-no-escritorio',
+                'title' => 'Receber pelo Pix no escritório',
+            ],
+            [
                 'id' => 'emitir-um-boleto',
                 'title' => 'Emitir um boleto',
             ],

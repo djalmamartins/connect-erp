@@ -125,6 +125,32 @@ final class BankingIntegrationTest extends TestCase
      * ADR 0640: a competência da conta pode estar fechada (o pagamento atrasado entra no mês em que foi pago); o mês do
      * pagamento, não. Pago depois do vencimento com multa e juros: baixa pelo valor da conta e a diferença vira receita.
      */
+    /** Pix no balcão (ADR 0766): QR Code e copia e cola do boleto registrado, só dentro do escopo. */
+    public function testPixForTheCounterWithQrCode(): void
+    {
+        $charge = $this->charges->issue($this->admin, $this->entries[0], $this->bank);
+        self::assertStringStartsWith('SANDBOX-PIX TESTE-NAO-PAGAVEL', (string)$charge['pix_copy_paste'], 'Sandbox interno tem Pix de teste.');
+        $pix = $this->charges->pix($this->admin, (int)$charge['id']);
+        self::assertSame([(int)$charge['id'], 50000, '2026-11-10', true], [$pix['id'], $pix['amount_cents'], $pix['due_on'], $pix['test']]);
+        self::assertSame($charge['pix_copy_paste'], $pix['pix_copy_paste']);
+        self::assertStringStartsWith('<svg role="img"', (string)$pix['qr_svg']);
+        self::assertSame('101', $pix['unit_label']);
+
+        // Boleto antigo do sandbox, gravado antes do Pix de teste: a tela e o boleto impresso montam o código.
+        $this->pdo->exec('UPDATE erp_bank_charges SET pix_copy_paste = NULL WHERE id = ' . (int)$charge['id']);
+        self::assertSame($pix['pix_copy_paste'], $this->charges->find($this->admin, (int)$charge['id'])['pix_copy_paste']);
+
+        $outsider = $this->user([$this->beta]);
+        try {
+            $this->charges->pix($outsider, (int)$charge['id']);
+            self::fail('Fora do escopo não vê o Pix.');
+        } catch (RegistryNotFound) {
+        }
+        $this->charges->cancel($this->admin, (int)$charge['id']);
+        $this->expectException(\DomainException::class);
+        $this->charges->pix($this->admin, (int)$charge['id']);
+    }
+
     public function testClosedCompetenceGoesToReviewAndScope(): void
     {
         $charge = $this->charges->issue($this->admin, $this->entries[0], $this->bank);

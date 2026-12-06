@@ -8,7 +8,7 @@ menu: Cobrança > Boletos
 icone: list-outline
 relacionados: faturas, arquivo-de-retorno, retornos, acordos, remessas, banco-inter
 situacao: funciona
-palavras: boletos, cobrança, AP-035, inter, pix, pdf, boleto híbrido, carta de cobrança, correio, envelope
+palavras: boletos, cobrança, AP-035, inter, pix, qr code, pagar no balcão, copia e cola, pdf, boleto híbrido, carta de cobrança, correio, envelope
 manual: sim
 rascunho: nao
 ---
@@ -30,11 +30,37 @@ legenda: Tela Boletos
 Cada linha mostra primeiro **quem paga** (nome em negrito e a unidade embaixo), o banco e o número do boleto, o vencimento, o valor e o **fim da linha digitável** (passe o mouse para ver a linha inteira). As ações ficam em ícones, com o nome ao passar o mouse:
 
 - **Copiar** a linha digitável inteira.
-- **Pix** copia o código Pix e **PDF** abre o boleto do banco (só no Banco Inter; o banco "Teste interno" não gera PDF nem Pix).
+- **Pix** abre a janela **Pagar com Pix**, com o QR Code grande e o código copia e cola (veja abaixo).
+- **PDF** abre o boleto do banco (só nos bancos de verdade, como o Banco Inter; o "Teste interno" não gera PDF).
 - **Carta de cobrança** (ícone de código de barras) abre a carta para o Correio.
 - **Consultar** pergunta ao banco a situação do boleto. No Inter, o pagamento também chega sozinho pelo aviso do banco e pela conferência de hora em hora, e a conta recebe a baixa automática.
 - **Cancelar** cancela o boleto no banco.
 - **Emitir de novo** aparece no boleto cancelado ou recusado e emite outro boleto só para aquela conta.
+
+## Receber pelo Pix no escritório
+
+Quando a pessoa está no balcão e quer pagar na hora:
+
+1. Ache o boleto na lista (use **Buscar** com o nome, a unidade ou o número do boleto).
+2. Clique em {{Pix}} na linha do boleto.
+3. A janela **Pagar com Pix** mostra quem paga, o valor, o vencimento e o **QR Code**. Peça para a pessoa abrir o app do banco, escolher Pix e ler o QR Code na tela.
+4. Se ela preferir, clique em {{Copiar o código Pix}} e envie o código por mensagem: ela cola no app do banco em "Pix copia e cola".
+
+O botão {{Pix}} aparece só em boleto **Registrado** que tem Pix. Quando o banco confirma o pagamento, a baixa é a mesma do boleto: automática no Inter, ou pelo arquivo de retorno.
+
+```tela boletos-pix
+rota: /cobranca/boletos
+condominio: residencial-jardim-das-acacias
+legenda: Pagar com Pix no balcão
+antes: clicar main [data-charge-pix]
+antes: esperar 800
+recorte: dialog[open]
+1: [data-pix-qr] | QR Code para ler com o app do banco
+2: [data-pix-code] | Pix copia e cola
+3: dialog[open] [data-pix-copy] | Botão {{Copiar o código Pix}}
+```
+
+>! No banco **Teste interno** o Pix é de teste: a janela avisa e nenhum banco aceita aquele código. Ele serve só para conferir o caminho no laboratório.
 
 ## Emitir um boleto
 
@@ -79,7 +105,7 @@ O pagamento é baixado automaticamente quando o [arquivo de retorno](artigo:arqu
 Em um boleto **registrado** ou **pago**, o botão {{Carta}} abre a carta de cobrança em PDF, pronta para imprimir em A4 e dobrar em três:
 
 - **Parte externa**: fundo floral da Connect, canais de atendimento e aplicativo (na aba de cima), destinatário, quadro "Para uso do Correio" e remetente.
-- **Parte interna**: vencimento e valor, composição do boleto, resumo do mês anterior (receitas em cotas, despesas e saldo), contas bancárias, fundos, inadimplência, área de avisos e a ficha do boleto com linha digitável, código de barras e o QR code do Pix (quando o banco devolve o Pix).
+- **Parte interna**: vencimento e valor, composição do boleto, resumo do mês anterior (receitas em cotas, despesas e saldo), contas bancárias, fundos, inadimplência, área de avisos e a ficha do boleto com linha digitável, código de barras e o **QR Code do Pix** ao lado ("Pague com Pix"), sempre que o boleto tem Pix.
 
 O destinatário é o mesmo pagador do boleto no banco, com o endereço do condomínio, o bloco e o apartamento. A carta tem sempre duas folhas: quando o mês tem muitos lançamentos, o resumo mostra só as contas, os grupos ou os totais.
 
@@ -98,7 +124,7 @@ No texto, cada linha pode começar com `# ` (subtítulo), `! ` (destaque, como u
 
 Quando a conta bancária de cobrança é do Banco Inter e a integração está ligada (veja [Ligar a cobrança pelo Banco Inter](artigo:banco-inter)), o boleto é registrado direto no Inter:
 
-- O boleto já sai **com Pix** (boleto híbrido). Na linha do boleto, {{Pix}} copia o Pix copia e cola e {{PDF}} abre o boleto do banco.
+- O boleto já sai **com Pix** (boleto híbrido). Na linha do boleto, {{Pix}} abre o QR Code e o copia e cola, e {{PDF}} abre o boleto do banco.
 - O **pagador** é o responsável financeiro da unidade ou, se não houver, o proprietário. Ele precisa ter **CPF ou CNPJ** no cadastro, e o condomínio precisa ter o endereço completo (CEP, rua, cidade e UF). Sem isso, o boleto fica **Recusado** com o motivo, sem ir ao banco.
 - Multa e juros vêm da régua de cobrança do condomínio.
 - O registro no Inter leva alguns segundos. Se o boleto ficar **Aguardando banco**, clique em {{Consultar}}.

@@ -8,7 +8,7 @@
 
 `Source\Services\Erp\WeekendShift` (regras puras sobre `AccountabilityDeadline::isBusinessDay`):
 
-1. **Tarefas e compromissos** (`studio_calendar_events`): ao marcar, dia que não é útil vai para o dia útil anterior; a coluna nova `shifted_from` guarda o dia original (migration `20261206_1430_my_day_weekend_shift`). Exceção: se o dia anterior já passou (marcou no sábado para o sábado), fica no dia escolhido.
+1. **Tarefas e compromissos** (`studio_calendar_events`): ao marcar, dia que não é útil vai para o dia útil anterior; a coluna nova `shifted_from` guarda o dia original (migration `20261206_1500_my_day_weekend_shift`). Exceção: se o dia anterior já passou (marcou no sábado para o sábado), fica no dia escolhido.
 2. **Tarefas que se repetem** (`MyDayRecurrence::businessDays`): "Todo dia" e "De segunda a sexta" pulam o dia não útil; as outras regras vão para o dia útil anterior. `occurs_on` continua o dia previsto (chave única), `starts_at` o dia de fazer.
 3. **Passar para o próximo dia útil**: `MyDay::pushForward`, `POST /api/v1/my-day/events/{id}/next-business-day`, ERP `POST /meu-dia/compromissos/{id}/proximo-dia-util`, app (primeiro atalho do Adiar). Vai para o primeiro dia útil depois do dia original. Adiar à mão continua livre (pode marcar sábado de propósito).
 4. **Manutenções** (ADR 0750): lembradas no dia útil anterior, só na exibição.

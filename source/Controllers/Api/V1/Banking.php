@@ -25,6 +25,7 @@ use Source\Support\Access;
  *  POST /api/v1/bank-charges/{id}/cancel                          cancela
  *  GET  /api/v1/bank-charges/{id}/pdf                             PDF do boleto (Inter, ADR 0156)
  *  GET  /api/v1/bank-charges/{id}/letter                          Carta de cobrança impressa em PDF (ADR 0320)
+ *  GET  /api/v1/bank-charges/{id}/pix                             Pix copia e cola + QR Code (SVG) para o balcão (ADR 0766)
  *  POST /api/v1/bank-charges/{id}/simulate-payment {method}       só sandbox do Inter: simula o pagamento e consulta
  *  POST /api/v1/invoices/{id}/bank-charges {bank_account_id, limit} boletos de toda a fatura, em lotes (remaining)
  *  GET  /api/v1/bank-remittances?condominium_id=&from=&to=&status=&page=  remessas: lotes por conta e dia (AP-037)
@@ -49,6 +50,15 @@ final class Banking
         $user = $this->authorize('view');
         if ($user !== null) {
             $this->run(200, fn () => (new BankCharges())->find($user, (int)$this->int($data['id'] ?? null)));
+        }
+    }
+
+    /** Pix do boleto registrado para pagar no balcão (ADR 0766): copia e cola e QR Code em SVG. */
+    public function pix(array $data): void
+    {
+        $user = $this->authorize('view');
+        if ($user !== null) {
+            $this->run(200, fn () => (new BankCharges())->pix($user, (int)$this->int($data['id'] ?? null)));
         }
     }
 
