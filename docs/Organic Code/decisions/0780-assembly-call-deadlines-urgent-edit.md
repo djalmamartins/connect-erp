@@ -1,8 +1,8 @@
-# ADR 0779 — Prazos da convocação de assembleia, convocação de urgência e Editar
+# ADR 0780 — Prazos da convocação de assembleia, convocação de urgência e Editar
 
 - Status: Aceito
 - Data: 06/12/2026
-- Versões: ERP 1.9.45
+- Versões: ERP 1.9.47
 - Sobre: ADR 0088 (assembleia), ADR 0211 (conferência), ADR 0735 (edital)
 
 ## Contexto
@@ -54,7 +54,7 @@ Base legal pesquisada (Código Civil, arts. 1.331 a 1.358-A):
 
 ## Consequências
 
-- Migration `20261206_2010_assembly_urgent_notice` (e o `.down.sql`); condomínios existentes ficam com 8 e 1 dia.
+- Migration `20261206_2030_assembly_urgent_notice` (e o `.down.sql`); condomínios existentes ficam com 8 e 1 dia.
 - `MIN_NOTICE_DAYS` continua como padrão e fallback de banco sem a migration.
 - Testes: `AssemblyNoticeDeadlinesTest` (unitário: espera por formato, urgência, edital, mudanças, validação dos
   prazos, conferência) e `AssemblyEditUrgentIntegrationTest` (MariaDB: urgência com o prazo do condomínio, editar

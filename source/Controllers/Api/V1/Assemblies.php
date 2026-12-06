@@ -31,7 +31,7 @@ use Source\Support\Audit;
  *  POST /api/v1/assemblies/{id}/close
  *  POST /api/v1/assemblies/{id}/cancel {reason}
  *  POST /api/v1/assemblies/{id}/edit {os campos do POST}           rascunho ou convocada; na convocada, mudar o edital publica o
- *                                                               edital retificado (também erp.announcements.manage; ADR 0779)
+ *                                                               edital retificado (também erp.announcements.manage; ADR 0780)
  *  GET  /api/v1/assemblies/{id}/attendance-report[?format=csv]   AP-088
  *  GET  /api/v1/assemblies/{id}/results[?format=csv]             AP-092
  *  GET  /api/v1/assemblies/{id}/notice                          edital para o editor (ADR 0735)

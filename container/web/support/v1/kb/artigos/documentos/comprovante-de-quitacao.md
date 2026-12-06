@@ -1,14 +1,14 @@
 ---
 codigo: AP-125
 titulo: Emitir o comprovante de quitação
-resumo: Comprova que todas as contas da unidade até a competência escolhida estão pagas. Se houver alguma conta em aberto, o comprovante não é emitido e a tela mostra qual falta.
+resumo: Comprova que todas as contas da unidade até a competência escolhida estão pagas, ou, para a imobiliária, que o inquilino pagou todas as contas dele no período da locação.
 categoria: documentos
 rota: /documentos/comprovante-de-quitacao
 menu: Documentos > Comprovante de Quitação
 icone: ribbon-outline
 situacao: funciona
 relacionados: declaracao-de-inadimplencia, avisos-de-recebimento, certidao-de-debitos, copias-de-cheques
-palavras: comprovante de quitação, documentos, AP-125
+palavras: comprovante de quitação, quitação do inquilino, declaração do inquilino, imobiliária, documentos, AP-125
 rascunho: nao
 ---
 
@@ -51,6 +51,20 @@ recorte: main form:not([method=get])
 - **Competências até** (obrigatório).
 
 > Na tela: *Escolha a unidade acima e emita o primeiro.*
+
+## Quitação do inquilino (para a imobiliária)
+
+A imobiliária costuma pedir a comprovação de que o inquilino está em dia. Em **Quitação de**, escolha **Inquilino**:
+
+1. Escolha o **Inquilino** (a lista mostra a unidade e o nome; os que já saíram aparecem como "antigo").
+2. Confira o **Desde**: vem do início da locação no cadastro do inquilino. Pode ser uma data depois dele, nunca antes.
+3. Escolha a **Data de referência** e clique em {{Emitir documento}}.
+
+Sai a **Declaração de Quitação do Inquilino**: o inquilino cumpriu todas as cotas condominiais sob a responsabilidade dele com vencimento no período, com a lista das contas pagas. Entram as contas em nome dele (pagador) e, sem pagador, as da unidade que tem o inquilino como responsável pela cobrança.
+
+- Se alguma conta do inquilino estiver vencida em aberto, a declaração não sai e a tela diz quantas são.
+- Ela sai mesmo que o proprietário tenha débito, porque não é a certidão da unidade. O próprio documento diz isso em destaque e não mostra as contas do proprietário.
+- A certidão negativa da unidade continua na tela [Certidão de débitos](artigo:certidao-de-debitos) e nunca sai com débito.
 
 ## Quem pode usar
 

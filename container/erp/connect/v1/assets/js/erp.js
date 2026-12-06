@@ -2379,7 +2379,7 @@
         .then(function () { toast(message, 'success'); reload(); })
         .catch(function (error) { busy(button, false); if (!formError(form, error.message)) toast(error.message, 'danger'); });
     };
-    /* Erro ao convocar (ADR 0779): o erro aparece no cartão, com o botão Editar ali mesmo. */
+    /* Erro ao convocar (ADR 0780): o erro aparece no cartão, com o botão Editar ali mesmo. */
     var editBox = $('[data-assembly-edit-box]', root);
     var actionError = $('[data-assembly-action-error]', root);
     var openEdit = function () {
@@ -2428,7 +2428,7 @@
       if (!formValid(cancel)) return;
       post(cancel.getAttribute('data-api'), { reason: $('[name="reason"]', cancel).value.trim() }, 'Assembleia cancelada.', $('[type="submit"]', cancel), cancel);
     });
-    /* Nova assembleia e Editar (ADR 0779): o mesmo formulário; a edição chega com a pauta em data-items. */
+    /* Nova assembleia e Editar (ADR 0780): o mesmo formulário; a edição chega com a pauta em data-items. */
     $$('[data-assembly-form]', root).forEach(function (create) {
       var editing = create.getAttribute('data-mode') === 'edit';
       var prefix = editing ? 'as-edit-item-' : 'as-item-';
@@ -2469,7 +2469,7 @@
       try { saved = JSON.parse(create.getAttribute('data-items') || '[]') || []; } catch (e) { saved = []; }
       if (saved.length) saved.forEach(function (values) { addItem(values); }); else addItem();
       add.addEventListener('click', function () { $('[name="item_title"]', addItem()).focus(); });
-      // ADR 0779: segunda chamada 15 minutos depois na virtual, 30 na presencial e na híbrida; urgência com o motivo.
+      // ADR 0780: segunda chamada 15 minutos depois na virtual, 30 na presencial e na híbrida; urgência com o motivo.
       var modeField = $('[name="mode"]', create);
       var secondHint = $('[data-second-hint]', create);
       var syncSecondHint = function () {
@@ -2913,7 +2913,15 @@
       event.preventDefault();
       if (!form.reportValidity()) return;
       var body = { kind: root.getAttribute('data-kind'), unit_id: parseInt($('[name="unit_id"]', form).value, 10), as_of: $('[name="as_of"]', form).value };
-      var until = $('[name="until_competence"]', form);
+      // ADR 0779: Quitação de Inquilino = declaração do inquilino; a unidade vem do inquilino escolhido.
+      var tenantOf = $('[name="quittance_of"]:checked', form);
+      if (tenantOf && tenantOf.value === 'tenant') {
+        var picked = $('[name="tenant_id"]', form).selectedOptions[0];
+        body = { kind: 'tenant_quittance', tenant_id: parseInt(picked.value, 10), unit_id: parseInt(picked.getAttribute('data-unit'), 10), as_of: body.as_of };
+        var since = $('[name="since"]', form).value;
+        if (since) body.since = since;
+      }
+      var until = body.kind === 'tenant_quittance' ? null : $('[name="until_competence"]', form);
       var purpose = $('[name="purpose"]', form);
       if (until) body.until_competence = until.value;
       if (purpose) body.purpose = purpose.value.replace(/\s+/g, ' ').trim();
@@ -2929,6 +2937,27 @@
         .then(function (json) { toast(body.entry_ids ? 'Recibo emitido.' : 'Documento emitido.', 'success'); open(json.data.kind, json.data.id); })
         .catch(function (error) { busy(button, false); if (!formError(form, error.message)) toast(error.message, 'danger'); });
     });
+    var quittanceOf = form && $('[data-quittance-of]', form);
+    if (quittanceOf) {
+      var tenantSelect = $('[name="tenant_id"]', form);
+      var sinceInput = $('[name="since"]', form);
+      var syncOf = function () {
+        var tenant = ($('[name="quittance_of"]:checked', form) || {}).value === 'tenant';
+        $$('[data-quittance-tenant]', form).forEach(function (el) { el.hidden = !tenant; });
+        $$('[data-quittance-unit]', form).forEach(function (el) { el.hidden = tenant; });
+        tenantSelect.required = tenant;
+        $('[name="unit_id"]', form).required = !tenant;
+        var month = $('[name="until_competence"]', form);
+        if (month) month.required = !tenant;
+      };
+      $$('[name="quittance_of"]', form).forEach(function (radio) { radio.addEventListener('change', syncOf); });
+      tenantSelect.addEventListener('change', function () {
+        var picked = tenantSelect.selectedOptions[0];
+        sinceInput.value = picked ? (picked.getAttribute('data-since') || '') : '';
+        sinceInput.min = sinceInput.value;
+      });
+      syncOf();
+    }
     if (form && form.hasAttribute('data-receipt-form')) {
       var boxes = $$('[name="entry_ids"]', form);
       var all = $('[data-receipt-all]', form);

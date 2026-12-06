@@ -59,7 +59,7 @@ final class AssemblyScreens
         try {
             $service = new Assemblies();
             $list = $service->list($user, $context);
-            // Prazos do edital do condomínio da barra (ADR 0779), para o texto da Nova assembleia.
+            // Prazos do edital do condomínio da barra (ADR 0780), para o texto da Nova assembleia.
             if ($context !== null) {
                 $data['assemblyNoticeDays'] = ['normal' => $service->noticeDays($context, false), 'urgent' => $service->noticeDays($context, true)];
             }

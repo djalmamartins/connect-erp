@@ -19,7 +19,7 @@ use Source\Support\Audit;
  * - create() (AP-018): rascunho com a pauta; cada item tem a base do voto (fração ideal ou uma unidade,
  *   um voto) e o quórum (simples, absoluto, dois terços ou unanimidade).
  * - convene(): edital pelo comunicado da outbox (ADR 0059), com a antecedência do condomínio até a primeira
- *   convocação (noticeDays: padrão MIN_NOTICE_DAYS; na convocação de urgência, o prazo curto, ADR 0779). Nada é enviado aqui: fora de produção a fila só registra em log ou caixa de teste.
+ *   convocação (noticeDays: padrão MIN_NOTICE_DAYS; na convocação de urgência, o prazo curto, ADR 0780). Nada é enviado aqui: fora de produção a fila só registra em log ou caixa de teste.
  * - open(), checkIn() (AP-088): presença por unidade, com procuração no Disco Virtual. A unidade com conta
  *   vencida em aberto na abertura fica registrada como presente, mas não vota (Código Civil, art. 1.335, III).
  * - startVoting(), vote(), closeItem() (AP-017): um item em votação por vez; um voto por unidade e item, com
@@ -31,11 +31,11 @@ use Source\Support\Audit;
  */
 final class Assemblies
 {
-    /** Antecedência padrão do edital; cada condomínio põe a da convenção (condominiums.assembly_notice_days, ADR 0779). */
+    /** Antecedência padrão do edital; cada condomínio põe a da convenção (condominiums.assembly_notice_days, ADR 0780). */
     public const MIN_NOTICE_DAYS = 8;
-    /** Antecedência padrão da convocação de urgência (condominiums.assembly_urgent_notice_days, ADR 0779). */
+    /** Antecedência padrão da convocação de urgência (condominiums.assembly_urgent_notice_days, ADR 0780). */
     public const URGENT_NOTICE_DAYS = 1;
-    /** Espera mínima da segunda chamada por formato (ADR 0779): virtual 15 minutos; presencial e híbrida 30. */
+    /** Espera mínima da segunda chamada por formato (ADR 0780): virtual 15 minutos; presencial e híbrida 30. */
     public const SECOND_CALL_MINUTES = ['presencial' => 30, 'virtual' => 15, 'hibrida' => 30];
     public const MAX_ITEMS = 20;
     public const MAX_LIST = 200;
@@ -142,13 +142,13 @@ final class Assemblies
         return $items;
     }
 
-    /** Espera mínima entre a primeira e a segunda chamada, em minutos (regra pura, ADR 0779). */
+    /** Espera mínima entre a primeira e a segunda chamada, em minutos (regra pura, ADR 0780). */
     public static function secondCallMinutes(string $mode): int
     {
         return self::SECOND_CALL_MINUTES[$mode] ?? 30;
     }
 
-    /** Parágrafo da urgência no edital (regra pura, ADR 0779): vazio se a convocação não for de urgência. */
+    /** Parágrafo da urgência no edital (regra pura, ADR 0780): vazio se a convocação não for de urgência. */
     public static function urgencyText(array $assembly): string
     {
         if (empty($assembly['urgent'])) {
@@ -265,7 +265,7 @@ final class Assemblies
 
     /**
      * Campos da assembleia (regra pura), os mesmos na criação e na edição: tipo, formato, título, local, as duas
-     * chamadas (a segunda espera secondCallMinutes do formato, ADR 0779), a urgência com o motivo e a pauta.
+     * chamadas (a segunda espera secondCallMinutes do formato, ADR 0780), a urgência com o motivo e a pauta.
      *
      * @return array{kind:string, mode:string, title:string, location:string, first:\DateTimeImmutable, second:?\DateTimeImmutable,
      *   urgent:bool, reason:?string, items:list<array{title:string, description:?string, vote_basis:string, quorum:string}>}
@@ -292,7 +292,7 @@ final class Assemblies
                     $mode === 'virtual' ? ' na assembleia virtual' : ''));
             }
         }
-        // ADR 0779: convocação de urgência, com prazo curto; o motivo vai no edital.
+        // ADR 0780: convocação de urgência, com prazo curto; o motivo vai no edital.
         $urgent = filter_var($input['urgent'] ?? false, FILTER_VALIDATE_BOOL);
         if ($urgent && $kind !== 'extraordinaria') {
             throw new InvalidArgumentException('A convocação de urgência é só para assembleia extraordinária.');
@@ -335,7 +335,7 @@ final class Assemblies
         return $this->find($user, $id);
     }
 
-    /** O que mudou no que sai no edital (regra pura, ADR 0779): vazio se só o título mudou. */
+    /** O que mudou no que sai no edital (regra pura, ADR 0780): vazio se só o título mudou. */
     public static function noticeChanges(array $row, array $itemsBefore, array $fields): array
     {
         $at = static fn (mixed $v): string => $v === null || $v === '' ? '' : substr((string)$v, 0, 16);
@@ -371,7 +371,7 @@ final class Assemblies
     }
 
     /**
-     * Edita a assembleia em rascunho ou convocada (ADR 0779). Rascunho: muda tudo, nada sai. Convocada: se mudou o
+     * Edita a assembleia em rascunho ou convocada (ADR 0780). Rascunho: muda tudo, nada sai. Convocada: se mudou o
      * que está no edital (tipo, formato, local, data, urgência ou pauta), todos precisam ser convocados de novo
      * (Código Civil, art. 1.354) com o prazo da convenção contado de hoje: o edital anterior é cancelado e sai um
      * edital retificado. Só o título muda sem novo edital. Aberta, encerrada ou cancelada não muda.
@@ -813,7 +813,7 @@ final class Assemblies
     }
 
     /**
-     * Antecedência mínima do edital, em dias, do condomínio (ADR 0779): a da convenção, cadastrada no condomínio,
+     * Antecedência mínima do edital, em dias, do condomínio (ADR 0780): a da convenção, cadastrada no condomínio,
      * ou o padrão. Na convocação de urgência, o prazo curto (nunca maior que o normal).
      */
     public function noticeDays(int $condominium, bool $urgent): int
@@ -823,7 +823,7 @@ final class Assemblies
             $stmt->execute([$condominium]);
             $row = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
         } catch (\PDOException) {
-            $row = [];   // banco sem a migration 20261206_2010: vale o padrão
+            $row = [];   // banco sem a migration 20261206_2030: vale o padrão
         }
         $normal = max(1, (int)($row['assembly_notice_days'] ?? self::MIN_NOTICE_DAYS));
         return $urgent ? min($normal, max(1, (int)($row['assembly_urgent_notice_days'] ?? self::URGENT_NOTICE_DAYS))) : $normal;

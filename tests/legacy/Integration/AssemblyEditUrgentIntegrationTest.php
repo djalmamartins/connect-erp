@@ -12,7 +12,7 @@ use Source\Services\Erp\Assemblies;
 use Source\Services\Erp\Registry\RegistryService;
 
 /**
- * ADR 0779: prazos do edital por condomínio, convocação de urgência e edição da assembleia (rascunho muda tudo;
+ * ADR 0780: prazos do edital por condomínio, convocação de urgência e edição da assembleia (rascunho muda tudo;
  * convocada com mudança no edital publica o edital retificado e cancela o anterior; aberta não muda).
  */
 final class AssemblyEditUrgentIntegrationTest extends TestCase

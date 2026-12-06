@@ -11,7 +11,7 @@ use Source\Services\Erp\Assemblies;
 use Source\Services\Erp\AssemblyReadiness;
 
 /**
- * ADR 0779: segunda chamada 15 minutos depois na virtual e 30 na presencial/híbrida; convocação de urgência com o
+ * ADR 0780: segunda chamada 15 minutos depois na virtual e 30 na presencial/híbrida; convocação de urgência com o
  * motivo no edital; prazos do edital por condomínio (a lei não fixa, vale a convenção); edição com edital retificado.
  */
 final class AssemblyNoticeDeadlinesTest extends TestCase

@@ -1585,7 +1585,7 @@ $html = $agreementPage('AP-018', 'pages/assemblies/assembly', $asData('manage', 
 $assert(!str_contains($html, 'data-assembly-form') && str_contains($html, 'Escolha um condomínio') && str_contains($html, 'Residencial &lt;Teste&gt;'), 'AP-018: sem condomínio não cria');
 $html = $agreementPage('AP-018', 'pages/assemblies/assembly', $asData('manage', ['assemblyDetail' => $asDetail(['status' => 'draft'])]));
 $assert(str_contains($html, '/api/v1/assemblies/9/convene') && str_contains($html, 'data-assembly-cancel') && !str_contains($html, '/api/v1/assemblies/9/open'), 'AP-018: rascunho convoca ou cancela');
-// ADR 0779: Editar no rascunho e na convocada (com o aviso do edital retificado), erro ao convocar com Editar, urgência e prazos do condomínio.
+// ADR 0780: Editar no rascunho e na convocada (com o aviso do edital retificado), erro ao convocar com Editar, urgência e prazos do condomínio.
 $html = $agreementPage('AP-018', 'pages/assemblies/assembly', $asData('manage', ['assemblyNoticeDays' => ['normal' => 10, 'urgent' => 2], 'assemblyDetail' => $asDetail(['status' => 'draft', 'kind' => 'extraordinaria', 'urgent' => true, 'urgent_reason' => 'Prumada <B> rompida'])]));
 $assert(str_contains($html, '/api/v1/assemblies/9/edit') && str_contains($html, 'data-assembly-edit-box') && str_contains($html, 'data-assembly-action-error') && str_contains($html, 'data-mode="edit"')
     && str_contains($html, 'Aprovar contas &lt;2025&gt;') && str_contains($html, 'Prumada &lt;B&gt; rompida') && str_contains($html, 'pelo menos 2 dias até a primeira convocação (convocação de urgência)')

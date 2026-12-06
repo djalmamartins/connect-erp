@@ -115,7 +115,7 @@ $this->insert('components/layout/page-head', [
         </div>
     </fieldset>
 
-    <?php // Prazos da convocação de assembleia (ADR 0779): a lei não fixa, vale a convenção do condomínio. ?>
+    <?php // Prazos da convocação de assembleia (ADR 0780): a lei não fixa, vale a convenção do condomínio. ?>
     <fieldset class="erp-fieldset">
         <legend>Assembleias</legend>
         <div class="erp-form__grid">

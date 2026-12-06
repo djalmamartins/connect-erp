@@ -1,6 +1,6 @@
 <?php
 /**
- * Formulário da assembleia (ADR 0779), o mesmo para Nova assembleia ($a = null) e Editar (rascunho ou convocada).
+ * Formulário da assembleia (ADR 0780), o mesmo para Nova assembleia ($a = null) e Editar (rascunho ou convocada).
  * erp.js (data-assembly-form) manda para formApi: POST /api/v1/assemblies na criação e /api/v1/assemblies/{id}/edit
  * na edição. A pauta da edição vem pronta em data-items.
  * @var ?array $a @var array{normal:int, urgent:int} $noticeDays @var string $formApi @var callable $icon

@@ -17,7 +17,7 @@ use Source\Services\CondominiumScope;
  *
  * Reusa as regras e os dados da própria assembleia, sem cálculo paralelo:
  * - Assemblies::find (escopo e itens), Assemblies::noticeDays (prazo do edital do condomínio, normal ou de urgência, o
- *   mesmo do convene; ADR 0779);
+ *   mesmo do convene; ADR 0780);
  * - Assemblies::totalWeight (o total que a apuração usa), Assemblies::overdueCents (a mesma regra que tira o voto do
  *   inadimplente no checkIn, ADR 0039), Assemblies::weight e Assemblies::decide (o peso e a apuração);
  * - UnitBatch::measures (unidades ativas, soma das frações e frações faltando, com a tolerância params.fraction_tolerance).
@@ -52,7 +52,7 @@ final class AssemblyReadiness
     /**
      * Regra pura da conferência.
      *
-     * notice_days (opcional, padrão Assemblies::MIN_NOTICE_DAYS) e urgent (opcional) vêm do condomínio e da assembleia (ADR 0779).
+     * notice_days (opcional, padrão Assemblies::MIN_NOTICE_DAYS) e urgent (opcional) vêm do condomínio e da assembleia (ADR 0780).
      *
      * @param array{status:string, first_call_at:string, second_call_at:?string, now:string, notice_days?:int, urgent?:bool, units:int, debtors:int, missing_fraction:int,
      *   fraction_sum:float, fraction_complete:bool, items:list<array{id:int, position:int, title:string, vote_basis:string, quorum:string, total:int, eligible:int}>} $facts
