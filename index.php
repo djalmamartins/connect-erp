@@ -70,6 +70,7 @@ $route->delete("/team/app-sessions/current", "TeamApp:destroy");
 // consulta de cada título no banco antes de mudar qualquer estado.
 $route->post("/webhooks/bank/{adapter}/{secret}", "BankWebhook:receive");
 // Connect Talk, o atendimento por WhatsApp (ADR 0308): só o token de integração (Bearer ctk_...), sem sessão nem CSRF.
+$route->post("/talk/residents", "Talk:registerResident", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/people", "Talk:people", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->post("/talk/tickets", "Talk:open", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/tickets", "Talk:feed", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
@@ -78,9 +79,12 @@ $route->post("/talk/tickets/{id}/messages", "Talk:message", null, \Source\Suppor
 $route->post("/talk/tickets/{id}/transfer", "Talk:transfer", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->post("/talk/tickets/{id}/close", "Talk:close", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/charges", "Talk:charges", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
+$route->get("/talk/charges/{id}/pdf", "Talk:chargePdf", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/me", "Talk:me", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 // Login único (ADR 0359): o Talk troca o código do ERP pelo funcionário com talk.access e revalida de tempos em tempos.
 $route->post("/talk/staff/login", "Talk:staffLogin", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
+$route->post("/talk/staff/password-login", "Talk:staffPasswordLogin", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
+$route->post("/talk/staff/handoff", "Talk:staffHandoff", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/staff", "Talk:staffList", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/staff/{id}", "Talk:staffStatus", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/condominiums", "Talk:condominiums", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
@@ -917,6 +921,8 @@ $route->post("/verificar", "DocumentVerify:verify");
 $route->get("/prestacao/{token}", "AccountabilityLinkPublic:show");
 $route->get("/prestacao/{token}/documento/{attachment}", "AccountabilityLinkPublic:file");
 $route->get("/prestacao/{token}/pdf", "AccountabilityLinkPublic:pdf");
+// PDF da 2ª via que o Talk manda no WhatsApp (ADR 0757): sem login, link assinado de 7 dias, conferido de novo no download.
+$route->get("/boleto/{token}", "TalkBoletoPublic:pdf");
 $route->namespace(null);
 
 $moduleRole = Access::role(Auth::user());
