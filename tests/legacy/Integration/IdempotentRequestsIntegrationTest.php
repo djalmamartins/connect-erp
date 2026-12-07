@@ -11,6 +11,12 @@ use Source\Services\Team\IdempotentRequests;
 /** Envio repetido dos apps da equipe (ADR 0789): mesma chave = mesma resposta, sem rodar a ação de novo. */
 final class IdempotentRequestsIntegrationTest extends TestCase
 {
+    /** Chave nova a cada teste: a suíte não limpa a tabela entre as execuções. */
+    private static function key(): string
+    {
+        return 'test-' . bin2hex(random_bytes(12));
+    }
+
     public function testSameKeyReplaysTheFirstSuccessAndDoesNotRunAgain(): void
     {
         $user = $this->createUser();
@@ -21,7 +27,7 @@ final class IdempotentRequestsIntegrationTest extends TestCase
             $runs++;
             return [201, ['data' => ['id' => 40 + $runs, 'nome' => 'Marília']]];
         };
-        $key = 'b1d2c3e4-0000-4000-8000-000000000001';
+        $key = self::key();
 
         self::assertSame([201, ['data' => ['id' => 41, 'nome' => 'Marília']], false], $service->run($user, 'sac.tickets.store', $key, $action));
         self::assertSame([201, ['data' => ['id' => 41, 'nome' => 'Marília']], true], $service->run($user, 'sac.tickets.store', $key, $action));
@@ -37,7 +43,7 @@ final class IdempotentRequestsIntegrationTest extends TestCase
     {
         $user = $this->createUser();
         $service = new IdempotentRequests($this->pdo);
-        $key = 'b1d2c3e4-0000-4000-8000-000000000002';
+        $key = self::key();
         try {
             $service->run($user, 'sac.tickets.store', $key, static fn (): array => throw new TicketError('requester_name', 'Informe o nome.'));
             self::fail('A exceção devia subir.');
@@ -51,7 +57,7 @@ final class IdempotentRequestsIntegrationTest extends TestCase
     {
         $user = $this->createUser();
         $service = new IdempotentRequests($this->pdo);
-        $key = 'b1d2c3e4-0000-4000-8000-000000000003';
+        $key = self::key();
         $this->pdo->prepare('INSERT INTO erp_app_idempotency (user_id, scope, idem_key) VALUES (?, ?, ?)')->execute([$user, 'sac.tickets.store', $key]);
         [$status, $body, $replay] = $service->run($user, 'sac.tickets.store', $key, static fn (): array => [201, ['data' => 1]]);
         self::assertSame(409, $status);
