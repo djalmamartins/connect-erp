@@ -1,5 +1,5 @@
 import type { Day, DayEvent } from '../src/api/team';
-import { addDays, badgeCount, diffDays, eventReminders, lateLabel, morningSummary, nextMorning, overdueItems, relativeDay, shortDay, stripTone, copyParams } from '../src/lib/day';
+import { addDays, badgeCount, diffDays, eventReminders, lateLabel, morningSummary, nextMorning, overdueItems, relativeDay, shortDay, stripTone, copyParams, greeting, firstName, untilLabel, lateShort, nowIndex, weekRange } from '../src/lib/day';
 
 function event(over: Partial<DayEvent>): DayEvent {
   return {
@@ -107,5 +107,38 @@ describe('repetir em outro dia', () => {
   });
   it('compromisso que já passou vai para amanhã, e sem fim fica vazio', () => {
     expect(copyParams({ ...base, end: null, starts_at: '2026-11-20 14:30:00' }, '2026-11-27')).toMatchObject({ date: '2026-11-28', end: '' });
+  });
+});
+
+describe('desenho de 07/12 (ADR 0797)', () => {
+  it('cumprimenta pela hora', () => {
+    expect(greeting(7)).toBe('Bom dia');
+    expect(greeting(12)).toBe('Boa tarde');
+    expect(greeting(18)).toBe('Boa noite');
+  });
+  it('usa o primeiro nome', () => {
+    expect(firstName('Juliana Ferreira Costa')).toBe('Juliana');
+    expect(firstName(null)).toBe('');
+  });
+  it('diz quanto falta para o próximo', () => {
+    expect(untilLabel('10:20', '11:00')).toBe('em 40 min');
+    expect(untilLabel('10:20', '12:20')).toBe('em 2 h');
+    expect(untilLabel('10:20', '11:50')).toBe('em 1 h 30');
+    expect(untilLabel('11:05', '11:00')).toBe('agora');
+  });
+  it('selo curto do atraso', () => {
+    expect(lateShort(1)).toBe('ontem');
+    expect(lateShort(4)).toBe('4 dias');
+  });
+  it('linha do agora antes do primeiro que não começou', () => {
+    const ev = [{ start: '08:30' }, { start: '09:30' }, { start: '11:00' }];
+    expect(nowIndex(ev, '10:20')).toBe(2);
+    expect(nowIndex(ev, '07:00')).toBe(0);
+    expect(nowIndex(ev, '12:00')).toBe(3);
+    expect(nowIndex([], '12:00')).toBe(-1);
+  });
+  it('semana no topo', () => {
+    expect(weekRange('2026-12-07', '2026-12-13')).toBe('7 a 13 de dezembro');
+    expect(weekRange('2026-12-28', '2027-01-03')).toBe('28 de dezembro a 3 de janeiro');
   });
 });

@@ -19,6 +19,8 @@ type AuthValue = {
   me: Me | null;
   api: TeamApi;
   lastLogin: string | null;
+  /** Nome de quem está conectado, guardado no aparelho para a trava (ADR 0797). */
+  lastName: string | null;
   /** Face ID / digital do aparelho e se a pessoa ligou a trava (ADR 0667). */
   biometric: BiometricInfo & { enabled: boolean };
   unlock(): Promise<boolean>;
@@ -39,6 +41,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>('loading');
   const [me, setMe] = useState<Me | null>(null);
   const [lastLogin, setLastLogin] = useState<string | null>(null);
+  const [lastName, setLastName] = useState<string | null>(null);
+  /** Guarda quem entrou e o nome para a trava. */
+  const keepMe = useCallback((data: Me) => {
+    setMe(data);
+    setLastName(data.name);
+    void storage.setLastName(data.name);
+  }, []);
   const tokenRef = useRef<string | null>(null);
   const [bio, setBio] = useState<BiometricInfo>({ available: false, label: 'biometria' });
   const [bioEnabled, setBioEnabled] = useState(false);
@@ -49,6 +58,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setMe(null);
     setStatus('signedOut');
     await storage.setToken(null);
+    await storage.setLastName(null);
+    setLastName(null);
     await clearReminders();
     offline.clear();
   }, []);
@@ -72,19 +83,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!token) throw new Error('Resposta sem token.');
       tokenRef.current = token;
       await storage.setToken(token);
-      setMe(await api.me());
+      keepMe(await api.me());
       setStatus('signedIn');
     },
-    [api],
+    [api, keepMe],
   );
 
   useEffect(() => {
     let alive = true;
     (async () => {
-      const [info, enabled, remembered] = await Promise.all([biometricInfo(), storage.getBiometric(), storage.getLastLogin()]);
+      const [info, enabled, remembered, name] = await Promise.all([biometricInfo(), storage.getBiometric(), storage.getLastLogin(), storage.getLastName()]);
       if (!alive) return;
       setBio(info);
       setLastLogin(remembered);
+      setLastName(name);
       const locked = enabled && info.available;
       setBioEnabled(locked);
       const token = await storage.getToken();
@@ -101,7 +113,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const data = await api.me();
         if (alive) {
-          setMe(data);
+          keepMe(data);
           setStatus('signedIn');
         }
       } catch {
@@ -112,7 +124,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       alive = false;
     };
-  }, [api]);
+  }, [api, keepMe]);
 
   useEffect(() => {
     if (status === 'signedIn') void registerPush(api);
@@ -137,13 +149,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!(await askBiometric(bio.label))) return false;
     backgroundAt.current = null;
     try {
-      setMe(await api.me());
+      keepMe(await api.me());
     } catch {
       // Sem rede: entra com o token guardado; um 401 já teria limpado a sessão.
     }
     if (tokenRef.current) setStatus('signedIn');
     return true;
-  }, [api, bio]);
+  }, [api, bio, keepMe]);
 
   const value = useMemo<AuthValue>(
     () => ({
@@ -151,6 +163,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       me,
       api,
       lastLogin,
+      lastName,
       biometric: { ...bio, enabled: bioEnabled },
       unlock,
       async setBiometric(on) {
@@ -183,7 +196,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await signOutLocally();
       },
     }),
-    [status, me, api, lastLogin, bio, bioEnabled, unlock, start, signOutLocally],
+    [status, me, api, lastLogin, lastName, bio, bioEnabled, unlock, start, signOutLocally],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
