@@ -127,23 +127,23 @@
                 <?php else: ?>
                     <tr>
                         <td>
-                            <span>Nome: <?= $user->first_name; ?></span>
+                            <span>Nome: <?= esc($user->first_name); ?></span>
                             <span>Registro: <?= str_pad($user->id, 6, '0', STR_PAD_LEFT); ?> </span>
                             <span>Data Nasc: <?= date_br_fmt($user->datebirth); ?></span>
                             <span>CPF: <?= fmt_cpf_cnpj($user->document); ?></span>
                             <span>Telefone: <?= fmt_phone($user->phone); ?></span>
                             <span>Celular: <?= fmt_phone($user->cell); ?></span>
-                            <span>E-mail: <?= $user->email; ?></span>
-                            <span>Pombal: <?= $user->loft; ?></span>
+                            <span>E-mail: <?= esc($user->email); ?></span>
+                            <span>Pombal: <?= esc($user->loft); ?></span>
                         </td>
                         <td>
                             <?php foreach ($user->addresses()->fetch(true) as $address): ?>
                                 <span>CEP: <?= fmt_cep($address->code); ?></span>
-                                <span>Cidade: <?= $address->city; ?> - <?= $address->state; ?></span>
-                                <span>Bairro: <?= $address->district; ?></span>
-                                <span>Logradouro: <?= $address->street; ?></span>
-                                <span>Numero: <?= $address->number; ?></span>
-                                <span>Complemento: <?= $address->complement; ?></span>
+                                <span>Cidade: <?= esc($address->city); ?> - <?= esc($address->state); ?></span>
+                                <span>Bairro: <?= esc($address->district); ?></span>
+                                <span>Logradouro: <?= esc($address->street); ?></span>
+                                <span>Numero: <?= esc($address->number); ?></span>
+                                <span>Complemento: <?= esc($address->complement); ?></span>
                             <?php endforeach; ?>
 
                         </td>

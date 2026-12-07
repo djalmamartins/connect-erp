@@ -65,6 +65,10 @@ class Studio extends Controller
                 echo json_encode(["message" => $this->message->error("Sessão expirada. Atualize a página e tente novamente.")->render()]);
                 return;
             }
+            if (($robot = human_check($data, "login")) !== null) {
+                echo json_encode(["message" => $this->message->warning($robot)->render()]);
+                return;
+            }
             if (request_limit("studio_login", 8, 300)) {
                 echo json_encode(["message" => $this->message->warning("Muitas tentativas. Aguarde alguns minutos.")->render()]);
                 return;

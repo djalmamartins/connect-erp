@@ -22,6 +22,12 @@ $session = new Session();
 // Cabeçalhos de segurança de toda resposta (ADR 0355): sem moldura de outro site, nosniff, HSTS fora do lab.
 \Source\Support\SecurityHeaders::send(is_local_host());
 
+// Robôs (ADR 0799): scanner, robô de IA, sondagem de endereços e excesso de pedidos param aqui, antes das rotas.
+if (!\Source\Support\BotGuard::handle()) {
+    ob_end_flush();
+    return;
+}
+
 // Connect Talk (ADR 0620): as telas do Talk saíram do ERP; o Talk roda no Raspberry Pi e usa só a API /talk/...
 // Envio acima do post_max_size (ADR 0363): o PHP descarta o corpo inteiro; avisa o limite em vez de "sessão expirada".
 \Source\Support\OversizedPost::handle();
