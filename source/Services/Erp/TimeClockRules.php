@@ -28,6 +28,11 @@ final class TimeClockRules
     /** Folga da precisão somada ao raio (nunca mais que isto). */
     public const MAX_TOLERANCE_M = 30.0;
     public const MIN_RADIUS_M = 30;
+    /**
+     * Raio do ponto: 30 m (decisão do Djalma, 07/12/2026, ADR 0794). Nos prédios vale sempre este raio; o raio de
+     * condominium_geolocations é da vistoria e do app Leituras (150 m) e não alarga o ponto. O escritório começa nele.
+     */
+    public const DEFAULT_RADIUS_M = 30;
     public const MAX_RADIUS_M = 300;
     /** O QR da portaria só vale a até 300 m do local (GPS fraco dentro do prédio ou no subsolo). */
     public const QR_MAX_M = 300.0;
@@ -58,11 +63,11 @@ final class TimeClockRules
         return new DateTimeImmutable('now', self::zone());
     }
 
-    /** Raio do local, entre 30 e 300 m. */
+    /** Raio do local, entre 30 e 300 m (vazio = 30 m). */
     public static function radius(mixed $radius): int
     {
         $value = (int)$radius;
-        return max(self::MIN_RADIUS_M, min(self::MAX_RADIUS_M, $value > 0 ? $value : 80));
+        return max(self::MIN_RADIUS_M, min(self::MAX_RADIUS_M, $value > 0 ? $value : self::DEFAULT_RADIUS_M));
     }
 
     /**

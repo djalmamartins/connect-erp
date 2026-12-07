@@ -148,7 +148,7 @@ $this->insert('components/layout/page-head', [
 <?php if (!$clockTeam && $clockQr !== null): ?>
 <section class="erp-card" aria-labelledby="clock-place-title">
     <div class="erp-card__head"><div><h2 id="clock-place-title">Local de trabalho</h2>
-        <p><?= $clockQr['has_point'] ? 'O ponto do prédio no mapa é o mesmo da vistoria. Raio aceito: ' . (int)$clockQr['radius_m'] . ' m.' : 'Este prédio ainda não tem ponto no mapa: ninguém consegue bater o ponto aqui.' ?></p></div></div>
+        <p><?= $clockQr['has_point'] ? 'O ponto do prédio no mapa é o mesmo da vistoria. O ponto vale a até ' . (int)$clockQr['radius_m'] . ' m dele (mais a folga da precisão do GPS, até 30 m).' : 'Este prédio ainda não tem ponto no mapa: ninguém consegue bater o ponto aqui.' ?></p></div></div>
     <?php if (!$clockQr['has_point']): ?>
         <div class="erp-alert erp-alert--warning" role="note"><?= $icon('alert') ?><div>Marque o ponto do prédio numa vistoria (check-in) ou pelo app Leituras ("Estou aqui").</div></div>
     <?php endif; ?>
@@ -170,7 +170,7 @@ $this->insert('components/layout/page-head', [
                 <label class="erp-field erp-col-4"><span>Nome</span><input class="erp-input" name="nome" maxlength="80" required value="<?= $this->e((string)($o['name'] ?? '')) ?>" placeholder="Escritório"<?= $canManage ? '' : ' disabled' ?>></label>
                 <label class="erp-field erp-col-3"><span>Latitude</span><input class="erp-input" name="latitude" inputmode="decimal" required value="<?= $o !== null ? $this->e((string)$o['latitude']) : '' ?>" placeholder="-25.4284"<?= $canManage ? '' : ' disabled' ?>></label>
                 <label class="erp-field erp-col-3"><span>Longitude</span><input class="erp-input" name="longitude" inputmode="decimal" required value="<?= $o !== null ? $this->e((string)$o['longitude']) : '' ?>" placeholder="-49.2733"<?= $canManage ? '' : ' disabled' ?>></label>
-                <label class="erp-field erp-col-2"><span>Raio (m)</span><input class="erp-input" name="raio" type="number" min="30" max="300" value="<?= (int)($o['radius_m'] ?? 80) ?>"<?= $canManage ? '' : ' disabled' ?>></label>
+                <label class="erp-field erp-col-2"><span>Raio (m)</span><input class="erp-input" name="raio" type="number" min="30" max="300" value="<?= (int)($o['radius_m'] ?? \Source\Services\Erp\TimeClockRules::DEFAULT_RADIUS_M) ?>"<?= $canManage ? '' : ' disabled' ?>></label>
             </div>
             <?php if ($canManage): ?><div class="erp-form__actions"><label><input type="checkbox" name="ativo" value="1"<?= $o === null || $o['active'] ? ' checked' : '' ?>> Ativo</label><button type="submit" class="erp-btn erp-btn--primary"><?= $o === null ? 'Cadastrar escritório' : 'Salvar' ?></button></div><?php endif; ?>
         </form>
