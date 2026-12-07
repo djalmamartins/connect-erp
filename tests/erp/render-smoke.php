@@ -324,6 +324,32 @@ foreach ($catalog['pages'] as $id => $page) {
         $assert(!str_contains($html, 'data-erp-ticket-composer') && !str_contains($html, '/atender') && str_contains($html, '/responder'), 'CN-004: quem pediu só responde');
         continue;
     }
+    if ($id === 'CN-026') {
+        // Envio pelo WhatsApp (ADR 0800): prévia, agendar, lista, detalhe e cancelar só no agendado, com escape.
+        $evil = '<b>Zé</b>';
+        $totals = static fn (array $over = []): array => $over + ['items' => 0, 'queued' => 0, 'sent' => 0, 'delivered' => 0, 'read' => 0, 'failed' => 0, 'skipped' => 0];
+        $row = static fn (array $over): array => $over + ['condominium_id' => 7, 'competence' => '2026-12', 'send_at' => '2026-12-08 09:00:00', 'status' => 'scheduled', 'status_label' => 'Agendado',
+            'created_by_name' => $evil, 'claimed_at' => null, 'finished_at' => null, 'canceled_at' => null, 'totals' => $totals()];
+        $wd = static fn (array $over = []): array => $over + ['dispatchReady' => true, 'dispatchContext' => 7, 'dispatchCompetence' => '2026-12', 'dispatchCanManage' => true, 'dispatchError' => null,
+            'dispatchPreview' => ['competence' => '2026-12', 'charges' => 3, 'ready' => 1, 'already_sent' => 0, 'without_consent' => ['A - <102>'], 'invalid_phone' => ['A - 103']],
+            'dispatchList' => [$row(['id' => 2]), $row(['id' => 1, 'competence' => '2026-11', 'status' => 'done', 'status_label' => 'Concluído', 'totals' => $totals(['items' => 3, 'sent' => 2, 'delivered' => 2, 'read' => 1, 'failed' => 1])])],
+            'dispatchDetail' => $row(['id' => 1, 'competence' => '2026-11', 'status' => 'done', 'status_label' => 'Concluído', 'totals' => $totals(['items' => 2, 'sent' => 1, 'read' => 1, 'failed' => 1]), 'items' => [
+                ['id' => 5, 'bank_charge_id' => 9, 'unit' => 'A - 101', 'resident_name' => $evil, 'phone' => '(31) 9****-8888', 'due_on' => '2026-11-10', 'amount_cents' => 65000, 'status' => 'read', 'reason' => null, 'updated_at' => '2026-11-08 09:01:00'],
+                ['id' => 6, 'bank_charge_id' => 10, 'unit' => 'A - 102', 'resident_name' => null, 'phone' => null, 'due_on' => '2026-11-10', 'amount_cents' => 65000, 'status' => 'skipped', 'reason' => 'Ninguém da unidade autorizou o boleto pelo WhatsApp', 'updated_at' => '2026-11-08 09:01:00'],
+            ]])];
+        $html = $render('pages/collections/whatsapp-dispatch', $layoutData->invoke($panel, $user, 'CN-026', $wd()));
+        $common($html, $id, 'Envio pelo WhatsApp');
+        $save('cn-026', $html);
+        $assert(!str_contains($html, '<b>Zé') && !str_contains($html, 'A - <102>'), 'CN-026: escape');
+        $assert(str_contains($html, 'data-erp-api-forms') && str_contains($html, "name='csrf'") && str_contains($html, '/api/v1/billing-dispatches"') && str_contains($html, 'name="send_at"'), 'CN-026: agendar pela API com CSRF');
+        $assert(substr_count($html, '/api/v1/billing-dispatches/2/cancel') === 1 && !str_contains($html, '/api/v1/billing-dispatches/1/cancel'), 'CN-026: cancelar só o agendado');
+        $assert(str_contains($html, 'Sem autorização') && str_contains($html, 'Telefone inválido') && str_contains($html, 'Lido') && str_contains($html, 'Ninguém da unidade autorizou'), 'CN-026: prévia e detalhe');
+        $html = $render('pages/collections/whatsapp-dispatch', $layoutData->invoke($panel, $user, 'CN-026', $wd(['dispatchCanManage' => false, 'dispatchDetail' => null])));
+        $assert(!str_contains($html, 'name="send_at"') && !str_contains($html, '/cancel'), 'CN-026: sem manage, só consulta');
+        $html = $render('pages/collections/whatsapp-dispatch', $layoutData->invoke($panel, $user, 'CN-026', $wd(['dispatchContext' => null])));
+        $assert(str_contains($html, 'Escolha um condomínio') && !str_contains($html, 'name="send_at"'), 'CN-026: pede o condomínio');
+        continue;
+    }
     if ($id === 'CN-015') {
         // Ponto dos funcionários (ADR 0697): celular, espelho, ajustes, QR da portaria e escritório, com escape e CSRF.
         $evil = '<b>Zé</b>';

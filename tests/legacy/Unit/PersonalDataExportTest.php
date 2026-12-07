@@ -22,7 +22,7 @@ final class PersonalDataExportTest extends TestCase
         foreach ([
             "CREATE TABLE condominiums (id INTEGER PRIMARY KEY, name TEXT, status TEXT DEFAULT 'active')",
             'CREATE TABLE erp_residents (id INTEGER PRIMARY KEY, condominium_id INTEGER, unit_id INTEGER, unit_label TEXT, relationship TEXT, name TEXT, document TEXT,
-                email TEXT, phone TEXT, starts_on TEXT, ends_on TEXT, billing_by_email INTEGER, notes TEXT, status TEXT, user_id INTEGER, created_at TEXT, updated_at TEXT, deleted_at TEXT)',
+                email TEXT, phone TEXT, starts_on TEXT, ends_on TEXT, billing_by_email INTEGER, billing_by_whatsapp INTEGER DEFAULT 0, notes TEXT, status TEXT, user_id INTEGER, created_at TEXT, updated_at TEXT, deleted_at TEXT)',
             'CREATE TABLE erp_resident_invitations (id INTEGER PRIMARY KEY, condominium_id INTEGER, resident_id INTEGER, token_hash TEXT, status TEXT, expires_at TEXT,
                 accepted_at TEXT, revoked_at TEXT, created_at TEXT)',
             'CREATE TABLE erp_entries (id INTEGER PRIMARY KEY, condominium_id INTEGER, unit_id INTEGER, payer_resident_id INTEGER, description TEXT, amount_cents INTEGER,

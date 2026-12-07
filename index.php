@@ -75,6 +75,10 @@ $route->post("/talk/tickets/{id}/close", "Talk:close", null, \Source\Support\Mid
 $route->get("/talk/charges", "Talk:charges", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/charges/{id}/pdf", "Talk:chargePdf", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/me", "Talk:me", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
+// Envio dos boletos do mês agendado no ERP (ADR 0800): o Talk pega na hora, baixa o PDF e devolve o resultado.
+$route->post("/talk/billing-dispatches/claim", "Talk:billingDispatchClaim", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
+$route->post("/talk/billing-dispatches/{id}/results", "Talk:billingDispatchResults", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
+$route->get("/talk/billing-dispatches/{id}/items/{item}/pdf", "Talk:billingDispatchPdf", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 // Login único (ADR 0359): o Talk troca o código do ERP pelo funcionário com talk.access e revalida de tempos em tempos.
 $route->post("/talk/staff/login", "Talk:staffLogin", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->post("/talk/staff/password-login", "Talk:staffPasswordLogin", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
@@ -169,6 +173,12 @@ $route->post("/invoices/{id}/bank-charges", "Banking:issueInvoice", null, \Sourc
 $route->get("/bank-charges", "Banking:index", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/bank-charges/issuable", "Banking:issuable", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/bank-charges/units", "Banking:issueUnits", null, \Source\Support\Middleware\ApiAuthenticated::class);
+// Envio dos boletos do mês pelo WhatsApp oficial (CN-026, ADR 0800): a equipe agenda, o Talk envia.
+$route->get("/billing-dispatches", "BillingDispatches:index", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/billing-dispatches/preview", "BillingDispatches:preview", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/billing-dispatches/{id}", "BillingDispatches:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/billing-dispatches", "BillingDispatches:store", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/billing-dispatches/{id}/cancel", "BillingDispatches:cancel", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/bank-charges", "Banking:store", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/bank-charges/{id}", "Banking:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/bank-charges/{id}/refresh", "Banking:refresh", null, \Source\Support\Middleware\ApiAuthenticated::class);

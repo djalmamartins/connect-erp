@@ -9,6 +9,7 @@ use Source\Models\Auth;
 use Source\Models\User;
 use Source\Services\Erp\Registry\RegistryNotFound;
 use Source\Services\Resident\ResidentFeatureDisabled;
+use Source\Services\Erp\BillingDispatches;
 use Source\Services\Resident\ResidentPortal;
 use Source\Services\Support\TicketError;
 use Source\Services\Talk\TalkCatalog;
@@ -30,6 +31,9 @@ use Source\Support\AppLogger;
  *   POST /api/v1/talk/tickets/{id}/close
  *   GET  /api/v1/talk/charges?resident_id=77&phone=5531999998888   2ª via do boleto (ADR 0386)
  *   GET  /api/v1/talk/charges/{id}/pdf?resident_id=77&phone=...      PDF dessa 2ª via (ADR 0757)
+ *   POST /api/v1/talk/billing-dispatches/claim          envios de boletos do mês na hora marcada (ADR 0800, billing.dispatch)
+ *   POST /api/v1/talk/billing-dispatches/{id}/results   situação de cada boleto e fim do envio
+ *   GET  /api/v1/talk/billing-dispatches/{id}/items/{item}/pdf   PDF de um boleto do envio
  *   GET  /api/v1/talk/me                      o próprio token: nome, escopos, validade, condomínios (ADR 0623)
  *   GET  /api/v1/talk/condominiums                    condomínios do escopo (ADR 0624, condominiums.read)
  *   GET  /api/v1/talk/condominiums/{id}               endereço e áreas comuns
@@ -307,6 +311,61 @@ final class Talk
         }
         header('Content-Type: application/pdf');
         header('Content-Disposition: inline; filename="boleto-' . $id . '.pdf"');
+        header('Cache-Control: no-store, private');
+        header('X-Content-Type-Options: nosniff');
+        echo $pdf;
+    }
+
+    /** POST /talk/billing-dispatches/claim: pega os envios que chegaram na hora e devolve os que estão enviando (ADR 0800). */
+    public function billingDispatchClaim(): void
+    {
+        $agent = $this->agent('billing.dispatch');
+        if ($agent === null) {
+            return;
+        }
+        $token = TalkTokens::current();
+        $this->run('talk_billing_dispatch_claim_failed', static fn (): array => [200, (new BillingDispatches())->claim($agent, isset($token['id']) ? (int)$token['id'] : null)]);
+    }
+
+    /** POST /talk/billing-dispatches/{id}/results {items: [{id, status, reason?}], finished?: bool} */
+    public function billingDispatchResults(array $data): void
+    {
+        $agent = $this->agent('billing.dispatch');
+        if ($agent === null) {
+            return;
+        }
+        $this->run('talk_billing_dispatch_results_failed', function () use ($agent, $data): array {
+            $body = $this->body();
+            return [200, (new BillingDispatches())->results($agent, (int)($data['id'] ?? 0), $body['items'] ?? [], filter_var($body['finished'] ?? false, FILTER_VALIDATE_BOOL))];
+        });
+    }
+
+    /** GET /talk/billing-dispatches/{id}/items/{item}/pdf: PDF do boleto para anexar na mensagem. */
+    public function billingDispatchPdf(array $data): void
+    {
+        $agent = $this->agent('billing.dispatch');
+        if ($agent === null) {
+            return;
+        }
+        $item = (int)($data['item'] ?? 0);
+        try {
+            $pdf = (new BillingDispatches())->pdf($agent, (int)($data['id'] ?? 0), $item);
+        } catch (TicketError $error) {
+            JsonResponse::send($error->status(), ['error' => ['code' => $error->status() === 404 ? 'not_found' : 'validation_failed', 'message' => $error->getMessage()]]);
+            return;
+        } catch (RegistryNotFound) {
+            JsonResponse::send(404, ['error' => ['code' => 'not_found', 'message' => 'Boleto não encontrado.']]);
+            return;
+        } catch (\DomainException $error) {
+            JsonResponse::send(409, ['error' => ['code' => 'pdf_unavailable', 'message' => $error->getMessage()]]);
+            return;
+        } catch (\Throwable $error) {
+            AppLogger::exception($error, 'integration', ['event_type' => 'talk_billing_dispatch_pdf_failed', 'origin' => 'talk', 'item_id' => $item]);
+            JsonResponse::send(502, ['error' => ['code' => 'bank_unavailable', 'message' => 'O banco não devolveu o PDF agora. Tente de novo.']]);
+            return;
+        }
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: inline; filename="boleto-' . $item . '.pdf"');
         header('Cache-Control: no-store, private');
         header('X-Content-Type-Options: nosniff');
         echo $pdf;
