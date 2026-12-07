@@ -292,7 +292,7 @@ final class TalkIntegrationTest extends TestCase
             $calls[] = [$id, $condominium, $unit];
             return '%PDF-1.4 fake';
         };
-        self::assertFalse($talk->open($this->agent, $this->resident, '31999998888', '2026-11-18')[0]['pdf_available'], 'Sandbox não tem PDF.');
+        self::assertTrue($talk->open($this->agent, $this->resident, '31999998888', '2026-11-18')[0]['pdf_available'], 'Com linha digitável sempre há PDF (do banco ou a carta do ERP).');
         self::assertSame('%PDF-1.4 fake', $talk->pdf($this->agent, $open, $this->resident, '5531999998888', '2026-11-18', $fake));
         self::assertSame([[$open, $this->alpha, $this->unit]], $calls, 'Baixa pelo condomínio e unidade do morador.');
 
@@ -306,8 +306,16 @@ final class TalkIntegrationTest extends TestCase
         }
         self::assertCount(1, $calls, 'Nenhum outro boleto foi baixado.');
 
-        $this->expectException(\DomainException::class);
-        $talk->pdf($this->agent, $open, $this->resident, '31999998888', '2026-11-18');   // sandbox: o banco não fornece PDF
+        // sandbox: o banco não fornece PDF, então vai a carta de cobrança gerada pelo ERP
+        $letters = [];
+        $letter = function (int $id) use (&$letters): string {
+            $letters[] = $id;
+            return '%PDF-1.7 carta';
+        };
+        self::assertSame('%PDF-1.7 carta', $talk->pdf($this->agent, $open, $this->resident, '31999998888', '2026-11-18', null, $letter));
+        self::assertSame([$open], $letters);
+        $pdf = $talk->pdf($this->agent, $open, $this->resident, '31999998888', '2026-11-18');
+        self::assertStringStartsWith('%PDF', $pdf, 'Carta de cobrança de verdade (Dompdf) para o boleto do sandbox.');
     }
 
     public function testChargesRouteIsBehindTheTalkToken(): void
