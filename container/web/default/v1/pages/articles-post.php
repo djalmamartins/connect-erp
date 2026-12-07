@@ -15,22 +15,22 @@ $authorPhoto = ($author && $author->photo() ? image($author->photo(), 120, 120) 
                 <a href="<?= url("/artigos"); ?>">Artigos</a>
                 <?php if ($category): ?>
                     <span aria-hidden="true">›</span>
-                    <a href="<?= url("/artigos/em/{$category->uri}"); ?>"><?= $category->title; ?></a>
+                    <a href="<?= url("/artigos/em/{$category->uri}"); ?>"><?= esc($category->title); ?></a>
                 <?php endif; ?>
                 <span aria-hidden="true">›</span>
-                <span aria-current="page"><?= $post->title; ?></span>
+                <span aria-current="page"><?= esc($post->title); ?></span>
             </nav>
 
             <?php if ($category): ?>
                 <a class="article-category" href="<?= url("/artigos/em/{$category->uri}"); ?>">
-                    <?= mb_strtoupper($category->title); ?>
+                    <?= esc(mb_strtoupper((string)$category->title)); ?>
                 </a>
             <?php endif; ?>
 
-            <h1><?= $post->title; ?></h1>
+            <h1><?= esc($post->title); ?></h1>
 
             <?php if (!empty($post->subtitle)): ?>
-                <p class="article-subtitle"><?= $post->subtitle; ?></p>
+                <p class="article-subtitle"><?= esc($post->subtitle); ?></p>
             <?php endif; ?>
 
             <div class="article-meta">
@@ -59,16 +59,16 @@ $authorPhoto = ($author && $author->photo() ? image($author->photo(), 120, 120) 
             <div class="article-cover">
                 <?php if (!empty($post->video)): ?>
                     <div class="embed post_page_cover">
-                        <iframe src="https://www.youtube.com/embed/<?= $post->video; ?>"
-                                title="Vídeo: <?= $post->title; ?>"
+                        <iframe src="https://www.youtube.com/embed/<?= rawurlencode((string)$post->video); ?>"
+                                title="Vídeo: <?= esc($post->title); ?>"
                                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                                 allowfullscreen></iframe>
                     </div>
                 <?php elseif (!empty($post->cover)): ?>
-                    <img class="post_page_cover" alt="<?= $post->title; ?>" title="<?= $post->title; ?>"
+                    <img class="post_page_cover" alt="<?= esc($post->title); ?>" title="<?= esc($post->title); ?>"
                          src="<?= image($post->cover, 1280, 720); ?>"/>
                 <?php else: ?>
-                    <img alt="<?= $post->title; ?>" title="<?= $post->title; ?>"
+                    <img alt="<?= esc($post->title); ?>" title="<?= esc($post->title); ?>"
                          src="<?= theme("/assets/images/empty-content.svg"); ?>"/>
                 <?php endif; ?>
             </div>
@@ -100,7 +100,7 @@ $authorPhoto = ($author && $author->photo() ? image($author->photo(), 120, 120) 
                         <?php foreach ($categories as $item): ?>
                             <li class="<?= ($category && $category->id == $item->id ? "selected" : ""); ?>">
                                 <a href="<?= url("/artigos/em/{$item->uri}"); ?>">
-                                    <span><?= $item->title; ?></span>
+                                    <span><?= esc($item->title); ?></span>
                                 </a>
                             </li>
                         <?php endforeach; ?>
@@ -113,12 +113,12 @@ $authorPhoto = ($author && $author->photo() ? image($author->photo(), 120, 120) 
                     <h2>Artigos recentes</h2>
                     <?php foreach ($recent as $recentPost): ?>
                         <article class="recent-post">
-                            <a href="<?= url("/artigos/{$recentPost->uri}"); ?>" class="recent-post__image" aria-label="Ler <?= $recentPost->title; ?>">
+                            <a href="<?= url("/artigos/{$recentPost->uri}"); ?>" class="recent-post__image" aria-label="Ler <?= esc($recentPost->title); ?>">
                                 <img src="<?= ($recentPost->cover ? image($recentPost->cover, 180, 130) : theme("/assets/images/empty-content.svg")); ?>"
-                                     alt="<?= $recentPost->title; ?>"/>
+                                     alt="<?= esc($recentPost->title); ?>"/>
                             </a>
                             <div>
-                                <strong><a href="<?= url("/artigos/{$recentPost->uri}"); ?>"><?= $recentPost->title; ?></a></strong>
+                                <strong><a href="<?= url("/artigos/{$recentPost->uri}"); ?>"><?= esc($recentPost->title); ?></a></strong>
                                 <time datetime="<?= date_fmt($recentPost->post_at, "Y-m-d"); ?>"><?= date_fmt($recentPost->post_at, "d/m/Y"); ?></time>
                             </div>
                         </article>
