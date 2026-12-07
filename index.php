@@ -73,6 +73,7 @@ $route->post("/talk/tickets/{id}/messages", "Talk:message", null, \Source\Suppor
 $route->post("/talk/tickets/{id}/transfer", "Talk:transfer", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->post("/talk/tickets/{id}/close", "Talk:close", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/charges", "Talk:charges", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
+$route->get("/talk/charges/{id}/pdf", "Talk:chargePdf", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/me", "Talk:me", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 // Login único (ADR 0359): o Talk troca o código do ERP pelo funcionário com talk.access e revalida de tempos em tempos.
 $route->post("/talk/staff/login", "Talk:staffLogin", null, \Source\Support\Middleware\TalkApiAuthenticated::class);

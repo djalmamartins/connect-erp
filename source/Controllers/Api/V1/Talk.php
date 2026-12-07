@@ -29,6 +29,7 @@ use Source\Support\AppLogger;
  *   POST /api/v1/talk/tickets/{id}/transfer
  *   POST /api/v1/talk/tickets/{id}/close
  *   GET  /api/v1/talk/charges?resident_id=77&phone=5531999998888   2ª via do boleto (ADR 0386)
+ *   GET  /api/v1/talk/charges/{id}/pdf?resident_id=77&phone=...      PDF dessa 2ª via (ADR 0757)
  *   GET  /api/v1/talk/me                      o próprio token: nome, escopos, validade, condomínios (ADR 0623)
  *   GET  /api/v1/talk/condominiums                    condomínios do escopo (ADR 0624, condominiums.read)
  *   GET  /api/v1/talk/condominiums/{id}               endereço e áreas comuns
@@ -273,6 +274,42 @@ final class Talk
         $resident = (int)($_GET['resident_id'] ?? 0);
         $phone = mb_substr((string)($_GET['phone'] ?? ''), 0, 30);
         $this->run('talk_charges_failed', static fn (): array => [200, (new TalkCharges())->open($agent, $resident, $phone)]);
+    }
+
+    /** PDF da 2ª via (ADR 0757): só de um boleto que GET /talk/charges devolveria agora ao mesmo morador e telefone. */
+    public function chargePdf(array $data): void
+    {
+        $agent = $this->agent('charges.read');
+        if ($agent === null) {
+            return;
+        }
+        if (request_limit_ip('talk_charges', 60, 60)) {
+            JsonResponse::send(429, ['error' => ['code' => 'too_many_requests', 'message' => 'Muitas consultas de boleto. Tente de novo em um minuto.']]);
+            return;
+        }
+        $id = (int)($data['id'] ?? 0);
+        try {
+            $pdf = (new TalkCharges())->pdf($agent, $id, (int)($_GET['resident_id'] ?? 0), mb_substr((string)($_GET['phone'] ?? ''), 0, 30));
+        } catch (TicketError $error) {
+            $code = $error->status() === 404 ? 'not_found' : 'validation_failed';
+            JsonResponse::send($error->status(), ['error' => ['code' => $code, 'message' => $error->getMessage()]]);
+            return;
+        } catch (RegistryNotFound) {
+            JsonResponse::send(404, ['error' => ['code' => 'not_found', 'message' => 'Boleto não encontrado.']]);
+            return;
+        } catch (\DomainException $error) {
+            JsonResponse::send(409, ['error' => ['code' => 'pdf_unavailable', 'message' => $error->getMessage()]]);
+            return;
+        } catch (\Throwable $error) {
+            AppLogger::exception($error, 'integration', ['event_type' => 'talk_charge_pdf_failed', 'origin' => 'talk', 'charge_id' => $id]);
+            JsonResponse::send(502, ['error' => ['code' => 'bank_unavailable', 'message' => 'O banco não devolveu o PDF agora. Tente de novo.']]);
+            return;
+        }
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: inline; filename="boleto-' . $id . '.pdf"');
+        header('Cache-Control: no-store, private');
+        header('X-Content-Type-Options: nosniff');
+        echo $pdf;
     }
 
     public function open(): void

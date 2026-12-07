@@ -10546,9 +10546,31 @@ paths:
                         digitable_line: { type: [string, 'null'] }
                         pix_copy_paste: { type: [string, 'null'] }
                         portal_url: { type: string, description: Página do boleto no aplicativo do morador (exige login) }
+                        pdf_available: { type: boolean, description: 'GET /talk/charges/{id}/pdf disponível (banco real com o título registrado; ADR 0757)' }
         '401': { description: Token ausente ou inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '404': { description: Morador não encontrado ou telefone não confere, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '422': { description: Sem morador ou telefone, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /talk/charges/{id}/pdf:
+    get:
+      operationId: talkChargePdf
+      tags: [Talk]
+      summary: PDF da 2ª via de um boleto do morador (ADR 0757, charges.read)
+      description: >-
+        Mesmas regras de GET /talk/charges: só sai o PDF de um boleto que essa lista devolveria agora ao mesmo morador e
+        telefone; qualquer outra situação é 404 sem dizer o motivo. O arquivo vem do banco, pelo mesmo caminho do
+        aplicativo do morador, e a consulta vai para a auditoria (canal talk).
+      security: [{ talkIntegration: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+        - { name: resident_id, in: query, required: true, schema: { type: integer, minimum: 1 } }
+        - { name: phone, in: query, required: true, schema: { type: string, maxLength: 30 }, description: Telefone com DDD, com ou sem 55 }
+      responses:
+        '200': { description: PDF do boleto, content: { application/pdf: { schema: { type: string, format: binary } } } }
+        '401': { description: Token ausente ou inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: Boleto, morador ou telefone não conferem, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '409': { description: O banco deste boleto não fornece PDF (pdf_unavailable), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429': { description: Muitas consultas de boleto, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '502': { description: O banco não devolveu o PDF agora, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '429': { description: Muitas consultas, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /talk/me:
     get:
