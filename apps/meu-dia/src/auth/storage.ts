@@ -10,6 +10,7 @@ const LOGIN_KEY = 'connect.meudia.last_login';
 const PUSH_KEY = 'connect.meudia.push_token';
 const REMINDERS_KEY = 'connect.meudia.reminders';
 const BIOMETRIC_KEY = 'connect.meudia.biometric';
+const NAME_KEY = 'connect.meudia.last_name';
 const ARRIVAL_KEY = 'connect.meudia.arrival';
 const memory = new Map<string, string>();
 
@@ -33,6 +34,9 @@ export const storage = {
   setToken: (token: string | null) => write(TOKEN_KEY, token),
   getLastLogin: () => read(LOGIN_KEY),
   setLastLogin: (login: string | null) => write(LOGIN_KEY, login),
+  /** Nome de quem está conectado, para o "Olá de novo" da trava (ADR 0794); apagado ao sair. */
+  getLastName: () => read(NAME_KEY),
+  setLastName: (name: string | null) => write(NAME_KEY, name),
   getPushToken: () => read(PUSH_KEY),
   setPushToken: (token: string | null) => write(PUSH_KEY, token),
   /** Lembretes no aparelho ligados (padrão: sim). */

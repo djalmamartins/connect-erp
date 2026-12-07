@@ -59,3 +59,29 @@ export function cycleHeadline(c: VisitCycle): string {
   if (!c.period.closed) parts.push(c.period.business_days_left === 1 ? '1 dia útil' : `${c.period.business_days_left} dias úteis`);
   return parts.join(' · ');
 }
+
+const WEEK = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+
+/**
+ * Selo à direita de cada prédio nas Visitas da quinzena (ADR 0794): a visita marcada com dia e hora ("Hoje 14:00",
+ * "Amanhã 10:00", "qua 09/12 10:00") ou a situação ("Visitado", "Falta marcar").
+ */
+export function visitBadge(row: VisitCycle['rows'][number], today: string): string {
+  if (row.status !== 'done' && row.visit) {
+    const { date, start } = row.visit;
+    const [y, m, d] = date.split('-').map(Number);
+    const [ty, tm, td] = today.split('-').map(Number);
+    const diff = Math.round((new Date(y!, m! - 1, d!).getTime() - new Date(ty!, tm! - 1, td!).getTime()) / 86_400_000);
+    if (diff === 0) return `Hoje ${start}`;
+    if (diff === 1) return `Amanhã ${start}`;
+    return `${WEEK[new Date(y!, m! - 1, d!).getDay()]} ${br(date)} ${start}`;
+  }
+  return row.status_label;
+}
+
+/** Linha de baixo do prédio no desenho de 07/12: endereço curto e há quantos dias foi a última visita. */
+export function visitLine(row: VisitCycle['rows'][number]): string {
+  const where = row.address.split('·').pop()?.trim() || row.address;
+  if (row.status === 'done' && row.done_at) return [where, `visitado em ${br(row.done_at.slice(0, 10))}`].filter(Boolean).join(' · ');
+  return [where, row.last_visit_at ? `última há ${row.days_since_last ?? 0} dias` : 'nunca visitado'].filter(Boolean).join(' · ');
+}

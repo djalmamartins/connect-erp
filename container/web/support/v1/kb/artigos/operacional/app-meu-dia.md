@@ -27,16 +27,16 @@ legenda: A semana no app Meu Dia
 2. Entre com o **mesmo e-mail e senha do ERP**. Se a sua conta usa verificação em duas etapas, digite o código do aplicativo autenticador.
 3. Na primeira vez, o celular pergunta se pode mostrar notificações. Toque em **Permitir**: é assim que chegam os lembretes.
 
-Quer abrir sem digitar a senha? Em **Conta**, ligue **Abrir com Face ID** (ou digital, no Android). A partir daí o app pede o Face ID ou a digital ao abrir e ao voltar depois de 5 minutos fora. Se não der certo, toque em {{Entrar com e-mail e senha}}.
+Quer abrir sem digitar a senha? Em **Conta**, ligue **Abrir com Face ID** (ou digital, no Android). A partir daí o app pede o Face ID ou a digital ao abrir e ao voltar depois de 5 minutos fora. A trava mostra "Olá de novo" com o seu nome e o botão {{Abrir com Face ID}}; se não der certo, toque em {{Entrar com e-mail e senha}}.
 
 Esqueceu a senha? Troque pela tela de login do ERP no computador. Só entra quem tem acesso ao ERP.
 
 ## As quatro abas
 
-- **Hoje:** a faixa dos dias (toque num dia para ver), o quadro verde do progresso (quantos compromissos já foram feitos, as atrasadas e o próximo da agenda), os números do dia, a agenda por horário, os prazos de chamados, as vistorias, os chamados **Para agendar** e os que aguardam o cliente.
-- **Semana:** de segunda a domingo, com os compromissos de cada dia. As setas mudam a semana; toque num dia para abrir ele em Hoje. Os compromissos têm as mesmas cores de Hoje (verde feito, vermelho atrasado, uma cor por tipo), e tocar num deles abre as mesmas ações: concluir, cancelar, reabrir ou adiar.
+- **Hoje:** "Bom dia" com o seu nome e a sua foto (que abre a Conta), a faixa dos 7 dias (toque num dia para ver), o cartão azul do andamento (o anel com quantos compromissos já foram feitos e o próximo, com quanto falta), as atrasadas em vermelho, a agenda por horário com a linha dourada do agora e, embaixo, os blocos de **Também hoje** (contas, rotinas, vistorias, manutenções, chamados, equipe, vencimentos e Visitas): toque num bloco para abrir a lista.
+- **Semana:** de segunda a domingo. As setas ao lado do título mudam a semana; as barras mostram de longe os dias cheios e os livres, e tocar numa barra abre o dia em Hoje. Cada dia tem o número grande à esquerda e os compromissos com um ponto na cor do tipo; dias livres seguidos ficam numa linha só. Tocar num compromisso abre as mesmas ações de Hoje.
 - **Nova tarefa:** marca uma tarefa ou compromisso na agenda.
-- **Conta:** quem está conectado, de quem é o dia mostrado, os lembretes, o Face ID ou a digital e o botão {{Sair}}.
+- **Conta:** o cartão azul com foto, e-mail e papel, **Ver o dia de** com as fotos da equipe, os lembretes, o Face ID ou a digital, **Abrir o SAC**, a versão do app e o botão {{Sair deste aparelho}}.
 
 ## Tarefas atrasadas ficam em vermelho
 
@@ -54,7 +54,7 @@ Quem cuida do financeiro de um condomínio vê, em **Hoje**, as contas a pagar q
 
 ## Painel da visita
 
-Na aba **Hoje**, toque numa **vistoria** para abrir o **Painel da visita** do prédio, para ver antes de entrar:
+Na aba **Hoje**, abra o bloco **vistorias** e toque na vistoria para abrir o **Painel da visita** do prédio, para ver antes de entrar:
 
 - **O que acompanhar:** quantos chamados estão abertos (em vermelho quando há urgente), os documentos e vencimentos do prédio (em vermelho quando algum já venceu) e as pendências da última vistoria, com a data dela. Toque em **Ver** na linha da última vistoria para abrir o que foi respondido, com as fotos e o resumo; em {{Só os problemas}} ficam só os itens com problema.
 - **Como chegar:** abre o endereço do prédio no Mapas do iPhone (ou no app de mapas do Android), no Google Maps ou no Waze. O app só passa o nome e o endereço do prédio para o mapa escolhido.
@@ -91,20 +91,20 @@ Toque no compromisso e escolha **Adiar ou mudar o horário**. Os atalhos são **
 
 ## Repetir em outro dia
 
-Para fazer de novo a mesma tarefa (por exemplo, a ronda da semana que vem), toque no compromisso e escolha **Repetir em outro dia**. A aba **Nova** abre já preenchida com o título, o tipo, a descrição e o horário, no dia seguinte. Mude o dia se precisar e toque em {{Salvar tarefa}}. O compromisso original não muda, e a cópia não fica ligada a chamado.
+Para fazer de novo a mesma tarefa (por exemplo, a ronda da semana que vem), toque no compromisso e escolha **Repetir em outro dia**. A aba **Nova** abre já preenchida com o título, o tipo, a descrição e o horário, no dia seguinte. Mude o dia se precisar e toque no botão **Salvar** de baixo. O compromisso original não muda, e a cópia não fica ligada a chamado.
 
 ## Marcar uma tarefa
 
 1. Abra a aba **Nova tarefa**.
-2. Escreva **O que fazer**, escolha o **Tipo**, o **Dia** (ou os atalhos Hoje, Amanhã, Daqui a 1 semana) e a hora em que **Começa**.
-3. Se tiver a permissão para a equipe, escolha **Para quem**.
-4. Toque em {{Salvar tarefa}}.
+2. Escreva **O que fazer**, toque no ícone do **Tipo** e, em **Quando**, escolha Hoje, Amanhã, o dia da semana que vem ou **Outro dia**, e a hora em que **Começa**.
+3. Se tiver a permissão para a equipe, toque na foto de quem vai fazer em **Para quem**.
+4. Toque no botão de baixo, que diz para quando vai (por exemplo, {{Salvar para amanhã, 09:00}}).
 
 Num chamado de **Para agendar**, toque nele para marcar o horário de atender: a tarefa já vem com o assunto do chamado.
 
 ## Tarefa que se repete
 
-Na aba **Nova tarefa**, escolha em **Repetir**: **Não repetir** (o normal), **Todo dia**, **De 15 em 15 dias** ou **De 30 em 30 dias**. O campo **Dia** passa a se chamar **A partir do dia**: é dali que a conta começa, e o app mostra as próximas datas. Exemplo: a partir do dia 20, de 15 em 15 dias, a tarefa cai nos dias 20, 5, 20... Se tiver fim, preencha **Repetir até**. As próximas datas entram sozinhas na agenda, no app e no ERP, com o lembrete de 15 minutos antes.
+Na aba **Nova tarefa**, escolha em **Repetir**: **Não** (o normal), **Todo dia**, **15 em 15** ou **30 em 30** dias. O campo **Dia** passa a se chamar **A partir do dia**: é dali que a conta começa, e o app mostra as próximas datas. Exemplo: a partir do dia 20, de 15 em 15 dias, a tarefa cai nos dias 20, 5, 20... Se tiver fim, preencha **Repetir até**. As próximas datas entram sozinhas na agenda, no app e no ERP, com o lembrete de 15 minutos antes.
 
 As tarefas que já se repetiam do jeito antigo (de segunda a sexta, toda semana, todo dia 28) continuam como estavam. Para trocar, pare de repetir e marque de novo com a nova opção.
 
@@ -112,7 +112,7 @@ Embaixo da aba **Nova tarefa** fica a lista **Suas tarefas que se repetem**. Toq
 
 ## Visitas da quinzena
 
-Em **Hoje**, toque em **Visitas da quinzena** para ver todos os prédios do seu acesso: quais já foram visitados na quinzena (dia 1 ao 15 e 16 ao fim do mês), quais estão agendados, atrasados ou faltam. Toque em {{Agendar os que faltam}} para marcar uma visita em cada prédio que falta, nos dias úteis que restam, com quantas visitas por dia você quiser. Cada prédio abre o Painel da visita; ao concluir a vistoria, o prédio fica como feito. As setas mostram as quinzenas que passaram, com o fechamento.
+Em **Hoje**, toque no bloco **Visitas** para ver todos os prédios do seu acesso: quais já foram visitados na quinzena (dia 1 ao 15 e 16 ao fim do mês), quais estão agendados, atrasados ou faltam. Toque em {{Agendar}}, na barra de baixo, para marcar uma visita em cada prédio que falta, nos dias úteis que restam, com quantas visitas por dia você quiser. Cada prédio abre o Painel da visita; ao concluir a vistoria, o prédio fica como feito. As setas mostram as quinzenas que passaram, com o fechamento.
 
 ## Marcar uma tarefa para outra pessoa
 
@@ -135,7 +135,7 @@ Se o celular ficar sem internet, as abas **Hoje** e **Semana** continuam mostran
 - O app usa a mesma API do ERP. As regras são as mesmas da tela: cada pessoa vê o próprio dia, e só quem tem a permissão da equipe vê o dia de outra pessoa ou marca tarefa para ela. Toda marcação, conclusão e cancelamento entra no histórico.
 - O login fica guardado no cofre do celular (Keychain no iPhone, Keystore no Android). A senha nunca é guardada. A sessão termina sozinha depois de 30 dias sem uso, e o **Sair de todos os aparelhos** do ERP também desconecta o app.
 - Os lembretes de 15 minutos ficam no próprio celular e funcionam mesmo sem internet; são refeitos toda vez que a aba Hoje carrega. O aviso de tarefa nova e o resumo das 7h vêm do servidor.
-- A cópia para usar sem internet fica dentro do app, só com os últimos 7 dias abertos pela pessoa conectada, e é apagada ao tocar em **Sair**.
+- A cópia para usar sem internet fica dentro do app, só com os últimos 7 dias abertos pela pessoa conectada, e é apagada ao tocar em **Sair deste aparelho**.
 - As fotos da vistoria são mostradas pela API, com o login do app, e só para quem tem o condomínio no escopo, como na tela do ERP. O app não guarda as fotos fora da vistoria.
 - O texto dos avisos traz só o título da tarefa, o condomínio e o horário: nada de dado de morador nem valor.
 

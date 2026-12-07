@@ -28,6 +28,10 @@ import { reportTabScroll } from './tabBarMotion';
 
 /** Espaço livre no fim das telas com a barra de baixo flutuante. */
 export const TAB_BAR_SPACE = 104;
+/** Altura da barra de abas (66, FloatingTabBar) mais a folga até o botão fixo. */
+const TAB_BAR_FOOTPRINT = 76;
+/** Espaço a mais no fim da rolagem quando há botão fixo. */
+const FOOTER_SPACE = 68;
 
 export function Screen({
   children,
@@ -40,6 +44,7 @@ export function Screen({
   tab,
   right,
   onEndReached,
+  footer,
 }: {
   children: ReactNode;
   refreshing?: boolean;
@@ -57,6 +62,8 @@ export function Screen({
   right?: ReactNode;
   /** Chamado perto do fim da rolagem (rolagem infinita, como o histórico de boletos). */
   onEndReached?: () => void;
+  /** Botão fixo logo acima da barra de abas, como o Salvar da Nova tarefa (ADR 0794). */
+  footer?: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
   const scrollY = useRef(new Animated.Value(0)).current;
@@ -70,7 +77,8 @@ export function Screen({
         contentContainerStyle={[
           styles.screenContent,
           { paddingTop: insets.top + (back ? space[2] : space[4]) },
-          tab && { paddingBottom: insets.bottom + TAB_BAR_SPACE },
+          tab && { paddingBottom: insets.bottom + TAB_BAR_SPACE + (footer ? FOOTER_SPACE : 0) },
+          !tab && footer ? { paddingBottom: insets.bottom + FOOTER_SPACE + space[6] } : null,
         ]}
         keyboardShouldPersistTaps="handled"
         scrollEventThrottle={16}
@@ -115,6 +123,11 @@ export function Screen({
         ) : null}
         {children}
       </Animated.ScrollView>
+      {footer ? (
+        <View pointerEvents="box-none" style={[styles.footer, { bottom: Math.max(insets.bottom, space[3]) + (tab ? TAB_BAR_FOOTPRINT : 0) }]}>
+          {footer}
+        </View>
+      ) : null}
       {onRefresh && Platform.OS !== 'android' ? <PullLogo scrollY={scrollY} refreshing={!!refreshing} top={insets.top + 6} /> : null}
       {title ? (
         <Animated.View pointerEvents="none" style={[styles.compactBar, { height: barHeight, paddingTop: insets.top, opacity: compact }]}>
@@ -385,6 +398,7 @@ export function CardTitle({ children }: { children: ReactNode }) {
 }
 
 export const styles = StyleSheet.create({
+  footer: { position: 'absolute', left: space[4], right: space[4] },
   screen: { flex: 1, backgroundColor: colors.canvas },
   screenContent: { padding: space[4], gap: space[3], paddingBottom: space[7] },
   largeHeader: { flexDirection: 'row', alignItems: 'flex-end', gap: space[3], marginBottom: space[2] },

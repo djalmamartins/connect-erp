@@ -14,3 +14,12 @@ export async function openInSac(id: number): Promise<void> {
     await dialog.notice({ title: 'App do SAC não encontrado', message: 'Instale o app do SAC neste celular para responder o chamado, ou abra o chamado no ERP pelo computador.' });
   }
 }
+
+/** Abre a Fila do app do SAC (Conta do Meu Dia, ADR 0794); sem o app instalado, avisa. */
+export async function openSacApp(): Promise<void> {
+  try {
+    await Linking.openURL('connectsac://');
+  } catch {
+    await dialog.notice({ title: 'App do SAC não encontrado', message: 'Instale o app do SAC neste celular para ver a fila de chamados.' });
+  }
+}
