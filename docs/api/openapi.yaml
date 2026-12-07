@@ -938,6 +938,8 @@ paths:
       summary: Abre chamado recebido por telefone, WhatsApp ou presencial (app do SAC, ADR 0661)
       description: Só para quem atende (support.manage). Origem helpdesk, canal gravado nas tags como canal:<valor>. Telefone ou e-mail de quem pediu. Protocolo SAC na resposta.
       security: [{ teamApp: [] }, { session: [] }]
+      parameters:
+        - { name: Idempotency-Key, in: header, required: false, description: 'UUID do envio guardado no celular sem internet (ADR 0791). Repetir a mesma chave devolve a primeira resposta sem gravar de novo (cabeçalho Idempotent-Replayed: true); 409 in_progress enquanto a primeira está gravando.', schema: { type: string, pattern: '^[A-Za-z0-9-]{8,64}$' } }
       requestBody:
         required: true
         content:
@@ -1075,6 +1077,7 @@ paths:
       security: [{ teamApp: [] }, { session: [], csrf: [] }]
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+        - { name: Idempotency-Key, in: header, required: false, description: 'UUID do envio guardado no celular sem internet (ADR 0791). Repetir a mesma chave devolve a primeira resposta sem gravar de novo (cabeçalho Idempotent-Replayed: true); 409 in_progress enquanto a primeira está gravando.', schema: { type: string, pattern: '^[A-Za-z0-9-]{8,64}$' } }
       requestBody:
         required: true
         content:
@@ -7150,9 +7153,9 @@ paths:
     get:
       operationId: listMeterReadingBuildings
       tags: [Leituras]
-      summary: Prédios com relógio, do mais perto para o mais longe (app Leituras, ADR 0695)
+      summary: Prédios do acesso, do mais perto para o mais longe (app Leituras, ADR 0695 e 0783)
       description: >-
-        Condomínios do escopo com relógio ativo. A distância usa a posição do aparelho e o ponto do condomínio da
+        Condomínios ativos do escopo; os sem relógio ativo vêm no fim com meters = 0 (ADR 0783). A distância usa a posição do aparelho e o ponto do condomínio da
         vistoria (condominium_geolocations); sem ponto, vem no fim. here = dentro do raio do ponto (mínimo 300 m).
       security: [{ teamApp: [] }, { session: [] }]
       parameters:
@@ -7160,7 +7163,7 @@ paths:
         - { name: longitude, in: query, schema: { type: number } }
         - { name: competence, in: query, schema: { type: string, example: '2026-11' }, description: 'Padrão: mês atual' }
       responses:
-        '200': { description: '{ data: [{ id, name, address, has_point, distance_m, here, kinds: { agua: { total, done } } }] }' }
+        '200': { description: '{ data: [{ id, name, address, has_point, distance_m, here, kinds: { agua: { total, done } }, meters }] }' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
@@ -9479,6 +9482,8 @@ paths:
       tags: [MyDay]
       summary: Marca um compromisso na agenda (para outra pessoa, exige erp.myday.team)
       security: [{ session: [], csrf: [] }]
+      parameters:
+        - { name: Idempotency-Key, in: header, required: false, description: 'UUID do envio guardado no celular sem internet (ADR 0791). Repetir a mesma chave devolve a primeira resposta sem gravar de novo (cabeçalho Idempotent-Replayed: true); 409 in_progress enquanto a primeira está gravando.', schema: { type: string, pattern: '^[A-Za-z0-9-]{8,64}$' } }
       requestBody:
         required: true
         content:
@@ -10233,6 +10238,7 @@ paths:
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
         - { name: item, in: path, required: true, schema: { type: integer } }
+        - { name: Idempotency-Key, in: header, required: false, description: 'UUID do envio guardado no celular sem internet (ADR 0791). Repetir a mesma chave devolve a primeira resposta sem gravar de novo (cabeçalho Idempotent-Replayed: true); 409 in_progress enquanto a primeira está gravando.', schema: { type: string, pattern: '^[A-Za-z0-9-]{8,64}$' } }
       requestBody:
         required: true
         content:
@@ -10314,6 +10320,7 @@ paths:
       security: [{ session: [], csrf: [] }]
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: Idempotency-Key, in: header, required: false, description: 'UUID do envio guardado no celular sem internet (ADR 0791). Repetir a mesma chave devolve a primeira resposta sem gravar de novo (cabeçalho Idempotent-Replayed: true); 409 in_progress enquanto a primeira está gravando.', schema: { type: string, pattern: '^[A-Za-z0-9-]{8,64}$' } }
       requestBody:
         content:
           application/json:

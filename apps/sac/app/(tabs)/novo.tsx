@@ -3,14 +3,17 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Image, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { ApiError, type UploadFile } from '../../src/api/client';
-import type { NewTicket, TicketPriority } from '../../src/api/sac';
+import type { NewTicket, OpenedTicket, TicketPriority } from '../../src/api/sac';
 import { useAuth } from '../../src/auth/AuthContext';
 import { CHANNEL_LABELS, NEW_CHANNELS, newTicketProblem, PRIORITY_LABELS } from '../../src/lib/tickets';
 import { MAX_PHOTOS, pickPhotos, type PhotoSource } from '../../src/lib/files';
+import { useOutbox } from '../../src/lib/OutboxContext';
+import { useCopy } from '../../src/lib/sacOffline';
 import { useResource } from '../../src/lib/useResource';
 import { colors, fonts, radius, space } from '../../src/theme';
 import { dialog } from '../../src/ui/Dialog';
 import { Button, Card, Choice, ErrorBox, Field, Loading, Screen } from '../../src/ui/kit';
+import { OfflineBanner } from '../../src/ui/OfflineBanner';
 
 type Channel = NewTicket['channel'];
 const PRIORITIES: TicketPriority[] = ['low', 'medium', 'high', 'urgent'];
@@ -21,10 +24,13 @@ const PRIORITIES: TicketPriority[] = ['low', 'medium', 'high', 'urgent'];
  */
 export default function Novo() {
   const { api, me } = useAuth();
-  const options = useResource(() => api.options(), []);
+  const outbox = useOutbox();
+  // Sem internet, as listas vêm da cópia guardada no celular (ADR 0791).
+  const copy = useCopy();
+  const options = useResource(() => copy.withCopy('options', () => api.options()), []);
   const [condominium, setCondominium] = useState<{ id: number; name: string } | null>(null);
   const [unit, setUnit] = useState<{ id: number; label: string } | null>(null);
-  const units = useResource(() => (condominium ? api.units(condominium.id) : Promise.resolve([])), [condominium?.id]);
+  const units = useResource(() => (condominium ? copy.withCopy(`units:${condominium.id}`, () => api.units(condominium.id)) : Promise.resolve([])), [condominium?.id]);
   const [channel, setChannel] = useState<Channel>('telefone');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -60,7 +66,7 @@ export default function Novo() {
     }
     setBusy(true);
     try {
-      const opened = await api.open({
+      const input = {
         condominium_id: condominium!.id,
         unit_id: unit?.id ?? null,
         requester_name: name.trim(),
@@ -71,10 +77,25 @@ export default function Novo() {
         message: message.trim(),
         priority,
         assign_me: assignMe,
-      }, photos);
+      };
+      // Sem sinal, o chamado fica guardado no celular com as fotos e abre sozinho quando o sinal voltar (ADR 0791).
+      const done = await outbox.submit<OpenedTicket>({
+        kind: 'open',
+        label: `Chamado de ${input.requester_name} · ${condominium!.name}`,
+        payload: { input },
+        files: photos,
+      });
       reset();
-      dialog.toast(`Chamado ${opened.protocol} aberto`);
-      router.push(`/chamados/${opened.id}`);
+      if (done.kind === 'saved') {
+        await dialog.notice({
+          title: 'Chamado guardado no celular',
+          message: 'Sem internet agora. O chamado e as fotos vão sozinhos para o ERP quando o sinal voltar, e o protocolo aparece na Fila.',
+          tone: 'info',
+        });
+        return;
+      }
+      dialog.toast(`Chamado ${done.result.protocol} aberto`);
+      router.push(`/chamados/${done.result.id}`);
     } catch (e) {
       await dialog.notice({ title: 'Não deu para abrir', message: e instanceof ApiError ? e.message : 'Tente de novo em instantes.', tone: 'error' });
     } finally {
@@ -108,6 +129,7 @@ export default function Novo() {
 
   return (
     <Screen title="Novo chamado" tab>
+      <OfflineBanner staleAt={copy.staleAt} waiting={outbox.waiting} noun={['envio guardado', 'envios guardados']} />
       <Picker
         label="Condomínio"
         placeholder="Escolha o condomínio"

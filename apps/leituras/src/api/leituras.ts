@@ -29,6 +29,8 @@ export type Building = {
   distance_m: number | null;
   here: boolean;
   kinds: Progress;
+  /** Relógios ativos do prédio; 0 = falta cadastrar no ERP (Operacional > Relógios). */
+  meters: number;
 };
 
 export type Issue = 'sequence_break' | 'zero' | 'spike' | 'drop';

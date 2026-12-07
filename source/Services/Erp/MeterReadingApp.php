@@ -20,8 +20,10 @@ use Source\Support\Storage\DocumentStores;
 /**
  * App Leituras (ADR 0695): o que o celular da equipe precisa para ler os relógios do mês e mandar direto ao ERP.
  *
- * - buildings(): condomínios do escopo com relógio ativo, do mais perto para o mais longe pela posição do aparelho e
+ * - buildings(): todos os condomínios ativos do escopo, do mais perto para o mais longe pela posição do aparelho e
  *   pelo ponto do condomínio que a vistoria já usa (condominium_geolocations). Sem ponto, vem no fim, sem distância.
+ *   Prédio ainda sem relógio também vem (meters = 0, no fim), para o leiturista achar o prédio e o app dizer que
+ *   falta cadastrar o relógio no ERP, em vez de sumir da lista (ADR 0783).
  *   "here" = dentro do raio do ponto (mínimo HERE_MIN_M), o prédio que o app abre sozinho.
  * - route(): os relógios ativos de um condomínio na competência, com a leitura anterior, a média dos meses anteriores,
  *   a leitura do mês (se houver) e o que a Conferência das leituras apontaria (MeterReadingReview::classify).
@@ -75,14 +77,19 @@ final class MeterReadingApp
     }
 
     /**
-     * Ordem dos prédios (regra pura): com distância primeiro, do mais perto; sem ponto no fim, pelo nome.
+     * Ordem dos prédios (regra pura): com relógio antes dos sem relógio; dentro de cada grupo, com distância primeiro,
+     * do mais perto; sem ponto no fim, pelo nome.
      *
-     * @param list<array{name:string, distance_m:?int}> $buildings
+     * @param list<array{name:string, distance_m:?int, meters?:int}> $buildings
      * @return list<array>
      */
     public static function sortByDistance(array $buildings): array
     {
         usort($buildings, static function (array $a, array $b): int {
+            $empty = (($a['meters'] ?? 1) === 0) <=> (($b['meters'] ?? 1) === 0);
+            if ($empty !== 0) {
+                return $empty;
+            }
             if ($a['distance_m'] === null || $b['distance_m'] === null) {
                 return [$a['distance_m'] === null, $a['name']] <=> [$b['distance_m'] === null, $b['name']];
             }
@@ -113,8 +120,7 @@ final class MeterReadingApp
         $in = implode(',', $ids);
         $rows = $this->pdo->query("SELECT c.id, c.name, c.street, c.number, c.district, c.city, g.latitude, g.longitude, g.radius_m
             FROM condominiums c LEFT JOIN condominium_geolocations g ON g.condominium_id = c.id
-            WHERE c.id IN ({$in}) AND c.status = 'active'
-              AND EXISTS (SELECT 1 FROM erp_meters m WHERE m.condominium_id = c.id AND m.status = 'active' AND m.deleted_at IS NULL)")
+            WHERE c.id IN ({$in}) AND c.status = 'active'")
             ->fetchAll(PDO::FETCH_ASSOC);
         $progress = $this->progress(array_map(static fn (array $r): int => (int)$r['id'], $rows), $competence);
         $out = [];
@@ -123,6 +129,7 @@ final class MeterReadingApp
             $hasPoint = $r['latitude'] !== null && $r['longitude'] !== null;
             $distance = $hasPoint && $lat !== null ? Geo::distance($lat, $lng, (float)$r['latitude'], (float)$r['longitude']) : null;
             $radius = $hasPoint ? (int)$r['radius_m'] : self::DEFAULT_RADIUS_M;
+            $kinds = $progress[$id] ?? [];
             $out[] = [
                 'id' => $id,
                 'name' => (string)$r['name'],
@@ -130,7 +137,8 @@ final class MeterReadingApp
                 'has_point' => $hasPoint,
                 'distance_m' => $distance !== null ? (int)round($distance) : null,
                 'here' => self::isHere($distance, $radius),
-                'kinds' => $progress[$id] ?? [],
+                'kinds' => $kinds,
+                'meters' => array_sum(array_column($kinds, 'total')),
             ];
         }
         return self::sortByDistance($out);

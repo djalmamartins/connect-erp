@@ -18,17 +18,17 @@ rota: /
 legenda: Início do Connect Leituras
 1: text=Residencial Serra do Curral >> nth=0 | O prédio onde você está
 2: text=Leituras deste mês | Quanto falta de cada tipo
-3: text=Próximo relógio | O próximo da sequência
-4: text="Fazer leitura" | Começa a leitura
+3: text=Falta ler | Quanto falta no prédio
+4: text="Escolher a unidade" | Abre a lista das unidades
 ```
 
 ## Passo a passo
 
-1. No Início, confira o prédio e o que falta no mês (água, gás e energia).
-2. Toque em {{Fazer leitura}}. O app abre o **próximo relógio** da sequência, com a unidade e onde ele fica.
-3. Enquadre só os **números** do relógio no retângulo e tire a foto. O app lê os números na foto, no próprio celular.
-4. Confira o número na tela **Conferir a leitura**. Se o app leu errado, toque nos números e corrija.
-5. Toque em {{Confirmar e ir para o próximo}}. A leitura vai para o ERP com a foto, e o app abre o próximo relógio.
+1. No Início, confira o prédio e o que falta no mês. Toque em {{Escolher a unidade}}.
+2. Na lista, escolha a unidade e o relógio (**Água**, **Gás** ou **Energia**). Use **Do alto para baixo** se for descer a escada, ou busque pelo número da unidade. Não há ordem obrigatória.
+3. Ponha o relógio no **quadrado verde**, com os números na faixa tracejada, e segure parado. O app lê os números sozinho e abre a conferência preenchida. Se demorar, tire a foto pelo botão.
+4. Confira o número na tela **Conferir a leitura**. Se o app leu errado, toque nos números e corrija. Na água e no gás, digite só os números: a vírgula entra sozinha antes dos 3 últimos.
+5. Toque em {{Confirmar}}. A leitura vai para o ERP com a foto e o app volta para a lista. Os botões **Água** e **Gás** no alto trocam de relógio na mesma unidade.
 
 ```tela app-leituras-conferir
 app: leituras
@@ -37,7 +37,7 @@ legenda: Conferir a leitura
 1: text=Número do relógio | O número lido na foto, para corrigir
 2: text=Consumo do mês | Leitura de agora menos a anterior
 3: text=Pode ser vazamento | Aviso quando o consumo foge da média
-4: text="Confirmar e ir para o próximo" | Grava e vai para o próximo
+4: text="Confirmar" | Grava e volta para a lista
 ```
 
 ## Quando o consumo foge do normal
@@ -60,3 +60,9 @@ rota: /leitura/505
 legenda: Sem a câmera, digite o número
 1: text="Digitar à mão" | Abre a conferência para digitar
 ```
+
+## O app não achou o prédio
+
+- O app abre sozinho o prédio quando você está **dentro do ponto** guardado para ele. Longe do prédio, ou se o prédio ainda não tem ponto, toque em {{Escolher}} no Início e busque pelo nome ou endereço. Ao chegar no prédio, use {{Estou aqui: guardar a localização}} para o app achar sozinho da próxima vez.
+- A lista mostra **todos os prédios do seu acesso**. Os que ainda não têm relógio cadastrado vêm no fim, com "sem relógio cadastrado". Cadastre os relógios no ERP, em **Operacional › Relógios**, e puxe a tela para atualizar.
+- Se o prédio não aparece de jeito nenhum, ele não está liberado para o seu usuário: peça à administração para dar acesso ao condomínio.

@@ -26,6 +26,35 @@ export function formatReading(value: number | null | undefined, maxDecimals = 3)
   return dec ? `${grouped},${dec}` : grouped;
 }
 
+/**
+ * Casas depois da vírgula que o app põe sozinho ao digitar (ADR 0784): água e gás em m³ com os 3 dígitos vermelhos
+ * (litros); energia em kWh fica sem vírgula automática (a pessoa digita a vírgula se o medidor tiver decimal).
+ */
+export const AUTO_DECIMALS: Record<Kind, number> = { agua: 3, gas: 3, energia: 0 };
+
+/**
+ * Máscara da leitura enquanto digita (ADR 0784). Com casas automáticas, só algarismos: a vírgula entra sozinha antes
+ * dos últimos `decimals` (como valor em dinheiro): "1" → "0,001", "1234567" → "1234,567". Zeros à esquerda saem;
+ * apagar tudo deixa o campo vazio. Sem casas automáticas (energia), aceita algarismos e uma vírgula, como antes.
+ */
+export function maskReading(text: string, decimals: number): string {
+  if (decimals <= 0) {
+    return text.replace(/[^\d.,]/g, '').replace(/\./g, ',').replace(/(,.*),/g, '$1').slice(0, 13);
+  }
+  const digits = text.replace(/\D/g, '').replace(/^0+/, '').slice(0, 9 + decimals);
+  if (digits === '') return '';
+  const padded = digits.padStart(decimals + 1, '0');
+  return `${padded.slice(0, -decimals)},${padded.slice(-decimals)}`;
+}
+
+/** Número para o campo, já na máscara do tipo: 1234.5 → "1234,500" (água/gás) ou "1234,5" (energia). */
+export function toMaskedInput(value: number | null | undefined, decimals: number): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return '';
+  if (decimals <= 0) return toInput(value);
+  if (value === 0) return `0,${'0'.repeat(decimals)}`;
+  return maskReading(value.toFixed(decimals), decimals);
+}
+
 /** Número para o campo de edição: 1234.5 → "1234,5". */
 export function toInput(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '';
@@ -143,21 +172,72 @@ export function meterKey(meterId: number, competence: string): string {
 
 export type MeterState = 'done' | 'pending' | 'failed' | 'skipped' | 'todo';
 
+const KIND_ORDER: Record<Kind, number> = { agua: 0, gas: 1, energia: 2 };
+
 /**
- * Próximo relógio a ler: o primeiro depois do atual, do mesmo tipo, sem leitura no ERP, sem leitura esperando envio e
- * não pulado; acabou o tipo, o primeiro de outro tipo; acabou tudo, null.
+ * Ordem do prédio (ADR 0788): unidade por unidade ("101", "102", "201"... com número em ordem natural),
+ * e dentro da unidade água, gás e energia. Relógio sem unidade (da área comum) vai no fim. Regra pura.
  */
-export function nextMeter(meters: Meter[], state: (m: Meter) => MeterState, currentId: number | null = null): Meter | null {
-  const open = (m: Meter) => state(m) === 'todo';
-  const current = currentId === null ? null : meters.find((m) => m.meter_id === currentId) ?? null;
-  if (current) {
-    const index = meters.indexOf(current);
-    const sameKind = meters.slice(index + 1).find((m) => m.kind === current.kind && open(m));
-    if (sameKind) return sameKind;
-    const before = meters.slice(0, index).find((m) => m.kind === current.kind && open(m));
-    if (before) return before;
+export function byUnit(meters: Meter[]): Meter[] {
+  const label = (m: Meter) => m.unit_label || `~${m.number}`;
+  return [...meters].sort(
+    (a, b) =>
+      Number(a.unit_id === null) - Number(b.unit_id === null) ||
+      label(a).localeCompare(label(b), 'pt-BR', { numeric: true, sensitivity: 'base' }) ||
+      (a.unit_id ?? 0) - (b.unit_id ?? 0) ||
+      KIND_ORDER[a.kind] - KIND_ORDER[b.kind] ||
+      a.number.localeCompare(b.number, 'pt-BR', { numeric: true }),
+  );
+}
+
+/** Os outros relógios da mesma unidade (água e gás do 101), na ordem do caminho. */
+export function unitSiblings(meters: Meter[], current: Meter): Meter[] {
+  if (current.unit_id === null) return [current];
+  return byUnit(meters.filter((m) => m.unit_id === current.unit_id));
+}
+
+export type UnitGroup = { key: string; label: string; meters: Meter[] };
+
+/**
+ * Relógios agrupados por unidade para a pessoa escolher qual ler (ADR 0788): "up" do térreo para cima (101, 102,
+ * 201... 1001), "down" do alto para baixo (1001... 101), para quem começa no último andar e desce a escada. Dentro da
+ * unidade, água, gás e energia. Área comum (sem unidade) no fim, um grupo por relógio. Regra pura.
+ */
+export function groupByUnit(meters: Meter[], order: 'up' | 'down' = 'up'): UnitGroup[] {
+  const groups: UnitGroup[] = [];
+  for (const m of byUnit(meters)) {
+    const key = m.unit_id !== null ? `u${m.unit_id}` : `m${m.meter_id}`;
+    const last = groups[groups.length - 1];
+    if (last && last.key === key) last.meters.push(m);
+    else groups.push({ key, label: m.unit_label || `Área comum · ${m.number}`, meters: [m] });
   }
-  return meters.find((m) => m.meter_id !== currentId && open(m)) ?? null;
+  if (order === 'down') {
+    const units = groups.filter((g) => g.key.startsWith('u')).reverse();
+    return [...units, ...groups.filter((g) => g.key.startsWith('m'))];
+  }
+  return groups;
+}
+
+/**
+ * Nome curto da unidade para o quadrado da lista (ADR 0788): "A - 101" → { main: "101", sub: "A" };
+ * "Bloco A · Apto 103" → { main: "103", sub: "Bloco A" }; "Casa 3" fica inteiro. Regra pura.
+ */
+export function shortUnit(label: string): { main: string; sub: string } {
+  const parts = label.split(/\s+[·-]\s+/).map((p) => p.trim()).filter(Boolean);
+  if (parts.length === 0) return { main: label, sub: '' };
+  const last = parts[parts.length - 1].replace(/^(apto\.?|apartamento|ap\.?)\s+/i, '');
+  return { main: last, sub: parts.slice(0, -1).join(' · ') };
+}
+
+/** Situação de uma unidade na lista: falta algum relógio do recorte ou está tudo lido (lido = no ERP ou esperando envio). */
+export function unitDone(group: UnitGroup, state: (m: Meter) => MeterState): boolean {
+  return group.meters.every((m) => state(m) === 'done' || state(m) === 'pending');
+}
+
+/** Busca pela unidade: "101" acha "101" e "Bloco A - 101"; vazio mostra tudo. */
+export function matchUnit(group: UnitGroup, term: string): boolean {
+  const t = term.trim().toLocaleLowerCase('pt-BR');
+  return t === '' || group.label.toLocaleLowerCase('pt-BR').includes(t);
 }
 
 /** "a 40 m daqui", "a 1,2 km daqui" ou "" sem distância. */
