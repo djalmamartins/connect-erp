@@ -201,3 +201,68 @@ export const STATUS_FILTERS: TicketStatus[] = ['open', 'in_progress', 'waiting_c
 export function searchReady(search: string, status: TicketStatus | ''): boolean {
   return search.trim().length >= 2 || status !== '';
 }
+
+/* ------------------------------------------------------------------ visual novo (ADR 0792) */
+
+/** Tempo curto: "25 min", "1h30", "3h", "2 dias". */
+export function shortDuration(minutes: number): string {
+  const m = Math.max(0, Math.floor(minutes));
+  if (m < 60) return `${Math.max(1, m)} min`;
+  if (m < 24 * 60) {
+    const h = Math.floor(m / 60);
+    const rest = m % 60;
+    return rest >= 5 ? `${h}h${String(rest).padStart(2, '0')}` : `${h}h`;
+  }
+  const d = Math.floor(m / (24 * 60));
+  return d === 1 ? '1 dia' : `${d} dias`;
+}
+
+/**
+ * Selo do prazo na linha da fila: "Atrasado 1h30" (vermelho), "Aguardando cliente", "Vence 16:20" (hoje),
+ * "Vence amanhã 09:00" ou "Vence 28/11"; resolvido e fechado mostram a situação.
+ */
+export function dueBadge(ticket: Pick<Ticket, 'due_at' | 'status' | 'late'>, now: Date = new Date()): { text: string; late: boolean } {
+  if (isFinal(ticket.status)) return { text: STATUS_LABELS[ticket.status], late: false };
+  const due = parseServer(ticket.due_at);
+  if (ticket.late) return { text: due ? `Atrasado ${shortDuration((now.getTime() - due.getTime()) / 60_000)}` : 'Atrasado', late: true };
+  if (ticket.status === 'waiting_customer') return { text: STATUS_LABELS.waiting_customer, late: false };
+  if (!due) return { text: STATUS_LABELS[ticket.status], late: false };
+  const w = when(ticket.due_at, now);
+  if (w.startsWith('hoje ')) return { text: `Vence ${w.slice(5)}`, late: false };
+  if (w.startsWith('amanhã ')) return { text: `Vence ${w}`, late: false };
+  return { text: `Vence ${w.slice(0, 5)}`, late: false };
+}
+
+/** Partes do texto com a palavra buscada marcada (sem diferença de maiúscula e acento). */
+export function highlightParts(text: string, query: string): { text: string; hit: boolean }[] {
+  const q = fold(query.trim());
+  if (q.length < 2) return [{ text, hit: false }];
+  const folded = fold(text);
+  const out: { text: string; hit: boolean }[] = [];
+  let from = 0;
+  for (let i = folded.indexOf(q); i !== -1; i = folded.indexOf(q, i + q.length)) {
+    if (i > from) out.push({ text: text.slice(from, i), hit: false });
+    out.push({ text: text.slice(i, i + q.length), hit: true });
+    from = i + q.length;
+  }
+  if (from < text.length) out.push({ text: text.slice(from), hit: false });
+  return out.length > 0 ? out : [{ text, hit: false }];
+}
+
+/** Minúsculas sem acento, mantendo o tamanho do texto (para marcar no lugar certo). */
+function fold(value: string): string {
+  return value
+    .split('')
+    .map((c) => c.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().charAt(0) || c)
+    .join('');
+}
+
+/** Buscas recentes: a nova vai para o começo, sem repetir, até `max`. */
+export function pushRecent(list: string[], query: string, max = 6): string[] {
+  const q = query.trim();
+  if (q.length < 2) return list;
+  return [q, ...list.filter((v) => v.toLowerCase() !== q.toLowerCase())].slice(0, max);
+}
+
+/** Cor da prioridade na faixa da linha da fila e nos botões do Novo chamado. */
+export const PRIORITY_COLORS: Record<TicketPriority, string> = { urgent: '#d92d36', high: '#d9822b', medium: '#a9871f', low: '#b8bdb9' };

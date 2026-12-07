@@ -250,13 +250,17 @@ export function Button({
   variant = 'primary',
   disabled,
   busy,
+  icon,
 }: {
   title: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'danger';
+  /** outline-danger: contorno vermelho em fundo branco, para Sair (ADR 0792). */
+  variant?: 'primary' | 'secondary' | 'danger' | 'outline-danger';
   disabled?: boolean;
   busy?: boolean;
+  icon?: ComponentProps<typeof Ionicons>['name'];
 }) {
+  const fg = variant === 'primary' ? colors.onBrand : variant === 'secondary' ? colors.brandStrong : colors.danger;
   const off = disabled || busy;
   return (
     <Pressable
@@ -268,6 +272,7 @@ export function Button({
         styles.button,
         variant === 'secondary' && styles.buttonSecondary,
         variant === 'danger' && styles.buttonDanger,
+        variant === 'outline-danger' && styles.buttonOutlineDanger,
         pressed && styles.pressed,
         off && styles.disabled,
       ]}
@@ -275,15 +280,10 @@ export function Button({
       {busy ? (
         <ActivityIndicator color={variant === 'primary' ? colors.onBrand : colors.brand} />
       ) : (
-        <Text
-          style={[
-            styles.buttonText,
-            variant === 'secondary' && { color: colors.brandStrong },
-            variant === 'danger' && { color: colors.danger },
-          ]}
-        >
-          {title}
-        </Text>
+        <View style={styles.buttonInner}>
+          {icon ? <Ionicons name={icon} size={18} color={fg} /> : null}
+          <Text style={[styles.buttonText, { color: fg }]}>{title}</Text>
+        </View>
       )}
     </Pressable>
   );
@@ -448,6 +448,8 @@ export const styles = StyleSheet.create({
   },
   buttonSecondary: { backgroundColor: colors.brandSoft },
   buttonDanger: { backgroundColor: colors.dangerSoft },
+  buttonOutlineDanger: { backgroundColor: colors.surface, borderWidth: 1.5, borderColor: '#f1c4be' },
+  buttonInner: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   buttonText: { fontFamily: fonts.semibold, fontSize: 15, color: colors.onBrand },
   field: { gap: 6 },
   label: { fontFamily: fonts.medium, fontSize: 14, color: colors.text },

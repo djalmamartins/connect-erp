@@ -6,6 +6,8 @@ const TOKEN_KEY = 'connect.sac.token';
 const LOGIN_KEY = 'connect.sac.last_login';
 const PUSH_KEY = 'connect.sac.push_token';
 const QUEUE_CONDOMINIUM_KEY = 'connect.sac.queue_condominium';
+const BIOMETRIC_KEY = 'connect.sac.biometric';
+const RECENT_KEY = 'connect.sac.recent_searches';
 const memory = new Map<string, string>();
 
 async function read(key: string): Promise<string | null> {
@@ -34,4 +36,19 @@ export const storage = {
   /** Condomínio escolhido no filtro da Fila (ADR 0670); 0 ou vazio = todos. */
   getQueueCondominium: () => read(QUEUE_CONDOMINIUM_KEY),
   setQueueCondominium: (id: number) => write(QUEUE_CONDOMINIUM_KEY, id > 0 ? String(id) : null),
+  /** Pedir Face ID / digital ao abrir o app (escolha da pessoa, só neste aparelho; ADR 0792, igual ao Leituras). */
+  async getBiometric(): Promise<boolean> {
+    return (await read(BIOMETRIC_KEY)) === '1';
+  },
+  setBiometric: (on: boolean) => write(BIOMETRIC_KEY, on ? '1' : null),
+  /** Últimas buscas da aba Buscar, mais nova primeiro (ADR 0792). */
+  async getRecentSearches(): Promise<string[]> {
+    try {
+      const list = JSON.parse((await read(RECENT_KEY)) ?? '[]');
+      return Array.isArray(list) ? list.filter((v): v is string => typeof v === 'string') : [];
+    } catch {
+      return [];
+    }
+  },
+  setRecentSearches: (list: string[]) => write(RECENT_KEY, list.length > 0 ? JSON.stringify(list) : null),
 };
