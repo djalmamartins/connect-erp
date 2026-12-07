@@ -1,7 +1,7 @@
--- Talk 1.9.0 (primeira versão de produção no Raspberry Pi) e ERP 1.9.61, com as ADRs 0757, 0759, 0760 e 0761.
+-- Talk 1.9.0 (primeira versão de produção no Raspberry Pi) e ERP 1.9.62, com as ADRs 0757, 0759, 0760 e 0761.
 -- Só registra as versões em Studio > Versões. Idempotente; versões publicadas à mão no Studio não são alteradas.
 INSERT INTO movesos_versions (product,version,name,notes,status,created_by,published_at) VALUES
-('erp','1.9.61','API do Talk 1.9.0','Por que subiu: Melhoria pedida pelo Djalma para a versão de produção do Talk.
+('erp','1.9.62','API do Talk 1.9.0','Por que subiu: Melhoria pedida pelo Djalma para a versão de produção do Talk.
 
 O que mudou:
 - Troca de ambiente a partir do Talk sem pedir o login de novo, pelo código de uso único (ADR 0759).
@@ -22,4 +22,4 @@ ON DUPLICATE KEY UPDATE
   name = IF(created_by IS NULL AND name = 'Fundação', VALUES(name), name);
 
 UPDATE movesos_versions SET status = IF(version = '1.9.0', 'current', 'archived') WHERE product = 'talk' AND NOT EXISTS (SELECT 1 FROM (SELECT id FROM movesos_versions WHERE product = 'talk' AND created_by IS NOT NULL AND published_at > '2026-12-07 07:00:00') manual);
-UPDATE movesos_versions SET status = IF(version = '1.9.61', 'current', 'archived') WHERE product = 'erp' AND NOT EXISTS (SELECT 1 FROM (SELECT id FROM movesos_versions WHERE product = 'erp' AND created_by IS NOT NULL AND published_at > '2026-12-07 07:00:00') manual);
+UPDATE movesos_versions SET status = IF(version = '1.9.62', 'current', 'archived') WHERE product = 'erp' AND NOT EXISTS (SELECT 1 FROM (SELECT id FROM movesos_versions WHERE product = 'erp' AND created_by IS NOT NULL AND published_at > '2026-12-07 07:00:00') manual);
