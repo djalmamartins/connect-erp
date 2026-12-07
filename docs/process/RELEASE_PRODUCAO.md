@@ -3,8 +3,8 @@
 Roteiro para pôr a primeira versão de produção do Connect ERP no ar em `connectcondominios.com.br`, na hospedagem Cloud
 Startup (detalhes técnicos em `docs/process/HOSPEDAGEM.md`). Notas da versão em `docs/releases/`.
 
-Situação em 07/12/2026: main em ERP 1.9.61 (PR #931). Número proposto para a produção: **ERP 1.10.0** (Djalma, 06/12:
-"quando finalizar tudo" passa para 1.10.0; até lá segue 1.9.x). A troca do número é o último PR antes do deploy.
+Situação em 07/12/2026: main em ERP 1.9.61 (PR #931). Número da produção: **ERP 1.10.0** (escolhido pelo Djalma em 07/12; em 06/12 ele disse
+"quando finalizar tudo" passa para 1.10.0; até lá a main segue 1.9.x). A troca do número é o último PR antes do deploy.
 
 Regras que valem para todo o roteiro:
 

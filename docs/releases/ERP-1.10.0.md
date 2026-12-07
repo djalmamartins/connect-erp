@@ -1,14 +1,14 @@
 # Connect ERP 1.10.0: primeira versão de produção
 
 Rascunho de 07/12/2026, a fechar quando o PR de segurança e os visuais do Portaria e do Ponto entrarem na main. O
-número é a proposta para o Djalma aprovar (ver `docs/process/RELEASE_PRODUCAO.md`). Base: main em ERP 1.9.61
+número 1.10.0 foi escolhido pelo Djalma em 07/12 (ver `docs/process/RELEASE_PRODUCAO.md`). Base: main em ERP 1.9.61
 (PR #931). O histórico de cada entrega fica em Studio › Versões e nas ADRs (`docs/decisions/README.md`).
 
 ## Versões que vão juntas
 
 | Sistema | Versão na main (07/12) | Na produção |
 | --- | --- | --- |
-| ERP Connect Condomínios | 1.9.61 | 1.10.0 (proposta) |
+| ERP Connect Condomínios | 1.9.61 | 1.10.0 |
 | Studio | 3.6.1 | sem mudança |
 | SAC e Central de Ajuda | 1.5.0 | sem mudança |
 | Site | 1.3.0 | sem mudança |
