@@ -92,4 +92,61 @@ final class MeterBillBundleIntegrationTest extends TestCase
         self::assertSame([75000, 25000], array_map('intval', $amounts), '3 m³ e 1 m³ de 4 m³ numa conta de R$ 1.000,00, sem tarifa cadastrada.');
         self::assertSame(100000, (int)$this->pdo->query("SELECT SUM(amount_cents) FROM erp_meter_readings WHERE competence = '2026-11'")->fetchColumn());
     }
+
+    public function testReadingsBilledBeforeTheInvoiceStillGoInOneBoletoPerUnit(): void
+    {
+        // Caso do Djalma (06/12/2026, ADR 0792): água e gás faturados ANTES de existir a fatura do mês ficaram com
+        // vencimento próprio; na emissão, cada unidade precisa sair num boleto só, com o vencimento da fatura.
+        $tariff = fn (string $kind, string $price) => $this->service->save($this->admin, 'tariffs', ['condominium_id' => $this->alpha, 'kind' => $kind,
+            'band' => '0-5', 'price_cents' => $price, 'valid_from' => '2026-01-01']);
+        $tariff('agua', '10,00');
+        $tariff('gas', '20,00');
+        $readings = new MeterReadings($this->pdo);
+        $account = (int)$this->pdo->query("SELECT id FROM erp_chart_accounts WHERE code = '1.05'")->fetchColumn();
+        foreach (['101', '102'] as $unit) {
+            $readings->record($this->admin, ['meter_id' => $this->meter($unit, 'agua'), 'competence' => '2026-11', 'reading' => '102', 'read_on' => '2026-11-05']);
+            $readings->record($this->admin, ['meter_id' => $this->meter($unit, 'gas'), 'competence' => '2026-11', 'reading' => '101', 'read_on' => '2026-11-05']);
+        }
+        foreach (['agua', 'gas'] as $kind) {
+            $bill = $readings->bill($this->admin, ['condominium_id' => $this->alpha, 'competence' => '2026-11', 'kind' => $kind, 'chart_account_id' => $account, 'due_on' => '2030-11-16']);
+            self::assertNull($bill['bundle_invoice_type_id'], 'Ainda não há fatura no mês.');
+        }
+        $invoices = new Invoices($this->pdo);
+        $draft = $invoices->prepare($this->admin, ['condominium_id' => $this->alpha, 'invoice_type_id' => $this->type, 'competence' => '2026-11', 'due_on' => '2030-11-10']);
+        $issued = $invoices->issue($this->admin, $draft['id']);
+        $byUnit = array_column($issued['items'], 'entry_id', 'unit_id');
+
+        $charges = new BankCharges($this->pdo);
+        $list = $charges->issuable($this->admin, $this->alpha);
+        self::assertCount(2, $list, 'Emitir boleto: uma linha por unidade, a água e o gás não aparecem sozinhos.');
+        self::assertSame([50000 + 2000 + 2000], array_values(array_unique(array_column($list, 'amount_cents'))), 'Taxa + água (2 m³ × 10) + gás (1 m³ × 20).');
+
+        // Escolher a água da 102 emite o boleto único da fatura da 102.
+        $water102 = (int)$this->pdo->query("SELECT e.id FROM erp_entries e JOIN erp_meter_readings r ON r.entry_id = e.id JOIN erp_meters m ON m.id = r.meter_id
+            WHERE m.kind = 'agua' AND m.unit_id = " . $this->units['102'])->fetchColumn();
+        $charge = $charges->issue($this->admin, $water102, $this->bank);
+        self::assertSame([(int)$byUnit[$this->units['102']], 54000, '2030-11-10'], [(int)$charge['entry_id'], $charge['amount_cents'], $charge['due_on']]);
+
+        // Prévia: emitir as unidades marcadas de uma vez; a 102 já tem boleto e não ganha outro.
+        $batch = $charges->issueForUnits($this->admin, $this->alpha, '2026-11', [$this->units['101'], $this->units['102']], $this->bank);
+        self::assertSame([1, 0], [count($batch['processed']), $batch['remaining']]);
+        self::assertSame(54000, $batch['processed'][0]['amount_cents']);
+        self::assertSame(2, (int)$this->pdo->query('SELECT COUNT(*) FROM erp_bank_charges')->fetchColumn(), 'Dois boletos, um por unidade.');
+        self::assertSame([], $charges->issuable($this->admin, $this->alpha));
+    }
+
+    public function testSeparateBoletoChoiceStaysOutOfTheInvoiceBoleto(): void
+    {
+        $this->service->save($this->admin, 'tariffs', ['condominium_id' => $this->alpha, 'kind' => 'agua', 'band' => '0-5', 'price_cents' => '10,00', 'valid_from' => '2026-01-01']);
+        $readings = new MeterReadings($this->pdo);
+        $readings->record($this->admin, ['meter_id' => $this->meter('101', 'agua'), 'competence' => '2026-11', 'reading' => '102', 'read_on' => '2026-11-05']);
+        $invoices = new Invoices($this->pdo);
+        $draft = $invoices->prepare($this->admin, ['condominium_id' => $this->alpha, 'invoice_type_id' => $this->type, 'competence' => '2026-11', 'due_on' => '2030-11-10']);
+        $readings->bill($this->admin, ['condominium_id' => $this->alpha, 'competence' => '2026-11', 'kind' => 'agua', 'bundle_invoice_type_id' => '0',
+            'chart_account_id' => (int)$this->pdo->query("SELECT id FROM erp_chart_accounts WHERE code = '1.05'")->fetchColumn(), 'due_on' => '2030-11-20']);
+        $issued = $invoices->issue($this->admin, $draft['id']);
+        $byUnit = array_column($issued['items'], 'entry_id', 'unit_id');
+        $charge = (new BankCharges($this->pdo))->issue($this->admin, (int)$byUnit[$this->units['101']], $this->bank);
+        self::assertSame(50000, $charge['amount_cents'], '"Boleto separado" (0) não entra no boleto da fatura.');
+    }
 }

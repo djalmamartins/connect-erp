@@ -3627,8 +3627,8 @@ return [
                 'title' => 'Boleto único',
             ],
             [
-                'id' => 'imprimir',
-                'title' => 'Imprimir',
+                'id' => 'emitir-os-boletos-de-uma-vez',
+                'title' => 'Emitir os boletos de uma vez',
             ],
         ],
     ],

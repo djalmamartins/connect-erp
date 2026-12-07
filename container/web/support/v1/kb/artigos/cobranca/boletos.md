@@ -86,6 +86,8 @@ recorte: dialog[open]
 
 > Pedir o boleto de novo para o mesmo lançamento devolve o mesmo boleto, sem duplicar a cobrança.
 
+A lista mostra **uma linha por unidade**: a conta da fatura já com a água, o gás e o rateio somados (por exemplo, "Taxa Condominial 2026-12 — 101 + Água + Gás"), com o vencimento da fatura. A água e o gás não aparecem sozinhos porque vão no mesmo boleto, mesmo quando foram faturados nas Leituras antes de a fatura existir. Para emitir os boletos de várias unidades de uma vez, use a [Prévia da cobrança do mês](artigo:previa-da-cobranca-do-mes).
+
 ## Rateio no mesmo boleto da fatura
 
 Uma receita rateada pela [Nova Receita](artigo:lancar-receita) com um **Tipo da fatura** entra no boleto da fatura daquele tipo da unidade, no mês de "Incluir na fatura de". Ao emitir o boleto da fatura (um a um ou pelo **Gerar boletos**), o sistema soma a taxa, o rateio e o fundo de reserva dessa unidade num boleto só, com o vencimento da fatura. Na lista, o valor mostra "com N cobrança(s) junto".

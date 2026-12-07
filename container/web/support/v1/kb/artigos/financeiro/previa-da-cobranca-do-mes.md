@@ -69,6 +69,14 @@ Se a leitura aparece com R$ 0,00, falta a tarifa do tipo em [[Leituras > Tarifas
 
 Depois de emitidas, as contas da mesma unidade e do mesmo mês saem juntas no boleto único da unidade. Por isso o total da prévia é o valor do boleto quando todas as contas têm o mesmo vencimento. Desconto de pontualidade, multa e juros de atraso não entram na prévia: eles só aparecem no pagamento.
 
+## Emitir os boletos de uma vez
+
+Depois de conferir, marque as unidades na primeira coluna da tabela (a caixa do título marca todas) e clique em {{Emitir boletos}}. Escolha a **Conta bancária de cobrança** e clique em {{Emitir}}. Cada unidade recebe **um boleto só**, com a taxa, a água, o gás e as cobranças extras somados e o vencimento da fatura.
+
+- Só dá para marcar a unidade com tudo emitido. Se ainda falta emitir a fatura ou faturar a leitura, a caixa fica desligada: passe o mouse para ver o motivo.
+- Unidade que já tem boleto não ganha outro.
+- Boleto recusado pelo banco não é refeito aqui: corrija o cadastro e emita pela tela [Boletos](artigo:boletos).
+
 ## Imprimir
 
 Clique em {{Imprimir}} para abrir a prévia como folha A4, no papel timbrado da Connect.

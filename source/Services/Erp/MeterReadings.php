@@ -303,7 +303,8 @@ final class MeterReadings
                 }
                 unset($row);
             }
-            $link = $this->pdo->prepare('UPDATE erp_meter_readings SET entry_id = :e WHERE id = :id AND entry_id IS NULL');
+            $link = $this->pdo->prepare('UPDATE erp_meter_readings SET entry_id = :e, own_boleto = :o WHERE id = :id AND entry_id IS NULL');
+            $own = in_array($input['bundle_invoice_type_id'] ?? null, [0, '0'], true) ? 1 : 0;   // "Boleto separado" (ADR 0792)
             $mark = $this->pdo->prepare('UPDATE erp_entries SET bundle_invoice_type_id = :t WHERE id = :id');
             foreach ($rows as $row) {
                 if ($row['entry_id'] !== null || (int)$row['amount_cents'] <= 0) {
@@ -316,7 +317,7 @@ final class MeterReadings
                     'amount_cents' => number_format(((int)$row['amount_cents']) / 100, 2, ',', ''),
                     'competence' => $competence, 'due_on' => $dueOn, 'unit_id' => $row['unit_id'], 'document_number' => 'LEI-' . $row['id'],
                 ]);
-                $link->execute(['e' => $entry['id'], 'id' => $row['id']]);
+                $link->execute(['e' => $entry['id'], 'o' => $own, 'id' => $row['id']]);
                 if ($bundle !== null) {
                     $mark->execute(['t' => $bundle, 'id' => (int)$entry['id']]);   // vai no boleto da fatura (ADR 0331/0787)
                 }
