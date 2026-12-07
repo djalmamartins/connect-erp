@@ -34,3 +34,7 @@ Para enviar de verdade: `TEAM_PUSH_DELIVERY=expo` no `.env` e o `extra.eas.proje
 ## No simulador do Mac (sem Expo Go)
 
 `bash tools/apps/simulador.sh sac` abre este app no Simulador do iPhone (precisa do Xcode; `--android` usa o emulador do Android Studio). `bash tools/apps/simulador.sh todos` instala os seis apps. Detalhes no ADR 0763.
+
+## Todos os apps no Expo Go de uma vez
+
+`bash tools/apps/expo-go-todos.sh` liga os seis apps (ou só os escolhidos, por exemplo `bash tools/apps/expo-go-todos.sh sac ponto`) e abre uma página com o QR de cada um; no celular, a página tem o botão Abrir no Expo Go para trocar de app. Detalhes no ADR 0789.
