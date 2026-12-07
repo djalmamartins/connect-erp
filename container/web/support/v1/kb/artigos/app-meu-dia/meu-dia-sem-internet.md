@@ -37,4 +37,4 @@ Em **Conta**, o quadro **Guardado no celular** lista o que ainda não chegou ao 
 
 ## Sair do app
 
-Em **Conta**, {{Sair}} avisa quantas ações ainda estão guardadas. Ao sair, elas e as fotos são **apagadas** deste celular.
+Em **Conta**, {{Sair deste aparelho}} avisa quantas ações ainda estão guardadas. Ao sair, elas e as fotos são **apagadas** deste celular.
