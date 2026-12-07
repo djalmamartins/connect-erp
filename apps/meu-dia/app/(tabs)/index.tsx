@@ -168,7 +168,7 @@ export default function Today() {
             <Text style={styles.todayText}>Hoje</Text>
           </Pressable>
         ) : (
-          // A foto abre Conta, onde se escolhe de quem é o dia (ADR 0794).
+          // A foto abre Conta, onde se escolhe de quem é o dia (ADR 0797).
           <Pressable onPress={() => router.navigate('/conta')} accessibilityRole="button" accessibilityLabel={me?.can_see_team ? 'Ver o dia de outra pessoa' : 'Abrir a conta'} hitSlop={6}>
             <PersonAvatar name={owner} photo={personId ? null : me?.photo} size={42} />
           </Pressable>
@@ -186,7 +186,7 @@ type IconName = ComponentProps<typeof Ionicons>['name'];
 type MoreKey = 'bills' | 'routines' | 'visits' | 'maintenances' | 'tickets' | 'team' | 'deadlines';
 
 /**
- * Corpo de Hoje no desenho de 07/12 (ADR 0794): faixa dos 7 dias na largura, cartão azul com o andamento e o próximo,
+ * Corpo de Hoje no desenho de 07/12 (ADR 0797): faixa dos 7 dias na largura, cartão azul com o andamento e o próximo,
  * atrasadas em linhas curtas, agenda com a linha dourada do "agora" e o resto do dia em blocos de "Também hoje"
  * que abrem a lista completa logo abaixo, com o mesmo menu de antes.
  */
@@ -492,7 +492,7 @@ function BillList({ d, bills, onBill }: { d: Day; bills: Bill[]; onBill(b: Bill)
   );
 }
 
-/** Cartão azul de Hoje: anel com N de M feitos e o próximo compromisso com quanto falta (ADR 0794). */
+/** Cartão azul de Hoje: anel com N de M feitos e o próximo compromisso com quanto falta (ADR 0797). */
 function Progress({ d, late, now }: { d: Day; late: number; now: string }) {
   const p = dayProgress(d, late, now);
   if (p.total === 0 && late === 0) return null;

@@ -267,7 +267,7 @@ export function copyParams(e: Pick<DayEvent, 'title' | 'type' | 'description' | 
   };
 }
 
-/** Cumprimento do topo de Hoje (ADR 0794): Bom dia até 11:59, Boa tarde até 17:59, depois Boa noite. */
+/** Cumprimento do topo de Hoje (ADR 0797): Bom dia até 11:59, Boa tarde até 17:59, depois Boa noite. */
 export function greeting(hour: number): string {
   if (hour < 12) return 'Bom dia';
   if (hour < 18) return 'Boa tarde';
@@ -308,7 +308,7 @@ export function nowIndex(events: Pick<DayEvent, 'start'>[], now: string): number
   return i === -1 ? events.length : i;
 }
 
-/** Topo da Semana (ADR 0794): "7 a 13 de dezembro" ou "29 de dezembro a 4 de janeiro". */
+/** Topo da Semana (ADR 0797): "7 a 13 de dezembro" ou "29 de dezembro a 4 de janeiro". */
 export function weekRange(first: string, last: string): string {
   const a = parseDay(first);
   const b = parseDay(last);

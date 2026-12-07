@@ -17,7 +17,7 @@ import { useOutbox } from '../../src/lib/OutboxContext';
 
 /**
  * Conta: quem está conectado, de quem é o dia mostrado (equipe), lembretes, Face ID / digital e sair.
- * Desenho de 07/12 (ADR 0794): cartão azul, equipe em fotos e opções numa lista, igual ao SAC e ao Leituras.
+ * Desenho de 07/12 (ADR 0797): cartão azul, equipe em fotos e opções numa lista, igual ao SAC e ao Leituras.
  */
 export default function Account() {
   const { me, api, logout, biometric, setBiometric } = useAuth();
@@ -77,7 +77,7 @@ export default function Account() {
 
   return (
     <Screen tab title="Conta">
-      {/* Cartão azul com foto, papel e e-mail (ADR 0794), no lugar do cartão branco. */}
+      {/* Cartão azul com foto, papel e e-mail (ADR 0797), no lugar do cartão branco. */}
       <View style={styles.hero}>
         <View style={styles.heroAvatar}>
           <PersonAvatar name={me?.name} photo={me?.photo} size={58} />

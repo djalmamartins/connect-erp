@@ -63,7 +63,7 @@ export function cycleHeadline(c: VisitCycle): string {
 const WEEK = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 
 /**
- * Selo à direita de cada prédio nas Visitas da quinzena (ADR 0794): a visita marcada com dia e hora ("Hoje 14:00",
+ * Selo à direita de cada prédio nas Visitas da quinzena (ADR 0797): a visita marcada com dia e hora ("Hoje 14:00",
  * "Amanhã 10:00", "qua 09/12 10:00") ou a situação ("Visitado", "Falta marcar").
  */
 export function visitBadge(row: VisitCycle['rows'][number], today: string): string {

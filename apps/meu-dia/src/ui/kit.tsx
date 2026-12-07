@@ -62,7 +62,7 @@ export function Screen({
   right?: ReactNode;
   /** Chamado perto do fim da rolagem (rolagem infinita, como o histórico de boletos). */
   onEndReached?: () => void;
-  /** Botão fixo logo acima da barra de abas, como o Salvar da Nova tarefa (ADR 0794). */
+  /** Botão fixo logo acima da barra de abas, como o Salvar da Nova tarefa (ADR 0797). */
   footer?: ReactNode;
 }) {
   const insets = useSafeAreaInsets();

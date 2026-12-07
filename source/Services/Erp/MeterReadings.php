@@ -287,11 +287,15 @@ final class MeterReadings
 
         $this->pdo->beginTransaction();
         try {
-            $stmt = $this->pdo->prepare("SELECT r.*, m.unit_id, m.number, u.label AS unit_label FROM erp_meter_readings r
+            $stmt = $this->pdo->prepare("SELECT r.*, m.unit_id, m.number, m.status AS meter_status, u.label AS unit_label FROM erp_meter_readings r
                 JOIN erp_meters m ON m.id = r.meter_id JOIN erp_units u ON u.id = m.unit_id
-                WHERE r.condominium_id = :c AND r.competence = :comp AND m.kind = :k ORDER BY u.label, r.id FOR UPDATE");
+                WHERE r.condominium_id = :c AND r.competence = :comp AND m.kind = :k AND m.deleted_at IS NULL ORDER BY u.label, r.id FOR UPDATE");
             $stmt->execute(['c' => $condominium, 'comp' => $competence, 'k' => $kind]);
             $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $twice = self::doubleReadings($rows);
+            if ($twice !== []) {
+                throw new DomainException('Não dá para cobrar duas vezes: ' . implode('; ', $twice) . '. Exclua o relógio cadastrado errado em Relógios e fature de novo.');
+            }
             if ($split !== null) {
                 $shares = self::splitByConsumption($split, array_column(array_filter($rows, static fn (array $r): bool => $r['entry_id'] === null), 'consumption', 'id'));
                 $update = $this->pdo->prepare('UPDATE erp_meter_readings SET amount_cents = :a, updated_by = :u WHERE id = :id AND entry_id IS NULL');
@@ -303,7 +307,8 @@ final class MeterReadings
                 }
                 unset($row);
             }
-            $link = $this->pdo->prepare('UPDATE erp_meter_readings SET entry_id = :e WHERE id = :id AND entry_id IS NULL');
+            $link = $this->pdo->prepare('UPDATE erp_meter_readings SET entry_id = :e, own_boleto = :o WHERE id = :id AND entry_id IS NULL');
+            $own = in_array($input['bundle_invoice_type_id'] ?? null, [0, '0'], true) ? 1 : 0;   // "Boleto separado" (ADR 0792)
             $mark = $this->pdo->prepare('UPDATE erp_entries SET bundle_invoice_type_id = :t WHERE id = :id');
             foreach ($rows as $row) {
                 if ($row['entry_id'] !== null || (int)$row['amount_cents'] <= 0) {
@@ -316,7 +321,7 @@ final class MeterReadings
                     'amount_cents' => number_format(((int)$row['amount_cents']) / 100, 2, ',', ''),
                     'competence' => $competence, 'due_on' => $dueOn, 'unit_id' => $row['unit_id'], 'document_number' => 'LEI-' . $row['id'],
                 ]);
-                $link->execute(['e' => $entry['id'], 'id' => $row['id']]);
+                $link->execute(['e' => $entry['id'], 'o' => $own, 'id' => $row['id']]);
                 if ($bundle !== null) {
                     $mark->execute(['t' => $bundle, 'id' => (int)$entry['id']]);   // vai no boleto da fatura (ADR 0331/0787)
                 }
@@ -376,6 +381,31 @@ final class MeterReadings
      *
      * @return array{0: ?int, 1: ?string}
      */
+    /**
+     * Unidades com duas leituras do mesmo tipo no mês em relógios ATIVOS (ADR 0792, Djalma: "não pode cobrar dobrado").
+     * Troca de relógio no mês continua valendo: o relógio antigo fica inativo e só o novo conta.
+     *
+     * @param list<array{unit_id:int|string, unit_label:string, number:string, meter_status?:?string, entry_id:mixed}> $rows
+     * @return list<string> "Apto 101 tem 2 leituras (relógios A e B)"
+     */
+    public static function doubleReadings(array $rows): array
+    {
+        $byUnit = [];
+        foreach ($rows as $row) {
+            if (($row['meter_status'] ?? 'active') !== 'active') {
+                continue;
+            }
+            $byUnit[(int)$row['unit_id']][] = $row;
+        }
+        $out = [];
+        foreach ($byUnit as $list) {
+            if (count($list) > 1) {
+                $out[] = sprintf('%s tem %d leituras no mês (relógios %s)', $list[0]['unit_label'], count($list), implode(' e ', array_column($list, 'number')));
+            }
+        }
+        return $out;
+    }
+
     private function bundleTarget(int $condominium, string $competence, mixed $requested): array
     {
         if ($requested === 0 || $requested === '0') {

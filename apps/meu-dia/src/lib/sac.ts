@@ -15,7 +15,7 @@ export async function openInSac(id: number): Promise<void> {
   }
 }
 
-/** Abre a Fila do app do SAC (Conta do Meu Dia, ADR 0794); sem o app instalado, avisa. */
+/** Abre a Fila do app do SAC (Conta do Meu Dia, ADR 0797); sem o app instalado, avisa. */
 export async function openSacApp(): Promise<void> {
   try {
     await Linking.openURL('connectsac://');

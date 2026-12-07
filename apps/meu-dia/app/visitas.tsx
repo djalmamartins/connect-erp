@@ -25,7 +25,7 @@ const TINT = {
  * Visitas da quinzena (ADR 0689, GET /my-day/visit-cycle): todos os prédios do seu acesso, o que já foi visitado na
  * quinzena (1 a 15 e 16 ao fim do mês), o que está marcado e o que falta, com "Agendar os que faltam" e o fechamento
  * das quinzenas que passaram. Concluir a vistoria pelo app fecha o prédio.
- * Desenho de 07/12 (ADR 0794): anel no resumo, prédios numa lista com o selo da visita e Agendar numa barra embaixo.
+ * Desenho de 07/12 (ADR 0797): anel no resumo, prédios numa lista com o selo da visita e Agendar numa barra embaixo.
  */
 export default function Visits() {
   const { api, me } = useAuth();
@@ -80,7 +80,7 @@ export default function Visits() {
       onRefresh={cycle.reload}
       footer={
         canPlan ? (
-          // Agendar os que faltam numa barra embaixo (ADR 0794); as escolhas abrem nela mesma.
+          // Agendar os que faltam numa barra embaixo (ADR 0797); as escolhas abrem nela mesma.
           <View style={styles.plan}>
             {planning ? (
               <View style={{ gap: space[3] }}>

@@ -1,4 +1,4 @@
-# ADR 0794 — Visual novo do app Meu Dia (revisão de 07/12)
+# ADR 0797 — Visual novo do app Meu Dia (revisão de 07/12)
 
 - Status: Aceito
 - Data: 07/12/2026

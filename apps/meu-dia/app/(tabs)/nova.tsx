@@ -23,7 +23,7 @@ const TYPES: { value: EventType; label: string; icon: ComponentProps<typeof Ioni
   { value: 'visit', label: 'Visita', icon: 'business-outline' },
 ];
 
-/** Rótulos curtos do Repetir no seletor de 4 (ADR 0794); o leitor de tela ouve o rótulo inteiro. */
+/** Rótulos curtos do Repetir no seletor de 4 (ADR 0797); o leitor de tela ouve o rótulo inteiro. */
 const SHORT_REPEAT: Record<RepeatFrequency | 'none', string> = { none: 'Não', daily: 'Todo dia', every_15_days: '15 em 15', every_30_days: '30 em 30' };
 
 /** "2026-12-14" → "Seg 14". */
@@ -42,7 +42,7 @@ function br(iso: string): string {
  * um aviso no celular e a tarefa aparece no Meu Dia dela. Vindo de um chamado em "Para agendar", já chega preenchida.
  * Repetir (ADR 0689, simplificado na ADR 0701): Não repetir, Todo dia, De 15 em 15 dias ou De 30 em 30 dias, contados
  * a partir do dia de início (o campo Dia vira "A partir do dia" e mostra as próximas datas); as próximas entram sozinhas na agenda. Embaixo, a lista das suas tarefas que se repetem, com Parar de repetir.
- * Desenho de 07/12 (ADR 0794): tipos com ícone, blocos Quando, Para quem e Repetir, Detalhes recolhido e Salvar fixo acima das abas.
+ * Desenho de 07/12 (ADR 0797): tipos com ícone, blocos Quando, Para quem e Repetir, Detalhes recolhido e Salvar fixo acima das abas.
  */
 export default function NewTask() {
   const { api, me } = useAuth();
@@ -207,7 +207,7 @@ export default function NewTask() {
     >
       <Field label="O que fazer" value={title} onChangeText={setTitle} error={errors.title} maxLength={180} placeholder="Ex.: Ligar para o síndico do Lafayette" />
 
-      {/* Os 5 tipos com ícone numa linha (ADR 0794). */}
+      {/* Os 5 tipos com ícone numa linha (ADR 0797). */}
       <View style={styles.types} accessibilityRole="radiogroup" accessibilityLabel="Tipo">
         {TYPES.map((t) => {
           const on = t.value === type;

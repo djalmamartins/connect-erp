@@ -19,7 +19,7 @@ type AuthValue = {
   me: Me | null;
   api: TeamApi;
   lastLogin: string | null;
-  /** Nome de quem está conectado, guardado no aparelho para a trava (ADR 0794). */
+  /** Nome de quem está conectado, guardado no aparelho para a trava (ADR 0797). */
   lastName: string | null;
   /** Face ID / digital do aparelho e se a pessoa ligou a trava (ADR 0667). */
   biometric: BiometricInfo & { enabled: boolean };

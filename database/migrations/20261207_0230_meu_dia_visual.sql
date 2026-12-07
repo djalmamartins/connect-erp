@@ -1,4 +1,4 @@
--- ADR 0794: visual novo do app Meu Dia 1.7.0. Só registra a versão em Studio > Versões.
+-- ADR 0797: visual novo do app Meu Dia 1.7.0. Só registra a versão em Studio > Versões.
 -- Idempotente; versões publicadas à mão no Studio não são alteradas.
 INSERT INTO movesos_versions (product,version,name,notes,status,created_by,published_at) VALUES
 ('meudia','1.7.0','Visual novo','Por que subiu: Melhoria pedida pelo Djalma.

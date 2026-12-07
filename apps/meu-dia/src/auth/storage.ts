@@ -34,7 +34,7 @@ export const storage = {
   setToken: (token: string | null) => write(TOKEN_KEY, token),
   getLastLogin: () => read(LOGIN_KEY),
   setLastLogin: (login: string | null) => write(LOGIN_KEY, login),
-  /** Nome de quem está conectado, para o "Olá de novo" da trava (ADR 0794); apagado ao sair. */
+  /** Nome de quem está conectado, para o "Olá de novo" da trava (ADR 0797); apagado ao sair. */
   getLastName: () => read(NAME_KEY),
   setLastName: (name: string | null) => write(NAME_KEY, name),
   getPushToken: () => read(PUSH_KEY),

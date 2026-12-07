@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 /**
- * Anel de andamento (ADR 0794), sem biblioteca de desenho: duas metades recortadas, cada uma com um círculo de borda
+ * Anel de andamento (ADR 0797), sem biblioteca de desenho: duas metades recortadas, cada uma com um círculo de borda
  * pintada em dois lados (meia volta) que gira até a parte feita. Funciona igual no iPhone, no Android e na web.
  */
 export function ProgressRing({

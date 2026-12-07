@@ -68,10 +68,11 @@ final class MonthlyBillingPreviewTest extends TestCase
         self::assertSame(104000, $s['previous_total_cents']);
     }
 
-    public function testPossibleDuplicateIgnoresMetersAndDifferentAmounts(): void
+    public function testPossibleDuplicateFlagsTwoWatersAndSameAmounts(): void
     {
         $it = static fn (string $column, int $cents): array => ['column' => $column, 'amount_cents' => $cents];
-        self::assertSame(['Mensal'], MonthlyBillingPreview::duplicates([$it('Mensal', 50000), $it('Mensal', 50000), $it('Água', 4000), $it('Água', 4000)]));
+        self::assertSame(['Mensal', 'Água'], MonthlyBillingPreview::duplicates([$it('Mensal', 50000), $it('Mensal', 50000), $it('Água', 1293), $it('Água', 1317)]));
+        self::assertSame([], MonthlyBillingPreview::duplicates([$it('Água', 1293), $it('Gás', 14270)]));
         self::assertSame([], MonthlyBillingPreview::duplicates([$it('Mensal', 50000), $it('Mensal', 12000), $it('Fundo de reserva', 50000)]));
         $units = [1 => ['label' => 'Apto 101', 'active' => true]];
         $item = static fn (string $source): array => ['unit_id' => 1, 'source' => $source, 'column' => 'Mensal', 'description' => 'Mensal', 'amount_cents' => 50000,

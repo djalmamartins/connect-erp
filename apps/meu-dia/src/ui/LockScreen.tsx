@@ -25,7 +25,7 @@ export function LockScreen() {
   const [failed, setFailed] = useState(false);
   const asked = useRef(false);
 
-  // O primeiro pedido é automático; se a pessoa cancelar, a trava fica limpa com o botão (ADR 0794).
+  // O primeiro pedido é automático; se a pessoa cancelar, a trava fica limpa com o botão (ADR 0797).
   // "Não deu certo" só aparece quando o toque no botão falha.
   const tryUnlock = useCallback(
     async (auto = false) => {
@@ -57,7 +57,7 @@ export function LockScreen() {
       <Image source={require('../../assets/intro-background.jpg')} style={StyleSheet.absoluteFill} resizeMode="cover" accessible={false} />
       <StatusBar style="light" />
       <View style={styles.body}>
-        {/* Desenho de 07/12 (ADR 0794), igual ao Leituras e ao SAC: ícone e nome do app, "Olá de novo" e um botão só. */}
+        {/* Desenho de 07/12 (ADR 0797), igual ao Leituras e ao SAC: ícone e nome do app, "Olá de novo" e um botão só. */}
         <Image source={require('../../assets/icon.png')} style={styles.icon} accessibilityLabel="Meu Dia" />
         <Text style={styles.app}>Meu Dia</Text>
         <View style={styles.card}>

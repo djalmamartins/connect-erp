@@ -20,7 +20,7 @@ import { useOutbox } from '../../src/lib/OutboxContext';
  * Semana: de segunda a domingo, com os compromissos de cada dia nas cores de Hoje (ADR 0665). Tocar no compromisso abre o
  * mesmo menu de Hoje (concluir, cancelar, adiar; ADR 0671); tocar no resto do dia abre o dia na aba Hoje.
  * Contas a pagar da semana (ADR 0706): cada uma no dia do vencimento, com o mesmo menu de Hoje (Paguei, Caiu, Não caiu).
- * Desenho de 07/12 (ADR 0794): setas ao lado do título, barras dos dias, data grande à esquerda e dias livres numa linha.
+ * Desenho de 07/12 (ADR 0797): setas ao lado do título, barras dos dias, data grande à esquerda e dias livres numa linha.
  */
 export default function Week() {
   const { me } = useAuth();
@@ -53,7 +53,7 @@ export default function Week() {
         return { day, events, bills, maintenances, free: day.count === 0 && events.length === 0 && bills.length === 0 && maintenances.length === 0 };
       })
     : [];
-  // Dias livres seguidos viram uma linha só (ADR 0794).
+  // Dias livres seguidos viram uma linha só (ADR 0797).
   const blocks: ({ kind: 'day'; item: (typeof weekDays)[number] } | { kind: 'free'; days: (typeof weekDays)[number]['day'][] })[] = [];
   for (const item of weekDays) {
     const last = blocks[blocks.length - 1];
@@ -90,7 +90,7 @@ export default function Week() {
             </Pressable>
           ) : null}
 
-          {/* Barras: de longe, os dias cheios e os livres (ADR 0794). Tocar abre o dia em Hoje. */}
+          {/* Barras: de longe, os dias cheios e os livres (ADR 0797). Tocar abre o dia em Hoje. */}
           <Card style={styles.chart}>
             <View style={styles.bars}>
               {d.week.map((day) => {

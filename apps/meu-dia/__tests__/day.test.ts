@@ -110,7 +110,7 @@ describe('repetir em outro dia', () => {
   });
 });
 
-describe('desenho de 07/12 (ADR 0794)', () => {
+describe('desenho de 07/12 (ADR 0797)', () => {
   it('cumprimenta pela hora', () => {
     expect(greeting(7)).toBe('Bom dia');
     expect(greeting(12)).toBe('Boa tarde');

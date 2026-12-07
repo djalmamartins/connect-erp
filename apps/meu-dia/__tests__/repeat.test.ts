@@ -42,7 +42,7 @@ describe('visitas da quinzena (ADR 0689)', () => {
   });
 });
 
-describe('selo e linha dos prédios (ADR 0794)', () => {
+describe('selo e linha dos prédios (ADR 0797)', () => {
   const base = { condominium_id: 1, condominium: 'Edifício Mangabeiras', address: 'Rua Professor Estêvão Pinto, 1240 · Serra', status: 'scheduled' as const, status_label: 'Marcado', done_at: null, inspection_id: null, open_inspection_id: null, visit: { id: 1, date: '2026-12-07', start: '14:00', person_id: 7, person: 'Juliana Ferreira Costa' }, last_visit_at: '2026-11-19', days_since_last: 18 };
   it('mostra o dia e a hora da visita marcada', () => {
     expect(visitBadge(base, '2026-12-07')).toBe('Hoje 14:00');
