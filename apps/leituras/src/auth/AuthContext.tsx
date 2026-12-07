@@ -5,6 +5,7 @@ import { leiturasApi, type LeiturasApi, type LoginResult, type Me } from '../api
 import { apiBaseUrl } from '../config';
 import { storage as queueStorage } from '../lib/queue';
 import { copies } from '../lib/copies';
+import { forgetPush, registerPush } from '../lib/push';
 import { askBiometric, biometricInfo, type BiometricInfo } from './biometrics';
 import { storage } from './storage';
 import { dialog } from '../ui/Dialog';
@@ -111,6 +112,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [api]);
 
+  // Aviso do dia da leitura (ADR 0793): o aparelho entra na lista do push depois de entrar.
+  useEffect(() => {
+    if (status === 'signedIn') void registerPush(api);
+  }, [status, api]);
+
   useEffect(() => {
     const sub = AppState.addEventListener('change', (next) => {
       if (next === 'background') {
@@ -184,6 +190,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         void offerBiometric();
       },
       async logout() {
+        await forgetPush(api);
         try {
           await api.logout();
         } catch {

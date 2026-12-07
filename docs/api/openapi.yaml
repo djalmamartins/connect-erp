@@ -1221,7 +1221,7 @@ paths:
               required: [token, app]
               properties:
                 token: { type: string }
-                app: { type: string, enum: [sac, meu-dia] }
+                app: { type: string, enum: [sac, meu-dia, leituras] }
                 platform: { type: string, enum: [ios, android] }
       responses:
         '201': { description: Gravado, content: { application/json: { schema: { type: object, properties: { data: { type: object, properties: { ok: { const: true } } } } } } } }
@@ -1236,7 +1236,7 @@ paths:
       security: [{ teamApp: [] }, { session: [], csrf: [] }]
       parameters:
         - { name: token, in: query, required: false, schema: { type: string } }
-        - { name: app, in: query, required: false, schema: { type: string, enum: [sac, meu-dia] } }
+        - { name: app, in: query, required: false, schema: { type: string, enum: [sac, meu-dia, leituras] } }
       responses:
         '200': { description: Apagado, content: { application/json: { schema: { type: object, properties: { data: { type: object, properties: { ok: { const: true } } } } } } } }
         '401': { $ref: '#/components/responses/Unauthenticated' }
