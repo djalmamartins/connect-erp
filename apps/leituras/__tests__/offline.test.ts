@@ -16,7 +16,7 @@ const item = (meterId: number): QueueItem => ({
   error: null,
 });
 
-describe('cópia sem internet (ADR 0788)', () => {
+describe('cópia sem internet (ADR 0790)', () => {
   const now = new Date('2026-12-06T12:00:00Z');
 
   it('guarda por pessoa; outra pessoa conectada começa do zero', () => {
@@ -40,7 +40,7 @@ describe('cópia sem internet (ADR 0788)', () => {
   });
 });
 
-describe('fila com o "Estou aqui" (ADR 0788)', () => {
+describe('fila com o "Estou aqui" (ADR 0790)', () => {
   it('arquivo antigo sem posições continua valendo', () => {
     expect(normalize({ userId: 3, items: [], skips: [] })).toEqual({ userId: 3, items: [], skips: [], locations: [] });
     expect(normalize(null)).toEqual(EMPTY);

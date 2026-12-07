@@ -10,6 +10,7 @@ import { REPEAT_OPTIONS, nextDates } from '../../src/lib/repeat';
 import { colors, fonts } from '../../src/theme';
 import { dialog } from '../../src/ui/Dialog';
 import { Body, Button, Card, Choice, Field, IconRow, Screen, SectionTitle } from '../../src/ui/kit';
+import { useOfflineApi, wasSaved } from '../../src/lib/meuDiaOffline';
 
 const TYPES: { value: EventType; label: string }[] = [
   { value: 'task', label: 'Tarefa' },
@@ -32,6 +33,7 @@ function br(iso: string): string {
  */
 export default function NewTask() {
   const { api, me } = useAuth();
+  const offlineApi = useOfflineApi();
   const params = useLocalSearchParams<{ ticket_id?: string; title?: string; type?: string; for?: string; copy?: string; description?: string; date?: string; start?: string; end?: string }>();
   const today = dayKey(new Date());
   const [title, setTitle] = useState('');
@@ -112,7 +114,7 @@ export default function NewTask() {
     if (Object.keys(local).length) return;
     setBusy(true);
     try {
-      const made = await api.createTask({
+      const made = await offlineApi.createTask({
         title: title.trim(),
         date: iso!,
         start: s!,
@@ -127,6 +129,10 @@ export default function NewTask() {
       const repeated = !!made?.recurrence_id;
       reset();
       if (repeated) loadRules();
+      if (wasSaved(made)) {
+        dialog.toast('Sem internet: a tarefa ficou guardada no celular e vai sozinha');
+        return;
+      }
       dialog.toast(repeated ? (other ? `Tarefa que se repete enviada para ${other}` : 'Tarefa que se repete criada') : other ? `Tarefa enviada para ${other}` : 'Tarefa marcada');
       router.navigate({ pathname: '/', params: { date: iso! } });
     } catch (err) {

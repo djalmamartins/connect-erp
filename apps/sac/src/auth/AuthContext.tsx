@@ -5,6 +5,7 @@ import { sacApi, type LoginResult, type Me, type SacApi } from '../api/sac';
 import { apiBaseUrl } from '../config';
 import { forgetPush, registerPush } from '../lib/push';
 import { storage } from './storage';
+import { sacCopies, sacOutbox } from '../lib/sacStores';
 
 type Status = 'loading' | 'signedOut' | 'signedIn';
 
@@ -112,6 +113,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } catch {
           // Sem rede: o aparelho esquece o token e o servidor expira a sessão sozinho.
         }
+        // O que ficou guardado sem internet e as cópias ficam só com quem estava conectado (ADR 0791).
+        sacOutbox.clear();
+        sacCopies.clear();
         await signOutLocally();
       },
     }),

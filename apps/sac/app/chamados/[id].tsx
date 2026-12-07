@@ -1,18 +1,22 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Image, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ApiError, type UploadFile } from '../../src/api/client';
 import type { Message, TicketPriority, TicketStatus } from '../../src/api/sac';
 import { useAuth } from '../../src/auth/AuthContext';
 import { authorLabel, CHANNEL_LABELS, channelOf, dueText, isFinal, PRIORITY_LABELS, priorityTone, STATUS_LABELS, statusTone, when } from '../../src/lib/tickets';
 import { MAX_PHOTOS, openAttachment, pickPhotos, type PhotoSource } from '../../src/lib/files';
+import { useOutbox } from '../../src/lib/OutboxContext';
+import type { OutboxItem } from '../../src/lib/outbox';
+import { ticketRef, useCopy, type AnswerPayload } from '../../src/lib/sacOffline';
 import { useResource } from '../../src/lib/useResource';
 import { clock, useTimer } from '../../src/lib/useTimer';
 import { colors, fonts, radius, space } from '../../src/theme';
 import { Badge } from '../../src/ui/Badge';
 import { dialog } from '../../src/ui/Dialog';
 import { Button, Card, ErrorBox, Loading, Screen } from '../../src/ui/kit';
+import { OfflineBanner } from '../../src/ui/OfflineBanner';
 
 const STATUSES: TicketStatus[] = ['open', 'in_progress', 'waiting_customer', 'resolved', 'closed'];
 const PRIORITIES: TicketPriority[] = ['low', 'medium', 'high', 'urgent'];
@@ -26,7 +30,18 @@ export default function Chamado() {
   const { api, me } = useAuth();
   const { id } = useLocalSearchParams<{ id: string }>();
   const ticketId = Number(id);
-  const detail = useResource(() => api.ticket(ticketId), [ticketId]);
+  const outbox = useOutbox();
+  const copy = useCopy();
+  // Sem internet, o chamado abre com a cópia guardada no celular (ADR 0791).
+  const detail = useResource(() => copy.withCopy(ticketRef(ticketId), () => api.ticket(ticketId)), [ticketId]);
+  const saved = outbox.forRef(ticketRef(ticketId));
+  // Uma resposta guardada chegou ao ERP: recarrega a conversa.
+  const savedCount = useRef(saved.length);
+  useEffect(() => {
+    if (saved.length < savedCount.current) void detail.reload();
+    savedCount.current = saved.length;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saved.length]);
   const options = useResource(() => api.options(), []);
   const [text, setText] = useState('');
   const [internal, setInternal] = useState(false);
@@ -55,12 +70,44 @@ export default function Chamado() {
       await dialog.notice({ title: 'Escreva a resposta', message: 'A mensagem precisa ter pelo menos 2 letras.', tone: 'info' });
       return;
     }
-    await act(resolve ? 'resolve' : 'send', async () => {
-      await api.answer(ticketId, body, internal, resolve && !internal, photos, timer.seconds);
+    setBusy(resolve ? 'resolve' : 'send');
+    try {
+      // Sem sinal, a resposta e as fotos ficam guardadas no celular e vão sozinhas depois, sem repetir (ADR 0791).
+      const done = await outbox.submit({
+        kind: 'answer',
+        label: `${internal ? 'Nota interna' : 'Resposta'} no chamado ${t?.protocol ?? ticketId}`,
+        ref: ticketRef(ticketId),
+        payload: { ticketId, protocol: t?.protocol ?? '', message: body, internal, resolve: resolve && !internal, timeSpent: timer.seconds },
+        files: photos,
+      });
       setText('');
       setPhotos([]);
       timer.reset();
-    }, internal ? 'Nota interna registrada' : resolve ? 'Resposta enviada e chamado resolvido' : 'Resposta enviada');
+      if (done.kind === 'saved') {
+        dialog.toast('Sem internet: guardada no celular, vai sozinha');
+        return;
+      }
+      dialog.toast(internal ? 'Nota interna registrada' : resolve ? 'Resposta enviada e chamado resolvido' : 'Resposta enviada');
+      await detail.reload();
+    } catch (e) {
+      await dialog.notice({ title: 'Não deu certo', message: e instanceof ApiError ? e.message : 'Tente de novo em instantes.', tone: 'error' });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function savedAction(id: string, refused: boolean) {
+    const i = await dialog.choose({
+      title: refused ? 'O ERP não aceitou esta resposta' : 'Resposta guardada no celular',
+      options: [{ label: refused ? 'Tentar de novo' : 'Enviar agora', icon: 'cloud-upload' }, { label: 'Apagar do celular', icon: 'trash', danger: true }],
+    });
+    if (i === 0) {
+      if (refused) outbox.retry(id);
+      else void outbox.sendAll();
+    }
+    if (i === 1 && (await dialog.confirm({ title: 'Apagar esta resposta?', message: 'Ela ainda não chegou ao ERP. As fotos também são apagadas.', confirm: 'Apagar' }))) {
+      outbox.discard(id);
+    }
   }
 
   async function addPhotos(source: PhotoSource) {
@@ -106,6 +153,7 @@ export default function Chamado() {
 
   return (
     <Screen title={t?.subject ?? 'Chamado'} subtitle={t ? [t.protocol, t.condominium?.name, t.unit?.label].filter(Boolean).join(' · ') : undefined} back refreshing={detail.refreshing} onRefresh={detail.reload}>
+      <OfflineBanner staleAt={copy.staleAt} waiting={outbox.waiting} noun={['envio guardado', 'envios guardados']} />
       {detail.loading ? (
         <Loading />
       ) : detail.error ? (
@@ -160,6 +208,9 @@ export default function Chamado() {
           <Bubble message={{ id: 0, author: t.requester.name ?? 'Quem pediu', from_team: false, message: t.message, internal: false, created_at: t.created_at, attachments: d.opening_attachments ?? [] }} onOpen={open} />
           {d.messages.map((m) => (
             <Bubble key={m.id} message={m} onOpen={open} />
+          ))}
+          {saved.map((item) => (
+            <SavedBubble key={item.id} item={item} onPress={() => void savedAction(item.id, item.error !== null)} />
           ))}
 
           {attend ? (
@@ -262,6 +313,23 @@ function Pill({ icon, label, onPress }: { icon: React.ComponentProps<typeof Ioni
   );
 }
 
+/** Resposta guardada no celular, esperando o sinal (ou recusada pelo ERP, com o motivo). */
+function SavedBubble({ item, onPress }: { item: OutboxItem; onPress: () => void }) {
+  const p = item.payload as AnswerPayload;
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={[styles.saved, item.error ? styles.savedError : null]}>
+      <View style={styles.savedHead}>
+        <Ionicons name={item.error ? 'alert-circle' : 'cloud-upload-outline'} size={15} color={item.error ? colors.danger : colors.warning} />
+        <Text style={[styles.savedTitle, item.error ? { color: colors.danger } : null]}>
+          {item.error ? `Não enviada: ${item.error}` : 'Guardada no celular, vai quando o sinal voltar'}
+        </Text>
+      </View>
+      <Text style={styles.savedText}>{p.message}</Text>
+      {item.files.length > 0 ? <Text style={styles.meta}>{item.files.length} foto(s)</Text> : null}
+    </Pressable>
+  );
+}
+
 function Bubble({ message: m, onOpen }: { message: Message; onOpen: (url: string, name: string) => void }) {
   const team = m.from_team || m.internal;
   return (
@@ -282,6 +350,11 @@ function Bubble({ message: m, onOpen }: { message: Message; onOpen: (url: string
 }
 
 const styles = StyleSheet.create({
+  saved: { alignSelf: 'flex-end', maxWidth: '88%', borderRadius: radius.lg, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.warning, backgroundColor: colors.warningSoft, padding: space[3], gap: space[1] },
+  savedError: { borderColor: colors.danger, backgroundColor: colors.dangerSoft },
+  savedHead: { flexDirection: 'row', alignItems: 'center', gap: space[1] },
+  savedTitle: { flex: 1, fontFamily: fonts.semibold, fontSize: 12, color: colors.warning },
+  savedText: { fontFamily: fonts.regular, fontSize: 15, color: colors.text },
   lateCard: { borderColor: colors.danger, borderLeftWidth: 4 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   who: { fontFamily: fonts.semibold, fontSize: 15, color: colors.text, marginTop: space[3] },

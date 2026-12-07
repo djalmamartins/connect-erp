@@ -1,4 +1,4 @@
--- ADR 0788: apps da equipe sem internet, etapa 1 no app Leituras 1.3.0. Só registra a versão em Studio > Versões.
+-- ADR 0790: apps da equipe sem internet, etapa 1 no app Leituras 1.3.0. Só registra a versão em Studio > Versões.
 -- Idempotente; versões publicadas à mão no Studio não são alteradas.
 INSERT INTO movesos_versions (product,version,name,notes,status,created_by,published_at) VALUES
 ('leituras','1.3.0','Trabalhar sem internet','Por que subiu: Melhoria pedida pelo Djalma.

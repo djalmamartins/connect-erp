@@ -10,10 +10,26 @@ import { colors, fonts, space } from '../../src/theme';
 import { dialog } from '../../src/ui/Dialog';
 import { Body, Button, Card, CardTitle, Choice, Screen } from '../../src/ui/kit';
 import { PersonAvatar } from '../../src/ui/PersonAvatar';
+import { useOutbox } from '../../src/lib/OutboxContext';
 
 /** Conta: quem está conectado, de quem é o dia mostrado (equipe), lembretes, Face ID / digital e sair. */
 export default function Account() {
   const { me, api, logout, biometric, setBiometric } = useAuth();
+  const outbox = useOutbox();
+
+  async function savedAction(id: string, refused: boolean) {
+    const i = await dialog.choose({
+      title: refused ? 'O ERP não aceitou' : 'Guardado no celular',
+      options: [{ label: refused ? 'Tentar de novo' : 'Enviar agora', icon: 'cloud-upload-outline' }, { label: 'Apagar do celular', icon: 'trash-outline', danger: true }],
+    });
+    if (i === 0) {
+      if (refused) outbox.retry(id);
+      else void outbox.sendAll();
+    }
+    if (i === 1 && (await dialog.confirm({ title: 'Apagar do celular?', message: 'Isto ainda não chegou ao ERP. Fotos guardadas também são apagadas.', confirm: 'Apagar' }))) {
+      outbox.discard(id);
+    }
+  }
   const { person, setPerson } = usePerson();
   const [team, setTeam] = useState<Person[]>([]);
   const [reminders, setReminders] = useState(true);
@@ -36,7 +52,16 @@ export default function Account() {
   }
 
   async function signOut() {
-    const ok = await dialog.confirm({ title: 'Sair do Meu Dia?', message: 'Os lembretes deste celular param até você entrar de novo.', confirm: 'Sair', undo: true, undoText: 'Para voltar, entre de novo.' });
+    const saved = outbox.state.items.length;
+    const ok = await dialog.confirm({
+      title: 'Sair do Meu Dia?',
+      message: saved > 0
+        ? `${saved} ação(ões) guardada(s) sem internet ainda não chegaram ao ERP e serão apagadas deste celular.`
+        : 'Os lembretes deste celular param até você entrar de novo.',
+      confirm: 'Sair',
+      undo: saved === 0,
+      undoText: 'Para voltar, entre de novo.',
+    });
     if (ok) await logout();
   }
 
@@ -91,6 +116,17 @@ export default function Account() {
         </Card>
       ) : null}
 
+      {outbox.state.items.length > 0 ? (
+        <Card>
+          <CardTitle>Guardado no celular</CardTitle>
+          <Body muted>Sem internet, o que você faz fica aqui e vai sozinho quando o sinal voltar. Toque para enviar agora ou apagar.</Body>
+          {outbox.state.items.map((item) => (
+            <Text key={item.id} onPress={() => void savedAction(item.id, item.error !== null)} accessibilityRole="button" style={{ fontFamily: fonts.medium, fontSize: 14, color: item.error ? colors.danger : colors.text, paddingVertical: space[2] }}>
+              {item.error ? `⚠ ${item.label}: ${item.error}` : `⇡ ${item.label}`}
+            </Text>
+          ))}
+        </Card>
+      ) : null}
       <Button title="Sair" variant="danger" onPress={signOut} />
       <Body muted style={{ textAlign: 'center', fontSize: 12 }}>
         Meu Dia · Connect Condomínios

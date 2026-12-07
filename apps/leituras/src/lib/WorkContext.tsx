@@ -243,7 +243,7 @@ export function WorkProvider({ children }: { children: ReactNode }) {
     [api, attempt, building, commit, reloadRoute],
   );
 
-  // Ao abrir o app, ao voltar para ele e a cada 30 s enquanto houver algo guardado: o sinal volta sozinho (ADR 0788).
+  // Ao abrir o app, ao voltar para ele e a cada 30 s enquanto houver algo guardado: o sinal volta sozinho (ADR 0790).
   const waiting = sendable(queue);
   useAutoSend(waiting, async () => {
     const before = waiting;

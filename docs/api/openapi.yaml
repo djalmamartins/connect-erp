@@ -938,6 +938,8 @@ paths:
       summary: Abre chamado recebido por telefone, WhatsApp ou presencial (app do SAC, ADR 0661)
       description: Só para quem atende (support.manage). Origem helpdesk, canal gravado nas tags como canal:<valor>. Telefone ou e-mail de quem pediu. Protocolo SAC na resposta.
       security: [{ teamApp: [] }, { session: [] }]
+      parameters:
+        - { name: Idempotency-Key, in: header, required: false, description: 'UUID do envio guardado no celular sem internet (ADR 0791). Repetir a mesma chave devolve a primeira resposta sem gravar de novo (cabeçalho Idempotent-Replayed: true); 409 in_progress enquanto a primeira está gravando.', schema: { type: string, pattern: '^[A-Za-z0-9-]{8,64}$' } }
       requestBody:
         required: true
         content:
@@ -1075,6 +1077,7 @@ paths:
       security: [{ teamApp: [] }, { session: [], csrf: [] }]
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+        - { name: Idempotency-Key, in: header, required: false, description: 'UUID do envio guardado no celular sem internet (ADR 0791). Repetir a mesma chave devolve a primeira resposta sem gravar de novo (cabeçalho Idempotent-Replayed: true); 409 in_progress enquanto a primeira está gravando.', schema: { type: string, pattern: '^[A-Za-z0-9-]{8,64}$' } }
       requestBody:
         required: true
         content:
@@ -9453,6 +9456,8 @@ paths:
       tags: [MyDay]
       summary: Marca um compromisso na agenda (para outra pessoa, exige erp.myday.team)
       security: [{ session: [], csrf: [] }]
+      parameters:
+        - { name: Idempotency-Key, in: header, required: false, description: 'UUID do envio guardado no celular sem internet (ADR 0791). Repetir a mesma chave devolve a primeira resposta sem gravar de novo (cabeçalho Idempotent-Replayed: true); 409 in_progress enquanto a primeira está gravando.', schema: { type: string, pattern: '^[A-Za-z0-9-]{8,64}$' } }
       requestBody:
         required: true
         content:
@@ -10207,6 +10212,7 @@ paths:
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
         - { name: item, in: path, required: true, schema: { type: integer } }
+        - { name: Idempotency-Key, in: header, required: false, description: 'UUID do envio guardado no celular sem internet (ADR 0791). Repetir a mesma chave devolve a primeira resposta sem gravar de novo (cabeçalho Idempotent-Replayed: true); 409 in_progress enquanto a primeira está gravando.', schema: { type: string, pattern: '^[A-Za-z0-9-]{8,64}$' } }
       requestBody:
         required: true
         content:
@@ -10288,6 +10294,7 @@ paths:
       security: [{ session: [], csrf: [] }]
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: Idempotency-Key, in: header, required: false, description: 'UUID do envio guardado no celular sem internet (ADR 0791). Repetir a mesma chave devolve a primeira resposta sem gravar de novo (cabeçalho Idempotent-Replayed: true); 409 in_progress enquanto a primeira está gravando.', schema: { type: string, pattern: '^[A-Za-z0-9-]{8,64}$' } }
       requestBody:
         content:
           application/json:

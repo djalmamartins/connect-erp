@@ -30,7 +30,7 @@ export type QueueItem = {
 
 export type Skip = { key: string; condominiumId: number; reason: string; at: string };
 
-/** "Estou aqui" sem internet (ADR 0788): a posição espera e vai junto com as leituras. */
+/** "Estou aqui" sem internet (ADR 0790): a posição espera e vai junto com as leituras. */
 export type PendingLocation = { condominiumId: number; latitude: number; longitude: number; at: string };
 
 export type QueueState = { userId: number | null; items: QueueItem[]; skips: Skip[]; locations: PendingLocation[] };

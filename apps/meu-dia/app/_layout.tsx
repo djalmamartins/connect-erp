@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../src/auth/AuthContext';
 import { PersonProvider } from '../src/auth/PersonContext';
+import { MeuDiaOutbox } from '../src/lib/meuDiaOffline';
 import { loadNotifications } from '../src/lib/notificationsModule';
 import { configureDisplay } from '../src/lib/notify';
 import { colors } from '../src/theme';
@@ -42,6 +43,7 @@ function RootStack() {
   if (status === 'locked') return <LockScreen />;
   const signedIn = status === 'signedIn';
   return (
+    <MeuDiaOutbox>
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="login" />
@@ -54,6 +56,7 @@ function RootStack() {
         <Stack.Screen name="visitas" />
       </Stack.Protected>
     </Stack>
+    </MeuDiaOutbox>
   );
 }
 

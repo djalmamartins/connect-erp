@@ -1,4 +1,4 @@
-# ADR 0788 — Apps da equipe sem internet: cópia dos dados, envio sozinho e faixa do que está guardado (etapa 1: Leituras)
+# ADR 0790 — Apps da equipe sem internet: cópia dos dados, envio sozinho e faixa do que está guardado (etapa 1: Leituras)
 
 - Status: Aceito (etapa 1 de 3)
 - Data: 06/12/2026
