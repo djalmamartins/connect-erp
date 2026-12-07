@@ -9,7 +9,7 @@ import { colors, fonts, radius, space } from '../theme';
 import { Body, Button } from './kit';
 
 /**
- * Trava do Connect Leituras (ADR 0789, a mesma do Meu Dia, ADR 0667): o app já tem a sessão do aparelho, falta só o Face ID / digital.
+ * Trava do Connect Leituras (ADR 0794, a mesma do Meu Dia, ADR 0667): o app já tem a sessão do aparelho, falta só o Face ID / digital.
  * Pede sozinha ao abrir; se a pessoa cancelar, fica o botão para tentar de novo ou entrar com a senha.
  */
 export function LockScreen() {

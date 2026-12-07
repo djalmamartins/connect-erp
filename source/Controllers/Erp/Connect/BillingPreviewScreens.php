@@ -40,7 +40,7 @@ final class BillingPreviewScreens
         $competence = self::competence($_GET['competencia'] ?? null);
         $unit = filter_var($_GET['unidade'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $base = ['previewReady' => true, 'preview' => null, 'previewCompetence' => $competence, 'previewUnit' => $unit === false ? null : $unit,
-            'previewContext' => $context, 'previewError' => null];
+            'previewContext' => $context, 'previewError' => null, 'previewCanIssue' => Access::can('erp.bank_charges.manage', $user)];
         if ($context === null) {
             return $base;   // a tela pede o condomínio na barra superior
         }

@@ -1,5 +1,5 @@
 -- ADR 0783: o app Leituras não achava o prédio que ainda não tinha relógio cadastrado (ele sumia da lista).
--- ERP 1.9.52, app Leituras 1.1.1. ADRs 0784, 0788 e 0789: vírgula automática, leitura ao mirar, foto quadrada e escolha da unidade, Leituras 1.2.0. Só registra as versões em Studio > Versões. Idempotente; versões publicadas à
+-- ERP 1.9.52, app Leituras 1.1.1. ADRs 0784, 0788 e 0794: vírgula automática, leitura ao mirar, foto quadrada e escolha da unidade, Leituras 1.2.0. Só registra as versões em Studio > Versões. Idempotente; versões publicadas à
 -- mão no Studio não são alteradas.
 INSERT INTO movesos_versions (product,version,name,notes,status,created_by,published_at) VALUES
 ('erp','1.9.52','Prédio sem relógio no app Leituras','Por que subiu: Correção. O app Leituras dizia que não achou o prédio quando ele ainda não tinha relógio cadastrado.
@@ -24,5 +24,6 @@ ON DUPLICATE KEY UPDATE
   published_at = IF(created_by IS NULL AND name = 'Fundação', VALUES(published_at), published_at),
   name = IF(created_by IS NULL AND name = 'Fundação', VALUES(name), name);
 
-UPDATE movesos_versions SET status = IF(version = '1.9.52', 'current', 'archived') WHERE product = 'erp' AND NOT EXISTS (SELECT 1 FROM (SELECT id FROM movesos_versions WHERE product = 'erp' AND created_by IS NOT NULL AND published_at > '2026-12-06 23:00:00') manual);
+-- ERP: a versão mais recente fica como atual (a 1.9.53 do Expo Go, 20261206_2355, pode ter rodado antes desta).
+UPDATE movesos_versions SET status = IF(id = (SELECT id FROM (SELECT id FROM movesos_versions WHERE product = 'erp' ORDER BY published_at DESC, id DESC LIMIT 1) last), 'current', 'archived') WHERE product = 'erp';
 UPDATE movesos_versions SET status = IF(version = '1.2.0', 'current', 'archived') WHERE product = 'leituras' AND NOT EXISTS (SELECT 1 FROM (SELECT id FROM movesos_versions WHERE product = 'leituras' AND created_by IS NOT NULL AND published_at > '2026-12-06 23:00:00') manual);
