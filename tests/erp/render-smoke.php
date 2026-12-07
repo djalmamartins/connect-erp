@@ -539,6 +539,16 @@ foreach ($catalog['pages'] as $id => $page) {
         $dupPreview = \Source\Services\Erp\MonthlyBillingPreview::assemble([1 => ['label' => 'A-101', 'active' => true]], [$item(), $item(['source' => 'draft', 'entry_id' => null])], []);
         $html = $render('pages/finance/billing-preview', $layoutData->invoke($panel, $user, 'CN-025', $pvData(['preview' => ['condominium_id' => 7, 'competence' => '2026-12', 'previous_competence' => '2026-11'] + $dupPreview])));
         $assert(str_contains($html, 'Em dobro?') && str_contains($html, 'possível cobrança em dobro'), 'CN-025: possível cobrança em dobro na unidade');
+        $html = $render('pages/finance/billing-preview', $layoutData->invoke($panel, $user, 'CN-025', $pvData()));
+        $assert(!str_contains($html, 'data-erp-billing-issue') && !str_contains($html, 'Emitir boletos'), 'CN-025: sem erp.bank_charges.manage, sem emissão em lote');
+        $issuePreview = \Source\Services\Erp\MonthlyBillingPreview::assemble([1 => ['label' => 'A-101', 'active' => true], 2 => ['label' => 'A-102', 'active' => true]],
+            [$item(), $item(['unit_id' => 2, 'source' => 'draft', 'entry_id' => null])], []);
+        $html = $render('pages/finance/billing-preview', $layoutData->invoke($panel, $user, 'CN-025', $pvData(['previewCanIssue' => true,
+            'preview' => ['condominium_id' => 7, 'competence' => '2026-12', 'previous_competence' => '2026-11'] + $issuePreview])));
+        $assert(str_contains($html, 'data-erp-billing-issue data-api=') && str_contains($html, '/api/v1/bank-charges/units') && (bool)preg_match('~name=[\x27"]csrf[\x27"]~', $html)
+            && str_contains($html, 'data-billing-issue-all') && str_contains($html, 'id="billing-issue"') && substr_count($html, 'data-billing-issue-unit') === 2
+            && (bool)preg_match('~value="2" data-billing-issue-unit disabled~', $html) && !preg_match('~value="1" data-billing-issue-unit disabled~', $html),
+            'CN-025: marcar unidades e emitir os boletos de uma vez; unidade com algo a emitir não marca (ADR 0792)');
         $html = $render('pages/finance/billing-preview', $layoutData->invoke($panel, $user, 'CN-025', $pvData(['previewUnit' => null])));
         $assert(!str_contains($html, 'id="bp-detail"'), 'CN-025: detalhe só com ?unidade');
         continue;

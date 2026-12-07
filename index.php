@@ -163,6 +163,8 @@ $route->post("/invoices/{id}/cancel", "Invoices:cancel", null, \Source\Support\M
 $route->post("/invoices/{id}/bank-charges", "Banking:issueInvoice", null, \Source\Support\Middleware\ApiAuthenticated::class);
 // Boletos, remessas, retorno e fila de divergências (ADR 0035 e 0156): sandbox interno ou Inter (sandbox do banco).
 $route->get("/bank-charges", "Banking:index", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/bank-charges/issuable", "Banking:issuable", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/bank-charges/units", "Banking:issueUnits", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/bank-charges", "Banking:store", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/bank-charges/{id}", "Banking:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/bank-charges/{id}/refresh", "Banking:refresh", null, \Source\Support\Middleware\ApiAuthenticated::class);
