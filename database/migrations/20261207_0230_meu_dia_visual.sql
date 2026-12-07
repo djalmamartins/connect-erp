@@ -1,7 +1,7 @@
--- ADR 0797: visual novo do app Meu Dia 1.7.0 e a Central de Ajuda dele, ERP 1.9.59. Só registra as versões em Studio > Versões.
+-- ADR 0797: visual novo do app Meu Dia 1.7.0 e a Central de Ajuda dele, ERP 1.9.60. Só registra as versões em Studio > Versões.
 -- Idempotente; versões publicadas à mão no Studio não são alteradas.
 INSERT INTO movesos_versions (product,version,name,notes,status,created_by,published_at) VALUES
-('erp','1.9.59','Ajuda do app Meu Dia novo','Por que subiu: Melhoria pedida pelo Djalma.
+('erp','1.9.60','Ajuda do app Meu Dia novo','Por que subiu: Melhoria pedida pelo Djalma.
 
 O que mudou:
 - Os artigos do app Meu Dia na Central de Ajuda foram reescritos para o visual novo, com fotos novas das telas.','archived',NULL,'2026-12-07 02:30:00'),
@@ -22,4 +22,4 @@ ON DUPLICATE KEY UPDATE
   name = IF(created_by IS NULL AND name = 'Fundação', VALUES(name), name);
 
 UPDATE movesos_versions SET status = IF(version = '1.7.0', 'current', 'archived') WHERE product = 'meudia' AND NOT EXISTS (SELECT 1 FROM (SELECT id FROM movesos_versions WHERE product = 'meudia' AND created_by IS NOT NULL AND published_at > '2026-12-07 02:30:00') manual);
-UPDATE movesos_versions SET status = IF(version = '1.9.59', 'current', 'archived') WHERE product = 'erp' AND NOT EXISTS (SELECT 1 FROM (SELECT id FROM movesos_versions WHERE product = 'erp' AND created_by IS NOT NULL AND published_at > '2026-12-07 02:30:00') manual);
+UPDATE movesos_versions SET status = IF(version = '1.9.60', 'current', 'archived') WHERE product = 'erp' AND NOT EXISTS (SELECT 1 FROM (SELECT id FROM movesos_versions WHERE product = 'erp' AND created_by IS NOT NULL AND published_at > '2026-12-07 02:30:00') manual);
