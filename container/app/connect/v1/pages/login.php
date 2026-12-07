@@ -9,7 +9,7 @@ $this->layout('partials/bare');
     <?php if (!empty($notice)): ?><div class="app-flash" role="status"><div class="info"><?= $this->e($notice) ?></div></div><?php endif; ?>
     <?php if ($appFlash = flash()): ?><div class="app-flash" role="status"><?= $appFlash ?></div><?php endif; ?>
     <form method="post" action="<?= app_url('/login') ?>" class="app-form app-card">
-        <?= csrf_input() ?>
+        <?= csrf_input() ?><?= human_check_fields('login') ?>
         <label class="app-field">E-mail <input type="email" name="email" value="<?= $this->e($email) ?>" autocomplete="username" required></label>
         <label class="app-field">Senha <input type="password" name="password" autocomplete="current-password" required></label>
         <label class="app-check"><input type="checkbox" name="save" value="1"<?= $email !== '' ? ' checked' : '' ?>> Lembrar meu e-mail</label>

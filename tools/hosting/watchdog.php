@@ -5,7 +5,7 @@ declare(strict_types=1);
 /**
  * Vigia da hospedagem (ADR 0333): php tools/hosting/watchdog.php [--dry-run]
  * Roda de hora em hora pelo tools/hosting/cron.sh (grupo "hora"). Lê o sinal de vida das rotinas do cron, conta os avisos
- * da fila que falharam nas últimas 24 horas, o disco perto do limite do plano, o certificado HTTPS (ADR 0336) e o certificado dos bancos (ADR 0352) e manda um e-mail para ALERT_EMAIL quando algo muda (ou a cada 12 horas
+ * da fila que falharam nas últimas 24 horas, o disco perto do limite do plano, o certificado HTTPS (ADR 0336), o certificado dos bancos (ADR 0352) e ataque de senhas em massa (ADR 0799) e manda um e-mail para ALERT_EMAIL quando algo muda (ou a cada 12 horas
  * enquanto continuar). Sem ALERT_EMAIL, ou com --dry-run, só escreve no log do cron. Não envia nada para morador.
  */
 
@@ -43,6 +43,17 @@ if (!isset($problemsExtra)) {
             LEFT JOIN condominiums co ON co.id = a.condominium_id
             WHERE c.certificate_expires_on IS NOT NULL")->fetchAll(\PDO::FETCH_ASSOC);
         $problems += HostingWatchdog::bankCertProblems($rows, $now);
+    } catch (\Throwable $error) {
+        // Sem a tabela (instalação antiga) o vigia segue com o resto.
+    }
+}
+
+// Ataque de senhas em massa (ADR 0799): cada senha errada grava uma linha da conta e uma do IP.
+if (!isset($problemsExtra)) {
+    try {
+        $stmt = \Source\Core\Connect::getInstance()->prepare("SELECT COUNT(*) FROM auth_throttle_events WHERE scope IN ('login', '2fa') AND created_at > :since");
+        $stmt->execute(['since' => $now - 3600]);
+        $problems += HostingWatchdog::loginAttackProblems(intdiv((int)$stmt->fetchColumn(), 2));
     } catch (\Throwable $error) {
         // Sem a tabela (instalação antiga) o vigia segue com o resto.
     }

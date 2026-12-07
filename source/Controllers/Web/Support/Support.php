@@ -52,6 +52,7 @@ class Support extends Controller
         };
         if (!$this->validWidgetRequest($data)) { $reply(false, 'A página expirou. Atualize e envie de novo.'); return; }
         if (!empty($data['website'])) { $reply(true, 'Mensagem enviada.'); return; }
+        if (($robot = human_check($data, 'support')) !== null) { $reply(false, $robot); return; }
         if (request_limit('public_support_message', 5, 3600)) { $reply(false, 'Muitas mensagens em pouco tempo. Aguarde um pouco e tente de novo.'); return; }
 
         $name = mb_substr(trim(strip_tags((string)($data['name'] ?? ''))), 0, 160);
@@ -152,6 +153,7 @@ class Support extends Controller
         header('Content-Type: application/json; charset=utf-8');
         if (!$this->validWidgetRequest($data)) { echo json_encode(['success' => false, 'message' => 'Sessão expirada. Reabra o atendimento.']); return; }
         if (!empty($data['website'])) { echo json_encode(['success' => true]); return; }
+        if (($robot = human_check($data, 'widget')) !== null) { echo json_encode(['success' => false, 'message' => $robot]); return; }
         if (request_limit('public_helpdesk_widget', 5, 3600)) { echo json_encode(['success' => false, 'message' => 'Limite de solicitações atingido. Aguarde antes de tentar novamente.']); return; }
 
         $name = mb_substr(trim(strip_tags((string)($data['name'] ?? ''))), 0, 160);
