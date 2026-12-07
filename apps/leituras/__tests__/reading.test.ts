@@ -9,9 +9,16 @@ import {
   formatReading,
   guessReading,
   issueTag,
-  nextMeter,
+  maskReading,
+  byUnit,
+  groupByUnit,
+  matchUnit,
+  shortUnit,
+  unitDone,
+  unitSiblings,
   parseReading,
   toInput,
+  toMaskedInput,
   type MeterState,
 } from '../src/lib/reading';
 
@@ -78,19 +85,52 @@ describe('números lidos na foto', () => {
   });
 });
 
-describe('próximo relógio', () => {
-  const meter = (id: number, kind: Meter['kind']): Meter => ({
-    meter_id: id, kind, unit: 'm³', number: `H${id}`, where: null, unit_id: id, unit_label: `Apto ${id}`, previous_reading: 0, previous_read_on: null, average: null, reading: null, issues: [],
+describe('unidades do prédio (ADR 0788)', () => {
+  const meter = (id: number, kind: Meter['kind'], unit: number | null, label: string): Meter => ({
+    meter_id: id, kind, unit: 'm³', number: `H${id}`, where: null, unit_id: unit, unit_label: label, previous_reading: 0, previous_read_on: null, average: null, reading: null, issues: [],
   });
-  const meters = [meter(1, 'agua'), meter(2, 'agua'), meter(3, 'agua'), meter(4, 'gas')];
+  // Como o ERP manda: todos os de água e depois todos os de gás.
+  const meters = [
+    meter(1, 'agua', 101, '101'), meter(2, 'agua', 102, '102'), meter(3, 'agua', 1001, '1001'), meter(4, 'agua', 201, '201'),
+    meter(5, 'gas', 101, '101'), meter(6, 'gas', 102, '102'), meter(7, 'gas', 201, '201'), meter(8, 'agua', null, ''),
+  ];
 
-  it('segue no mesmo tipo, volta para os que ficaram para trás e passa ao outro tipo', () => {
-    const state = (done: number[]) => (m: Meter): MeterState => (done.includes(m.meter_id) ? 'done' : 'todo');
-    expect(nextMeter(meters, state([]), null)?.meter_id).toBe(1);
-    expect(nextMeter(meters, state([1]), 1)?.meter_id).toBe(2);
-    expect(nextMeter(meters, state([2, 3]), 3)?.meter_id).toBe(1);
-    expect(nextMeter(meters, state([1, 2, 3]), 3)?.meter_id).toBe(4);
-    expect(nextMeter(meters, state([1, 2, 3, 4]), 4)).toBeNull();
+  it('ordem natural por unidade, água antes do gás, área comum no fim', () => {
+    expect(byUnit(meters).map((m) => m.meter_id)).toEqual([1, 5, 2, 6, 4, 7, 3, 8]);
+    expect(unitSiblings(meters, meters[0]).map((m) => m.kind)).toEqual(['agua', 'gas']);
+  });
+
+  it('agrupa por unidade, do térreo para cima ou do alto para baixo', () => {
+    const up = groupByUnit(meters, 'up');
+    expect(up.map((g) => g.label)).toEqual(['101', '102', '201', '1001', 'Área comum · H8']);
+    expect(up[0].meters.map((m) => m.kind)).toEqual(['agua', 'gas']);
+    expect(groupByUnit(meters, 'down').map((g) => g.label)).toEqual(['1001', '201', '102', '101', 'Área comum · H8']);
+  });
+
+  it('duplex: gás e água da mesma unidade ficam juntos para escolher qualquer um', () => {
+    const duplex = [meter(1, 'gas', 7, 'Cobertura 1'), meter(2, 'agua', 7, 'Cobertura 1')];
+    expect(groupByUnit(duplex)[0].meters.map((m) => m.kind)).toEqual(['agua', 'gas']);
+  });
+
+  it('nome curto no quadrado: número grande e bloco pequeno', () => {
+    expect(shortUnit('A - 101')).toEqual({ main: '101', sub: 'A' });
+    expect(shortUnit('Bloco A · Apto 103')).toEqual({ main: '103', sub: 'Bloco A' });
+    expect(shortUnit('Casa 3')).toEqual({ main: 'Casa 3', sub: '' });
+  });
+
+  it('unidade lida quando todos os relógios do recorte estão no ERP ou esperando envio', () => {
+    const [g101] = groupByUnit(meters);
+    const st = (map: Record<number, MeterState>) => (m: Meter): MeterState => map[m.meter_id] ?? 'todo';
+    expect(unitDone(g101, st({ 1: 'done' }))).toBe(false);
+    expect(unitDone(g101, st({ 1: 'done', 5: 'pending' }))).toBe(true);
+    expect(unitDone(g101, st({ 1: 'done', 5: 'skipped' }))).toBe(false);
+  });
+
+  it('busca pelo número da unidade', () => {
+    const [g101, , , g1001] = groupByUnit(meters);
+    expect(matchUnit(g1001, '1001')).toBe(true);
+    expect(matchUnit(g101, '1001')).toBe(false);
+    expect(matchUnit(g101, ' ')).toBe(true);
   });
 });
 
@@ -100,5 +140,38 @@ describe('textos', () => {
     expect(distanceLabel(1240)).toBe('1,2 km daqui');
     expect(distanceLabel(null)).toBe('');
     expect(competenceLabel('2026-11')).toBe('Novembro de 2026');
+  });
+});
+
+describe('vírgula automática ao digitar (ADR 0784)', () => {
+  it('água e gás: a vírgula entra sozinha antes dos 3 últimos dígitos', () => {
+    expect(maskReading('1', 3)).toBe('0,001');
+    expect(maskReading('0,0012', 3)).toBe('0,012');
+    expect(maskReading('1234567', 3)).toBe('1234,567');
+    expect(maskReading('00012345', 3)).toBe('12,345');
+    expect(parseReading(maskReading('00012345', 3))).toBe(12.345);
+  });
+
+  it('apagar volta os dígitos e apagar tudo deixa vazio', () => {
+    expect(maskReading('1234,56', 3)).toBe('123,456');
+    expect(maskReading('0,00', 3)).toBe('');
+    expect(maskReading('', 3)).toBe('');
+  });
+
+  it('no máximo 9 inteiros e 3 decimais', () => {
+    expect(maskReading('1234567890123', 3)).toBe('123456789,012');
+  });
+
+  it('energia: sem vírgula automática, aceita uma vírgula digitada', () => {
+    expect(maskReading('12345', 0)).toBe('12345');
+    expect(maskReading('123.4.5', 0)).toBe('123,45');
+  });
+
+  it('número salvo ou lido na foto já entra na máscara', () => {
+    expect(toMaskedInput(1234.5, 3)).toBe('1234,500');
+    expect(toMaskedInput(0.5, 3)).toBe('0,500');
+    expect(toMaskedInput(0, 3)).toBe('0,000');
+    expect(toMaskedInput(1234.5, 0)).toBe('1234,5');
+    expect(toMaskedInput(null, 3)).toBe('');
   });
 });

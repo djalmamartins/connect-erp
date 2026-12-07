@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiError } from '../../src/api/client';
 import type { Bill, Day, DayEvent, OverdueItem, Routine, Ticket } from '../../src/api/team';
@@ -21,6 +21,8 @@ import { dialog } from '../../src/ui/Dialog';
 import { OfflineBanner } from '../../src/ui/OfflineBanner';
 import { PersonAvatar } from '../../src/ui/PersonAvatar';
 import { Body, Card, Empty, ErrorBox, IconRow, Loading, Screen, SectionTitle } from '../../src/ui/kit';
+import { dayWithPending, SAVED_TOAST, useOfflineApi, wasSaved } from '../../src/lib/meuDiaOffline';
+import { useOutbox } from '../../src/lib/OutboxContext';
 
 /**
  * Hoje: o dia de trabalho, igual à tela /meu-dia do ERP.
@@ -28,7 +30,10 @@ import { Body, Card, Empty, ErrorBox, IconRow, Loading, Screen, SectionTitle } f
  * (ADR 0658). Os dias passados com pendência ficam vermelhos na faixa de dias.
  */
 export default function Today() {
-  const { api, me } = useAuth();
+  const { me } = useAuth();
+  // Concluir, adiar e rotina passam pela caixa de saída: sem internet ficam guardados no celular (ADR 0791).
+  const api = useOfflineApi();
+  const outbox = useOutbox();
   const { person } = usePerson();
   const params = useLocalSearchParams<{ date?: string }>();
   const [date, setDate] = useState<string | undefined>(typeof params.date === 'string' ? params.date : undefined);
@@ -39,6 +44,14 @@ export default function Today() {
   const personId = person && person.id !== me?.id ? person.id : null;
   // Sem internet, mostra a última cópia deste dia guardada no aparelho (ADR 0669).
   const { day, staleAt } = useDay(date, personId);
+
+  // Uma ação guardada chegou ao ERP: atualiza o dia.
+  const waitingBefore = useRef(outbox.waiting);
+  useEffect(() => {
+    if (outbox.waiting < waitingBefore.current) void day.reload();
+    waitingBefore.current = outbox.waiting;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [outbox.waiting]);
 
   // Ao voltar para a aba (por exemplo, depois de criar uma tarefa), atualiza.
   useFocusEffect(
@@ -55,7 +68,7 @@ export default function Today() {
   }, [day.data, personId]);
 
   if (day.loading && !day.data) return <Loading />;
-  const d = day.data;
+  const d = day.data ? dayWithPending(day.data, outbox.state.items) : null;
   const isToday = !!d && d.date === d.today;
   const title = d ? relativeDay(d.date, d.today) : 'Hoje';
 
@@ -94,8 +107,8 @@ export default function Today() {
       const ok = await dialog.confirm({ title: item.title, message: `${lateLabel(item.days_late)}. Marcar como concluída?`, confirm: 'Concluir', tone: 'info', undo: true });
       if (ok) {
         try {
-          await api.setStatus(item.id, 'completed');
-          dialog.toast('Concluída');
+          const r = await api.setStatus(item.id, 'completed');
+          dialog.toast(wasSaved(r) ? SAVED_TOAST : 'Concluída');
           await day.reload();
         } catch (e) {
           await dialog.notice({ title: 'Não deu certo', message: e instanceof ApiError ? e.message : 'Tente de novo.', tone: 'error' });
@@ -153,7 +166,7 @@ export default function Today() {
       }
     >
       {day.error && !d ? <ErrorBox error={day.error} onRetry={day.reload} /> : null}
-      {staleAt && d ? <OfflineBanner savedAt={staleAt} /> : null}
+      {d ? <OfflineBanner staleAt={staleAt} waiting={outbox.waiting} noun={["ação guardada", "ações guardadas"]} /> : null}
       {d ? <DayBody d={d} isToday={isToday} onPick={setDate} onEvent={changeStatus} onLate={openLate} onSchedule={openTicket} onBill={openBill} onRoutine={openRoutine} /> : null}
     </Screen>
   );

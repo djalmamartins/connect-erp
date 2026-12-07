@@ -3,10 +3,11 @@ import { router, type Href } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import type { Kind } from '../../src/api/leituras';
 import { useWork } from '../../src/lib/WorkContext';
-import { competenceLabel, distanceLabel, KIND_LABEL, KIND_METER, nextMeter } from '../../src/lib/reading';
+import { competenceLabel, distanceLabel, groupByUnit, KIND_LABEL } from '../../src/lib/reading';
 import { colors, fonts, space } from '../../src/theme';
 import { dialog } from '../../src/ui/Dialog';
 import { Body, Button, Card, ErrorBox, Loading, Screen } from '../../src/ui/kit';
+import { OfflineBanner } from '../../src/ui/OfflineBanner';
 import { KindProgress } from '../../src/ui/parts';
 
 const KINDS: Kind[] = ['agua', 'gas', 'energia'];
@@ -17,7 +18,9 @@ export default function Inicio() {
   const { building, buildings, route, competence } = work;
   const pending = work.pendingFor(building?.id ?? null);
 
-  const next = route ? nextMeter(route.meters, work.meterState) : null;
+  // Sem sequência (ADR 0788): quanto falta e a pessoa escolhe a unidade na aba Prédio.
+  const missing = route ? route.meters.filter((m) => work.meterState(m) === 'todo').length : 0;
+  const missingUnits = route ? groupByUnit(route.meters).filter((g) => g.meters.some((m) => work.meterState(m) === 'todo')).length : 0;
   // Progresso: o que o ERP já tem mais o que está guardado no celular esperando envio.
   const progress = (kind: Kind) => {
     const base = route?.kinds[kind] ?? building?.kinds[kind];
@@ -36,8 +39,8 @@ export default function Inicio() {
     });
     if (!ok) return;
     try {
-      const saved = await work.markHere();
-      dialog.toast(saved ? 'Localização do prédio guardada' : 'O prédio já tinha localização');
+      const result = await work.markHere();
+      dialog.toast(result === 'saved' ? 'Localização do prédio guardada' : result === 'later' ? 'Guardada no celular: vai quando o sinal voltar' : 'O prédio já tinha localização');
     } catch {
       await dialog.notice({ title: 'Não deu para guardar', message: 'Confira a internet e a localização do celular e tente de novo.', tone: 'error' });
     }
@@ -53,6 +56,7 @@ export default function Inicio() {
         void work.refreshBuildings();
       }}
     >
+      <OfflineBanner staleAt={work.staleAt} waiting={work.waiting} noun={['leitura guardada', 'leituras guardadas']} />
       {work.buildingsError ? <ErrorBox error={work.buildingsError} onRetry={() => void work.refreshBuildings()} /> : null}
 
       <Card style={styles.where} onPress={() => router.push('/escolher' as Href)} accessibilityLabel="Trocar o prédio">
@@ -73,9 +77,9 @@ export default function Inicio() {
               <Text style={styles.name}>Escolha o prédio</Text>
               <Text style={styles.small}>
                 {buildings && buildings.length === 0
-                  ? 'Nenhum prédio com relógio cadastrado no seu acesso.'
+                  ? 'Nenhum prédio liberado para o seu acesso.'
                   : work.position
-                    ? 'Nenhum prédio com localização perto daqui.'
+                    ? 'Nenhum prédio perto daqui. Toque para escolher na lista.'
                     : 'Sem a localização do celular. Toque para escolher na lista.'}
               </Text>
             </>
@@ -91,7 +95,13 @@ export default function Inicio() {
         </Card>
       ) : null}
 
-      {building ? (
+      {building && building.meters === 0 ? (
+        <Card style={styles.hint}>
+          <Body muted style={styles.hintText}>
+            Este prédio ainda não tem relógio cadastrado. Cadastre os relógios no ERP, em Operacional › Relógios, e puxe esta tela para atualizar.
+          </Body>
+        </Card>
+      ) : building ? (
         work.routeError ? (
           <ErrorBox error={work.routeError} onRetry={() => void work.reloadRoute()} />
         ) : !route ? (
@@ -115,13 +125,13 @@ export default function Inicio() {
                 ),
               )}
             </Card>
-            {next ? (
+            {missing > 0 ? (
               <Card>
-                <Text style={styles.small}>Próximo relógio</Text>
+                <Text style={styles.small}>Falta ler</Text>
                 <Text style={styles.next}>
-                  {next.unit_label} · {KIND_LABEL[next.kind]}
+                  {missing} relógio(s) em {missingUnits} unidade(s)
                 </Text>
-                <Text style={styles.small}>{[`${KIND_METER[next.kind]} nº ${next.number}`, next.where].filter(Boolean).join(' · ')}</Text>
+                <Text style={styles.small}>Escolha a unidade em que você está, na ordem que preferir.</Text>
               </Card>
             ) : (
               <Card>
@@ -129,9 +139,7 @@ export default function Inicio() {
                 <Body muted>{pending.length > 0 ? `${pending.length} leitura(s) esperando envio na aba Enviar.` : 'As leituras do mês já estão no ERP.'}</Body>
               </Card>
             )}
-            {next && !route.closed ? (
-              <Button title="Fazer leitura" onPress={() => router.push(`/leitura/${next.meter_id}` as Href)} />
-            ) : null}
+            {missing > 0 && !route.closed ? <Button title="Escolher a unidade" onPress={() => router.push('/predios' as Href)} /> : null}
           </>
         )
       ) : null}

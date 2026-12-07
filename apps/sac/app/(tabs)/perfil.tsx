@@ -6,9 +6,11 @@ import { colors, fonts, space } from '../../src/theme';
 import { dialog } from '../../src/ui/Dialog';
 import { Body, Button, Card, IconRow, Screen } from '../../src/ui/kit';
 import { PersonAvatar } from '../../src/ui/PersonAvatar';
+import { useOutbox } from '../../src/lib/OutboxContext';
 
 export default function Perfil() {
   const { me, logout } = useAuth();
+  const outbox = useOutbox();
   return (
     <Screen title="Perfil" tab>
       <Card>
@@ -31,7 +33,11 @@ export default function Perfil() {
         title="Sair deste aparelho"
         variant="danger"
         onPress={async () => {
-          if (await dialog.confirm({ title: 'Sair do SAC?', message: 'Este celular deixa de receber os avisos dos chamados.', confirm: 'Sair' })) {
+          const waiting = outbox.state.items.length;
+          const message = waiting > 0
+            ? `${waiting} envio(s) guardado(s) sem internet ainda não chegaram ao ERP e serão apagados deste celular.`
+            : 'Este celular deixa de receber os avisos dos chamados.';
+          if (await dialog.confirm({ title: 'Sair do SAC?', message, confirm: 'Sair' })) {
             await logout();
           }
         }}

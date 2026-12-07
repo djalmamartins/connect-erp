@@ -14,6 +14,8 @@ import { ARRIVAL_STEPS, type ArrivalStepId, arrivalKey, type MapApp, mapsUrl, re
 import { colors, fonts, radius, space } from '../../src/theme';
 import { dialog } from '../../src/ui/Dialog';
 import { Button, Card, CardTitle, Empty, ErrorBox, Field, IconRow, Loading, Screen, SectionTitle } from '../../src/ui/kit';
+import { useCopy } from '../../src/lib/meuDiaOffline';
+import { isOfflineError } from '../../src/lib/offlineCopy';
 
 /**
  * Painel da visita (ADR 0662): antes de entrar no prédio, o que acompanhar (chamados abertos, documentos e
@@ -29,7 +31,9 @@ export default function VisitScreen() {
   const [noteAsk, setNoteAsk] = useState<string | null>(null);
   const [checkinNote, setCheckinNote] = useState('');
   const id = Number(params.id);
-  const panel = useResource(() => api.visit(id), [id]);
+  // Sem internet, o Painel da visita abre com a última cópia (ADR 0791).
+  const copy = useCopy();
+  const panel = useResource(() => copy.withCopy(`visit:${id}`, () => api.visit(id)), [id]);
   const today = dayKey(new Date());
   const key = arrivalKey(id, today);
   const [done, setDone] = useState<ArrivalStepId[]>([]);
@@ -87,6 +91,13 @@ export default function VisitScreen() {
     } catch (e) {
       if (e instanceof ApiError && e.fields.checkin_note) {
         setNoteAsk(e.fields.checkin_note);
+      } else if (isOfflineError(e)) {
+        // Começar precisa do ERP para montar a lista de itens; depois de começada, a vistoria segue sem sinal.
+        await dialog.notice({
+          title: 'Sem internet para começar',
+          message: 'Para começar a vistoria o app precisa de sinal uma vez (o ERP monta a lista de itens). Ache um ponto com sinal, comece e depois continue sem internet: as respostas e as fotos ficam guardadas no celular.',
+          tone: 'info',
+        });
       } else {
         await dialog.notice({ title: 'Não deu para iniciar', message: e instanceof ApiError ? e.message : 'Tente de novo.', tone: 'error' });
       }

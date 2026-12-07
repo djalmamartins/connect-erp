@@ -13,6 +13,8 @@ import { colors, fonts, radius, space } from '../../src/theme';
 import { Card, ErrorBox, Loading, Screen } from '../../src/ui/kit';
 import { OfflineBanner } from '../../src/ui/OfflineBanner';
 import { EVENT_TONE } from '../../src/ui/tones';
+import { dayWithPending, useOfflineApi } from '../../src/lib/meuDiaOffline';
+import { useOutbox } from '../../src/lib/OutboxContext';
 
 /**
  * Semana: de segunda a domingo, com os compromissos de cada dia nas cores de Hoje (ADR 0665). Tocar no compromisso abre o
@@ -20,7 +22,9 @@ import { EVENT_TONE } from '../../src/ui/tones';
  * Contas a pagar da semana (ADR 0706): cada uma no dia do vencimento, com o mesmo menu de Hoje (Paguei, Caiu, Não caiu).
  */
 export default function Week() {
-  const { api, me } = useAuth();
+  const { me } = useAuth();
+  const api = useOfflineApi();
+  const outbox = useOutbox();
   const { person } = usePerson();
   const [anchor, setAnchor] = useState<string | undefined>(undefined);
   const personId = person && person.id !== me?.id ? person.id : null;
@@ -34,7 +38,7 @@ export default function Week() {
   );
 
   if (week.loading && !week.data) return <Loading />;
-  const d = week.data;
+  const d = week.data ? dayWithPending(week.data, outbox.state.items) : null;
   const late = d ? overdueItems(d) : [];
   const first = d?.week[0]?.date;
   const last = d?.week[6]?.date;
@@ -49,7 +53,7 @@ export default function Week() {
       onRefresh={week.reload}
     >
       {week.error && !d ? <ErrorBox error={week.error} onRetry={week.reload} /> : null}
-      {staleAt && d ? <OfflineBanner savedAt={staleAt} /> : null}
+      {d ? <OfflineBanner staleAt={staleAt} waiting={outbox.waiting} noun={["ação guardada", "ações guardadas"]} /> : null}
       {d ? (
         <>
           <View style={styles.nav}>
