@@ -105,7 +105,7 @@ final class MonthlyBillingPreview
 
         $stmt = $this->pdo->prepare("SELECT m.unit_id, m.kind, m.number, r.consumption, r.amount_cents
             FROM erp_meter_readings r JOIN erp_meters m ON m.id = r.meter_id
-            WHERE r.condominium_id = ? AND r.competence = ? AND r.entry_id IS NULL AND r.amount_cents > 0
+            WHERE r.condominium_id = ? AND r.competence = ? AND r.entry_id IS NULL AND r.amount_cents > 0 AND m.deleted_at IS NULL
             ORDER BY r.id");
         $stmt->execute([$condominiumId, $month]);
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
@@ -137,7 +137,7 @@ final class MonthlyBillingPreview
         }
         $stmt = $this->pdo->prepare("SELECT r.competence, m.kind, COUNT(DISTINCT m.unit_id) AS units, SUM(r.amount_cents) AS cents
             FROM erp_meter_readings r JOIN erp_meters m ON m.id = r.meter_id
-            WHERE r.condominium_id = ? AND r.entry_id IS NULL AND (r.amount_cents > 0 OR r.consumption > 0)
+            WHERE r.condominium_id = ? AND r.entry_id IS NULL AND (r.amount_cents > 0 OR r.consumption > 0) AND m.deleted_at IS NULL
             GROUP BY r.competence, m.kind ORDER BY r.competence DESC, m.kind LIMIT 12");
         $stmt->execute([$condominiumId]);
         return array_map(static fn (array $r): array => ['competence' => (string)$r['competence'], 'kind' => (string)$r['kind'],
@@ -215,8 +215,8 @@ final class MonthlyBillingPreview
 
     /**
      * Possível cobrança em dobro na unidade (pedido do Djalma, 06/12/2026): duas cobranças na mesma coluna com o mesmo
-     * valor (a mesma fatura emitida e ainda em preparação, a mesma cota lançada duas vezes). Água, gás e energia ficam de
-     * fora, porque a unidade pode ter mais de um relógio. É só um aviso: quem confere decide.
+     * valor (a mesma fatura emitida e ainda em preparação, a mesma cota lançada duas vezes) e duas contas de água, gás ou
+     * energia no mês (um relógio ativo por unidade e tipo, ADR 0792). É só um aviso: quem confere decide.
      *
      * @param list<array{column:string, amount_cents:int}> $items
      * @return list<string> colunas repetidas
@@ -225,8 +225,17 @@ final class MonthlyBillingPreview
     {
         $seen = [];
         $dup = [];
+        $meters = [];
         foreach ($items as $item) {
-            if (in_array($item['column'], self::METERS, true) || $item['amount_cents'] === 0) {
+            if (in_array($item['column'], self::METERS, true)) {
+                // ADR 0792: um relógio ativo por unidade e tipo; duas águas no mês é cobrança em dobro.
+                $meters[$item['column']] = ($meters[$item['column']] ?? 0) + 1;
+                if ($meters[$item['column']] > 1) {
+                    $dup[$item['column']] = true;
+                }
+                continue;
+            }
+            if ($item['amount_cents'] === 0) {
                 continue;
             }
             $key = $item['column'] . "\0" . $item['amount_cents'];

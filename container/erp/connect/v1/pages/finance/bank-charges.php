@@ -38,7 +38,7 @@ $this->insert('components/layout/page-head', [
 ]);
 ?>
 <div class="erp-alert erp-alert--warning" role="note"><div><strong>Ambiente de testes.</strong> Só bancos de teste estão ligados: o sandbox interno (linha digitável começa com SANDBOX) e o ambiente de teste do Banco Inter e do Sicoob. Nenhum destes boletos pode ser pago e nenhum banco real recebe estes títulos.</div></div>
-<div class="erp-stack" data-erp-bank-charges data-api="<?= $this->e(url('/api/v1/bank-charges')) ?>" data-entries-api="<?= $this->e(url('/api/v1/entries')) ?>" data-accounts-api="<?= $this->e(url('/api/v1/bank-accounts')) ?>" data-units-api="<?= $this->e(url('/api/v1/units')) ?>">
+<div class="erp-stack" data-erp-bank-charges data-api="<?= $this->e(url('/api/v1/bank-charges')) ?>" data-entries-api="<?= $this->e(url('/api/v1/entries')) ?>" data-issuable-api="<?= $this->e(url('/api/v1/bank-charges/issuable')) ?>" data-accounts-api="<?= $this->e(url('/api/v1/bank-accounts')) ?>" data-units-api="<?= $this->e(url('/api/v1/units')) ?>">
     <?= csrf_input() ?>
     <form class="erp-filters" method="get" action="<?= $this->e($route) ?>" aria-label="Filtrar boletos">
         <div class="erp-field"><label for="chg-q">Buscar</label><input class="erp-input" type="search" id="chg-q" name="busca" maxlength="60" value="<?= $this->e($filters['busca']) ?>" placeholder="Nº do boleto, nosso número, unidade ou descrição"></div>
