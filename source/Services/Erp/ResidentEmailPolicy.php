@@ -18,6 +18,8 @@ use DateTimeImmutable;
  *  7. nota fiscal (NFS-e) da taxa, para quem pagou, quando o condomínio emite nota (nfse.issued, ADR 0764; o envio da
  *     nota por e-mail ao pagador é a decisão do Djalma de 14/11/2026 no plano das notas). Só sai nos condomínios
  *     obrigados (regime regular), uma vez por nota.
+ *  8. boleto do mês quando fica pronto (charge.ready, ADR 0801, decisão do Djalma em 07/12/2026: soma ao "vence hoje"),
+ *     só pelo envio "Enviar aos moradores" da Prévia da cobrança, no ritmo do Connect Talk, para quem autorizou cobrança por e-mail.
  * Os outros avisos para morador (boleto emitido, fatura, acordo, reserva, lista de espera, comunicado sem a marcação,
  * aviso de cobrança manual) não viram e-mail: entram na fila já cancelados e, se algum antigo estiver pendente, a fila cancela.
  * Regras puras, sem banco.
@@ -25,7 +27,7 @@ use DateTimeImmutable;
 final class ResidentEmailPolicy
 {
     /** Eventos da outbox que viram e-mail para o morador. */
-    public const ALLOWED = ['charge.due_today', 'charge.overdue', 'accountability.published', 'resident.invitation', 'announcement.email', 'nfse.issued'];
+    public const ALLOWED = ['charge.due_today', 'charge.overdue', 'accountability.published', 'resident.invitation', 'announcement.email', 'nfse.issued', 'charge.ready'];
 
     /** Dias de atraso em que o morador recebe aviso. */
     public const MILESTONES = [10, 15, 30, 45, 60];
@@ -37,7 +39,7 @@ final class ResidentEmailPolicy
     public const ACCOUNTABILITY_FROM_DAY = 5;
     public const ACCOUNTABILITY_TO_DAY = 10;
 
-    public const DISABLED_REASON = 'E-mail desligado para o morador (ADR 0601): ele só recebe boleto no vencimento, atraso com 10/15/30/45/60 dias, prestação de contas, convite, senha, o comunicado marcado para e-mail e a nota fiscal da taxa.';
+    public const DISABLED_REASON = 'E-mail desligado para o morador (ADR 0601): ele só recebe boleto no vencimento, atraso com 10/15/30/45/60 dias, prestação de contas, convite, senha, o comunicado marcado para e-mail, a nota fiscal da taxa e o boleto do mês quando fica pronto (ADR 0801).';
 
     public static function allows(string $eventType): bool
     {
