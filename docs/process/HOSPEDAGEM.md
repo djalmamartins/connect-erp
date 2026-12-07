@@ -183,6 +183,10 @@ Esperado: no primeiro, `aceitos` igual a 6 (limite por conta); no segundo, até 
 arquivo corta em 40). O seu IP fica bloqueado por 15 minutos depois do teste. Não rodar contra o servidor com moradores
 usando: quem estiver no mesmo IP do teste também fica bloqueado.
 
+Desde o ADR 0799, rode o teste com `CONNECT_BOT_GUARD=off` e as chaves `TURNSTILE_*` vazias no `.env` do servidor (a
+trava de robôs e o desafio da Cloudflare cortariam os pedidos antes do limite de login) e volte as duas logo depois.
+Proteção contra robôs e como ligar o Turnstile: `docs/security/SEGURANCA_ROBOS.md`.
+
 ## 10. Arquivos no OneDrive da Connect (ADR 0373/0374)
 
 Padrão: `DOCUMENT_STORAGE=local` (pasta privada do servidor). Para guardar os documentos, fotos de vistoria e fotos dos

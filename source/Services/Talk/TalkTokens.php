@@ -46,6 +46,7 @@ final class TalkTokens
         'charges.read' => ['2ª via do boleto', 'read'],
         'tickets.write' => ['Abrir, responder, transferir e encerrar chamados', 'write'],
         'staff.login' => ['Entrar no Talk com o usuário do ERP (login único, exige talk.access)', 'read'],
+        'people.write' => ['Cadastrar proprietário ou inquilino pelo Talk, em nome do atendente (exige o cadastro de pessoas dele)', 'write'],
         'dispatches.write' => ['Enviar os boletos do mês aos moradores pelo WhatsApp, no ritmo das Configurações (ADR 0801)', 'write'],
     ];
     /** O que o Talk já fazia antes dos escopos (tokens criados pelo terminal e o token que já existia). */

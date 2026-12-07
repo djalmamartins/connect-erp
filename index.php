@@ -22,6 +22,12 @@ $session = new Session();
 // Cabeçalhos de segurança de toda resposta (ADR 0355): sem moldura de outro site, nosniff, HSTS fora do lab.
 \Source\Support\SecurityHeaders::send(is_local_host());
 
+// Robôs (ADR 0799): scanner, robô de IA, sondagem de endereços e excesso de pedidos param aqui, antes das rotas.
+if (!\Source\Support\BotGuard::handle()) {
+    ob_end_flush();
+    return;
+}
+
 // Connect Talk (ADR 0620): as telas do Talk saíram do ERP; o Talk roda no Raspberry Pi e usa só a API /talk/...
 // Envio acima do post_max_size (ADR 0363): o PHP descarta o corpo inteiro; avisa o limite em vez de "sessão expirada".
 \Source\Support\OversizedPost::handle();
@@ -64,6 +70,7 @@ $route->delete("/team/app-sessions/current", "TeamApp:destroy");
 // consulta de cada título no banco antes de mudar qualquer estado.
 $route->post("/webhooks/bank/{adapter}/{secret}", "BankWebhook:receive");
 // Connect Talk, o atendimento por WhatsApp (ADR 0308): só o token de integração (Bearer ctk_...), sem sessão nem CSRF.
+$route->post("/talk/residents", "Talk:registerResident", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/people", "Talk:people", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->post("/talk/tickets", "Talk:open", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/tickets", "Talk:feed", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
@@ -72,6 +79,7 @@ $route->post("/talk/tickets/{id}/messages", "Talk:message", null, \Source\Suppor
 $route->post("/talk/tickets/{id}/transfer", "Talk:transfer", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->post("/talk/tickets/{id}/close", "Talk:close", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/charges", "Talk:charges", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
+$route->get("/talk/charges/{id}/pdf", "Talk:chargePdf", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/me", "Talk:me", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 // Envio dos boletos do mês pelo Talk (ADR 0801, escopo dispatches.write): pega os próximos no ritmo, devolve a situação, SAIR e PDF.
 $route->post("/talk/charge-dispatches/claim", "Talk:dispatchClaim", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
@@ -80,6 +88,8 @@ $route->get("/talk/charge-dispatches/items/{id}/pdf", "Talk:dispatchPdf", null, 
 $route->post("/talk/charge-dispatches/opt-out", "Talk:dispatchOptOut", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 // Login único (ADR 0359): o Talk troca o código do ERP pelo funcionário com talk.access e revalida de tempos em tempos.
 $route->post("/talk/staff/login", "Talk:staffLogin", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
+$route->post("/talk/staff/password-login", "Talk:staffPasswordLogin", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
+$route->post("/talk/staff/handoff", "Talk:staffHandoff", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/staff", "Talk:staffList", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/staff/{id}", "Talk:staffStatus", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/condominiums", "Talk:condominiums", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
@@ -924,6 +934,8 @@ $route->post("/verificar", "DocumentVerify:verify");
 $route->get("/prestacao/{token}", "AccountabilityLinkPublic:show");
 $route->get("/prestacao/{token}/documento/{attachment}", "AccountabilityLinkPublic:file");
 $route->get("/prestacao/{token}/pdf", "AccountabilityLinkPublic:pdf");
+// PDF da 2ª via que o Talk manda no WhatsApp (ADR 0757): sem login, link assinado de 7 dias, conferido de novo no download.
+$route->get("/boleto/{token}", "TalkBoletoPublic:pdf");
 $route->namespace(null);
 
 $moduleRole = Access::role(Auth::user());

@@ -8,6 +8,8 @@ use PDO;
 use Source\Core\Connect;
 use Source\Models\User;
 use Source\Services\CondominiumScope;
+use Source\Services\Erp\Banking\BankCharges;
+use Source\Services\Erp\BillingLetter;
 use Source\Services\Support\TicketError;
 use Source\Support\Audit;
 
@@ -20,6 +22,8 @@ use Source\Support\Audit;
  * - Só boletos registrados no banco (erp_bank_charges.status = registered) de contas a receber da unidade ainda em
  *   aberto, vencidos há no máximo 60 dias (mais antigos: o Talk passa para o Financeiro). No máximo 3, pelo vencimento.
  * - Cada consulta vai para a auditoria com o telefone mascarado. Nada é alterado.
+ * - PDF (ADR 0757): GET /api/v1/talk/charges/{id}/pdf com o mesmo morador e telefone. Só sai o PDF de um boleto que a
+ *   lista acima devolveria agora; o arquivo vem do banco pelo mesmo caminho do aplicativo do morador.
  */
 final class TalkCharges
 {
@@ -38,10 +42,49 @@ final class TalkCharges
 
     /**
      * @return list<array{id:int, condominium:string, unit:string, competence:string, due_on:string, amount_cents:int,
-     *   digitable_line:?string, pix_copy_paste:?string, portal_url:string}>
+     *   digitable_line:?string, pix_copy_paste:?string, portal_url:string, pdf_available:bool, download_url:?string}>
      * @throws TicketError 422 sem morador ou telefone; 404 quando o telefone não confere
      */
     public function open(?User $agent, int $residentId, string $phone, ?string $today = null): array
+    {
+        return $this->list($agent, $residentId, $phone, $today)[1];
+    }
+
+    /**
+     * PDF da 2ª via (ADR 0757): o boleto tem de estar na lista que o morador receberia agora (mesmo telefone, vínculo e
+     * prazo). Qualquer dúvida = 404 sem motivo. Banco sem PDF = DomainException (409 no controller).
+     *
+     * @param null|callable(int,int,int):string $download só para teste; padrão = BankCharges::residentPdf (canal talk)
+     * @param null|callable(int):string $letter só para teste; padrão = carta de cobrança do ERP (BillingLetter) quando o banco não tem PDF
+     * @throws TicketError 422/404 como open(); \DomainException; \RuntimeException quando o banco falha
+     */
+    public function pdf(?User $agent, int $chargeId, int $residentId, string $phone, ?string $today = null, ?callable $download = null, ?callable $letter = null): string
+    {
+        [$resident, $charges] = $this->list($agent, $residentId, $phone, $today);
+        if ($chargeId <= 0 || !in_array($chargeId, array_column($charges, 'id'), true)) {
+            throw new TicketError('charge_id', 'Boleto não encontrado.', 404);
+        }
+        $condominium = (int)$resident['condominium_id'];
+        $unit = (int)$resident['unit_id'];
+        $download ??= fn (int $id, int $c, int $u): string => (new BankCharges($this->pdo))->residentPdf($id, $c, $u, 'talk');
+        try {
+            return $download($chargeId, $condominium, $unit);
+        } catch (\DomainException $noBankPdf) {
+            // Banco sem PDF (sandbox ou banco que não fornece): o ERP gera a carta de cobrança, com a ficha do boleto,
+            // a linha digitável, o código de barras e o Pix (ADR 0317/0757). Só para o boleto já conferido acima.
+            if ($agent === null) {
+                throw $noBankPdf;
+            }
+            $letter ??= fn (int $id): string => (function () use ($agent, $id): string {
+                $service = new BillingLetter($this->pdo);
+                return $service->pdf($service->build($agent, $id));
+            })();
+            return $letter($chargeId);
+        }
+    }
+
+    /** @return array{0:array<string,mixed>, 1:list<array<string,mixed>>} morador conferido e os boletos dele */
+    private function list(?User $agent, int $residentId, string $phone, ?string $today): array
     {
         $digits = preg_replace('/\D/', '', $phone) ?? '';
         if ($residentId <= 0) {
@@ -59,7 +102,7 @@ final class TalkCharges
             throw new TicketError('resident_id', 'Morador não encontrado.', 404);
         }
         $from = date('Y-m-d', (int)strtotime($today . ' -' . self::MAX_OVERDUE_DAYS . ' days'));
-        $stmt = $this->pdo->prepare("SELECT b.id, b.due_on, b.amount_cents, b.digitable_line, b.pix_copy_paste, e.id AS entry_id, e.competence
+        $stmt = $this->pdo->prepare("SELECT b.id, b.due_on, b.amount_cents, b.digitable_line, b.pix_copy_paste, b.adapter, b.external_id, e.id AS entry_id, e.competence
             FROM erp_bank_charges b
             JOIN erp_entries e ON e.id = b.entry_id
             WHERE b.status = 'registered' AND b.condominium_id = :c AND b.due_on >= :from
@@ -68,6 +111,7 @@ final class TalkCharges
             ORDER BY b.due_on, b.id LIMIT " . self::MAX_ITEMS);
         $stmt->execute(['c' => $resident['condominium_id'], 'c2' => $resident['condominium_id'], 'u' => $resident['unit_id'], 'from' => $from]);
         $base = function_exists('app_url') ? rtrim((string)app_url('/boletos'), '/') : '/boletos';
+        $tokenId = isset(TalkTokens::current()['id']) ? (int)TalkTokens::current()['id'] : null;
         $out = [];
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
             $out[] = [
@@ -80,9 +124,14 @@ final class TalkCharges
                 'digitable_line' => $row['digitable_line'] !== null && $row['digitable_line'] !== '' ? (string)$row['digitable_line'] : null,
                 'pix_copy_paste' => $row['pix_copy_paste'] !== null && $row['pix_copy_paste'] !== '' ? (string)$row['pix_copy_paste'] : null,
                 'portal_url' => $base . '/' . (int)$row['entry_id'],
+                // PDF do banco (Inter, Cora, Sicoob) ou, sem ele, a carta de cobrança gerada pelo ERP: basta a linha digitável (ADR 0757)
+                'pdf_available' => $row['digitable_line'] !== null && $row['digitable_line'] !== '',
+                // link do PDF que abre sem login (assinado, 7 dias, preso ao token do Talk; ADR 0757)
+                'download_url' => $tokenId !== null && $row['digitable_line'] !== null && $row['digitable_line'] !== ''
+                    ? TalkChargeLink::url((int)$row['id'], $residentId, $tokenId) : null,
             ];
         }
-        return $out;
+        return [$resident, $out];
     }
 
     /** Morador ativo, no período, com unidade, no escopo do usuário de integração e com vínculo que paga. */

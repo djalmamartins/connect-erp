@@ -30,6 +30,7 @@ use Source\Support\AppLogger;
  *   POST /api/v1/talk/tickets/{id}/transfer
  *   POST /api/v1/talk/tickets/{id}/close
  *   GET  /api/v1/talk/charges?resident_id=77&phone=5531999998888   2ª via do boleto (ADR 0386)
+ *   GET  /api/v1/talk/charges/{id}/pdf?resident_id=77&phone=...      PDF dessa 2ª via (ADR 0757)
  *   GET  /api/v1/talk/me                      o próprio token: nome, escopos, validade, condomínios (ADR 0623)
  *   GET  /api/v1/talk/condominiums                    condomínios do escopo (ADR 0624, condominiums.read)
  *   GET  /api/v1/talk/condominiums/{id}               endereço e áreas comuns
@@ -68,6 +69,54 @@ final class Talk
             return;
         }
         $this->run('talk_staff_login_failed', fn (): array => [200, (new TalkStaffLogin())->exchange((string)($this->body()['code'] ?? ''))]);
+    }
+
+    /** POST /talk/staff/password-login: login na tela do Talk com e-mail/CPF e senha do ERP (ADR 0761, staff.login). */
+    public function staffPasswordLogin(): void
+    {
+        if ($this->agent('staff.login') === null) {
+            return;
+        }
+        if (request_limit_ip('talk_staff_password_login', 30, 60)) {
+            JsonResponse::send(429, ['error' => ['code' => 'too_many_requests', 'message' => 'Muitas tentativas de login. Tente de novo em um minuto.']]);
+            return;
+        }
+        $this->run('talk_staff_password_login_failed', function (): array {
+            $b = $this->body();
+            return [200, (new TalkStaffLogin())->passwordLogin((string)($b['login'] ?? ''), (string)($b['password'] ?? ''), isset($b['otp']) ? (string)$b['otp'] : null, isset($b['ip']) ? (string)$b['ip'] : null)];
+        });
+    }
+
+    /** POST /talk/staff/handoff: código de uso único de outro ambiente para quem está no Talk (ADR 0759). */
+    public function staffHandoff(): void
+    {
+        if ($this->agent('staff.login') === null) {
+            return;
+        }
+        if (request_limit_ip('talk_staff_handoff', 60, 60)) {
+            JsonResponse::send(429, ['error' => ['code' => 'too_many_requests', 'message' => 'Muitas trocas de ambiente. Tente de novo em um minuto.']]);
+            return;
+        }
+        $this->run('talk_staff_handoff_failed', function (): array {
+            $body = $this->body();
+            return [200, (new TalkStaffLogin())->handoff((string)($body['session_key'] ?? ''), (string)($body['environment'] ?? ''), (string)($body['erp_web_url'] ?? ''))];
+        });
+    }
+
+    /** POST /talk/residents: cadastra o contato do WhatsApp no ERP em nome do atendente (ADR 0760, people.write). */
+    public function registerResident(): void
+    {
+        if ($this->agent('people.write') === null) {
+            return;
+        }
+        $this->run('talk_resident_register_failed', function (): array {
+            $body = $this->body();
+            $attendant = (new TalkStaffLogin())->sessionUser((string)($body['session_key'] ?? ''));
+            if ($attendant === null) {
+                throw new \Source\Services\Support\TicketError('session_key', 'Entre de novo no Talk pelo ERP para cadastrar.', 403);
+            }
+            return [201, (new \Source\Services\Talk\TalkResidentRegister())->register($attendant, $body)];
+        });
     }
 
     /** GET /talk/staff: funcionários com talk.access, para a Equipe do Talk (escopo staff.login). */
@@ -232,6 +281,42 @@ final class Talk
         $this->run('talk_charges_failed', static fn (): array => [200, (new TalkCharges())->open($agent, $resident, $phone)]);
     }
 
+    /** PDF da 2ª via (ADR 0757): só de um boleto que GET /talk/charges devolveria agora ao mesmo morador e telefone. */
+    public function chargePdf(array $data): void
+    {
+        $agent = $this->agent('charges.read');
+        if ($agent === null) {
+            return;
+        }
+        if (request_limit_ip('talk_charges', 60, 60)) {
+            JsonResponse::send(429, ['error' => ['code' => 'too_many_requests', 'message' => 'Muitas consultas de boleto. Tente de novo em um minuto.']]);
+            return;
+        }
+        $id = (int)($data['id'] ?? 0);
+        try {
+            $pdf = (new TalkCharges())->pdf($agent, $id, (int)($_GET['resident_id'] ?? 0), mb_substr((string)($_GET['phone'] ?? ''), 0, 30));
+        } catch (TicketError $error) {
+            $code = $error->status() === 404 ? 'not_found' : 'validation_failed';
+            JsonResponse::send($error->status(), ['error' => ['code' => $code, 'message' => $error->getMessage()]]);
+            return;
+        } catch (RegistryNotFound) {
+            JsonResponse::send(404, ['error' => ['code' => 'not_found', 'message' => 'Boleto não encontrado.']]);
+            return;
+        } catch (\DomainException $error) {
+            JsonResponse::send(409, ['error' => ['code' => 'pdf_unavailable', 'message' => $error->getMessage()]]);
+            return;
+        } catch (\Throwable $error) {
+            AppLogger::exception($error, 'integration', ['event_type' => 'talk_charge_pdf_failed', 'origin' => 'talk', 'charge_id' => $id]);
+            JsonResponse::send(502, ['error' => ['code' => 'bank_unavailable', 'message' => 'O banco não devolveu o PDF agora. Tente de novo.']]);
+            return;
+        }
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: inline; filename="boleto-' . $id . '.pdf"');
+        header('Cache-Control: no-store, private');
+        header('X-Content-Type-Options: nosniff');
+        echo $pdf;
+    }
+
     public function open(): void
     {
         $agent = $this->agent('tickets.write');
@@ -367,7 +452,7 @@ final class Talk
             [$status, $data] = $action();
             JsonResponse::send($status, ['data' => $data]);
         } catch (TicketError $error) {
-            $code = match ($error->status()) { 404 => 'not_found', 403 => 'forbidden', default => 'validation_failed' };
+            $code = match ($error->status()) { 404 => 'not_found', 403 => 'forbidden', 401 => 'invalid_credentials', 428 => 'otp_required', 429 => 'too_many_requests', default => 'validation_failed' };
             JsonResponse::send($error->status(), ['error' => ['code' => $code, 'message' => $error->getMessage(), 'fields' => $code === 'validation_failed' ? [$error->field => $error->getMessage()] : (object)[]]]);
         } catch (\JsonException) {
             JsonResponse::send(400, ['error' => ['code' => 'invalid_json', 'message' => 'Corpo JSON inválido.']]);

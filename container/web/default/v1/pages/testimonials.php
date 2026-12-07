@@ -21,13 +21,13 @@ $briefs = is_array($briefs ?? null) ? $briefs : [];
                             <?php if (!empty($brief->cover)): ?>
                                 <img class="testimonial-card__photo"
                                      src="<?= image($brief->cover, 120, 120); ?>"
-                                     alt="<?= $brief->title; ?>"/>
+                                     alt="<?= esc($brief->title); ?>"/>
                             <?php endif; ?>
                             <div>
                                 <?php $rating=min(5,max(1,(int)($brief->rating??5))); ?><div class="stars" aria-label="<?= $rating ?> de 5 estrelas"><?= str_repeat('★',$rating) ?><span><?= str_repeat('☆',5-$rating) ?></span></div>
-                                <b><?= $brief->title; ?></b>
+                                <b><?= esc($brief->title); ?></b>
                                 <?php if (!empty($brief->townhouse)): ?>
-                                    <small><?= $brief->townhouse; ?></small>
+                                    <small><?= esc($brief->townhouse); ?></small>
                                 <?php endif; ?>
                             </div>
                         </div>

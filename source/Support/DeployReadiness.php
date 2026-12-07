@@ -133,6 +133,21 @@ final class DeployReadiness
         if ($get('MOVESOS_SMTP_HOST') === '') {
             $warnings[] = 'MOVESOS_SMTP_HOST vazio: sem servidor de e-mail.';
         }
+        // Proteção contra robôs (ADR 0799).
+        if (strtolower($get('CONNECT_BOT_GUARD')) === 'off') {
+            $errors[] = 'CONNECT_BOT_GUARD=off: a trava contra robôs, scanners e excesso de pedidos está desligada (só para teste de carga).';
+        }
+        if (($get('TURNSTILE_SITE_KEY') === '') !== ($get('TURNSTILE_SECRET_KEY') === '')) {
+            $errors[] = 'TURNSTILE_SITE_KEY e TURNSTILE_SECRET_KEY vão juntas: preencha as duas ou deixe as duas vazias.';
+        } elseif ($get('TURNSTILE_SITE_KEY') === '') {
+            $warnings[] = 'TURNSTILE_SITE_KEY vazio: login e formulários do site ficam só com a armadilha e o tempo mínimo, sem o desafio da Cloudflare (SEGURANCA_ROBOS.md).';
+        }
+        if ($get('BANK_WEBHOOK_ALLOWED_IPS') === '') {
+            $warnings[] = 'BANK_WEBHOOK_ALLOWED_IPS vazio: o webhook do banco aceita chamada de qualquer IP (o segredo do endereço continua valendo). Peça ao Inter a lista de IPs.';
+        }
+        if (in_array(strtolower($get('ERP_AV_MODE')), ['', 'off'], true)) {
+            $warnings[] = 'ERP_AV_MODE desligado: arquivos enviados não passam por antivírus (o tipo é conferido pelo conteúdo e nada enviado roda como página).';
+        }
         return ['errors' => $errors, 'warnings' => $warnings];
     }
 

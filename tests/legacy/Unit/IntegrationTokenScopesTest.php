@@ -36,9 +36,9 @@ final class IntegrationTokenScopesTest extends TestCase
                 self::assertTrue(true);
             }
         }
-        // Escrita: tickets.write e o envio dos boletos (dispatches.write, ADR 0801); todo o resto é leitura.
+        // Escrita: chamados e, desde a ADR 0760, o cadastro de pessoas pelo Talk (em nome do atendente) e, desde a ADR 0801, o envio dos boletos; o resto é leitura.
         $writes = array_keys(array_filter(TalkTokens::SCOPES, static fn (array $s): bool => $s[1] === 'write'));
-        self::assertSame(['tickets.write', 'dispatches.write'], $writes);
+        self::assertSame(['tickets.write', 'people.write', 'dispatches.write'], $writes);
         self::assertCount(count(TalkTokens::SCOPES), IntegrationTokens::scopes());
     }
 

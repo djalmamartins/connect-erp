@@ -487,6 +487,10 @@ class Auth extends Model
             $this->message->warning("Você informou duas senhas diferentes.");
             return false;
         }
+        if (($weak = (new \Source\Support\PasswordPolicy())->problem($password)) !== null) {
+            $this->message->warning($weak);
+            return false;
+        }
 
         $pdo = Connect::getInstance();
         $pdo->beginTransaction();
@@ -548,6 +552,10 @@ class Auth extends Model
 
         if ($password != $passwordRe) {
             $this->message->warning("Você informou duas senhas diferentes.");
+            return false;
+        }
+        if (($weak = (new \Source\Support\PasswordPolicy())->problem($password)) !== null) {
+            $this->message->warning($weak);
             return false;
         }
 
