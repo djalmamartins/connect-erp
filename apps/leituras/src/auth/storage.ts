@@ -28,7 +28,7 @@ export const storage = {
   /** Último e-mail ou CPF, para vir preenchido. A senha nunca é guardada. */
   getLastLogin: () => read(LOGIN_KEY),
   setLastLogin: (login: string | null) => write(LOGIN_KEY, login),
-  /** Pedir Face ID / digital ao abrir o app (escolha da pessoa, só neste aparelho; ADR 0789). */
+  /** Pedir Face ID / digital ao abrir o app (escolha da pessoa, só neste aparelho; ADR 0794). */
   async getBiometric(): Promise<boolean> {
     return (await read(BIOMETRIC_KEY)) === '1';
   },

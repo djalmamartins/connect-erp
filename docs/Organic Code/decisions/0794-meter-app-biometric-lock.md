@@ -1,4 +1,4 @@
-# ADR 0789 — App Leituras: continua conectado e abre com Face ID / digital
+# ADR 0794 — App Leituras: continua conectado e abre com Face ID / digital
 
 - Status: Aceito
 - Data: 06/12/2026
