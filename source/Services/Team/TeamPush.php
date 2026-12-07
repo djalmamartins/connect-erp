@@ -11,7 +11,7 @@ use Source\Services\Resident\ResidentPush;
 use Source\Support\AppLogger;
 
 /**
- * Push nos apps da equipe (SAC e Meu Dia, ADR 0660).
+ * Push nos apps da equipe (SAC, Meu Dia e Leituras, ADR 0660 e 0793).
  * - register()/forget(): o app grava o token do Expo depois do login e apaga ao sair; um aparelho por (token, app).
  * - send(): põe o aviso na fila (team_push_queue) só para quem tem aquele app; não chama nada fora na requisição.
  * - dispatch(): o cron (tools/team-push-dispatch.php, todo minuto) envia. TEAM_PUSH_DELIVERY=expo envia pelo Expo
@@ -20,7 +20,7 @@ use Source\Support\AppLogger;
  */
 final class TeamPush
 {
-    public const APPS = ['sac', 'meu-dia'];
+    public const APPS = ['sac', 'meu-dia', 'leituras'];
     public const MAX_DEVICES_PER_APP = 5;
 
     private PDO $pdo;

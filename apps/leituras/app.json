@@ -69,6 +69,14 @@
           "resizeMode": "contain",
           "backgroundColor": "#dcf3e5"
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#078b4c",
+          "defaultChannel": "leituras"
+        }
       ]
     ],
     "extra": {

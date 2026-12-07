@@ -41,7 +41,7 @@ Prédio que ainda não tem localização aparece no fim da lista. Ao chegar nele
 
 ## Fazer a leitura
 
-1. No **Início**, veja quantos relógios e unidades faltam. Toque em **Escolher a unidade** (ou abra a aba **Prédio**).
+1. No **Início**, veja no anel quantos relógios já foram lidos. Toque em **Continuar leitura** (ou abra a aba **Prédio**).
    A lista mostra cada unidade com um botão por relógio: **Água**, **Gás**, **Energia**. Escolha **Do térreo para cima** ou **Do alto para baixo**, conforme você anda pelo prédio, ou busque pelo número da unidade (ex.: 1001). Toque no relógio que está na sua frente: não há sequência obrigatória (no duplex, leia o gás em cima e a água embaixo, na ordem que quiser).
 2. A câmera abre com a unidade e o número do relógio no alto. Ponha o relógio no **quadrado verde**, com os números na **faixa tracejada**. Use o raio para ligar a lanterna em lugar escuro.
 3. Segure o celular parado. O app lê os números sozinho e, quando lê o mesmo número duas vezes seguidas, abre a conferência já preenchida, sem precisar tocar no botão. Se demorar, tire a foto pelo botão. Os pretos são a parte inteira e os vermelhos (litros) entram como decimais.

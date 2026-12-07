@@ -102,6 +102,8 @@ export function leiturasApi(client: ApiClient) {
     },
     verifyTwoFactor: (challenge: string, code: string) => client.post<Session>('/team/app-sessions/verify', { challenge, code }),
     logout: () => client.delete<{ revoked: boolean }>('/team/app-sessions/current'),
+    registerPush: (token: string, platform: string) => client.post('/team/push-devices', { token, app: 'leituras', platform }),
+    forgetPush: (token: string) => client.delete('/team/push-devices', { token, app: 'leituras' }),
     me: () => client.get<Me>('/team/me'),
     buildings: (position: { latitude: number; longitude: number } | null, competence?: string) =>
       client.get<Building[]>('/meter-readings/app/buildings', { latitude: position?.latitude, longitude: position?.longitude, competence }),
