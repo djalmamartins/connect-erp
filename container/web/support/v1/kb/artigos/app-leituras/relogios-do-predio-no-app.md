@@ -16,23 +16,22 @@ rascunho: nao
 app: leituras
 rota: /predios
 legenda: Aba Prédio
-1: text=Do alto para baixo | Ordem em que você anda pelo prédio
-2: text=Faltam 3 | Só as unidades com relógio sem leitura
-3: text=Para olhar 1 | Consumo fora do normal
-4: text=Bloco A · Apto 103 | Unidade com consumo acima da média
+1: text="Os dois" | Água, Gás ou os dois juntos
+2: text="Do térreo" | Ordem: do térreo para cima ou do alto para baixo
+3: text=5 de 8 lidos | Quanto já foi lido
+4: text=Sem leitura (3) | Unidades que faltam, em quadrados
 ```
 
 ## Passo a passo
 
 1. Toque na aba **Prédio** (ou em {{Escolher a unidade}} no Início).
-2. Escolha a ordem: **Do térreo para cima** (101, 102, 201...) ou **Do alto para baixo** (1001, 902...), conforme você sobe ou desce a escada. Ou digite o número da unidade na busca.
-3. Cada unidade mostra um botão por relógio: **Água**, **Gás** e **Energia**. Toque no relógio que está na sua frente. Não há ordem obrigatória: no duplex, ou quando o gás fica no último andar e a água embaixo, leia cada um quando passar por ele.
-4. Depois de **Confirmar**, o app volta para esta lista para você escolher o próximo.
-5. Use os filtros:
-   - **Todas**: todas as unidades;
-   - **Faltam**: as que ainda têm relógio sem leitura no mês;
-   - **Para olhar**: as que têm consumo fora do normal.
+2. No alto, escolha **Água**, **Gás** ou **Os dois**.
+3. Toque em **Do térreo** para trocar para **Do alto** (1001 primeiro) quando for descer a escada. Ou busque pela unidade ou pelo bloco.
+4. As unidades aparecem em quadrados, separadas em **Sem leitura** e **Com leitura** (toque no título para abrir ou fechar). Toque na unidade em que você está:
+   - em **Água** ou **Gás**, abre a câmera daquele relógio;
+   - em **Os dois**, cada quadrado mostra a gota (água) e a chama (gás), cheias com ✓ quando já lidas; ao tocar, o app pergunta qual relógio ler, com o lugar de cada um, ou se quer pular a unidade. Bom para duplex e gás em outro andar.
+5. Depois de **Confirmar**, o app volta para esta lista. Não há ordem obrigatória.
 
-Cada botão mostra a leitura do mês ou "falta". O ícone verde indica leitura feita, o círculo vazio indica que falta, a nuvem indica leitura esperando envio e o ponto de exclamação indica consumo para olhar. Toque num relógio já lido para corrigir.
+Cores dos quadrados: branco falta; verde lido; azul esperando envio; amarelo consumo para olhar; borda vermelha tracejada pulado. Toque num quadrado já lido para corrigir.
 
 >! Leitura que já virou cobrança no ERP **não muda mais**. Se estiver errada, fale com o financeiro.

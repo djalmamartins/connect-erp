@@ -13,6 +13,8 @@ import {
   byUnit,
   groupByUnit,
   matchUnit,
+  shortUnit,
+  unitDone,
   unitSiblings,
   parseReading,
   toInput,
@@ -83,7 +85,7 @@ describe('números lidos na foto', () => {
   });
 });
 
-describe('unidades do prédio (ADR 0787)', () => {
+describe('unidades do prédio (ADR 0788)', () => {
   const meter = (id: number, kind: Meter['kind'], unit: number | null, label: string): Meter => ({
     meter_id: id, kind, unit: 'm³', number: `H${id}`, where: null, unit_id: unit, unit_label: label, previous_reading: 0, previous_read_on: null, average: null, reading: null, issues: [],
   });
@@ -108,6 +110,20 @@ describe('unidades do prédio (ADR 0787)', () => {
   it('duplex: gás e água da mesma unidade ficam juntos para escolher qualquer um', () => {
     const duplex = [meter(1, 'gas', 7, 'Cobertura 1'), meter(2, 'agua', 7, 'Cobertura 1')];
     expect(groupByUnit(duplex)[0].meters.map((m) => m.kind)).toEqual(['agua', 'gas']);
+  });
+
+  it('nome curto no quadrado: número grande e bloco pequeno', () => {
+    expect(shortUnit('A - 101')).toEqual({ main: '101', sub: 'A' });
+    expect(shortUnit('Bloco A · Apto 103')).toEqual({ main: '103', sub: 'Bloco A' });
+    expect(shortUnit('Casa 3')).toEqual({ main: 'Casa 3', sub: '' });
+  });
+
+  it('unidade lida quando todos os relógios do recorte estão no ERP ou esperando envio', () => {
+    const [g101] = groupByUnit(meters);
+    const st = (map: Record<number, MeterState>) => (m: Meter): MeterState => map[m.meter_id] ?? 'todo';
+    expect(unitDone(g101, st({ 1: 'done' }))).toBe(false);
+    expect(unitDone(g101, st({ 1: 'done', 5: 'pending' }))).toBe(true);
+    expect(unitDone(g101, st({ 1: 'done', 5: 'skipped' }))).toBe(false);
   });
 
   it('busca pelo número da unidade', () => {

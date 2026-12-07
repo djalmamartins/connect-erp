@@ -726,6 +726,37 @@
     $$('[data-erp-modal-close]', dialog).forEach(function (b) { b.addEventListener('click', function () { dialog.close(); }); });
   });
 
+  /* Conversor de kg para m³ do gás em Tarifas (ADR 0787): valor por kg × peso por m³ → campo Valor. */
+  $$('[data-erp-kg-converter]').forEach(function (box) {
+    var form = box.closest('form');
+    var kindField = form && form.querySelector('[name="kind"]');
+    var price = form && form.querySelector('[name="price_cents"]');
+    var num = function (el) { var t = (el.value || '').trim().replace(/\./g, '').replace(',', '.'); var n = parseFloat(t); return isFinite(n) && n > 0 ? n : null; };
+    var result = $('[data-kg-result]', box);
+    var calc = function () {
+      var a = num($('[data-kg-price]', box)), b = num($('[data-kg-weight]', box));
+      var v = a !== null && b !== null ? a * b : null;
+      result.value = v === null ? '' : 'R$ ' + v.toFixed(5).replace(/0+$/, '').replace(/\.$/, '').replace('.', ',');
+      return v;
+    };
+    var sync = function () { box.hidden = !kindField || kindField.value !== 'gas'; };
+    if (kindField) kindField.addEventListener('change', sync);
+    sync();
+    $$('[data-kg-price], [data-kg-weight]', box).forEach(function (el) {
+      el.addEventListener('input', calc);
+      el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('[data-kg-apply]', box).click(); } });
+    });
+    $('[data-kg-apply]', box).addEventListener('click', function () {
+      var v = calc();
+      if (v === null) { $('[data-kg-price]', box).focus(); return; }
+      if (price) {
+        price.value = (Math.round(v * 100) / 100).toFixed(2).replace('.', ',');
+        price.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      $('#kg-converter', box).close();
+    });
+  });
+
   /* Abas ------------------------------------------------------------------- */
   $$('[role="tablist"]').forEach(function (list) {
     var tabs = $$('[role="tab"]', list);
@@ -3087,11 +3118,20 @@
         return page < pages && page < 20 ? loadChart(page + 1, acc) : acc;
       });
     };
+    /* ADR 0787: no boleto da fatura, o vencimento é o da fatura. */
+    var bundle = billForm && $('[data-meter-bundle]', billForm);
+    var syncDue = function () {
+      var option = bundle && bundle.options[bundle.selectedIndex];
+      var dueField = billForm && $('[name="due_on"]', billForm);
+      if (option && option.getAttribute('data-due') && dueField) dueField.value = option.getAttribute('data-due');
+    };
+    if (bundle) bundle.addEventListener('change', syncDue);
     if (billButton && billForm) billButton.addEventListener('click', function () {
       if (changed().length) { toast('Salve as leituras alteradas antes de faturar.', 'warning'); return; }
       billForm.reset();
       var due = new Date(); due.setDate(due.getDate() + 10);
       $('[name="due_on"]', billForm).value = due.toISOString().slice(0, 10);
+      syncDue();
       openDialog(billDialog);
       chart.innerHTML = '<option value="">Carregando…</option>';
       loadChart(1, []).then(function (list) {
@@ -3104,7 +3144,9 @@
       if (!billForm.reportValidity()) return;
       var button = $('[type="submit"]', billForm);
       busy(button, true);
-      call('POST', api + '/bill', { condominium_id: condo, competence: competence, kind: kind, chart_account_id: parseInt(chart.value, 10), due_on: $('[name="due_on"]', billForm).value })
+      var split = $('[data-meter-split]', billForm);
+      call('POST', api + '/bill', { condominium_id: condo, competence: competence, kind: kind, chart_account_id: parseInt(chart.value, 10), due_on: $('[name="due_on"]', billForm).value,
+        bundle_invoice_type_id: bundle ? bundle.value : '0', split_total_cents: split && split.value.trim() ? split.value.trim() : null })
         .then(function (json) {
           var d = json.data || {};
           billDialog.close();

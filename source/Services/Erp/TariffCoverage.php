@@ -115,7 +115,7 @@ final class TariffCoverage
             $meters[(string)$r['kind']] = (int)$r['meters'];
         }
         $stmt = $this->pdo->prepare("SELECT condominium_id, kind, valid_from, from_amount, to_amount FROM erp_tariffs
-            WHERE (condominium_id = ? OR condominium_id IS NULL) AND status = 'active' AND deleted_at IS NULL");
+            WHERE (condominium_id = ? OR condominium_id IS NULL) AND status = 'active' AND deleted_at IS NULL AND (band IS NULL OR band <> 'fixa')");
         $stmt->execute([(int)$id]);
         $tariffs = array_map(static fn (array $r): array => ['owner' => $r['condominium_id'] === null ? 'default' : 'condominium', 'kind' => (string)$r['kind'],
             'valid_from' => substr((string)$r['valid_from'], 0, 10), 'from_amount' => (float)$r['from_amount'],

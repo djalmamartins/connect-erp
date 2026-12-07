@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Switch, Text, View } from 'react-native';
 import { useAuth } from '../../src/auth/AuthContext';
 import { ocrAvailable } from '../../src/lib/ocr';
 import { useWork } from '../../src/lib/WorkContext';
@@ -7,8 +7,14 @@ import { dialog } from '../../src/ui/Dialog';
 import { Body, Button, Card, Screen } from '../../src/ui/kit';
 
 export default function Conta() {
-  const { me, logout } = useAuth();
+  const { me, logout, biometric, setBiometric } = useAuth();
   const { queue } = useWork();
+
+  async function toggleBiometric(on: boolean) {
+    const ok = await setBiometric(on);
+    if (ok) dialog.toast(on ? `O app vai pedir ${biometric.label} ao abrir` : `${biometric.label} desligado`);
+  }
+
   return (
     <Screen title="Conta" tab>
       <Card>
@@ -21,6 +27,19 @@ export default function Conta() {
           </Body>
         </View>
       </Card>
+      {biometric.available ? (
+        <Card>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.title}>Abrir com {biometric.label}</Text>
+              <Body muted style={styles.note}>
+                Você continua conectado neste celular. O app pede {biometric.label} ao abrir e ao voltar depois de 5 minutos fora, sem digitar a senha.
+              </Body>
+            </View>
+            <Switch value={biometric.enabled} onValueChange={(on) => void toggleBiometric(on)} trackColor={{ true: colors.brand, false: colors.border }} accessibilityLabel={`Abrir com ${biometric.label}`} />
+          </View>
+        </Card>
+      ) : null}
       <Card>
         <Text style={styles.title}>Leitura dos números na foto</Text>
         <Body muted style={styles.note}>

@@ -330,6 +330,9 @@ final class RegistryService
         }
 
         $input = $this->inherit($user, $definition, $input);
+        if (isset($definition['prepare']) && is_callable($definition['prepare'])) {
+            $input = ($definition['prepare'])($input);   // ex.: faixa pronta da tarifa preenche De e Até (ADR 0787)
+        }
         [$values, $errors] = RegistryValidator::validate($definition, $input);
         // ADR 0686: o limite de 'max_years' vale para o mandato novo ou alterado; registro antigo editado sem mexer nas
         // datas (ex.: só o telefone) continua gravando, mesmo com mandato anterior à regra.

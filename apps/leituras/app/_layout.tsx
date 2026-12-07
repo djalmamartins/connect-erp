@@ -11,10 +11,12 @@ import { DialogHost } from '../src/ui/Dialog';
 import { IntroSplash } from '../src/ui/IntroSplash';
 import { INTRO } from '../src/ui/introConfig';
 import { Loading } from '../src/ui/kit';
+import { LockScreen } from '../src/ui/LockScreen';
 
 function RootStack() {
   const { status } = useAuth();
   if (status === 'loading') return <Loading />;
+  if (status === 'locked') return <LockScreen />;
   const signedIn = status === 'signedIn';
   const stack = (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}>

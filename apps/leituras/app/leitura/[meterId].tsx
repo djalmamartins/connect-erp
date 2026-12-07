@@ -29,7 +29,7 @@ const AIM_MATCHES = 2;
 /**
  * Leitura de um relógio (ADR 0695): câmera com a moldura nos números, leitura dos números na foto no próprio
  * celular e a conferência (número em caixas para corrigir, consumo e aviso quando foge da média). Confirmar guarda
- * no celular e manda ao ERP na hora; sem internet, vai depois. Depois volta para a lista do prédio, onde a pessoa escolhe o próximo (ADR 0787).
+ * no celular e manda ao ERP na hora; sem internet, vai depois. Depois volta para a lista do prédio, onde a pessoa escolhe o próximo (ADR 0788).
  */
 export default function Leitura() {
   const { meterId } = useLocalSearchParams<{ meterId: string }>();
@@ -90,7 +90,7 @@ export default function Leitura() {
     <CheckStep meter={meter} shot={shot} ocr={ocr} value={value} setValue={setValue} onRetake={() => setPhase('camera')} />
   );
 
-  /** Volta para a lista do prédio, onde a pessoa escolhe o próximo relógio (ADR 0787). */
+  /** Volta para a lista do prédio, onde a pessoa escolhe o próximo relógio (ADR 0788). */
   function backToList() {
     if (router.canGoBack()) router.back();
     else router.replace('/predios' as Href);
@@ -333,7 +333,7 @@ function CheckStep({ meter, shot, ocr, value, setValue, onRetake }: { meter: Met
         return;
       }
       dialog.toast(result === 'sent' ? 'Leitura no ERP' : 'Sem internet: guardada para enviar depois');
-      // Sem sequência (ADR 0787): volta para a lista do prédio e a pessoa escolhe o próximo; acabou tudo, a tela de fim.
+      // Sem sequência (ADR 0788): volta para a lista do prédio e a pessoa escolhe o próximo; acabou tudo, a tela de fim.
       const left = work.route!.meters.some((m) => m.meter_id !== meter.meter_id && work.meterState(m) === 'todo');
       if (left) {
         if (router.canGoBack()) router.back();
@@ -436,7 +436,7 @@ function CheckStep({ meter, shot, ocr, value, setValue, onRetake }: { meter: Met
 }
 
 /**
- * Água, gás e energia da mesma unidade lado a lado (ADR 0787): o leiturista que está no 101 faz a água e troca para o
+ * Água, gás e energia da mesma unidade lado a lado (ADR 0788): o leiturista que está no 101 faz a água e troca para o
  * gás sem atravessar o prédio. Com um relógio só na unidade, mostra só o tipo. Feito ou guardado aparece com ✓.
  */
 function UnitSwitch({ meter, dark = false }: { meter: Meter; dark?: boolean }) {
