@@ -65,6 +65,54 @@ final class Talk
         $this->run('talk_staff_login_failed', fn (): array => [200, (new TalkStaffLogin())->exchange((string)($this->body()['code'] ?? ''))]);
     }
 
+    /** POST /talk/staff/password-login: login na tela do Talk com e-mail/CPF e senha do ERP (ADR 0761, staff.login). */
+    public function staffPasswordLogin(): void
+    {
+        if ($this->agent('staff.login') === null) {
+            return;
+        }
+        if (request_limit_ip('talk_staff_password_login', 30, 60)) {
+            JsonResponse::send(429, ['error' => ['code' => 'too_many_requests', 'message' => 'Muitas tentativas de login. Tente de novo em um minuto.']]);
+            return;
+        }
+        $this->run('talk_staff_password_login_failed', function (): array {
+            $b = $this->body();
+            return [200, (new TalkStaffLogin())->passwordLogin((string)($b['login'] ?? ''), (string)($b['password'] ?? ''), isset($b['otp']) ? (string)$b['otp'] : null, isset($b['ip']) ? (string)$b['ip'] : null)];
+        });
+    }
+
+    /** POST /talk/staff/handoff: código de uso único de outro ambiente para quem está no Talk (ADR 0759). */
+    public function staffHandoff(): void
+    {
+        if ($this->agent('staff.login') === null) {
+            return;
+        }
+        if (request_limit_ip('talk_staff_handoff', 60, 60)) {
+            JsonResponse::send(429, ['error' => ['code' => 'too_many_requests', 'message' => 'Muitas trocas de ambiente. Tente de novo em um minuto.']]);
+            return;
+        }
+        $this->run('talk_staff_handoff_failed', function (): array {
+            $body = $this->body();
+            return [200, (new TalkStaffLogin())->handoff((string)($body['session_key'] ?? ''), (string)($body['environment'] ?? ''), (string)($body['erp_web_url'] ?? ''))];
+        });
+    }
+
+    /** POST /talk/residents: cadastra o contato do WhatsApp no ERP em nome do atendente (ADR 0760, people.write). */
+    public function registerResident(): void
+    {
+        if ($this->agent('people.write') === null) {
+            return;
+        }
+        $this->run('talk_resident_register_failed', function (): array {
+            $body = $this->body();
+            $attendant = (new TalkStaffLogin())->sessionUser((string)($body['session_key'] ?? ''));
+            if ($attendant === null) {
+                throw new \Source\Services\Support\TicketError('session_key', 'Entre de novo no Talk pelo ERP para cadastrar.', 403);
+            }
+            return [201, (new \Source\Services\Talk\TalkResidentRegister())->register($attendant, $body)];
+        });
+    }
+
     /** GET /talk/staff: funcionários com talk.access, para a Equipe do Talk (escopo staff.login). */
     public function staffList(): void
     {
@@ -293,7 +341,7 @@ final class Talk
             [$status, $data] = $action();
             JsonResponse::send($status, ['data' => $data]);
         } catch (TicketError $error) {
-            $code = match ($error->status()) { 404 => 'not_found', 403 => 'forbidden', default => 'validation_failed' };
+            $code = match ($error->status()) { 404 => 'not_found', 403 => 'forbidden', 401 => 'invalid_credentials', 428 => 'otp_required', 429 => 'too_many_requests', default => 'validation_failed' };
             JsonResponse::send($error->status(), ['error' => ['code' => $code, 'message' => $error->getMessage(), 'fields' => $code === 'validation_failed' ? [$error->field => $error->getMessage()] : (object)[]]]);
         } catch (\JsonException) {
             JsonResponse::send(400, ['error' => ['code' => 'invalid_json', 'message' => 'Corpo JSON inválido.']]);
