@@ -51,7 +51,9 @@ final class ErpMeterReadingsScreenTest extends TestCase
     {
         $view = $this->file('container/erp/connect/v1/pages/operational/meter-readings.php');
         self::assertStringContainsString('$canManageReadings && !$locked', $view);
-        self::assertStringContainsString('<?php if ($canManageReadings && ($billable > 0 || $splittable > 0) && $context !== null): ?>', $view);
+        // ADR 0802: a unidade sem leitura que paga só a tarifa fixa também abre o Faturar.
+        self::assertStringContainsString('<?php if ($canManageReadings && ($billable + $fixedOnly > 0 || $splittable > 0) && $context !== null): ?>', $view);
+        self::assertStringContainsString('Sem leitura · tarifa fixa', $view);
         self::assertStringContainsString('csrf_input()', $view);
         // ADR 0787: boleto da fatura e divisão da conta do prédio no Faturar, também no bundle publicado.
         self::assertStringContainsString('name="bundle_invoice_type_id" data-meter-bundle', $view);

@@ -33,6 +33,8 @@ final class MeterReadings
 {
     /** Diferença entre o fim de uma faixa e o começo da seguinte tratada como continuação (10 → 10,001 ou 10,01). */
     public const BAND_STEP = 0.01;
+    /** Observação da leitura gravada no Faturar para o relógio sem leitura no mês, só com a tarifa fixa (ADR 0802). */
+    public const FIXED_ONLY_NOTE = 'Sem leitura no mês: só a tarifa fixa';
     private PDO $pdo;
     private CondominiumScope $scope;
     private RegistryService $registry;
@@ -175,6 +177,9 @@ final class MeterReadings
             $existing = $this->pdo->prepare('SELECT * FROM erp_meter_readings WHERE meter_id = :m AND competence = :c');
             $existing->execute(['m' => $meter['id'], 'c' => $competence]);
             $before = $existing->fetch(PDO::FETCH_ASSOC) ?: null;
+            if ($before !== null && $before['entry_id'] !== null && ($before['notes'] ?? null) === self::FIXED_ONLY_NOTE) {
+                throw new DomainException("{$competence} já foi cobrado só com a tarifa fixa, porque não tinha leitura. Lance a leitura no mês seguinte: o consumo entra nela.");
+            }
             if ($before !== null && $before['entry_id'] !== null) {
                 throw new DomainException("A leitura de {$competence} já foi cobrada e não pode mudar.");
             }
@@ -259,7 +264,10 @@ final class MeterReadings
      * - split_total_cents (gás, ou água sem tarifa): divide a conta do prédio pelo consumo de cada unidade (centavo pelo
      *   maior resto, fecha no total) e grava esse valor nas leituras ainda não cobradas, no lugar do valor da tarifa.
      *
-     * @return array{competence:string, kind:string, created:list<int>, skipped:int, bundle_invoice_type_id:?int}
+     * - ADR 0802 (Djalma, 07/12/2026: "a tarifa fixa mais o valor do consumo"): sem split_total_cents, o relógio ativo sem
+     *   leitura no mês recebe uma leitura igual à anterior (consumo zero) com o valor da tarifa fixa, e é cobrado junto.
+     *
+     * @return array{competence:string, kind:string, created:list<int>, skipped:int, fixed_only:int, bundle_invoice_type_id:?int}
      */
     public function bill(User $user, array $input): array
     {
@@ -283,10 +291,16 @@ final class MeterReadings
             $dueOn = $bundleDue;
         }
         $labels = ['agua' => 'Água', 'gas' => 'Gás', 'energia' => 'Energia'];
-        $result = ['competence' => $competence, 'kind' => $kind, 'created' => [], 'skipped' => 0, 'bundle_invoice_type_id' => $bundle];
+        $result = ['competence' => $competence, 'kind' => $kind, 'created' => [], 'skipped' => 0, 'fixed_only' => 0, 'bundle_invoice_type_id' => $bundle];
 
         $this->pdo->beginTransaction();
         try {
+            if ($split === null) {
+                // ADR 0802: relógio ativo sem leitura no mês ainda paga a tarifa fixa (mínimo da Copasa, ADR 0787). Grava a
+                // leitura do mês igual à anterior (consumo zero, valor = tarifa fixa), que segue o mesmo caminho das outras:
+                // uma conta por leitura, entry_id único, e o consumo não lido entra na leitura seguinte.
+                $result['fixed_only'] = $this->recordFixedOnly($user, $condominium, $competence, $this->fixedOnly($condominium, $competence, $kind));
+            }
             $stmt = $this->pdo->prepare("SELECT r.*, m.unit_id, m.number, m.status AS meter_status, u.label AS unit_label FROM erp_meter_readings r
                 JOIN erp_meters m ON m.id = r.meter_id JOIN erp_units u ON u.id = m.unit_id
                 WHERE r.condominium_id = :c AND r.competence = :comp AND m.kind = :k AND m.deleted_at IS NULL ORDER BY u.label, r.id FOR UPDATE");
@@ -337,9 +351,67 @@ final class MeterReadings
             }
             throw $error;
         }
-        Audit::record('create', 'erp_meter_readings', null, null, ['billed' => count($result['created']), 'competence' => $competence, 'kind' => $kind,
+        Audit::record('create', 'erp_meter_readings', null, null, ['billed' => count($result['created']), 'fixed_only' => $result['fixed_only'], 'competence' => $competence, 'kind' => $kind,
             'condominium_id' => $condominium, 'bundle_invoice_type_id' => $bundle, 'split_total_cents' => $split]);
         return $result;
+    }
+
+    /**
+     * Relógios ativos sem leitura na competência que pagam a tarifa fixa (ADR 0802): a tarifa fixa (ADR 0787) é cobrada
+     * todo mês, mesmo sem consumo, e a unidade que ficou sem leitura não pode sair sem ela. Fica de fora a unidade inativa,
+     * o relógio instalado depois do mês, a unidade que já tem leitura do mesmo tipo no mês (inclusive em relógio trocado,
+     * para não cobrar a fixa duas vezes) e o tipo sem tarifa fixa vigente. Só lê.
+     *
+     * @return list<array{meter_id:int, unit_id:int, unit_label:string, kind:string, number:string, previous:float, read_on:string, amount_cents:int, tariff_valid_from:?string}>
+     */
+    public function fixedOnly(int $condominiumId, string $competence, ?string $kind = null): array
+    {
+        if (!RecurringEntries::isCompetence($competence)) {
+            return [];
+        }
+        $last = (new \DateTimeImmutable($competence . '-01'))->modify('last day of this month')->format('Y-m-d');
+        $readOn = min($last, date('Y-m-d'));
+        $stmt = $this->pdo->prepare("SELECT m.id, m.unit_id, m.kind, m.number, m.initial_reading, u.label AS unit_label,
+                (SELECT p.reading FROM erp_meter_readings p WHERE p.meter_id = m.id AND p.competence < :c1 ORDER BY p.competence DESC LIMIT 1) AS last_reading
+            FROM erp_meters m JOIN erp_units u ON u.id = m.unit_id
+            WHERE m.condominium_id = :c AND m.status = 'active' AND m.deleted_at IS NULL AND u.status = 'active' AND u.deleted_at IS NULL
+              AND (:k1 IS NULL OR m.kind = :k2) AND (m.installed_on IS NULL OR m.installed_on <= :last)
+              AND NOT EXISTS (SELECT 1 FROM erp_meter_readings r JOIN erp_meters o ON o.id = r.meter_id
+                  WHERE o.unit_id = m.unit_id AND o.kind = m.kind AND o.deleted_at IS NULL AND r.competence = :c2)
+            ORDER BY u.label, m.kind, m.id");
+        $stmt->execute(['c' => $condominiumId, 'c1' => $competence, 'c2' => $competence, 'k1' => $kind, 'k2' => $kind, 'last' => $last]);
+        $tariffs = [];
+        $out = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $m) {
+            $tariffs[$m['kind']] ??= $this->bands($condominiumId, (string)$m['kind'], $readOn);
+            [$bands, $validFrom] = $tariffs[$m['kind']];
+            $amount = self::charge(0.0, $bands);   // consumo zero = só a tarifa fixa
+            if ($amount <= 0) {
+                continue;
+            }
+            $out[] = ['meter_id' => (int)$m['id'], 'unit_id' => (int)$m['unit_id'], 'unit_label' => (string)$m['unit_label'], 'kind' => (string)$m['kind'],
+                'number' => (string)$m['number'], 'previous' => (float)($m['last_reading'] ?? $m['initial_reading'] ?? 0), 'read_on' => $readOn,
+                'amount_cents' => $amount, 'tariff_valid_from' => $validFrom];
+        }
+        return $out;
+    }
+
+    /**
+     * Grava a leitura só com a tarifa fixa (ADR 0802), dentro da transação do Faturar: leitura = anterior, consumo zero.
+     *
+     * @param list<array{meter_id:int, previous:float, read_on:string, amount_cents:int, tariff_valid_from:?string}> $meters
+     */
+    private function recordFixedOnly(User $user, int $condominiumId, string $competence, array $meters): int
+    {
+        $insert = $this->pdo->prepare('INSERT INTO erp_meter_readings (condominium_id, meter_id, competence, read_on, previous_reading, reading, consumption,
+                amount_cents, tariff_valid_from, notes, created_by, updated_by)
+            VALUES (:c, :m, :comp, :d, :p, :r, 0, :a, :v, :n, :u, :u2)');
+        foreach ($meters as $m) {
+            $value = number_format($m['previous'], 3, '.', '');
+            $insert->execute(['c' => $condominiumId, 'm' => $m['meter_id'], 'comp' => $competence, 'd' => $m['read_on'], 'p' => $value, 'r' => $value,
+                'a' => $m['amount_cents'], 'v' => $m['tariff_valid_from'], 'n' => self::FIXED_ONLY_NOTE, 'u' => (int)$user->id, 'u2' => (int)$user->id]);
+        }
+        return count($meters);
     }
 
     /**
