@@ -1,7 +1,7 @@
 import type { Day, EventStatus, Inspection, InspectionSituation, NewTask } from '../api/team';
 import type { OutboxItem } from './outbox';
 
-/** O que vai na caixa de saída do Meu Dia (ADR 0789) e como a tela mostra o que ainda está no celular. Regras puras. */
+/** O que vai na caixa de saída do Meu Dia (ADR 0791) e como a tela mostra o que ainda está no celular. Regras puras. */
 export type StatusPayload = { eventId: number; status: EventStatus };
 export type MovePayload = { eventId: number; date: string; start: string; end?: string };
 export type RoutinePayload = { routine: string; condominium_id: number; period: string; done: boolean };

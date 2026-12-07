@@ -9,7 +9,7 @@ import { meuDiaCopies, meuDiaOutbox } from './meuDiaStores';
 import type { BoardPayload, MovePayload, PhotoPayload, CompletePayload, RoutinePayload, StatusPayload, TaskPayload } from './pendingRules';
 
 /**
- * Meu Dia sem internet (ADR 0789). Vão pela caixa de saída: concluir, cancelar e reabrir compromisso, adiar, rotina
+ * Meu Dia sem internet (ADR 0791). Vão pela caixa de saída: concluir, cancelar e reabrir compromisso, adiar, rotina
  * feita, tarefa nova e a vistoria já começada (situação e descrição do item, foto, concluir). Começar a vistoria
  * (check-in) e dar baixa em conta paga continuam só com internet.
  */

@@ -175,7 +175,7 @@ final class ApportionmentAudit
         foreach ($this->s['meters'] ?? [] as $kind) {
             $label = $kind === 'agua' ? 'Água' : 'Gás';
             $readings = $this->rows('SELECT r.* FROM erp_meter_readings r JOIN erp_meters m ON m.id = r.meter_id WHERE r.condominium_id = :c AND m.kind = :k', ['k' => $kind]);
-            $bands = $this->rows("SELECT from_amount, to_amount, price_cents FROM erp_tariffs WHERE condominium_id = :c AND kind = :k AND status = 'active' AND deleted_at IS NULL
+            $bands = $this->rows("SELECT band, from_amount, to_amount, price_cents FROM erp_tariffs WHERE condominium_id = :c AND kind = :k AND status = 'active' AND deleted_at IS NULL
                 ORDER BY from_amount", ['k' => $kind]);
             $wrongValue = 0;
             $wrongConsumption = 0;

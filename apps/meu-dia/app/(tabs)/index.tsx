@@ -31,7 +31,7 @@ import { useOutbox } from '../../src/lib/OutboxContext';
  */
 export default function Today() {
   const { me } = useAuth();
-  // Concluir, adiar e rotina passam pela caixa de saída: sem internet ficam guardados no celular (ADR 0789).
+  // Concluir, adiar e rotina passam pela caixa de saída: sem internet ficam guardados no celular (ADR 0791).
   const api = useOfflineApi();
   const outbox = useOutbox();
   const { person } = usePerson();

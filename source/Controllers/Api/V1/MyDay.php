@@ -54,7 +54,7 @@ final class MyDay
     /** POST /api/v1/my-day/events — com repeat/repeat_until vira tarefa que se repete (ADR 0689). */
     public function store(): void
     {
-        // Tarefa guardada no celular sem internet (ADR 0789): a mesma Idempotency-Key não cria outra.
+        // Tarefa guardada no celular sem internet (ADR 0791): a mesma Idempotency-Key não cria outra.
         $this->run(fn (User $user, MyDayService $service): array => IdempotentRequests::once((int)$user->id, 'my-day.events.store',
             fn (): array => [201, ['data' => $service->create($user, $this->body())]]));
     }

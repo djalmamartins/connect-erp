@@ -1,7 +1,7 @@
 import { offlineCopy } from './offlineCopy';
 
 /**
- * Cópia sem internet do app Leituras (ADR 0788): a lista de prédios e os relógios de cada prédio no mês. Cabem 40
+ * Cópia sem internet do app Leituras (ADR 0790): a lista de prédios e os relógios de cada prédio no mês. Cabem 40
  * chaves (a lista e os prédios vistos ou baixados por último). Apagada ao sair da conta.
  */
 export const copies = offlineCopy('leituras-copia.json', 40);

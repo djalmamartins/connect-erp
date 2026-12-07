@@ -113,7 +113,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } catch {
           // Sem rede: o aparelho esquece o token e o servidor expira a sessão sozinho.
         }
-        // O que ficou guardado sem internet e as cópias ficam só com quem estava conectado (ADR 0789).
+        // O que ficou guardado sem internet e as cópias ficam só com quem estava conectado (ADR 0791).
         sacOutbox.clear();
         sacCopies.clear();
         await signOutLocally();

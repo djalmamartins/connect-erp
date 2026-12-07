@@ -7,7 +7,7 @@ namespace MovesOSTests\Unit;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Apps da equipe sem internet (ADRs 0788 e 0789): os arquivos da cópia, do envio sozinho, da faixa e da caixa de
+ * Apps da equipe sem internet (ADRs 0790 e 0791): os arquivos da cópia, do envio sozinho, da faixa e da caixa de
  * saída são iguais em todo app que os tem. Mudou num app, copie para os outros.
  */
 final class TeamAppsOfflineFilesTest extends TestCase

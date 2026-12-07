@@ -3,7 +3,7 @@ import { drop, EMPTY_OUTBOX, enqueue, isWaitingError, normalizeOutbox, retry, se
 
 const item = (id: string) => ({ id, kind: 'answer', label: `Resposta ${id}`, ref: 'ticket:1', payload: { message: 'oi' }, files: [] });
 
-describe('caixa de saída sem internet (ADR 0789)', () => {
+describe('caixa de saída sem internet (ADR 0791)', () => {
   it('guarda na ordem; enviado sai; sem internet espera; recusado fica com o motivo', () => {
     let s = enqueue(enqueue(EMPTY_OUTBOX, item('a')), item('b'));
     expect(sendableItems(s).map((i) => i.id)).toEqual(['a', 'b']);

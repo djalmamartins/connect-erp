@@ -25,7 +25,7 @@ const PRIORITIES: TicketPriority[] = ['low', 'medium', 'high', 'urgent'];
 export default function Novo() {
   const { api, me } = useAuth();
   const outbox = useOutbox();
-  // Sem internet, as listas vêm da cópia guardada no celular (ADR 0789).
+  // Sem internet, as listas vêm da cópia guardada no celular (ADR 0791).
   const copy = useCopy();
   const options = useResource(() => copy.withCopy('options', () => api.options()), []);
   const [condominium, setCondominium] = useState<{ id: number; name: string } | null>(null);
@@ -78,7 +78,7 @@ export default function Novo() {
         priority,
         assign_me: assignMe,
       };
-      // Sem sinal, o chamado fica guardado no celular com as fotos e abre sozinho quando o sinal voltar (ADR 0789).
+      // Sem sinal, o chamado fica guardado no celular com as fotos e abre sozinho quando o sinal voltar (ADR 0791).
       const done = await outbox.submit<OpenedTicket>({
         kind: 'open',
         label: `Chamado de ${input.requester_name} · ${condominium!.name}`,

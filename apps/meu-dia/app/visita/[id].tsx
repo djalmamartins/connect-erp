@@ -31,7 +31,7 @@ export default function VisitScreen() {
   const [noteAsk, setNoteAsk] = useState<string | null>(null);
   const [checkinNote, setCheckinNote] = useState('');
   const id = Number(params.id);
-  // Sem internet, o Painel da visita abre com a última cópia (ADR 0789).
+  // Sem internet, o Painel da visita abre com a última cópia (ADR 0791).
   const copy = useCopy();
   const panel = useResource(() => copy.withCopy(`visit:${id}`, () => api.visit(id)), [id]);
   const today = dayKey(new Date());

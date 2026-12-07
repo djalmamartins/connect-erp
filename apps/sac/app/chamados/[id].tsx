@@ -32,7 +32,7 @@ export default function Chamado() {
   const ticketId = Number(id);
   const outbox = useOutbox();
   const copy = useCopy();
-  // Sem internet, o chamado abre com a cópia guardada no celular (ADR 0789).
+  // Sem internet, o chamado abre com a cópia guardada no celular (ADR 0791).
   const detail = useResource(() => copy.withCopy(ticketRef(ticketId), () => api.ticket(ticketId)), [ticketId]);
   const saved = outbox.forRef(ticketRef(ticketId));
   // Uma resposta guardada chegou ao ERP: recarrega a conversa.
@@ -72,7 +72,7 @@ export default function Chamado() {
     }
     setBusy(resolve ? 'resolve' : 'send');
     try {
-      // Sem sinal, a resposta e as fotos ficam guardadas no celular e vão sozinhas depois, sem repetir (ADR 0789).
+      // Sem sinal, a resposta e as fotos ficam guardadas no celular e vão sozinhas depois, sem repetir (ADR 0791).
       const done = await outbox.submit({
         kind: 'answer',
         label: `${internal ? 'Nota interna' : 'Resposta'} no chamado ${t?.protocol ?? ticketId}`,

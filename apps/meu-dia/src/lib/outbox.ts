@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import { ApiError, type UploadFile } from '../api/client';
 
 /**
- * Caixa de saída dos apps da equipe sem internet (ADR 0789). O que a pessoa manda sem sinal (chamado, resposta,
+ * Caixa de saída dos apps da equipe sem internet (ADR 0791). O que a pessoa manda sem sinal (chamado, resposta,
  * tarefa feita, foto da vistoria) fica num arquivo dentro do app, com as fotos copiadas para a pasta do próprio app,
  * e vai sozinho quando o sinal volta (useAutoSend). Cada envio tem um id (UUID) que vai no cabeçalho Idempotency-Key:
  * se o sinal cai no meio e o app manda de novo, o ERP devolve a primeira resposta sem gravar outra vez.

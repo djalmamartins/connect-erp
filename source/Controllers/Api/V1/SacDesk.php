@@ -299,7 +299,7 @@ final class SacDesk
     }
 
     /**
-     * Envio guardado no celular sem internet (ADR 0789): com o cabeçalho Idempotency-Key, a repetição devolve a primeira
+     * Envio guardado no celular sem internet (ADR 0791): com o cabeçalho Idempotency-Key, a repetição devolve a primeira
      * resposta sem gravar de novo. Erro de validação não fica gravado (TicketError sobe e a reserva é liberada).
      *
      * @param callable():array{0:int,1:array<string,mixed>} $action

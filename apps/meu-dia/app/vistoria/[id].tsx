@@ -27,7 +27,7 @@ export default function InspectionScreen() {
   const { api } = useAuth();
   const { id: rawId } = useLocalSearchParams<{ id: string }>();
   const id = Number(rawId);
-  // Vistoria começada segue sem internet (ADR 0789): abre da cópia, e respostas, fotos e Concluir vão pela caixa de saída.
+  // Vistoria começada segue sem internet (ADR 0791): abre da cópia, e respostas, fotos e Concluir vão pela caixa de saída.
   const outbox = useOutbox();
   const copy = useCopy();
   const resource = useResource(() => copy.withCopy(inspectionRef(id), () => api.inspection(id)), [id]);

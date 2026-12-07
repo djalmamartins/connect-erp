@@ -195,6 +195,8 @@ $route->get("/reports/cash-forecast", "CashForecast:show", null, \Source\Support
 $route->get("/reports/expense-review", "ExpenseReview:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/reports/supplier-spend", "SupplierSpend:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/reports/billing-check", "BillingCheck:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
+// Prévia da cobrança do mês por unidade (CN-025, ADR 0786): faturas, leituras e extras, antes e depois de emitir.
+$route->get("/reports/monthly-billing-preview", "MonthlyBillingPreview:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/reports/collection-progress", "CollectionProgress:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/reports/supplier-health", "SupplierHealth:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/reports/expense-benchmark", "ExpenseBenchmark:show", null, \Source\Support\Middleware\ApiAuthenticated::class);

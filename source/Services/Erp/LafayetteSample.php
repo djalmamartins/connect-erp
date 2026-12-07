@@ -368,7 +368,8 @@ final class LafayetteSample
             $this->count('faturas');
         }
         $water = (new MeterReadings($this->pdo, $this->scope))->bill($this->user, ['condominium_id' => $this->condo, 'competence' => $competence, 'kind' => 'agua',
-            'due_on' => $due, 'chart_account_id' => $this->accounts['agua_receita']]);
+            // Boleto separado da água ('0'): a base de exemplo gera um boleto por conta logo abaixo (ADR 0787 põe na fatura por padrão).
+            'due_on' => $due, 'chart_account_id' => $this->accounts['agua_receita'], 'bundle_invoice_type_id' => '0']);
         $receivables = array_merge($receivables, $water['created']);
         if ($index === 3) {
             // Troca da bomba de recalque: despesa paga agora; o rateio entre as unidades é cobrado no mês corrente (operations()).

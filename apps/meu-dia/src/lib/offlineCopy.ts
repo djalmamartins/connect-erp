@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import { ApiError } from '../api/client';
 
 /**
- * Cópia sem internet (ADR 0788), o mesmo jeito do dia sem internet do Meu Dia (ADR 0669) para qualquer resposta de
+ * Cópia sem internet (ADR 0790), o mesmo jeito do dia sem internet do Meu Dia (ADR 0669) para qualquer resposta de
  * GET: a última resposta de cada chave fica num arquivo dentro do app (pasta de documentos do próprio app), só da
  * pessoa conectada e só das MAX chaves vistas por último. Sem conexão, a tela mostra a cópia com a hora em que foi
  * salva. O arquivo é apagado ao sair da conta. Este arquivo é igual nos apps da equipe: copiar sem mudar.

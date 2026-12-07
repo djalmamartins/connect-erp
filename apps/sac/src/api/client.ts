@@ -138,7 +138,7 @@ export function createClient(options: ClientOptions) {
     getWithMeta<T, M>(path: string, query: Query = {}): Promise<{ data: T; meta: M }> {
       return send<{ data: T; meta: M }>('GET', path, query, { headers: headers() }, true);
     },
-    /** extra: cabeçalhos a mais, ex.: Idempotency-Key do envio guardado sem internet (ADR 0789). */
+    /** extra: cabeçalhos a mais, ex.: Idempotency-Key do envio guardado sem internet (ADR 0791). */
     post<T>(path: string, body: unknown = {}, query: Query = {}, extra: Record<string, string> = {}): Promise<T> {
       return send<T>('POST', path, query, {
         headers: headers({ 'Content-Type': 'application/json', ...extra }),

@@ -7,7 +7,7 @@ namespace MovesOSTests\Unit;
 use PHPUnit\Framework\TestCase;
 use Source\Services\Team\IdempotentRequests;
 
-/** Chave do cabeçalho Idempotency-Key dos apps da equipe sem internet (ADR 0789). */
+/** Chave do cabeçalho Idempotency-Key dos apps da equipe sem internet (ADR 0791). */
 final class IdempotentRequestsTest extends TestCase
 {
     public function testKeyComesFromTheHeaderOnlyWhenValid(): void

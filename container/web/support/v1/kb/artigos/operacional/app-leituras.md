@@ -29,6 +29,8 @@ O app abre com uma animação curta, igual à dos outros apps da Connect: no ver
 
 Use a **mesma conta do ERP** (e-mail ou CPF e senha). Se você usa a verificação em duas etapas no ERP, o app pede o código do autenticador logo depois da senha. Cada pessoa vê só os condomínios vinculados à própria conta. Para gravar leituras, a conta precisa da permissão de lançar leituras; sem ela, o app só mostra.
 
+Depois de entrar, você **continua conectado** neste celular: o app não pede a senha de novo até você tocar em **Sair** ou passar 30 dias sem usar. Logo depois de entrar, o app oferece abrir com **Face ID** (iPhone) ou **digital/rosto** (Android). Ligado, ele pede a biometria ao abrir e ao voltar depois de 5 minutos fora; para ligar ou desligar depois, vá em **Conta**. A biometria fica no celular: o app só recebe "é o dono" ou "não é", e a senha nunca é guardada.
+
 ## Achar o prédio pela localização
 
 Ao abrir, o app pega a localização do celular e abre sozinho o prédio onde você está. Ele usa o mesmo ponto do condomínio que a vistoria usa. Se não for o prédio certo, toque em **Trocar** e escolha na lista, que vem do mais perto para o mais longe.
@@ -66,15 +68,15 @@ Leitura menor que a anterior é recusada. Confira o número; se o relógio foi t
 
 ## Aba Prédio
 
-Mostra relógio por relógio do prédio, separados por tipo:
+Mostra as unidades em quadrados, separadas em **Sem leitura** e **Com leitura**. No alto, escolha **Água**, **Gás** ou **Os dois**, a ordem (**Do térreo** ou **Do alto**) e busque pela unidade ou bloco. A barra mostra quantos já foram lidos. Cor dos quadrados:
 
 - **verde**: leitura já no ERP;
 - **azul**: guardada no celular, esperando envio;
 - **amarelo**: fora do normal, para olhar;
-- **vermelho**: pulado, ou o ERP não aceitou;
-- **círculo tracejado**: falta ler.
+- **borda vermelha tracejada**: pulado;
+- **branco**: falta ler.
 
-Use **Faltam** para ver só o que falta e **Para olhar** para ver o que fugiu do normal. Tocar num relógio já lido abre a leitura para corrigir, enquanto ela não foi cobrada.
+Em **Os dois**, cada quadrado mostra a gota (água) e a chama (gás); ao tocar, o app pergunta qual relógio ler. Tocar num relógio já lido abre a leitura para corrigir, enquanto ela não foi cobrada.
 
 ## Sem internet
 

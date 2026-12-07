@@ -115,7 +115,7 @@ final class Inspections
     /** POST /api/v1/inspections/{id}/items/{item}/photos (multipart: photo, latitude, longitude) */
     public function photo(array $data): void
     {
-        // Foto guardada no celular sem internet (ADR 0789): a mesma Idempotency-Key não grava a foto duas vezes.
+        // Foto guardada no celular sem internet (ADR 0791): a mesma Idempotency-Key não grava a foto duas vezes.
         $this->run(fn (User $user, InspectionService $service): array => IdempotentRequests::once((int)$user->id, 'inspections.photo.' . (int)($data['id'] ?? 0),
             function () use ($user, $service, $data): array {
                 $photoId = $service->addPhoto($user, (int)($data['id'] ?? 0), (int)($data['item'] ?? 0), is_array($_FILES['photo'] ?? null) ? $_FILES['photo'] : [], $_POST);

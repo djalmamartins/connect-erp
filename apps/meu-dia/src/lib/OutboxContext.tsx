@@ -4,7 +4,7 @@ import { drop, EMPTY_OUTBOX, enqueue, isWaitingError, retry as retryIn, sendable
 import { useAutoSend } from './useAutoSend';
 
 /**
- * Caixa de saída na tela (ADR 0789): `submit` tenta mandar na hora; sem sinal, guarda no celular e devolve 'saved'.
+ * Caixa de saída na tela (ADR 0791): `submit` tenta mandar na hora; sem sinal, guarda no celular e devolve 'saved'.
  * Erro do ERP na hora (validação, sem permissão) sobe como antes, para a pessoa corrigir no formulário.
  * O que ficou guardado vai sozinho (useAutoSend), na ordem, e para na primeira falta de conexão.
  * Este arquivo é igual nos apps da equipe: copiar sem mudar.

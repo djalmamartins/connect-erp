@@ -7,7 +7,7 @@ const day = { events: [ev(1), ev(2)], week_events: [ev(1)] } as unknown as Day;
 
 const box = (...items: Omit<OutboxItem, 'attempts' | 'error' | 'savedAt'>[]) => items.reduce((s, i) => enqueue(s, i), EMPTY_OUTBOX);
 
-describe('Meu Dia sem internet (ADR 0789)', () => {
+describe('Meu Dia sem internet (ADR 0791)', () => {
   it('compromisso concluído sem sinal já aparece concluído; recusado pelo ERP volta ao que era', () => {
     let s = box({ id: 'a', kind: 'status', label: '', ref: null, payload: { eventId: 2, status: 'completed' }, files: [] });
     const shown = dayWithPending(day, s.items);

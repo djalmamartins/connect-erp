@@ -4,7 +4,7 @@ import { savedLabel } from '../lib/offlineCopy';
 import { colors, fonts, radius, space } from '../theme';
 
 /**
- * Faixa do trabalho sem internet (ADR 0788): amarela quando a tela mostra a cópia guardada no celular, azul quando há
+ * Faixa do trabalho sem internet (ADR 0790): amarela quando a tela mostra a cópia guardada no celular, azul quando há
  * coisas guardadas esperando o sinal. Some quando tudo chegou ao ERP. Este arquivo é igual nos apps da equipe.
  */
 export function OfflineBanner({ staleAt, waiting, noun = ['item guardado', 'itens guardados'] }: { staleAt: string | null; waiting: number; noun?: [string, string] }) {

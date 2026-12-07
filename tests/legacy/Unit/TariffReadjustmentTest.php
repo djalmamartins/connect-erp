@@ -45,7 +45,7 @@ final class TariffReadjustmentTest extends TestCase
             'CREATE TABLE access_user_overrides (user_id INTEGER, permission_id INTEGER, effect TEXT)',
             "CREATE TABLE condominiums (id INTEGER PRIMARY KEY, name TEXT, document TEXT, status TEXT DEFAULT 'active')",
             'CREATE TABLE user_condominium_access (user_id INTEGER, condominium_id INTEGER)',
-            'CREATE TABLE erp_tariffs (id INTEGER PRIMARY KEY, condominium_id INTEGER, kind TEXT, name TEXT, from_amount REAL, to_amount REAL, price_cents INTEGER, valid_from TEXT,
+            'CREATE TABLE erp_tariffs (id INTEGER PRIMARY KEY, condominium_id INTEGER, kind TEXT, band TEXT, name TEXT, from_amount REAL, to_amount REAL, price_cents INTEGER, valid_from TEXT,
                 notes TEXT, status TEXT, deleted_at TEXT)'] as $sql) {
             $this->pdo->exec($sql);
         }

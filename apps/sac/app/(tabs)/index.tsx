@@ -30,7 +30,7 @@ export default function Fila() {
   const { api, me } = useAuth();
   const [view, setView] = useState<QueueView>('mine');
   const outbox = useOutbox();
-  // Sem internet, a Fila e os números vêm da cópia guardada no celular (ADR 0789).
+  // Sem internet, a Fila e os números vêm da cópia guardada no celular (ADR 0791).
   const copy = useCopy();
   const options = useResource(() => copy.withCopy('options', () => api.options()), []);
   const condominiums = options.data?.condominiums ?? [];

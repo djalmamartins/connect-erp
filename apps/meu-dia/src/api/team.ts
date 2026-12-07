@@ -378,7 +378,7 @@ export type NewTask = {
 /** Foto do item; api_path é o GET /inspections/{id}/photos/{photo} (ADR 0674), que aceita o token do app. */
 export type InspectionPhoto = { id: number; url: string; api_path?: string; created_at: string };
 
-/** Cabeçalho do envio guardado no celular (ADR 0789). */
+/** Cabeçalho do envio guardado no celular (ADR 0791). */
 function idem(key?: string): Record<string, string> {
   return key ? { 'Idempotency-Key': key } : {};
 }
@@ -410,7 +410,7 @@ export function teamApi(client: ApiClient) {
       client.put<Inspection>(`/inspections/${id}/items/${itemId}`, { result, note }),
     board: (id: number, itemId: number, input: InspectionBoardInput) =>
       client.put<Inspection>(`/inspections/${id}/items/${itemId}/board`, input),
-    /** key = Idempotency-Key (ADR 0789): repetir a mesma chave não grava a foto duas vezes. */
+    /** key = Idempotency-Key (ADR 0791): repetir a mesma chave não grava a foto duas vezes. */
     addPhoto: (id: number, itemId: number, file: UploadFile, position?: { latitude: number; longitude: number }, key?: string) =>
       client.upload<{ id: number }>(
         `/inspections/${id}/items/${itemId}/photos`,

@@ -9,7 +9,7 @@ use PDOException;
 use Source\Core\Connect;
 
 /**
- * Envio repetido dos apps da equipe sem internet (ADR 0789). O app guarda o envio no celular com uma chave única
+ * Envio repetido dos apps da equipe sem internet (ADR 0791). O app guarda o envio no celular com uma chave única
  * (cabeçalho Idempotency-Key, um UUID) e, se o sinal cai no meio, manda de novo com a mesma chave. O ERP grava a
  * primeira resposta de sucesso e devolve a mesma resposta nas repetições, sem gravar de novo (sem chamado duplicado).
  *

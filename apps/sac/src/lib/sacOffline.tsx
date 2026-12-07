@@ -8,7 +8,7 @@ import { sacCopies, sacOutbox } from './sacStores';
 import { OutboxProvider } from './OutboxContext';
 
 /**
- * SAC sem internet (ADR 0789): caixa de saída com o chamado novo e a resposta (com fotos) e cópia da Fila, do chamado
+ * SAC sem internet (ADR 0791): caixa de saída com o chamado novo e a resposta (com fotos) e cópia da Fila, do chamado
  * e das listas do Novo chamado. Tudo some ao sair da conta.
  */
 

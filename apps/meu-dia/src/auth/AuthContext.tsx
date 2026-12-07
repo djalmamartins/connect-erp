@@ -177,7 +177,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } catch {
           // Sem rede o aparelho esquece o token mesmo assim; o servidor expira a sessão sozinho.
         }
-        // Só no Sair: com a sessão vencida (401), o que está guardado espera a pessoa entrar de novo (ADR 0789).
+        // Só no Sair: com a sessão vencida (401), o que está guardado espera a pessoa entrar de novo (ADR 0791).
         meuDiaOutbox.clear();
         meuDiaCopies.clear();
         await signOutLocally();

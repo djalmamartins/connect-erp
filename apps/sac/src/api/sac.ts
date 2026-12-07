@@ -123,7 +123,7 @@ export type Triage = Partial<{ status: TicketStatus; priority: TicketPriority; a
 
 export type OpenedTicket = { id: number; protocol: string; due_at: string; ticket: Ticket };
 
-/** Cabeçalho do envio guardado no celular (ADR 0789). */
+/** Cabeçalho do envio guardado no celular (ADR 0791). */
 function idem(key?: string): Record<string, string> {
   return key ? { 'Idempotency-Key': key } : {};
 }
@@ -158,7 +158,7 @@ export function sacApi(client: ApiClient) {
     presence: () => client.get<Presence>('/sac/presence'),
     setPresence: (isPublic: boolean) => client.post<Presence>('/sac/presence', { public: isPublic }),
     units: (condominiumId: number) => client.get<Unit[]>('/sac/units', { condominium_id: condominiumId }),
-    /** key = Idempotency-Key (ADR 0789): repetir a mesma chave não abre outro chamado. */
+    /** key = Idempotency-Key (ADR 0791): repetir a mesma chave não abre outro chamado. */
     open: (input: NewTicket, files: UploadFile[] = [], key?: string) =>
       files.length > 0
         ? client.upload<OpenedTicket>('/sac/tickets', formFields(input), files.map((file) => ({ field: 'attachments[]', file })), idem(key))

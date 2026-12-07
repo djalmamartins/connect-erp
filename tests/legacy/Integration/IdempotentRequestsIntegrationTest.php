@@ -8,7 +8,7 @@ use MovesOSTests\TestCase;
 use Source\Services\Support\TicketError;
 use Source\Services\Team\IdempotentRequests;
 
-/** Envio repetido dos apps da equipe (ADR 0789): mesma chave = mesma resposta, sem rodar a ação de novo. */
+/** Envio repetido dos apps da equipe (ADR 0791): mesma chave = mesma resposta, sem rodar a ação de novo. */
 final class IdempotentRequestsIntegrationTest extends TestCase
 {
     /** Chave nova a cada teste: a suíte não limpa a tabela entre as execuções. */
