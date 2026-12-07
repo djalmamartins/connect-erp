@@ -51,7 +51,7 @@ final class ErpMeterReadingsScreenTest extends TestCase
     {
         $view = $this->file('container/erp/connect/v1/pages/operational/meter-readings.php');
         self::assertStringContainsString('$canManageReadings && !$locked', $view);
-        // ADR 0802: a unidade sem leitura que paga só a tarifa fixa também abre o Faturar.
+        // ADR 0803: a unidade sem leitura que paga só a tarifa fixa também abre o Faturar.
         self::assertStringContainsString('<?php if ($canManageReadings && ($billable + $fixedOnly > 0 || $splittable > 0) && $context !== null): ?>', $view);
         self::assertStringContainsString('Sem leitura · tarifa fixa', $view);
         self::assertStringContainsString('csrf_input()', $view);

@@ -172,7 +172,7 @@ final class UnitScreens
             $labels = array_column($registry->units($user), 'label', 'id');
             $readings = (new MeterReadings())->list($user, $context, ['kind' => $kind])['data'];
             $data['meterSheet'] = self::readingSheet($meters, $labels, $readings, $competence);
-            // ADR 0802: relógio sem leitura no mês que o Faturar cobra só com a tarifa fixa (meter_id => centavos).
+            // ADR 0803: relógio sem leitura no mês que o Faturar cobra só com a tarifa fixa (meter_id => centavos).
             if ($context !== null && (new \Source\Services\CondominiumScope())->canAccess($user, $context)) {
                 $data['meterFixedOnly'] = array_column((new MeterReadings())->fixedOnly($context, $competence, $kind), 'amount_cents', 'meter_id');
             }

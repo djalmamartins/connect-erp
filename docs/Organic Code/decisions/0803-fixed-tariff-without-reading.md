@@ -1,4 +1,4 @@
-# ADR 0802 — Tarifa fixa da água também para a unidade sem leitura no mês
+# ADR 0803 — Tarifa fixa da água também para a unidade sem leitura no mês
 
 - Status: Aceito
 - Data: 07/12/2026

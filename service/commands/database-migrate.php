@@ -96,11 +96,19 @@ try {
         }
     }
     $pending = [];
+    $acceptedOld = is_file(__DIR__ . '/migration-checksums-aceitos.php') ? (array)require __DIR__ . '/migration-checksums-aceitos.php' : [];
+    $fixChecksum = $pdo->prepare('UPDATE movesos_schema_migrations SET checksum = :checksum WHERE migration = :migration');
     foreach ($files as $file) {
         $name = basename($file);
         $checksum = hash_file('sha256', $file);
         if (isset($applied[$name])) {
             if (!hash_equals($applied[$name], $checksum)) {
+                // Mudou só o comentário (lista em migration-checksums-aceitos.php): grava a soma atual e segue.
+                if (in_array($applied[$name], (array)($acceptedOld[$name] ?? []), true)) {
+                    $fixChecksum->execute(['checksum' => $checksum, 'migration' => $name]);
+                    echo "[aplicada] {$name} (só o comentário mudou; soma atualizada)\n";
+                    continue;
+                }
                 throw new RuntimeException("Migration alterada depois de aplicada: {$name}");
             }
             echo "[aplicada] {$name}\n";

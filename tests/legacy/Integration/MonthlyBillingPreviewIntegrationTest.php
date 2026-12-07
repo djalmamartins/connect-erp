@@ -60,7 +60,7 @@ final class MonthlyBillingPreviewIntegrationTest extends TestCase
     }
 
     /**
-     * ADR 0802 (Djalma, 07/12/2026): a água da unidade é a tarifa fixa mais o consumo, e a unidade sem leitura no mês ainda
+     * ADR 0803 (Djalma, 07/12/2026): a água da unidade é a tarifa fixa mais o consumo, e a unidade sem leitura no mês ainda
      * paga a tarifa fixa, na prévia e no Faturar, sem cobrar a fixa duas vezes na troca de relógio.
      */
     public function testWaterIsFixedTariffPlusConsumptionAndUnitWithoutReadingPaysTheFixedTariff(): void

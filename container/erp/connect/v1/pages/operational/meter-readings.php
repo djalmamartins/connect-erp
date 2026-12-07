@@ -7,7 +7,7 @@
  * link da foto do relógio.
  * @var array $currentPage @var list<array> $meterSheet @var string $meterCompetence @var string $meterKind @var bool $canManageReadings
  * @var array<int, array{issues:list<string>, ratio:?float}> $meterIssues @var list<array> $meterInvoices (faturas da competência, ADR 0787)
- * @var array<int, int> $meterFixedOnly relógio sem leitura no mês => tarifa fixa que o Faturar cobra (ADR 0802)
+ * @var array<int, int> $meterFixedOnly relógio sem leitura no mês => tarifa fixa que o Faturar cobra (ADR 0803)
  */
 $this->layout('default');
 $route = erp_url($currentPage['route']);
@@ -41,7 +41,7 @@ $billable = count(array_filter($read, static fn (array $r): bool => empty($r['re
 $splittable = count(array_filter($read, static fn (array $r): bool => empty($r['reading']['billed']) && (float)$r['reading']['consumption'] > 0));
 $meterInvoices ??= [];
 $meterFixedOnly ??= [];
-// ADR 0802: sem leitura no mês, a unidade paga só a tarifa fixa; o Faturar cobra junto (não vale na divisão da conta do prédio).
+// ADR 0803: sem leitura no mês, a unidade paga só a tarifa fixa; o Faturar cobra junto (não vale na divisão da conta do prédio).
 $fixedOnly = count($meterFixedOnly);
 $fixedOnlyCents = array_sum($meterFixedOnly);
 $noTariff = count(array_filter($read, static fn (array $r): bool => $r['reading']['tariff_valid_from'] === null && (float)$r['reading']['consumption'] > 0));

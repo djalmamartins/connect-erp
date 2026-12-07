@@ -22,7 +22,7 @@ use Source\Services\CondominiumScope;
  * - draft: itens das faturas EM PREPARAÇÃO da competência (ainda não viraram conta a receber), na coluna do tipo;
  * - reading: leituras da competência com valor e ainda não cobradas, na coluna Água, Gás ou Energia.
  *   O valor da leitura já é a tarifa fixa mais o consumo (MeterReadings::charge, ADR 0787). Relógio ativo sem leitura no
- *   mês entra só com a tarifa fixa (ADR 0802), o mesmo valor que o Faturar cobra.
+ *   mês entra só com a tarifa fixa (ADR 0803), o mesmo valor que o Faturar cobra.
  * Fatura emitida e leitura cobrada viram conta a receber, então cada valor entra uma vez só.
  *
  * Por unidade: valor de cada coluna, total, quanto já foi emitido, quanto ainda falta emitir, o total emitido no mês
@@ -116,7 +116,7 @@ final class MonthlyBillingPreview
                 'description' => sprintf('%s %s — relógio %s, consumo %s', $label, $month, $r['number'], number_format((float)$r['consumption'], 3, ',', '.')),
                 'amount_cents' => (int)$r['amount_cents'], 'due_on' => null, 'paid' => false, 'entry_id' => null];
         }
-        // ADR 0802: relógio ativo sem leitura no mês ainda paga a tarifa fixa (ADR 0787); o Faturar cobra este mesmo valor.
+        // ADR 0803: relógio ativo sem leitura no mês ainda paga a tarifa fixa (ADR 0787); o Faturar cobra este mesmo valor.
         foreach ((new MeterReadings($this->pdo, $this->scope))->fixedOnly($condominiumId, $month) as $m) {
             $label = self::METERS[$m['kind']] ?? $m['kind'];
             $items[] = ['unit_id' => $m['unit_id'], 'source' => 'reading', 'column' => $label, 'kind' => $m['kind'],
