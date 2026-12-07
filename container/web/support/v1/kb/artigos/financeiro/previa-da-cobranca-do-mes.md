@@ -38,7 +38,7 @@ legenda: Prévia da cobrança do mês no Residencial Jardim das Acácias, em Bel
 - **Falta emitir**: fatura ainda **em preparação** e leitura com valor **ainda não faturada**. Confira antes de gerar os boletos.
 - **Sem cobrança**: unidade ativa sem nada no mês. Veja se ela ficou fora do rateio da fatura.
 - **Mudou muito**: unidade com mais de 20% de diferença em relação ao mês anterior. Pode ser um vazamento de água ou um valor digitado errado.
-- **Em dobro?**: unidade com duas cobranças iguais no mesmo item (por exemplo, a taxa mensal emitida e de novo em preparação). Água, gás e energia não entram nessa conta, porque a unidade pode ter mais de um relógio.
+- **Em dobro?**: unidade com duas cobranças iguais no mesmo item (por exemplo, a taxa mensal emitida e de novo em preparação) ou com duas contas de água, gás ou energia no mesmo mês. Cada unidade tem um relógio ativo de cada tipo; duas águas quase sempre é um relógio cadastrado duas vezes.
 
 Logo abaixo, um aviso resume o que conferir antes de gerar os boletos. Só as unidades com aviso precisam de atenção: não é preciso abrir uma por uma. Quando está tudo certo, aparece **Tudo conferido** com o link **Gerar os boletos**.
 

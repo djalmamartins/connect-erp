@@ -149,4 +149,37 @@ final class MeterBillBundleIntegrationTest extends TestCase
         $charge = (new BankCharges($this->pdo))->issue($this->admin, (int)$byUnit[$this->units['101']], $this->bank);
         self::assertSame(50000, $charge['amount_cents'], '"Boleto separado" (0) não entra no boleto da fatura.');
     }
+
+    public function testNeverChargesTheSameUnitTwiceForWater(): void
+    {
+        // Djalma (06/12/2026): "não pode cobrar dobrado". Um relógio ativo por unidade e tipo; com dois ativos e lidos, o Faturar para.
+        $this->meter('101', 'agua');
+        try {
+            $this->meter('101', 'agua');
+            self::fail('Segundo relógio de água ativo na mesma unidade.');
+        } catch (\Source\Services\Erp\Registry\RegistryValidationException $e) {
+            self::assertStringContainsString('já tem um relógio ativo', implode(" ", $e->errors));
+        }
+        // Dado antigo com dois relógios ativos (criado antes da regra): o Faturar recusa e diz qual unidade.
+        $this->pdo->exec("INSERT INTO erp_meters (condominium_id, unit_id, kind, number, initial_reading, status) VALUES ({$this->alpha}, {$this->units['101']}, 'agua', 'AGUA-101-B', 100, 'active')");
+        $second = (int)$this->pdo->lastInsertId();
+        $first = (int)$this->pdo->query("SELECT id FROM erp_meters WHERE number = 'AGUA-101'")->fetchColumn();
+        $this->service->save($this->admin, 'tariffs', ['condominium_id' => $this->alpha, 'kind' => 'agua', 'band' => '0-5', 'price_cents' => '10,00', 'valid_from' => '2026-01-01']);
+        $readings = new MeterReadings($this->pdo);
+        foreach ([$first, $second] as $meter) {
+            $readings->record($this->admin, ['meter_id' => $meter, 'competence' => '2026-11', 'reading' => '101', 'read_on' => '2026-11-05']);
+        }
+        $bill = ['condominium_id' => $this->alpha, 'competence' => '2026-11', 'kind' => 'agua', 'due_on' => '2030-11-16',
+            'chart_account_id' => (int)$this->pdo->query("SELECT id FROM erp_chart_accounts WHERE code = '1.05'")->fetchColumn()];
+        try {
+            $readings->bill($this->admin, $bill);
+            self::fail('Cobrou duas águas da mesma unidade.');
+        } catch (\DomainException $e) {
+            self::assertStringContainsString('101 tem 2 leituras', $e->getMessage());
+        }
+        self::assertSame(0, (int)$this->pdo->query('SELECT COUNT(*) FROM erp_entries')->fetchColumn());
+        // Excluído o relógio cadastrado errado, fatura uma só.
+        $this->service->delete($this->admin, 'meters', $second);
+        self::assertCount(1, $readings->bill($this->admin, $bill)['created']);
+    }
 }

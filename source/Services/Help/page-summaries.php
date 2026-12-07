@@ -835,6 +835,10 @@ return [
                 'title' => 'Como cadastrar',
             ],
             [
+                'id' => 'um-relogio-ativo-por-unidade',
+                'title' => 'Um relógio ativo por unidade',
+            ],
+            [
                 'id' => 'pesquisar-e-filtrar',
                 'title' => 'Pesquisar e filtrar',
             ],
