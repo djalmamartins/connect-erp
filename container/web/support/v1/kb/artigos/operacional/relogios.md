@@ -58,6 +58,10 @@ recorte: main form:not([method=get])
 - **Observações**.
 - **Situação** (obrigatório): Opções: Ativo e Inativo.
 
+## Um relógio ativo por unidade
+
+Cada unidade tem **um relógio ativo de cada tipo** (água, gás e energia). O sistema não deixa cadastrar o segundo, para a unidade não ser cobrada duas vezes. Na troca do relógio, inative o antigo antes e cadastre o novo. Relógio cadastrado por engano: exclua; a leitura dele deixa de ser cobrada.
+
 ## Pesquisar e filtrar
 
 Use os filtros no alto da lista: **Pesquisar**, **Condomínio**, **Tipo** e **Situação**.

@@ -1,5 +1,5 @@
 -- ADR 0789 (ajuste): porta ocupada vira a próxima livre no expo-go-todos.sh. ERP 1.9.55; a versão não passa da 1.9.
--- (1.9.54 fica para os branches abertos da cobrança e do app Leituras.) Idempotente; versões manuais do Studio ficam.
+-- (1.9.54 é do boleto único da unidade.) Idempotente; versões manuais do Studio ficam.
 INSERT INTO movesos_versions (product,version,name,notes,status,created_by,published_at) VALUES
 ('erp','1.9.55','Expo Go: porta ocupada não para mais','Por que subiu: Correção de erro achado pelo Djalma.
 
