@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { count } from '../src/lib/format';
 import { useWork } from '../src/lib/WorkContext';
 import { competenceLabel } from '../src/lib/reading';
 import { colors, fonts, radius, space } from '../src/theme';
@@ -24,12 +25,12 @@ export default function Enviado() {
   const failed = finished ? pending.filter((i) => i.error).length : Number(p.failed ?? 0);
   const waiting = finished ? pending.filter((i) => !i.error).length : Number(p.waiting ?? 0);
 
-  const title = finished ? 'Prédio concluído' : sent > 0 ? `${sent} leitura(s) no ERP` : waiting > 0 ? 'Sem internet agora' : 'Nada enviado';
+  const title = finished ? 'Prédio concluído' : sent > 0 ? `${count(sent, 'leitura', 'leituras')} no ERP` : waiting > 0 ? 'Sem internet agora' : 'Nada enviado';
   const rows: { icon: 'checkmark' | 'alert' | 'remove' | 'cloud-offline' | 'close'; fg: string; bg: string; text: string }[] = [];
-  if (!finished && sent - flagged > 0) rows.push({ icon: 'checkmark', fg: colors.success, bg: colors.successSoft, text: `${sent - flagged} pronta(s) para a cobrança da unidade` });
+  if (!finished && sent - flagged > 0) rows.push({ icon: 'checkmark', fg: colors.success, bg: colors.successSoft, text: `${count(sent - flagged, 'pronta', 'prontas')} para a cobrança da unidade` });
   if (!finished && flagged > 0) rows.push({ icon: 'alert', fg: colors.warning, bg: colors.warningSoft, text: `${flagged} fora do normal: aparecem marcadas na tela Leituras do ERP, com a foto` });
-  if (skipped > 0) rows.push({ icon: 'remove', fg: colors.danger, bg: colors.dangerSoft, text: `${skipped} pulada(s) ficam para a próxima visita` });
-  if (waiting > 0) rows.push({ icon: 'cloud-offline', fg: colors.info, bg: colors.infoSoft, text: `${waiting} guardada(s) no celular, vão quando a internet voltar` });
+  if (skipped > 0) rows.push({ icon: 'remove', fg: colors.danger, bg: colors.dangerSoft, text: `${skipped === 1 ? '1 pulada fica' : `${skipped} puladas ficam`} para a próxima visita` });
+  if (waiting > 0) rows.push({ icon: 'cloud-offline', fg: colors.info, bg: colors.infoSoft, text: `${waiting === 1 ? '1 guardada no celular, vai' : `${waiting} guardadas no celular, vão`} quando a internet voltar` });
   if (failed > 0) rows.push({ icon: 'close', fg: colors.danger, bg: colors.dangerSoft, text: `${failed} voltaram do ERP com aviso: veja na aba Enviar` });
   if (finished && rows.length === 0) rows.push({ icon: 'checkmark', fg: colors.success, bg: colors.successSoft, text: 'Todas as leituras do prédio estão no ERP' });
 

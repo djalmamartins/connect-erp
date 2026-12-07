@@ -47,4 +47,30 @@ final class VirtualDiskTest extends TestCase
         rmdir($root . '/1');
         rmdir($root);
     }
+
+    /** ADR 0782: público escolhido, normalizado e conferido sem banco. */
+    public function testAudienceRules(): void
+    {
+        self::assertNull(VirtualDisk::normalizeAudience([]));
+        self::assertNull(VirtualDisk::normalizeAudience(''));
+        self::assertNull(VirtualDisk::normalizeAudience(null));
+        self::assertSame('all', VirtualDisk::normalizeAudience(['owner', 'all']));
+        self::assertSame('sindico,conselho,owner,tenant', VirtualDisk::normalizeAudience('tenant, owner,conselho,sindico,owner'));
+        self::assertSame([], VirtualDisk::audienceList('all', false), 'Não marcado = só a equipe.');
+        self::assertSame(['all'], VirtualDisk::audienceList(null, true), 'Marcado antes do ADR 0782 = todos.');
+        self::assertTrue(VirtualDisk::visibleTo('all', true, 'resident', []));
+        self::assertTrue(VirtualDisk::visibleTo('owner', true, 'owner', []));
+        self::assertFalse(VirtualDisk::visibleTo('owner', true, 'tenant', []), 'Orçamento do proprietário: o inquilino não vê.');
+        self::assertTrue(VirtualDisk::visibleTo('sindico', true, 'resident', ['subsindico']));
+        self::assertFalse(VirtualDisk::visibleTo('sindico', true, 'owner', ['fiscal']), 'Conselheiro não é síndico.');
+        self::assertTrue(VirtualDisk::visibleTo('conselho', true, 'tenant', ['suplente']));
+        self::assertFalse(VirtualDisk::visibleTo('owner,tenant', false, 'owner', []), 'Só a equipe.');
+        self::assertSame('prestacao_contas', VirtualDisk::screenFolder('notas_fiscais'));
+        self::assertSame('prestacao_contas', VirtualDisk::screenFolder('comprovantes'));
+        self::assertSame('atas', VirtualDisk::screenFolder('atas'));
+        self::assertSame([], array_diff(array_keys(VirtualDisk::SCREEN_FOLDERS), array_keys(VirtualDisk::FOLDERS)), 'Toda pasta da tela é uma pasta guardada.');
+        self::assertArrayNotHasKey('notas_fiscais', VirtualDisk::SCREEN_FOLDERS);
+        $this->expectException(\InvalidArgumentException::class);
+        VirtualDisk::normalizeAudience(['sindico', 'imobiliaria']);
+    }
 }

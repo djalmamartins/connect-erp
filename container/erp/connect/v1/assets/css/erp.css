@@ -82,6 +82,10 @@ p { margin: 0; }
 .erp-sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .erp-icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .erp-icon--sm { width: 16px; height: 16px; }
+/* Ícone nunca encolhe (06/12/2026, ADR 0765): o `img, svg { max-width: 100% }` acima deixava o Safari tratar o ícone como
+   comprimível dentro das tabelas apertadas (notebook): o botão de ação ficava só com o fundo verde ou com um pontinho. */
+.erp-icon { max-width: none; min-width: 0; }
+.erp-icon, .erp-btn > .erp-icon, .erp-icon-button > .erp-icon { flex-shrink: 0; }
 :focus-visible { outline: 3px solid var(--erp-focus); outline-offset: 2px; }
 .erp-skip-link { position: fixed; top: 8px; left: 8px; z-index: 1000; padding: 10px 16px; border-radius: var(--erp-radius-sm); background: var(--erp-surface); color: var(--erp-text); border: 2px solid var(--erp-brand); transform: translateY(-160%); }
 .erp-skip-link:focus-visible { transform: none; }
@@ -390,6 +394,13 @@ p { margin: 0; }
 .erp-stack > :not(input):not(dialog) ~ :not(input):not(dialog) { margin-top: var(--erp-space-5); }
 .erp-charge-line code { font-size: 12px; word-break: break-all; }
 .erp-charge-line { max-width: 280px; }
+/* Pix no balcão (ADR 0768): botão com texto e QR grande para ler com o celular. */
+.erp-charge-pix-btn { gap: 4px; font-weight: 600; }
+.erp-charge-pix { display: grid; gap: 10px; }
+.erp-charge-pix__amount { margin: 0; font-size: 18px; }
+.erp-charge-pix__qr { display: flex; justify-content: center; align-items: center; min-height: 240px; padding: 8px; background: #fff; border: 1px solid var(--erp-border, #dfe5e2); border-radius: 8px; }
+.erp-charge-pix__qr svg { width: 240px; height: 240px; max-width: 100%; }
+.erp-charge-pix__code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; word-break: break-all; resize: none; }
 .erp-btn--danger-text { color: var(--erp-danger); }
 .erp-report-table .erp-report-group th { padding-top: 14px; background: none; color: var(--erp-brand-ink); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
 .erp-report-account { display: inline-block; padding-left: calc(var(--erp-level, 0) * 18px); }
@@ -505,6 +516,12 @@ p { margin: 0; }
    faturas, descontos...), senão o botão fica fora da área visível e só aparece o verde do passar o mouse. */
 .erp-table td:last-child:has(> .erp-table__actions) { position: sticky; right: 0; z-index: 1; background: var(--erp-surface); box-shadow: -10px 0 10px -10px rgba(0, 0, 0, .18); }
 .erp-table tbody tr:hover td:last-child:has(> .erp-table__actions) { background: var(--erp-surface-muted); }
+/* Coluna de ações mantém o tamanho (06/12/2026, ADR 0765): os botões ficam lado a lado, sem quebrar nem encolher,
+   o título "Ações" fica preso junto, e é o resto da linha que rola para o lado na tela do notebook. */
+.erp-table td.is-actions, .erp-table td:last-child:has(> .erp-table__actions) { white-space: nowrap; width: 1%; }
+.erp-table__actions { flex-wrap: nowrap; }
+.erp-table .is-actions .erp-btn, .erp-table__actions .erp-btn { flex: none; }
+.erp-table:has(tbody td:last-child > .erp-table__actions) thead th:last-child { position: sticky; right: 0; z-index: 2; box-shadow: -10px 0 10px -10px rgba(0, 0, 0, .18); }
 .erp-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--erp-space-3); padding: 12px 16px; color: var(--erp-muted); font-size: 13px; }
 .erp-pagination__pages { display: flex; gap: 4px; }
 .erp-pagination__pages button { min-width: 34px; height: 34px; padding: 0 8px; border: 1px solid var(--erp-border); border-radius: var(--erp-radius-sm); background: var(--erp-surface); }
@@ -680,19 +697,49 @@ p { margin: 0; }
 .erp-meter-input { width: 140px; margin-left: auto; text-align: right; font-variant-numeric: tabular-nums; }
 .erp-meter-input.is-invalid { border-color: var(--erp-danger); }
 .erp-meter-sheet td { vertical-align: middle; }
+.erp-meter-unit { display: inline-flex; align-items: center; gap: 6px; }
+.erp-meter-kind { display: inline-flex; flex: none; }
+.erp-meter-kind svg { fill: currentColor; stroke-linejoin: round; }
+.erp-meter-kind--agua { color: #1d6fd1; }
+.erp-meter-kind--gas { color: var(--erp-danger); }
+.erp-meter-kind--energia { color: #ffa940; }
 .erp-meter-head-actions { display: flex; gap: 12px; align-items: flex-end; }
 .erp-meter-actions { align-items: center; flex-wrap: wrap; }
 .erp-meter-actions [data-meter-changes] { margin-right: auto; }
 .erp-meter-note { margin: 8px 0 0; text-align: right; }
 
 /* Disco Virtual (ADR 0049): pastas, envio com arrastar e soltar e lista de arquivos. */
-.erp-disk-folders { display: flex; flex-wrap: wrap; gap: 8px; }
-.erp-disk-folder { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: var(--erp-radius-pill); border: 1px solid var(--erp-border); background: var(--erp-surface, #fff); color: inherit; text-decoration: none; font-weight: 500; }
-.erp-disk-folder:hover { border-color: var(--erp-brand); }
-.erp-disk-folder.is-active { background: var(--erp-brand); border-color: var(--erp-brand); color: #fff; }
-.erp-disk-layout { grid-template-columns: minmax(240px, 280px) minmax(0, 1fr); align-items: start; }
-.erp-disk-layout > .erp-disk-list:only-child { grid-column: 1 / -1; }
-.erp-disk-upload { align-content: start; }
+/* Disco Virtual (ADR 0782): uso no topo, pastas em cartões com quantidade e tamanho, lista na largura toda. */
+.erp-disk-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.erp-disk-usage { display: inline-flex; align-items: center; gap: 8px; margin: 0; color: var(--erp-muted); }
+.erp-disk-usage strong { color: var(--erp-text); }
+.erp-disk-folders { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 12px; }
+.erp-disk-folder { display: grid; align-content: start; gap: 4px; padding: 14px; border: 1px solid var(--erp-border); border-radius: var(--erp-radius-lg); background: var(--erp-surface); color: var(--erp-text); text-decoration: none; transition: border-color .15s, box-shadow .15s; }
+.erp-disk-folder:hover { border-color: var(--erp-brand); text-decoration: none; }
+.erp-disk-folder.is-active { border-color: var(--erp-brand); box-shadow: 0 0 0 3px var(--erp-ring); }
+.erp-disk-folder__icon { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 4px; border-radius: var(--erp-radius-md); background: var(--erp-brand-soft); color: var(--erp-brand-ink); }
+.erp-disk-folder strong { font-size: 14px; line-height: 1.25; }
+.erp-disk-folder small { color: var(--erp-muted); font-size: 12.5px; }
+@media (max-width: 1440px) { .erp-disk-folders { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.erp-disk-condo { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 1px 8px; border-radius: var(--erp-radius-sm); background: var(--erp-brand-soft); color: var(--erp-brand-ink); font-size: 12px; font-weight: 600; }
+.erp-disk-who { display: flex; flex-wrap: wrap; gap: 4px; }
+.erp-disk-tag { padding: 2px 9px; border-radius: var(--erp-radius-pill); background: var(--erp-info-soft); color: var(--erp-info); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.erp-disk-tag--all { background: var(--erp-success-soft); color: var(--erp-success); }
+.erp-disk-tag--staff { background: var(--erp-surface-muted); color: var(--erp-muted); }
+.erp-disk-condo-name { margin: 0; }
+.erp-icon-button--danger { color: var(--erp-danger); }
+.erp-disk-table .erp-icon-button { width: 34px; height: 34px; }
+/* Chavinhas de quem vê (ADR 0782): caixa de marcar com role="switch", trilho desenhado ao lado. */
+.erp-disk-audience { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; margin-top: 6px; }
+.erp-switch { position: relative; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--erp-border); border-radius: var(--erp-radius-md); background: var(--erp-surface); cursor: pointer; }
+.erp-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.erp-switch__track { position: relative; flex: none; width: 34px; height: 20px; border-radius: 10px; background: var(--erp-border-strong); transition: background .15s; }
+.erp-switch__track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.erp-switch input:checked + .erp-switch__track { background: var(--erp-brand); }
+.erp-switch input:checked + .erp-switch__track::after { transform: translateX(14px); }
+.erp-switch input:focus-visible + .erp-switch__track { outline: 3px solid var(--erp-focus); outline-offset: 2px; }
+.erp-switch:has(input:checked) { border-color: var(--erp-brand-line); background: var(--erp-brand-soft); }
+.erp-switch:has(input:disabled) { opacity: .55; cursor: not-allowed; }
 .erp-dropzone { position: relative; display: grid; justify-items: center; gap: 4px; padding: 22px 14px; border: 2px dashed var(--erp-border); border-radius: var(--erp-radius, 12px); text-align: center; cursor: pointer; transition: border-color .15s, background .15s; }
 .erp-dropzone:hover, .erp-dropzone.is-over { border-color: var(--erp-brand); background: var(--erp-success-soft); }
 .erp-dropzone:focus-within { outline: 2px solid var(--erp-brand); outline-offset: 2px; }
@@ -701,7 +748,9 @@ p { margin: 0; }
 .erp-disk-search { display: flex; gap: 8px; align-items: center; }
 .erp-disk-search .erp-input { min-width: 220px; }
 .erp-disk-list .erp-card__head { flex-wrap: wrap; gap: 12px; }
-.erp-disk-title { overflow-wrap: anywhere; }
+.erp-disk-title { display: block; overflow-wrap: anywhere; }
+.erp-disk-who-field { border: 0; padding: 0; margin: 0; min-width: 0; }
+.erp-disk-who-field legend { padding: 0; font-weight: 650; }
 .erp-disk-name { min-width: 200px; }
 .erp-kpi-link { display: block; color: inherit; text-decoration: none; border-radius: var(--erp-radius-lg, 16px); }
 .erp-kpi-link:hover .erp-kpi { box-shadow: 0 0 0 2px var(--erp-brand) inset; }
@@ -756,7 +805,7 @@ p { margin: 0; }
 .erp-table tr.is-selected td { background: var(--erp-brand-soft); }
 .erp-occurrence-ticket__status { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
 .erp-disk-name .erp-muted { overflow-wrap: anywhere; }
-@media (max-width: 1000px) { .erp-disk-layout { grid-template-columns: 1fr; } .erp-disk-search { width: 100%; } .erp-disk-search .erp-input { min-width: 0; flex: 1; } }
+@media (max-width: 1000px) { .erp-disk-search { width: 100%; } .erp-disk-search .erp-input { min-width: 0; flex: 1; } .erp-disk-folders { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); } }
 
 /* Anexo do Disco Virtual nos cadastros (ADR 0052). */
 .erp-attachment { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--erp-border); border-radius: var(--erp-radius, 12px); background: var(--erp-surface); }
@@ -789,6 +838,12 @@ p { margin: 0; }
 .erp-unit-doc__verify-text { display: grid; gap: 4px; }
 .erp-unit-doc__sign { display: grid; gap: 28px; margin-top: 12px; page-break-inside: avoid; break-inside: avoid; }
 .erp-unit-doc__place { margin: 0; text-align: right; }
+/* ADR 0779: título do Termo de nada consta e da declaração do inquilino, aviso de que não é certidão da unidade e escolha Unidade/Inquilino. */
+.erp-unit-doc__termo { margin: 4px 0 12px; text-align: center; font-weight: 700; font-size: 15px; color: var(--erp-ink, #0d2e27); line-height: 1.5; }
+.erp-unit-doc__termo span { font-size: 13px; }
+.erp-unit-doc__notice { margin: 10px 0; padding: 8px 12px; border-left: 3px solid #c5a131; background: #fbf8ee; font-size: 12px; text-align: justify; }
+.erp-unit-doc__of { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; border: 0; padding: 0; margin: 0; }
+.erp-unit-doc__of legend { width: 100%; padding: 0; margin-bottom: 4px; font-weight: 600; }
 .erp-unit-doc__sign-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; }
 .erp-unit-doc__sign-line { display: grid; gap: 2px; text-align: center; border-top: 1px solid var(--erp-text, #1f2933); padding-top: 6px; margin-top: 36px; font-size: .88rem; }
 .erp-unit-doc__sign-line small { color: var(--erp-muted); font-size: .76rem; }
@@ -988,6 +1043,12 @@ p { margin: 0; }
 .erp-reverse .erp-inline-form { min-width: 280px; justify-content: flex-start; }
 .erp-reverse .erp-inline-form > .erp-input { flex: 1 1 140px; width: auto; }
 .erp-select.erp-select--sm { height: 32px; min-height: 32px; min-width: 180px; padding-top: 0; padding-bottom: 0; font-size: 13px; }
+/* Convite de moradores em lista com marcar todos (ADR 0769). */
+.erp-access-bulk { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 8px; }
+.erp-access-bulk__actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.erp-access-invite-list { max-height: 420px; overflow-y: auto; }
+.erp-access-invite-list thead th { position: sticky; top: 0; z-index: 1; background: var(--erp-surface); }
+.erp-access-invite-list label { cursor: pointer; }
 .erp-access-agency-actions { justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--erp-space-3, 12px); }
 .erp-access-agency-actions > .erp-inline-form { flex: 0 1 460px; justify-content: flex-start; }
 td.is-num .erp-inline-form { min-width: 300px; flex-wrap: nowrap; }
@@ -1293,6 +1354,9 @@ td.is-num .erp-inline-form + .erp-btn { margin-top: var(--erp-space-2, 8px); }
 .erp-report-sheet .erp-stack { gap: 12px; }
 .erp-report-sheet a { color: inherit; text-decoration: none; }
 .erp-report-sheet .erp-vchart__axis, .erp-report-sheet .erp-vchart__plot { height: 160px; }
+/* ADR 0768: no relatório impresso/PDF tudo à esquerda; só dinheiro (R$) à direita, com o cabeçalho da coluna junto. */
+.erp-report-sheet .erp-table th, .erp-report-sheet .erp-table td, .erp-report-sheet .erp-table .is-num { text-align: left; }
+.erp-report-sheet .erp-table .is-money { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media screen and (max-width: 860px) {
   .erp-report-toolbar__hint { display: none; }
   .erp-report-sheet.erp-main { width: auto; min-height: 0; margin: 12px 8px 24px; max-width: none; padding: 16px 12px; }
@@ -1317,3 +1381,32 @@ td.is-num .erp-inline-form + .erp-btn { margin-top: var(--erp-space-2, 8px); }
 
 /* Código de ativação do app Connect Ponto na linha da pessoa (ADR 0721) */
 .erp-clock-code { display: inline-block; margin-top: 4px; font-size: 1.15rem; letter-spacing: .12em; font-variant-numeric: tabular-nums; color: var(--erp-text, inherit); user-select: all; }
+
+/* Enviar para: botão de duas posições e campo de tags (ADR 0775) ------------------------------------------- */
+.erp-segmented { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--erp-border-strong); border-radius: var(--erp-radius-pill); background: var(--erp-surface); }
+.erp-segmented__option { position: relative; margin: 0; cursor: pointer; }
+.erp-segmented__option input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.erp-segmented__option span { display: block; padding: 6px 14px; border-radius: var(--erp-radius-pill); color: var(--erp-muted); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.erp-segmented__option input:checked + span { background: var(--erp-brand); color: var(--erp-on-brand); }
+.erp-segmented__option input:focus-visible + span { outline: 2px solid var(--erp-focus); outline-offset: 2px; }
+.erp-comm-target { display: grid; gap: 8px; min-width: 0; }
+.erp-comm-target__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; }
+.erp-comm-target__head .erp-field__label { margin: 0; }
+.erp-comm-target .erp-field__hint { margin: 0; }
+.erp-tags-on { border: 0; padding: 0; margin: 0; }
+.erp-tags-on > .erp-charge-units__grid { display: none; }
+.erp-tags { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 44px; padding: 5px 8px; border: 1px solid var(--erp-border-strong); border-radius: var(--erp-radius-md); background: var(--erp-surface); cursor: text; }
+.erp-tags:focus-within { border-color: var(--erp-brand); box-shadow: 0 0 0 4px var(--erp-ring); }
+.erp-tags__chips { display: contents; list-style: none; margin: 0; padding: 0; }
+.erp-tags .erp-chip { font-size: 13px; border: 1px solid var(--erp-brand-line); }
+.erp-tags__input { flex: 1 1 200px; min-width: 120px; height: 32px; border: 0; outline: 0; padding: 0 4px; background: transparent; color: var(--erp-text); font: inherit; }
+.erp-tags__list { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 40; max-height: 280px; overflow-y: auto; list-style: none; margin: 0; padding: 6px; border: 1px solid var(--erp-border); border-radius: var(--erp-radius-md); background: var(--erp-surface); box-shadow: var(--erp-shadow-raised); }
+.erp-tags__list [role="option"] { padding: 9px 12px; border-radius: var(--erp-radius-sm); cursor: pointer; }
+.erp-tags__list [role="option"].is-active, .erp-tags__list [role="option"]:hover { background: var(--erp-brand-soft); }
+.erp-tags__list mark { background: none; color: var(--erp-brand-ink); font-weight: 700; }
+.erp-tags__empty { padding: 9px 12px; color: var(--erp-muted); }
+.erp-comm-all { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--erp-brand-line); border-radius: var(--erp-radius-md); background: var(--erp-brand-soft); }
+.erp-comm-all[hidden], .erp-comm-target [hidden] { display: none; }
+.erp-comm-all__icon { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--erp-brand); color: var(--erp-on-brand); }
+.erp-comm-all__icon svg { width: 18px; height: 18px; }
+.erp-comm-all strong { display: block; }

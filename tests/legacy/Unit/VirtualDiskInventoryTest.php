@@ -85,7 +85,7 @@ final class VirtualDiskInventoryTest extends TestCase
             $insert->execute([$c, $folder, 'Ata da assembleia de Fulano', 'ata-fulano.pdf', 'storage/1/2026/abc.pdf', 'application/pdf', $bytes, $hash, $scan, $created, $deleted]);
         }
         $report = $this->service->build($this->user(), '1');
-        self::assertSame(['atas' => [1, 1000], 'contratos' => [2, 5000], 'plantas' => [0, 0], 'notas_fiscais' => [1, 500], 'comprovantes' => [0, 0], 'documentos' => [0, 0], 'comunicados' => [0, 0], 'outros' => [1, 700]],
+        self::assertSame(['atas' => [1, 1000], 'contratos' => [2, 5000], 'plantas' => [0, 0], 'prestacao_contas' => [0, 0], 'notas_fiscais' => [1, 500], 'comprovantes' => [0, 0], 'documentos' => [0, 0], 'comunicados' => [0, 0], 'outros' => [1, 700]],
             array_combine(array_column($report['rows'], 'folder'), array_map(static fn (array $r): array => [$r['documents'], $r['bytes']], $report['rows'])));
         self::assertEquals(['documents' => 5, 'bytes' => 7200, 'clean' => 2, 'unscanned' => 1, 'infected' => 1, 'error' => 1], $report['totals'], 'Mesmos valores (ordem das chaves livre).');
         self::assertSame(['ate_90' => 3, 'de_91_a_365' => 1, 'mais_de_365' => 1], $report['by_age']);

@@ -7,7 +7,7 @@ import { shortDay } from './day';
 
 /** A conta tem o que é preciso para o menu (vem de day_bills ou de um item "bill" do que ficou para trás). */
 export type BillLike = Pick<Bill, 'id' | 'description' | 'condominium' | 'amount_cents' | 'due_on' | 'automatic' | 'bank_account_id'> &
-  Partial<Pick<Bill, 'paid_on' | 'payment_label' | 'debit_failed' | 'above_average_pct' | 'source' | 'amount_pending'>>;
+  Partial<Pick<Bill, 'paid_on' | 'payment_label' | 'debit_failed' | 'above_average_pct' | 'source' | 'amount_pending' | 'shifted_from'>>;
 
 /** Conta da própria Connect (ADR 0707): a baixa é no ERP, em Minha empresa. */
 export function isCompanyBill(b: BillLike): boolean {
@@ -22,6 +22,8 @@ export function billSubtitle(b: BillLike, today: string): string {
   else if (b.debit_failed) parts.push('Débito não caiu');
   else if (b.due_on < today) parts.push(`Venceu em ${shortDay(b.due_on)}`);
   else if (b.automatic && b.due_on === today) parts.push('Conferir no extrato hoje');
+  // Fim de semana e feriado (ADR 0771): a conta aparece no dia útil em que é paga.
+  if (b.shifted_from) parts.push(`Vence ${shortDay(b.shifted_from)}`);
   if (b.above_average_pct) parts.push(`${b.above_average_pct}% acima da média`);
   return parts.filter(Boolean).join(' · ');
 }

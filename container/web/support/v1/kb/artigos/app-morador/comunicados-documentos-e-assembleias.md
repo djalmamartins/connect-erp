@@ -25,7 +25,7 @@ legenda: Comunicados
 
 ## Documentos
 
-Em **Resolva fácil > Documentos** ficam os documentos que a administração liberou para os moradores, por pasta: convenção e regimento, atas, seguros. Toque para abrir. No iPhone o PDF abre dentro do app; no Android, no leitor de PDF do celular.
+Em **Resolva fácil > Documentos** ficam os documentos que a administração liberou para você, por pasta: convenção e regimento, atas, prestação de contas. Cada arquivo pode ser liberado para todos os moradores ou só para o síndico, o conselho, os proprietários ou os inquilinos, então duas pessoas do mesmo prédio podem ver listas diferentes. Toque para abrir. No iPhone o PDF abre dentro do app; no Android, no leitor de PDF do celular.
 
 ```tela app-morador-documentos
 app: morador

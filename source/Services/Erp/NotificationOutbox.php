@@ -19,7 +19,7 @@ final class NotificationOutbox
      * Só os de ResidentEmailPolicy::ALLOWED viram e-mail (ADR 0601); os outros são gravados já cancelados, como histórico.
      */
     public const EVENTS = ['waitlist.called', 'invoice.issued', 'bank_charge.issued', 'agreement.created', 'agreement.breached', 'reservation.approved',
-        'announcement.published', 'announcement.email', 'collection.reminder', 'resident.invitation', 'accountability.published', 'charge.due_today', 'charge.overdue'];
+        'announcement.published', 'announcement.email', 'collection.reminder', 'resident.invitation', 'accountability.published', 'charge.due_today', 'charge.overdue', 'nfse.issued'];
 
     public function __construct(private PDO $pdo)
     {

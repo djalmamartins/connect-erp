@@ -29,6 +29,8 @@ O app abre com uma animação curta, igual à dos outros apps da Connect: no ver
 
 Use a **mesma conta do ERP** (e-mail ou CPF e senha). Se você usa a verificação em duas etapas no ERP, o app pede o código do autenticador logo depois da senha. Cada pessoa vê só os condomínios vinculados à própria conta. Para gravar leituras, a conta precisa da permissão de lançar leituras; sem ela, o app só mostra.
 
+Depois de entrar, você **continua conectado** neste celular: o app não pede a senha de novo até você tocar em **Sair** ou passar 30 dias sem usar. Logo depois de entrar, o app oferece abrir com **Face ID** (iPhone) ou **digital/rosto** (Android). Ligado, ele pede a biometria ao abrir e ao voltar depois de 5 minutos fora; para ligar ou desligar depois, vá em **Conta**. A biometria fica no celular: o app só recebe "é o dono" ou "não é", e a senha nunca é guardada.
+
 ## Achar o prédio pela localização
 
 Ao abrir, o app pega a localização do celular e abre sozinho o prédio onde você está. Ele usa o mesmo ponto do condomínio que a vistoria usa. Se não for o prédio certo, toque em **Trocar** e escolha na lista, que vem do mais perto para o mais longe.
@@ -39,15 +41,22 @@ Prédio que ainda não tem localização aparece no fim da lista. Ao chegar nele
 
 ## Fazer a leitura
 
-1. No **Início**, veja quantos relógios faltam de cada tipo e qual é o próximo. Toque em **Fazer leitura**.
-2. A câmera abre com a unidade e o número do relógio no alto. Enquadre **só os números** no retângulo verde. Use o raio para ligar a lanterna em lugar escuro.
-3. Tire a foto. O celular lê os números sozinho: os pretos são a parte inteira e os vermelhos (litros) entram como decimais.
+1. No **Início**, veja no anel quantos relógios já foram lidos. Toque em **Continuar leitura** (ou abra a aba **Prédio**).
+   A lista mostra cada unidade com um botão por relógio: **Água**, **Gás**, **Energia**. Escolha **Do térreo para cima** ou **Do alto para baixo**, conforme você anda pelo prédio, ou busque pelo número da unidade (ex.: 1001). Toque no relógio que está na sua frente: não há sequência obrigatória (no duplex, leia o gás em cima e a água embaixo, na ordem que quiser).
+2. A câmera abre com a unidade e o número do relógio no alto. Ponha o relógio no **quadrado verde**, com os números na **faixa tracejada**. Use o raio para ligar a lanterna em lugar escuro.
+3. Segure o celular parado. O app lê os números sozinho e, quando lê o mesmo número duas vezes seguidas, abre a conferência já preenchida, sem precisar tocar no botão. Se demorar, tire a foto pelo botão. Os pretos são a parte inteira e os vermelhos (litros) entram como decimais.
 4. Na tela **Conferir a leitura**, confira o número com o relógio. Toque nas caixas para corrigir. Aparecem a leitura anterior e o consumo do mês.
-5. Toque em **Confirmar e ir para o próximo**. A leitura vai para o ERP na hora e o app já abre o próximo relógio do mesmo tipo.
+5. Toque em **Confirmar**. A leitura vai para o ERP na hora e o app volta para a lista do prédio, para você escolher o próximo.
+
+> No alto da câmera e da conferência ficam os botões **Água**, **Gás** e **Energia** da mesma unidade. Toque para trocar de relógio sem voltar à lista; o que já foi lido aparece com ✓.
 
 Sem acesso ao relógio (morador viajando, caixa trancada) ou relógio quebrado, toque em **Pular**. O relógio fica marcado como pulado no celular e continua sem leitura no ERP. Para ler depois, toque nele na aba **Prédio**.
 
-> A foto não sai do celular para ser lida. Ela só vai para o ERP junto com a leitura, sem os dados de localização da foto.
+> A foto não sai do celular para ser lida. Fica guardada só o **quadrado verde**, pequeno (cerca de 100 KB), e vai para o ERP junto com a leitura, sem os dados de localização da foto.
+
+> Ao digitar a leitura da água ou do gás, a **vírgula entra sozinha** antes dos 3 últimos números: digite todos os números do relógio, pretos e vermelhos, sem vírgula. Na energia não há vírgula automática.
+
+> A leitura automática só existe no app instalado. No Expo Go (versão de teste), tire a foto e digite o número.
 
 >! Confira sempre o número antes de confirmar. A leitura automática ajuda, mas quem responde pela leitura é quem confirma.
 
@@ -59,15 +68,15 @@ Leitura menor que a anterior é recusada. Confira o número; se o relógio foi t
 
 ## Aba Prédio
 
-Mostra relógio por relógio do prédio, separados por tipo:
+Mostra as unidades em quadrados, separadas em **Sem leitura** e **Com leitura**. No alto, escolha **Água**, **Gás** ou **Os dois**, a ordem (**Do térreo** ou **Do alto**) e busque pela unidade ou bloco. A barra mostra quantos já foram lidos. Cor dos quadrados:
 
 - **verde**: leitura já no ERP;
 - **azul**: guardada no celular, esperando envio;
 - **amarelo**: fora do normal, para olhar;
-- **vermelho**: pulado, ou o ERP não aceitou;
-- **círculo tracejado**: falta ler.
+- **borda vermelha tracejada**: pulado;
+- **branco**: falta ler.
 
-Use **Faltam** para ver só o que falta e **Para olhar** para ver o que fugiu do normal. Tocar num relógio já lido abre a leitura para corrigir, enquanto ela não foi cobrada.
+Em **Os dois**, cada quadrado mostra a gota (água) e a chama (gás); ao tocar, o app pergunta qual relógio ler. Tocar num relógio já lido abre a leitura para corrigir, enquanto ela não foi cobrada.
 
 ## Sem internet
 

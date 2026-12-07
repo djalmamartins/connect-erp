@@ -176,6 +176,8 @@ if (args.includes('--inventario')) {
 }
 
 const missing = [];
+// Prints sem resposta do servidor: o prints.sh religa o servidor e tira só esses de novo (HELP_RETRY_FILE).
+const refused = [];
 let written = 0;
 for (const screen of screens) {
   const file = join(out, `${screen.id}.jpg`);
@@ -272,11 +274,13 @@ for (const screen of screens) {
     }
   } catch (error) {
     missing.push(`${screen.id}: ${error.message.split('\n')[0]}`);
+    if (/ERR_CONNECTION_REFUSED/.test(error.message)) refused.push(screen.id);
   } finally {
     if (anonContext) await anonContext.close();
   }
 }
 await browser.close();
+if (process.env.HELP_RETRY_FILE) writeFileSync(process.env.HELP_RETRY_FILE, refused.length ? refused.join('\n') + '\n' : '');
 
 console.log(`${screens.length} prints conferidos, ${written} atualizados.`);
 if (missing.length) {

@@ -72,6 +72,10 @@ final class BankCharges
             throw new DomainException('Esta conta a receber já foi paga.');
         }
         $account = $this->bankAccount($bankAccountId, (int)$entry['condominium_id']);
+        $anchor = $this->anchorFor($entry);
+        if ($anchor !== null) {
+            return $this->issue($user, $anchor, $bankAccountId);   // água/gás/rateio vão no boleto da fatura da unidade (ADR 0792)
+        }
         $existing = $this->activeFor($entryId) ?? $this->bundledIn($entryId);
         if ($existing !== null) {
             return $this->present($existing);
@@ -178,6 +182,64 @@ final class BankCharges
               AND NOT EXISTS (SELECT 1 FROM erp_bank_charges a WHERE a.entry_id = e.id AND a.status IN ('pending','registered','paid'))");
         $stmt->execute(['i' => $invoiceId]);
         return ['processed' => $processed, 'counts' => $counts, 'remaining' => $pending(true), 'skipped_rejected' => (int)$stmt->fetchColumn()];
+    }
+
+    /**
+     * Boletos das unidades marcadas na Prévia da cobrança do mês (ADR 0792, pedido do Djalma em 06/12/2026): um boleto
+     * único por unidade com o valor final (fatura + água + gás + rateio) e o vencimento da fatura, em lotes de $limit
+     * (a tela repete até remaining = 0). Conta com boleto recusado fica fora (corrigir e emitir pela tela de boletos).
+     *
+     * @param list<int> $unitIds
+     * @return array{processed:list<array>, counts:array{registered:int, pending:int, rejected:int}, remaining:int, skipped_rejected:int}
+     */
+    public function issueForUnits(User $user, int $condominiumId, string $competence, array $unitIds, int $bankAccountId, int $limit = 20, ?\Closure $pause = null): array
+    {
+        if (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $competence) !== 1) {
+            throw new InvalidArgumentException('Competência inválida (AAAA-MM).');
+        }
+        $units = array_values(array_unique(array_filter(array_map('intval', $unitIds), static fn (int $id): bool => $id > 0)));
+        if ($units === []) {
+            throw new InvalidArgumentException('Marque ao menos uma unidade.');
+        }
+        $this->bankAccount($bankAccountId, $condominiumId);
+        $rejected = function (int $entryId): bool {
+            $stmt = $this->pdo->prepare("SELECT 1 FROM erp_bank_charges WHERE entry_id = :e AND status = 'rejected' LIMIT 1");
+            $stmt->execute(['e' => $entryId]);
+            return $stmt->fetchColumn() !== false;
+        };
+        $pending = function () use ($user, $condominiumId, $competence, $units, $rejected): array {
+            $todo = [];
+            $skipped = 0;
+            foreach ($this->issuable($user, $condominiumId) as $item) {
+                if ($item['competence'] !== $competence || $item['unit_id'] === null || !in_array($item['unit_id'], $units, true)) {
+                    continue;
+                }
+                if ($rejected($item['id'])) {
+                    $skipped++;
+                    continue;
+                }
+                $todo[] = $item;
+            }
+            return [$todo, $skipped];
+        };
+        [$todo] = $pending();
+        $processed = [];
+        $counts = ['registered' => 0, 'pending' => 0, 'rejected' => 0];
+        foreach (array_slice($todo, 0, max(1, min($limit, 50))) as $i => $item) {
+            if ($i > 0 && $pause !== null) {
+                $pause();
+            }
+            $charge = $this->issue($user, $item['id'], $bankAccountId);
+            $status = (string)$charge['status'];
+            if (isset($counts[$status])) {
+                $counts[$status]++;
+            }
+            $processed[] = ['entry_id' => $item['id'], 'unit_label' => (string)$item['unit_label'], 'charge_id' => (int)$charge['id'],
+                'our_number' => (string)$charge['our_number'], 'amount_cents' => (int)$charge['amount_cents'], 'status' => $status,
+                'status_label' => $charge['status_label'] ?? $status, 'error' => $charge['last_error'] ?? null];
+        }
+        [$left, $skipped] = $pending();
+        return ['processed' => $processed, 'counts' => $counts, 'remaining' => count($left), 'skipped_rejected' => $skipped];
     }
 
     public function refresh(User $user, int $chargeId): array
@@ -308,6 +370,60 @@ final class BankCharges
     public function find(User $user, int $chargeId): array
     {
         return $this->present($this->row($user, $chargeId)) + ['bundled' => $this->bundledEntries($chargeId)];
+    }
+
+    /**
+     * Pix para pagar no balcão (ADR 0766): copia e cola e QR Code em SVG gerado no servidor, só de boleto registrado.
+     * O QR é só o desenho do código que o banco devolveu; nada sai para serviço externo.
+     */
+    public function pix(User $user, int $chargeId): array
+    {
+        $row = $this->row($user, $chargeId);
+        if ((string)$row['status'] !== 'registered') {
+            throw new DomainException('Só boleto registrado e em aberto pode ser pago pelo Pix.');
+        }
+        $code = self::pixOf($row);
+        if ($code === null) {
+            throw new DomainException('O banco não devolveu Pix para este boleto. Use "Consultar no banco" e tente de novo.');
+        }
+        Audit::record('read', 'erp_bank_charges', $chargeId, null, ['pix_qr' => true]);
+        return [
+            'id' => (int)$row['id'], 'our_number' => (string)$row['our_number'], 'amount_cents' => (int)$row['amount_cents'],
+            'due_on' => (string)$row['due_on'], 'pix_copy_paste' => $code, 'test' => !in_array((string)$row['adapter'], BankAdapters::REAL, true),
+            'qr_svg' => \Source\Support\QrCode::svg($code, 240, 'QR Code do Pix do boleto ' . $row['our_number']),
+        ] + $this->whoPays((int)$row['entry_id']);
+    }
+
+    /**
+     * Código de barras para imprimir (44 dígitos, ITF-25): o do banco; no sandbox interno, um código de teste com o
+     * banco 000, que não existe, então nenhum caixa nem app de banco aceita (ADR 0766, correção de 06/12/2026).
+     */
+    public static function barcodeOf(array $row): ?string
+    {
+        $code = (string)preg_replace('/\D/', '', (string)($row['barcode'] ?? ''));
+        if (strlen($code) === 44 && ($row['adapter'] ?? '') !== 'sandbox') {
+            return $code;
+        }
+        if (($row['adapter'] ?? '') === 'sandbox' && in_array($row['status'] ?? '', ['registered', 'paid'], true)) {
+            $our = str_pad(substr((string)preg_replace('/\D/', '', (string)$row['our_number']), -10), 10, '0', STR_PAD_LEFT);
+            $due = str_pad((string)preg_replace('/\D/', '', (string)$row['due_on']), 8, '0', STR_PAD_LEFT);
+            $amount = str_pad(substr((string)(int)$row['amount_cents'], -10), 10, '0', STR_PAD_LEFT);
+            return str_pad('0009' . $amount . $due . $our, 44, '0');
+        }
+        return null;
+    }
+
+    /** Pix do título: o que o banco devolveu ou, no sandbox interno, o Pix de teste não pagável (ADR 0766). */
+    public static function pixOf(array $row): ?string
+    {
+        $code = trim((string)($row['pix_copy_paste'] ?? ''));
+        if ($code !== '') {
+            return $code;
+        }
+        if (($row['adapter'] ?? '') === 'sandbox' && in_array($row['status'] ?? '', ['registered', 'paid'], true)) {
+            return SandboxBankAdapter::pixCode((string)$row['our_number'], (int)$row['amount_cents'], (string)$row['due_on']);
+        }
+        return null;
     }
 
     /** Grava a resposta do banco num título ainda pendente ou registrado. */
@@ -548,6 +664,92 @@ final class BankCharges
         return $account;
     }
 
+    /**
+     * Conta de fatura em aberto e sem boleto da mesma unidade e mês em cujo boleto esta conta entraria (ADR 0792):
+     * quem escolhe a água ou o gás em "Emitir boleto" recebe o boleto único da fatura. Nulo quando a conta não é
+     * acompanhante, quando a unidade bloqueia a unificação ou quando a conta da fatura já tem boleto.
+     */
+    private function anchorFor(array $entry): ?int
+    {
+        if ($entry['invoice_item_id'] !== null || $entry['unit_id'] === null || $this->bundledIn((int)$entry['id']) !== null
+            || $this->activeFor((int)$entry['id']) !== null) {
+            return null;
+        }
+        $stmt = $this->pdo->prepare("SELECT e.id, e.invoice_item_id, e.condominium_id, e.unit_id, e.competence FROM erp_entries e
+            JOIN erp_invoice_items it ON it.id = e.invoice_item_id JOIN erp_units u ON u.id = e.unit_id
+            WHERE e.condominium_id = :c AND e.unit_id = :u AND e.competence = :m AND u.block_bill_merge = 0
+              AND e.nature = 'receita' AND e.status = 'active' AND e.paid_on IS NULL AND e.deleted_at IS NULL
+              AND NOT EXISTS (SELECT 1 FROM " . self::COVERAGE . " cv WHERE cv.entry_id = e.id AND cv.status IN ('pending','registered','paid'))
+            ORDER BY e.id");
+        $stmt->execute(['c' => (int)$entry['condominium_id'], 'u' => (int)$entry['unit_id'], 'm' => (string)$entry['competence']]);
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $candidate) {
+            if (in_array((int)$entry['id'], array_map('intval', array_column($this->unitCompanions($candidate), 'id')), true)) {
+                return (int)$candidate['id'];
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Contas a receber em aberto para "Emitir boleto" (ADR 0792): a conta da fatura já com a soma do que vai junto
+     * (água, gás, rateio) e sem as acompanhantes, que não saem em boleto próprio. Contas sem fatura aparecem sozinhas.
+     *
+     * @return list<array{id:int, unit_id:?int, unit_label:?string, description:string, competence:?string, due_on:?string, amount_cents:int, bundled:list<array{id:int, description:string, amount_cents:int}>}>
+     */
+    public function issuable(User $user, int $condominiumId, string $q = ''): array
+    {
+        if (!$this->scope->canAccess($user, $condominiumId)) {
+            throw new RegistryNotFound();
+        }
+        $sql = "SELECT e.*, u.label AS unit_label FROM erp_entries e LEFT JOIN erp_units u ON u.id = e.unit_id
+            WHERE e.condominium_id = :c AND e.nature = 'receita' AND e.status = 'active' AND e.paid_on IS NULL AND e.deleted_at IS NULL
+              AND NOT EXISTS (SELECT 1 FROM " . self::COVERAGE . " cv WHERE cv.entry_id = e.id AND cv.status IN ('pending','registered','paid'))";
+        $params = ['c' => $condominiumId];
+        $q = trim($q);
+        if ($q !== '') {
+            $sql .= ' AND (e.description LIKE :q1 OR e.competence LIKE :q2 OR u.label LIKE :q3)';
+            $params += ['q1' => '%' . $q . '%', 'q2' => '%' . $q . '%', 'q3' => '%' . $q . '%'];
+        }
+        $stmt = $this->pdo->prepare($sql . ' ORDER BY e.due_on, u.label, e.id LIMIT 300');
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $names = [];
+        $hidden = [];
+        $out = [];
+        foreach ($rows as $row) {
+            $names[(int)$row['id']] = (string)$row['description'];
+        }
+        $bundles = [];
+        foreach ($rows as $row) {
+            if ($row['invoice_item_id'] === null || $row['unit_id'] === null) {
+                continue;
+            }
+            $bundles[(int)$row['id']] = $this->companions($row);
+            foreach ($bundles[(int)$row['id']] as $c) {
+                $hidden[(int)$c['id']] = true;
+            }
+        }
+        foreach ($rows as $row) {
+            $id = (int)$row['id'];
+            if (isset($hidden[$id])) {
+                continue;
+            }
+            $with = array_map(fn (array $c): array => ['id' => (int)$c['id'], 'description' => $names[(int)$c['id']] ?? $this->description((int)$c['id']),
+                'amount_cents' => (int)$c['amount_cents']], $bundles[$id] ?? []);
+            $out[] = ['id' => $id, 'unit_id' => $row['unit_id'] === null ? null : (int)$row['unit_id'], 'unit_label' => $row['unit_label'],
+                'description' => (string)$row['description'], 'competence' => $row['competence'], 'due_on' => $row['due_on'],
+                'amount_cents' => (int)$row['amount_cents'] + array_sum(array_column($with, 'amount_cents')), 'bundled' => $with];
+        }
+        return $out;
+    }
+
+    private function description(int $entryId): string
+    {
+        $stmt = $this->pdo->prepare('SELECT description FROM erp_entries WHERE id = :id');
+        $stmt->execute(['id' => $entryId]);
+        return (string)$stmt->fetchColumn();
+    }
+
     /** Boleto ativo (aguardando, registrado ou pago) em que a conta entrou junto com a fatura (ADR 0331). */
     private function bundledIn(int $entryId): ?array
     {
@@ -612,17 +814,31 @@ final class BankCharges
         return $found;
     }
 
-    /** Rateio e fundo da mesma unidade e competência marcados com o tipo da fatura (ADR 0331). */
+    /**
+     * Tipo da fatura principal da unidade no mês (ADR 0792): a mensal primeiro, depois a mais antiga não cancelada.
+     * Usa os parâmetros :c (condomínio) e :m (competência) da consulta em que entra.
+     */
+    private const MAIN_INVOICE_TYPE = "(SELECT i2.invoice_type_id FROM erp_invoices i2 JOIN erp_invoice_types t2 ON t2.id = i2.invoice_type_id
+        WHERE i2.condominium_id = :c2 AND i2.competence = :m2 AND i2.status <> 'cancelled' ORDER BY t2.recurrence = 'mensal' DESC, i2.id LIMIT 1)";
+
+    /**
+     * Rateio e fundo da mesma unidade e competência marcados com o tipo da fatura (ADR 0331). Água, gás e energia
+     * faturadas nas Leituras sem escolher a fatura (faturadas antes de a fatura existir, ADR 0792) entram no boleto da
+     * fatura principal do mês. "Boleto separado" (erp_meter_readings.own_boleto = 1) fica de fora.
+     */
     private function unitCompanions(array $entry): array
     {
         $stmt = $this->pdo->prepare("SELECT e.id, e.amount_cents FROM erp_entries e
             JOIN erp_invoice_items it ON it.id = :item JOIN erp_invoices i ON i.id = it.invoice_id
-            WHERE e.condominium_id = :c AND e.unit_id = :u AND e.competence = :m AND e.bundle_invoice_type_id = i.invoice_type_id
+            WHERE e.condominium_id = :c AND e.unit_id = :u AND e.competence = :m
+              AND (e.bundle_invoice_type_id = i.invoice_type_id
+                OR (e.bundle_invoice_type_id IS NULL AND EXISTS (SELECT 1 FROM erp_meter_readings r WHERE r.entry_id = e.id AND r.own_boleto = 0)
+                    AND i.invoice_type_id = " . self::MAIN_INVOICE_TYPE . "))
               AND e.id <> :id AND e.nature = 'receita' AND e.status = 'active' AND e.paid_on IS NULL AND e.deleted_at IS NULL
               AND NOT EXISTS (SELECT 1 FROM " . self::COVERAGE . " cv WHERE cv.entry_id = e.id AND cv.status IN ('pending','registered','paid'))
             ORDER BY e.id FOR UPDATE");
         $stmt->execute(['item' => (int)$entry['invoice_item_id'], 'c' => (int)$entry['condominium_id'], 'u' => (int)$entry['unit_id'],
-            'm' => (string)$entry['competence'], 'id' => (int)$entry['id']]);
+            'm' => (string)$entry['competence'], 'id' => (int)$entry['id'], 'c2' => (int)$entry['condominium_id'], 'm2' => (string)$entry['competence']]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
@@ -669,7 +885,7 @@ final class BankCharges
             'status' => (string)$row['status'], 'status_label' => self::STATUSES[$row['status']] ?? (string)$row['status'],
             'our_number' => (string)$row['our_number'], 'amount_cents' => (int)$row['amount_cents'], 'due_on' => (string)$row['due_on'],
             'external_id' => $row['external_id'], 'digitable_line' => $row['digitable_line'], 'barcode' => $row['barcode'],
-            'bank_our_number' => $row['bank_our_number'] ?? null, 'pix_copy_paste' => $row['pix_copy_paste'] ?? null,
+            'bank_our_number' => $row['bank_our_number'] ?? null, 'pix_copy_paste' => self::pixOf($row),
             'pdf_available' => in_array($row['adapter'] ?? '', BankAdapters::REAL, true) && !empty($row['external_id']) && in_array($row['status'], ['registered', 'paid'], true),
             'last_error' => $row['last_error'], 'paid_cents' => $row['paid_cents'] !== null ? (int)$row['paid_cents'] : null,
             'paid_on' => $row['paid_on'], 'registered_at' => $row['registered_at'], 'cancelled_at' => $row['cancelled_at'],

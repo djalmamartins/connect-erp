@@ -30,26 +30,26 @@ legenda: Entrar no SAC
 app: sac
 rota: /
 legenda: Fila de atendimento
-1: text=Você está online no balão do site | Aparece no balão de atendimento do site
-2: text=chamados atrasados | Aviso dos atrasados
+1: text=no site >> nth=0 | Online no balão do site
+2: [aria-label^="Meus"] | Meus, Sem resp., Atrasados e Todos
 3: text=Todos os condomínios | Filtro por condomínio
-4: text=Meus >> nth=0 | Meus, Sem responsável, Atrasados e Todos
+4: [aria-label^="Abrir o Meu Dia"] | Atalho do Meu Dia
 5: text=SAC202611290001 | Cada chamado, com o prazo
 ```
 
 1. Entre com o **e-mail ou CPF** e a **senha** do ERP.
-2. Na **Fila**, escolha a lista:
+2. Na **Fila**, toque num dos quatro números grandes para escolher a lista:
    - **Meus**: os chamados que estão com você;
    - **Sem resp.**: os que ainda não têm responsável;
-   - **Atrasados**: os que passaram do prazo;
+   - **Atrasados** (em vermelho quando tem algum): os que passaram do prazo;
    - **Todos**: todos os abertos do seu acesso.
-3. Filtre por condomínio na faixa de cima, se quiser.
+3. Para ver só um condomínio, toque em **Todos os condomínios** e escolha.
 4. Toque num chamado para atender.
 
-O chamado em vermelho está **atrasado**. Cada linha mostra o protocolo (SAC ou OCO), o assunto, por onde chegou, o condomínio e a unidade, e quem está com ele.
+Cada linha mostra o **assunto**, o condomínio e a **unidade**, por onde chegou (WhatsApp, App, Telefone...), quem pediu e o **prazo** num selo: vermelho com o tempo de atraso ("Atrasado 1h30") ou a hora em que vence. A faixa colorida à esquerda é a **prioridade** (vermelho urgente, laranja alta, dourado média, cinza baixa). Embaixo ficam o protocolo (SAC ou OCO) e há quanto tempo chegou; à direita, a foto de quem está com ele.
 
 ## Online no balão do site
 
-Com o app aberto e o botão ligado, o **seu primeiro nome** aparece no balão de atendimento do site para quem visita, no horário de atendimento. Desligue o botão para não aparecer.
+O selo **Online no site**, ao lado do seu nome, mostra se o **seu primeiro nome** está aparecendo no balão de atendimento do site para quem visita, no horário de atendimento. Para ligar ou desligar, toque no selo ou vá em **Perfil** > **Aparecer no balão do site**.
 
-> O cartão **Meu Dia de hoje** abre o app Meu Dia com a sua agenda.
+> O botão **Meu Dia** abre o app Meu Dia com a sua agenda. O pontinho vermelho avisa que há algo atrasado lá.

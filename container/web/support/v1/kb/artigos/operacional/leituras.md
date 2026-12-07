@@ -28,6 +28,15 @@ legenda: Tela Leituras
 4: main :is(form[method=get], .erp-filters) | Filtros: Competência e Tipo
 ```
 
+## Faturar: um boleto só por unidade
+
+Depois de lançar as leituras do mês, clique em **Faturar**. Cada leitura vira a conta a receber da **própria unidade**.
+
+- Em **Boleto**, deixe a fatura do mês (por exemplo, **No boleto da fatura Taxa condominial**). A água ou o gás vai junto no boleto da taxa, com o mesmo vencimento: cada unidade recebe **um boleto só**, com valor diferente conforme o consumo. **Boleto separado** gera a conta sem juntar.
+- Se ainda não houver fatura do mês, pode faturar assim mesmo: a água e o gás entram no boleto da fatura quando ela for emitida. Só não mudam um boleto que já foi gerado.
+- **Não cobra duas vezes**: se uma unidade tem duas leituras do mesmo tipo no mês em relógios ativos, o Faturar para e mostra qual é. Exclua o relógio cadastrado errado em [Relógios](artigo:relogios) (a leitura dele sai junto da cobrança) e fature de novo.
+- **Dividir a conta do prédio pelo consumo** (opcional): digite o total da conta da Gasmig, do GLP ou da Copasa e cada unidade paga a parte do consumo dela, fechando no centavo. Exemplo: conta de R$ 1.000,00, a 101 gastou 3 m³ e a 102 gastou 1 m³: a 101 paga R$ 750,00 e a 102 paga R$ 250,00. No GLP é a forma mais segura, porque a distribuidora cobra em kg e a conversão para m³ muda com a pressão e a temperatura. Vazio: vale o valor da tarifa (o valor do m³ cadastrado em [Tarifas](artigo:tarifas)).
+
 ## Outros botões da tela
 
 - {{Relógios}}: abre o cadastro dos medidores.
@@ -45,6 +54,8 @@ Depois clique em {{Mostrar}}. Para voltar à lista completa, limpe os filtros.
 - **Valor**
 - **Cobradas**
 - **Leituras de água · 11/2026**
+
+Na frente de cada unidade aparece o ícone do tipo escolhido: **gota azul** para água, **chama vermelha** para gás e **raio** para energia. Assim fica fácil ver de relance qual leitura você está lançando.
 
 > Leitura menor que a anterior é sinal de erro de digitação ou troca de relógio: confira antes de cobrar.
 

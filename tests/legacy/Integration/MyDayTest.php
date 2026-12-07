@@ -62,7 +62,8 @@ final class MyDayTest extends TestCase
         self::assertSame(['commitments' => 1, 'commitment_minutes' => 45, 'done' => 0, 'to_schedule' => 2, 'waiting' => 1, 'overdue' => 1,
             'overdue_oldest' => '2026-11-24', 'unassigned' => 0, 'week_visits' => 1, 'week_condominiums' => 1,
             'week_bills' => ['count' => 0, 'open' => 0, 'total_cents' => 0, 'open_cents' => 0, 'automatic' => 0, 'failed' => 0],
-            'week_maintenances' => ['count' => 0, 'open' => 0, 'overdue' => 0]], $day['summary']);
+            'week_maintenances' => ['count' => 0, 'open' => 0, 'overdue' => 0],
+            'routines' => ['count' => 0, 'open' => 0, 'overdue' => 0, 'follow' => 0], 'week_routines' => ['count' => 0, 'open' => 0, 'overdue' => 0, 'follow' => 0]], $day['summary']);
 
         // Semana de segunda a domingo, com o dia de hoje marcado e a contagem de cada dia.
         self::assertSame('2026-11-23', $day['week'][0]['date']);

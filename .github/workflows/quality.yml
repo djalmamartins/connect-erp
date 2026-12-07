@@ -26,6 +26,8 @@ jobs:
         run: php tools/apps-abertura.php
       - name: Barra de abas flutuante igual nos apps de celular (ADR 0722)
         run: php tools/apps-abas.php
+      - name: Notificações dos apps sem quebrar o Expo Go do Android (ADR 0762)
+        run: php tools/apps-notificacoes.php
       - name: ERP render smoke without MariaDB
         run: php tests/erp/render-smoke.php
       - name: ERP render smoke on the ERP host

@@ -57,6 +57,10 @@ return [
                 'title' => 'Cadastrar um condomínio novo',
             ],
             [
+                'id' => 'prazos-das-assembleias',
+                'title' => 'Prazos das assembleias',
+            ],
+            [
                 'id' => 'o-guia-depois-de-salvar',
                 'title' => 'O guia depois de salvar',
             ],
@@ -376,6 +380,14 @@ return [
                 'id' => 'do-edital-a-ata',
                 'title' => 'Do edital à ata',
             ],
+            [
+                'id' => 'editar-a-assembleia',
+                'title' => 'Editar a assembleia',
+            ],
+            [
+                'id' => 'o-que-diz-a-lei',
+                'title' => 'O que diz a lei',
+            ],
         ],
     ],
     'AP-019' => [
@@ -665,16 +677,16 @@ return [
                 'title' => 'Conferir e emitir',
             ],
             [
+                'id' => 'agua-gas-e-energia',
+                'title' => 'Água, gás e energia',
+            ],
+            [
                 'id' => 'gerar-todos-os-boletos-de-uma-vez',
                 'title' => 'Gerar todos os boletos de uma vez',
             ],
             [
                 'id' => 'boleto-pago-com-atraso',
                 'title' => 'Boleto pago com atraso',
-            ],
-            [
-                'id' => 'como-usar',
-                'title' => 'Como usar',
             ],
         ],
     ],
@@ -714,6 +726,10 @@ return [
         'faz' => 'Boletos das contas a receber das unidades: registro no banco, consulta, cancelamento e baixa pelo arquivo de retorno.',
         'artigo' => 'boletos',
         'topicos' => [
+            [
+                'id' => 'receber-pelo-pix-no-escritorio',
+                'title' => 'Receber pelo Pix no escritório',
+            ],
             [
                 'id' => 'emitir-um-boleto',
                 'title' => 'Emitir um boleto',
@@ -819,6 +835,10 @@ return [
                 'title' => 'Como cadastrar',
             ],
             [
+                'id' => 'um-relogio-ativo-por-unidade',
+                'title' => 'Um relógio ativo por unidade',
+            ],
+            [
                 'id' => 'pesquisar-e-filtrar',
                 'title' => 'Pesquisar e filtrar',
             ],
@@ -832,6 +852,10 @@ return [
         'faz' => 'Lance as leituras do mês de todos os relógios de uma vez, confira o consumo e o valor de cada unidade e gere as contas a receber do consumo.',
         'artigo' => 'leituras',
         'topicos' => [
+            [
+                'id' => 'faturar-um-boleto-so-por-unidade',
+                'title' => 'Faturar: um boleto só por unidade',
+            ],
             [
                 'id' => 'outros-botoes-da-tela',
                 'title' => 'Outros botões da tela',
@@ -853,6 +877,14 @@ return [
             [
                 'id' => 'como-cadastrar',
                 'title' => 'Como cadastrar',
+            ],
+            [
+                'id' => 'tarifa-fixa',
+                'title' => 'Tarifa fixa',
+            ],
+            [
+                'id' => 'gas-vendido-por-kg-conversor-para-m3',
+                'title' => 'Gás vendido por kg: conversor para m³',
             ],
             [
                 'id' => 'como-as-faixas-se-encadeiam',
@@ -2007,7 +2039,7 @@ return [
         ],
     ],
     'AP-112' => [
-        'faz' => 'Ocorrências do dia a dia do condomínio, como barulho, vazamento ou dano, com a unidade e a prioridade. Toda ocorrência já nasce como chamado no SAC: o atendimento e a situação ficam no chamado, em Agenda > Atendimento > Chamados.',
+        'faz' => 'Ocorrências do dia a dia do condomínio, como barulho, vazamento ou dano, com a unidade e a prioridade. Toda ocorrência já nasce como chamado no SAC: o atendimento e a situação ficam no chamado, em SAC > Atendimento > Chamados.',
         'artigo' => 'ocorrencias',
         'topicos' => [
             [
@@ -2211,20 +2243,28 @@ return [
         ],
     ],
     'AP-122' => [
-        'faz' => 'Guarde os arquivos do condomínio organizados por pasta: atas, contratos, plantas, notas fiscais, apólices. Os arquivos ficam fora do site e só baixa quem tem acesso ao condomínio.',
+        'faz' => 'Guarde os arquivos do condomínio por pasta (atas, contratos, plantas, prestação de contas, documentos do condomínio, comunicados e outros) e escolha quem vê cada um no app do morador: síndico, conselho, proprietários, inquilinos ou todos os moradores.',
         'artigo' => 'disco-virtual',
         'topicos' => [
+            [
+                'id' => 'as-pastas',
+                'title' => 'As pastas',
+            ],
             [
                 'id' => 'enviar-arquivo',
                 'title' => 'Enviar arquivo',
             ],
             [
-                'id' => 'pesquisar-e-filtrar',
-                'title' => 'Pesquisar e filtrar',
+                'id' => 'quem-ve-no-app-do-morador',
+                'title' => 'Quem vê no app do morador',
             ],
             [
-                'id' => 'mostrar-aos-moradores',
-                'title' => 'Mostrar aos moradores',
+                'id' => 'baixar-e-excluir',
+                'title' => 'Baixar e excluir',
+            ],
+            [
+                'id' => 'pesquisar',
+                'title' => 'Pesquisar',
             ],
         ],
     ],
@@ -2232,6 +2272,10 @@ return [
         'faz' => 'Emite a certidão negativa de débitos ("nada consta") da unidade na data escolhida. Com conta vencida em aberto, na data ou hoje, a certidão não é emitida: o sistema só informa o débito. Atende os pedidos de CND do aplicativo do morador.',
         'artigo' => 'certidao-de-debitos',
         'topicos' => [
+            [
+                'id' => 'o-que-sai-no-documento',
+                'title' => 'O que sai no documento',
+            ],
             [
                 'id' => 'emitir',
                 'title' => 'Emitir',
@@ -2257,12 +2301,16 @@ return [
         ],
     ],
     'AP-125' => [
-        'faz' => 'Comprova que todas as contas da unidade até a competência escolhida estão pagas. Se houver alguma conta em aberto, o comprovante não é emitido e a tela mostra qual falta.',
+        'faz' => 'Comprova que todas as contas da unidade até a competência escolhida estão pagas, ou, para a imobiliária, que o inquilino pagou todas as contas dele no período da locação.',
         'artigo' => 'comprovante-de-quitacao',
         'topicos' => [
             [
                 'id' => 'emitir',
                 'title' => 'Emitir',
+            ],
+            [
+                'id' => 'quitacao-do-inquilino-para-a-imobiliaria',
+                'title' => 'Quitação do inquilino (para a imobiliária)',
             ],
         ],
     ],
@@ -2691,7 +2739,7 @@ return [
         ],
     ],
     'AP-152' => [
-        'faz' => 'Convidar moradores por e-mail para criarem a própria conta, acompanhar os convites e revogar o que ainda está pendente.',
+        'faz' => 'Convidar moradores por e-mail para criarem a própria conta, marcar todos de uma vez, cadastrar um morador novo ali mesmo e acompanhar os convites.',
         'artigo' => 'criacao-de-usuarios-para-moradores',
         'topicos' => [
             [
@@ -2701,6 +2749,10 @@ return [
             [
                 'id' => 'como-convidar',
                 'title' => 'Como convidar',
+            ],
+            [
+                'id' => 'cadastrar-um-morador-sem-sair-da-tela',
+                'title' => 'Cadastrar um morador sem sair da tela',
             ],
         ],
     ],
@@ -3249,6 +3301,10 @@ return [
                 'title' => 'Como marcar um compromisso',
             ],
             [
+                'id' => 'sabado-domingo-e-feriado',
+                'title' => 'Sábado, domingo e feriado',
+            ],
+            [
                 'id' => 'tarefa-que-se-repete',
                 'title' => 'Tarefa que se repete',
             ],
@@ -3259,10 +3315,6 @@ return [
             [
                 'id' => 'como-agendar-um-chamado',
                 'title' => 'Como agendar um chamado',
-            ],
-            [
-                'id' => 'manutencoes-agendadas',
-                'title' => 'Manutenções agendadas',
             ],
         ],
     ],
@@ -3507,6 +3559,80 @@ return [
             [
                 'id' => 'imprimir-ou-exportar',
                 'title' => 'Imprimir ou exportar',
+            ],
+        ],
+    ],
+    'CN-023' => [
+        'faz' => 'Mês a mês, pelo pagamento: o saldo anterior de cada conta bancária, as receitas e as despesas por conta do plano (com o total e a média do período) e o saldo atual. Até 12 meses.',
+        'artigo' => 'comparativo-mes-a-mes',
+        'topicos' => [
+            [
+                'id' => 'o-que-o-relatorio-mostra',
+                'title' => 'O que o relatório mostra',
+            ],
+            [
+                'id' => 'imprimir-ou-exportar',
+                'title' => 'Imprimir ou exportar',
+            ],
+        ],
+    ],
+    'CN-024' => [
+        'faz' => 'Envie e troque o certificado digital A1 de cada condomínio, informe a situação fiscal, acompanhe a parte das taxas na receita (regra dos 80%) e as notas fiscais emitidas para quem pagou.',
+        'artigo' => 'nota-fiscal',
+        'topicos' => [
+            [
+                'id' => 'quem-precisa-emitir-nota',
+                'title' => 'Quem precisa emitir nota',
+            ],
+            [
+                'id' => 'taxas-na-receita',
+                'title' => 'Taxas na receita',
+            ],
+            [
+                'id' => 'situacao-fiscal',
+                'title' => 'Situação fiscal',
+            ],
+            [
+                'id' => 'enviar-ou-trocar-o-certificado',
+                'title' => 'Enviar ou trocar o certificado',
+            ],
+            [
+                'id' => 'as-notas',
+                'title' => 'As notas',
+            ],
+            [
+                'id' => 'teste-e-producao',
+                'title' => 'Teste e produção',
+            ],
+        ],
+    ],
+    'CN-025' => [
+        'faz' => 'Quanto cada unidade vai pagar no mês, com cada fatura, a água, o gás e as cobranças extras, o que já foi emitido e o que ainda falta emitir.',
+        'artigo' => 'previa-da-cobranca-do-mes',
+        'topicos' => [
+            [
+                'id' => 'os-numeros-do-topo',
+                'title' => 'Os números do topo',
+            ],
+            [
+                'id' => 'a-tabela-das-unidades',
+                'title' => 'A tabela das unidades',
+            ],
+            [
+                'id' => 'o-detalhe-da-unidade',
+                'title' => 'O detalhe da unidade',
+            ],
+            [
+                'id' => 'a-agua-nao-aparece-na-fatura',
+                'title' => 'A água não aparece na fatura',
+            ],
+            [
+                'id' => 'boleto-unico',
+                'title' => 'Boleto único',
+            ],
+            [
+                'id' => 'emitir-os-boletos-de-uma-vez',
+                'title' => 'Emitir os boletos de uma vez',
             ],
         ],
     ],

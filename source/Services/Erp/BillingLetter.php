@@ -300,8 +300,8 @@ final class BillingLetter
             'charge' => [
                 'id' => (int)$charge['id'], 'our_number' => (string)$charge['our_number'], 'status' => (string)$charge['status'],
                 'due_on' => (string)$charge['due_on'], 'amount_cents' => (int)$charge['amount_cents'],
-                'digitable_line' => self::formatDigitable($charge['digitable_line']), 'barcode' => (string)($charge['barcode'] ?? ''),
-                'pix' => trim((string)($charge['pix_copy_paste'] ?? '')),
+                'digitable_line' => self::formatDigitable($charge['digitable_line']), 'barcode' => (string)(\Source\Services\Erp\Banking\BankCharges::barcodeOf($charge) ?? ''),
+                'pix' => (string)(\Source\Services\Erp\Banking\BankCharges::pixOf($charge) ?? ''),
                 'bank_code' => (string)$charge['bank_code'], 'bank_name' => self::BANKS[(string)$charge['bank_code']] ?? ('Banco ' . $charge['bank_code']),
                 'issued_on' => substr((string)($charge['registered_at'] ?? $charge['created_at']), 0, 10),
             ],
@@ -397,7 +397,7 @@ final class BillingLetter
         if (preg_match('#^https?://#', $path)) {
             return $path;
         }
-        $base = defined('CONF_URL_BASE') ? rtrim((string)CONF_URL_BASE, '/') : 'https://www.connectcondominios.com.br';
+        $base = defined('CONF_URL_SSL') ? rtrim((string)CONF_URL_SSL, '/') : \Source\Support\SiteUrl::FALLBACK;
         return $base . $path;
     }
 }

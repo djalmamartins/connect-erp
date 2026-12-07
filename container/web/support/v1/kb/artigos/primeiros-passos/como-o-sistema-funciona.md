@@ -19,8 +19,19 @@ Este guia é para quem está chegando. Ele não ensina tela por tela (cada tela 
 rota: /dashboard
 legenda: A tela inicial do ERP
 1: menu | Menu lateral com todas as áreas
-2: header select >> nth=0 | Condomínio da barra superior: vale para todas as telas
+2: header .erp-condo-switch | Condomínio da barra superior: vale para todas as telas
 ```
+
+## Os botões de ação das listas
+
+Em toda lista (unidades, pessoas, boletos, lançamentos...), a última coluna, **Ações**, fica sempre presa à direita da tela. Se a tabela for mais larga que a tela, como no notebook, é o resto da linha que rola para o lado, e os botões continuam à vista, no mesmo tamanho.
+
+Os botões que só têm desenho dizem o que fazem quando você para o mouse em cima deles. Os mais comuns:
+
+- **Lápis**: abre o registro para editar;
+- **Olho**: abre o registro só para ver (quando você não pode editar);
+- **Check**: dá baixa (recebi ou paguei);
+- **Lixeira**: exclui o registro.
 
 ## A ideia central: tudo pertence a um condomínio
 

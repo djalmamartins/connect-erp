@@ -6,7 +6,7 @@ interno** (decisão do Djalma, 28/11/2026): o registro no INPI e a assinatura IC
 
 ## Como funciona
 
-1. O gestor gera um código de 6 números em **Agenda > Equipe > Ponto dos funcionários** no ERP (vale 24 horas, uma vez).
+1. O gestor gera um código de 6 números em **SAC > Equipe > Ponto dos funcionários** no ERP (vale 24 horas, uma vez).
 2. No app, a pessoa digita o CPF e o código. O celular recebe um token (o banco guarda só o sha256). Um celular por
    pessoa: ativar outro desliga o anterior.
 3. **Bater o ponto**: o celular pede Face ID, digital ou a senha do aparelho (a biometria não sai do celular), lê o
@@ -38,3 +38,11 @@ O prédio precisa ter o ponto no mapa (o mesmo da vistoria) para aceitar marcaç
 npm test        # regras do local, da fila sem internet e das horas
 npm run typecheck
 ```
+
+## No simulador do Mac (sem Expo Go)
+
+`bash tools/apps/simulador.sh ponto` abre este app no Simulador do iPhone (precisa do Xcode; `--android` usa o emulador do Android Studio). `bash tools/apps/simulador.sh todos` instala os seis apps. Detalhes no ADR 0763.
+
+## Todos os apps no Expo Go de uma vez
+
+`bash tools/apps/expo-go-todos.sh` liga os seis apps (ou só os escolhidos, por exemplo `bash tools/apps/expo-go-todos.sh sac ponto`) e abre uma página com o QR de cada um; no celular, a página tem o botão Abrir no Expo Go para trocar de app. Detalhes no ADR 0789.

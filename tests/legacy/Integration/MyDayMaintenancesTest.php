@@ -64,6 +64,14 @@ final class MyDayMaintenancesTest extends TestCase
         self::assertSame([], $service->condominiumsFor($resident), 'morador não é da equipe');
         self::assertSame([], $service->between($resident, $today, $today, $today));
 
+        // Quem está com o item (ADR 0772): manutenção sem quem agendou é da Equipe; com, mostra quem agendou.
+        $pumpLate = static fn (array $items): array => array_values(array_filter($items, static fn (array $i): bool => $i['kind'] === 'maintenance'))[0]['responsible'];
+        self::assertSame([null, 'Equipe', 'Agendou'], array_values(array_intersect_key($pumpLate($myDay->overdue($global, $today)['items']), array_flip(['id', 'name', 'role']))));
+        $this->pdo->exec("UPDATE erp_maintenances SET created_by = {$financial->id} WHERE id = {$pump}");
+        $who = $pumpLate($myDay->day($operator, $today, $today)['overdue']);
+        self::assertSame([(int)$financial->id, 'Agendou'], [$who['id'], $who['role']]);
+        self::assertArrayHasKey('photo', $who);
+
         // Concluída, sai do que ficou para trás de todo mundo.
         $this->pdo->exec("UPDATE erp_maintenances SET status = 'done', done_on = '2026-12-04' WHERE id = {$pump}");
         self::assertSame([], array_values(array_filter($myDay->overdue($operator, $today)['items'], static fn (array $i): bool => $i['kind'] === 'maintenance')));

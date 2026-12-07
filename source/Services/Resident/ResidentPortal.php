@@ -677,18 +677,26 @@ final class ResidentPortal
             }, $items->fetchAll(PDO::FETCH_ASSOC))];
     }
 
-    /** Documentos liberados para os moradores (função documents). */
+    /** Documentos liberados para esta pessoa (função documents): todos os moradores, o vínculo dela ou o cargo dela no síndico e conselho (ADR 0782). */
     public function documents(array $link, ?VirtualDisk $disk = null): array
     {
         self::assertFeature($link, 'documents');
-        return ($disk ?? new VirtualDisk($this->pdo))->sharedWithResidents($link['condominium_id']);
+        $disk ??= new VirtualDisk($this->pdo);
+        return $disk->sharedWithResidents((int)$link['condominium_id'], $this->documentViewer($link, $disk));
+    }
+
+    /** Vínculo e cargos ativos de quem abre os documentos (ADR 0782). @return array{relationship:string, roles:list<string>} */
+    private function documentViewer(array $link, VirtualDisk $disk): array
+    {
+        return ['relationship' => (string)($link['relationship'] ?? ''), 'roles' => $disk->boardRoles((int)$link['condominium_id'], (int)($link['resident_id'] ?? 0))];
     }
 
     /** @return array{path:string, mime:string, name:string, size:int} */
     public function documentFile(array $link, int $id, ?VirtualDisk $disk = null): array
     {
         self::assertFeature($link, 'documents');
-        $file = ($disk ?? new VirtualDisk($this->pdo))->sharedFile($id, $link['condominium_id']);
+        $disk ??= new VirtualDisk($this->pdo);
+        $file = $disk->sharedFile($id, (int)$link['condominium_id'], $this->documentViewer($link, $disk));
         if ($file === null) {
             throw new RegistryNotFound();
         }
@@ -696,17 +704,10 @@ final class ResidentPortal
         return $file;
     }
 
-    /** Pets e veículos cadastrados na unidade (qualquer vínculo válido, só leitura). */
+    /** Pets e veículos da unidade (qualquer vínculo válido vê; cadastro e retirada em ResidentPetsVehicles, ADR 0777). */
     public function petsVehicles(array $link): array
     {
-        $pets = $this->pdo->prepare("SELECT name, species, size, breed, vaccinated FROM erp_pets WHERE unit_id = :u AND condominium_id = :c AND status = 'active' AND deleted_at IS NULL ORDER BY name");
-        $pets->execute(['u' => $link['unit_id'], 'c' => $link['condominium_id']]);
-        $cars = $this->pdo->prepare("SELECT plate, kind, model, color, parking_spot FROM erp_vehicles WHERE unit_id = :u AND condominium_id = :c AND status = 'active' AND deleted_at IS NULL ORDER BY plate");
-        $cars->execute(['u' => $link['unit_id'], 'c' => $link['condominium_id']]);
-        return ['pets' => array_map(static fn (array $r): array => ['name' => (string)$r['name'], 'species' => (string)$r['species'], 'size' => $r['size'],
-                'breed' => $r['breed'], 'vaccinated' => (int)$r['vaccinated'] === 1], $pets->fetchAll(PDO::FETCH_ASSOC)),
-            'vehicles' => array_map(static fn (array $r): array => ['plate' => (string)$r['plate'], 'kind' => (string)$r['kind'], 'model' => $r['model'],
-                'color' => $r['color'], 'parking_spot' => $r['parking_spot']], $cars->fetchAll(PDO::FETCH_ASSOC))];
+        return (new ResidentPetsVehicles($this->pdo))->list($link);
     }
 
     /** Documento do visitante mascarado: só os 3 últimos caracteres (regra pura, LGPD). */

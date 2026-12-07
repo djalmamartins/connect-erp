@@ -4,7 +4,7 @@ Origem: pedido do proprietário em 28/11/2026 ("Preciso de um outro app iOS e An
 que só possa bater no local de trabalho"). Batem ponto os funcionários dos condomínios e a equipe da Connect ("Os
 dois"). Começa como **controle interno** (decisão do proprietário no mesmo dia). Não existe no inventário APControle;
 é página própria da Connect. Decisão: ADR 0697. Pesquisa e prévias: `/mnt/project-files/app-ponto/`.
-Rota: `/erp/operacional/ponto` (menu novo: Agenda > Equipe). App: `apps/ponto` (Connect Ponto).
+Rota: `/erp/operacional/ponto` (menu novo: SAC > Equipe). App: `apps/ponto` (Connect Ponto).
 API: `/api/v1/time-clock/*` (gestor) e `/api/v1/time-clock/app/*` (celular ativado).
 
 ## Regras implementadas

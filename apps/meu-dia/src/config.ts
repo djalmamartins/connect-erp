@@ -9,3 +9,6 @@ export function apiBaseUrl(): string {
   const fromConfig = (Constants.expoConfig?.extra as { apiBaseUrl?: string } | undefined)?.apiBaseUrl;
   return (fromEnv || fromConfig || 'https://app.connect.lab').replace(/\/+$/, '');
 }
+
+/** Versão do Meu Dia mostrada em Conta; a mesma de VERSION_MEUDIA no ERP (source/Boot/Settings.php, Studio > Versões). */
+export const APP_VERSION = '1.7.0';

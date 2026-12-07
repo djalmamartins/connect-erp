@@ -8,7 +8,7 @@ menu: Condomínios > Condomínios
 icone: list-outline
 situacao: funciona
 relacionados: escolher-o-condominio, unidades, proprietarios-e-inquilinos, sindico-e-conselho, areas-vinculaveis, painel-da-unidade
-palavras: condomínios, AP-004, AP-002, prédio, edifício, checklist, cnpj, cep, selecionar, visão geral, painel do condomínio, indicadores, inadimplência, saldo, endereço, guia, receita
+palavras: condomínios, AP-004, prazo do edital, antecedência da assembleia, convenção, AP-002, prédio, edifício, checklist, cnpj, cep, selecionar, visão geral, painel do condomínio, indicadores, inadimplência, saldo, endereço, guia, receita
 manual: sim
 rascunho: nao
 ---
@@ -84,6 +84,15 @@ recorte: main form:not([method=get])
 > O CNPJ é opcional: dá para cadastrar o condomínio sem CNPJ e completar depois. Sem CNPJ, o CEP continua preenchendo o endereço.
 
 >! Se a Receita mostrar o CNPJ como baixado, suspenso ou inapto, a tela avisa embaixo do campo. Confira com o síndico antes de seguir.
+
+## Prazos das assembleias
+
+No quadro **Assembleias** do cadastro ficam os prazos do edital deste condomínio, como diz a **convenção**:
+
+- **Antecedência do edital (dias)**: quantos dias antes da primeira convocação o edital precisa sair. Vazio fica 8 dias.
+- **Antecedência na urgência (dias)**: o prazo curto da convocação de urgência, se a convenção permitir. Vazio fica 1 dia. Não pode ser maior que o prazo normal.
+
+>! O Código Civil não fixa esses prazos: vale o que está na convenção do condomínio. Confira a convenção antes de mudar. Os prazos valem em [Assembleia Virtual](artigo:assembleia-virtual).
 
 ## O guia depois de salvar
 

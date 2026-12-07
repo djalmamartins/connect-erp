@@ -11,9 +11,11 @@ use Source\Models\User;
 use Source\Services\Erp\MyDay as MyDayService;
 use Source\Services\Erp\MyDayError;
 use Source\Services\Erp\MyDayBills;
+use Source\Services\Erp\MyDayRoutines;
 use Source\Services\Erp\MyDayRecurrence;
 use Source\Services\Erp\VisitCycle;
 use Source\Support\Access;
+use Source\Services\Team\IdempotentRequests;
 
 /**
  * API REST do Meu Dia (CN-010, ADR 0630; docs/api/openapi.yaml, tag MyDay). As mesmas regras da tela:
@@ -52,7 +54,9 @@ final class MyDay
     /** POST /api/v1/my-day/events — com repeat/repeat_until vira tarefa que se repete (ADR 0689). */
     public function store(): void
     {
-        $this->run(fn (User $user, MyDayService $service): array => [201, ['data' => $service->create($user, $this->body())]]);
+        // Tarefa guardada no celular sem internet (ADR 0791): a mesma Idempotency-Key não cria outra.
+        $this->run(fn (User $user, MyDayService $service): array => IdempotentRequests::once((int)$user->id, 'my-day.events.store',
+            fn (): array => [201, ['data' => $service->create($user, $this->body())]]));
     }
 
     /** GET /api/v1/my-day/recurrences?person_id= — as tarefas que se repetem da pessoa (ADR 0689). */
@@ -105,6 +109,12 @@ final class MyDay
         $this->run(fn (User $user, MyDayService $service): array => [200, ['data' => ['id' => (int)($data['id'] ?? 0)] + $service->moveEvent($user, (int)($data['id'] ?? 0), $this->body())]]);
     }
 
+    /** POST /api/v1/my-day/events/{id}/next-business-day — passar para a segunda (ADR 0771) */
+    public function pushForward(array $data): void
+    {
+        $this->run(fn (User $user, MyDayService $service): array => [200, ['data' => ['id' => (int)($data['id'] ?? 0)] + $service->pushForward($user, (int)($data['id'] ?? 0))]]);
+    }
+
     /** GET /api/v1/my-day/team — a equipe para escolher "Para quem" no app Meu Dia (ADR 0659). Exige erp.myday.team. */
     /** POST /api/v1/my-day/bills/{id}/pay — Paguei: baixa a conta (ADR 0706). Corpo: paid_on?, bank_account_id? */
     public function payBill(array $data): void
@@ -116,6 +126,20 @@ final class MyDay
     public function debitBill(array $data): void
     {
         $this->run(fn (User $user): array => [200, ['data' => (new MyDayBills())->debit($user, (int)($data['id'] ?? 0), $this->body())]]);
+    }
+
+    /**
+     * POST /api/v1/my-day/routines/check — Feito (done=true, padrão) ou desfazer (done=false) de uma rotina automática
+     * (ADR 0758): routine, condominium_id e period (AAAA-MM ou AAAA-MM-DD), como vêm em day_routines e overdue.
+     */
+    public function checkRoutine(): void
+    {
+        $this->run(function (User $user): array {
+            $body = $this->body();
+            $done = !array_key_exists('done', $body) || filter_var($body['done'], FILTER_VALIDATE_BOOL);
+            return [200, ['data' => (new MyDayRoutines())->check($user, (string)($body['routine'] ?? ''), (int)($body['condominium_id'] ?? 0),
+                (string)($body['period'] ?? ''), $done)]];
+        });
     }
 
     public function team(): void

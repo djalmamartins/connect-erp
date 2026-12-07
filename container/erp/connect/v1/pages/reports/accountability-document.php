@@ -7,7 +7,8 @@
  * @var array $doc AccountabilityDocument::build() @var bool $forPdf @var ?string $back @var array $issuer
  * @var string $logo @var string $today @var string $longToday @var callable $imageSrc
  */
-$num = static fn (int $cents): string => ($cents < 0 ? '-' : '') . number_format(abs($cents) / 100, 2, ',', '.');
+// ADR 0768: dinheiro sempre com "R$ " e à direita (classe .n); o resto à esquerda.
+$num = static fn (int $cents): string => \Source\Support\Erp\ReportMoney::brl($cents);
 $date = static fn (?string $d): string => is_string($d) && preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $d, $m) ? "{$m[3]}/{$m[2]}/{$m[1]}" : '';
 $condo = $doc['condominium'];
 $demo = $doc['demonstrative'];
@@ -54,6 +55,8 @@ $head = function (string $title, ?string $subtitle = null, bool $first = false) 
         .grid thead th { border-bottom: 1px solid #9aa59f; font-weight: bold; }
         .grid td { border-bottom: 1px solid #edf0ee; }
         .grid .n { text-align: right; white-space: nowrap; }
+        .statement { margin-bottom: 18px; page-break-inside: auto; }
+        .statement__name { margin: 0 0 4px; font-size: 9.5pt; }
         .grid .sec td { font-weight: bold; background: #f3f6f5; }
         .grid .grp td { font-weight: bold; padding-left: 14px; }
         .grid .acc td { padding-left: 26px; }
@@ -65,7 +68,6 @@ $head = function (string $title, ?string $subtitle = null, bool $first = false) 
         .grid .tot--all td { background: #c9e1d3; border-top: 1px solid #0b3d2e; }
         .grid .grp td { background: #fafcfb; }
         .grid--lines th, .grid--lines td { padding: 4px 4px; font-size: 7.8pt; }
-        .grid .tot td:first-child { padding-left: 14px; }
         .note { color: #5d6b63; font-size: 7.5pt; margin-top: 6px; }
         .centered { text-align: center; font-weight: bold; margin: 18px 0 6px; }
         .proof { text-align: center; margin: 10px 0; page-break-inside: avoid; }
@@ -149,7 +151,7 @@ $head = function (string $title, ?string $subtitle = null, bool $first = false) 
                 <?php endforeach; ?>
                 <tr class="tot"><td colspan="2">Total Grupo</td><td class="n"><?= $num($group['total_cents']) ?></td></tr>
             <?php endforeach; ?>
-            <tr class="tot tot--all"><td colspan="2" style="padding-left:6px">Total Geral</td><td class="n"><?= $num($section['total_cents']) ?></td></tr>
+            <tr class="tot tot--all"><td colspan="2">Total Geral</td><td class="n"><?= $num($section['total_cents']) ?></td></tr>
         <?php endforeach; ?>
         </tbody>
     </table>
@@ -179,7 +181,7 @@ $head = function (string $title, ?string $subtitle = null, bool $first = false) 
 
 <?= $head('Relatório de lançamentos de ' . $range) ?>
     <table class="grid grid--lines">
-        <thead><tr><th>Data</th><th>Tipo</th><th>Lançamento</th><th class="n">Valor (R$)</th><th class="n">Sobras de Rateio (R$)</th><th class="n">Fundo de Reserva (R$)</th></tr></thead>
+        <thead><tr><th>Data</th><th>Tipo</th><th>Lançamento</th><th class="n">Valor</th><th class="n">Sobras de Rateio</th><th class="n">Fundo de Reserva</th></tr></thead>
         <tbody>
         <?php foreach ($doc['expenses'] as $k => $line): ?>
             <tr<?= $k % 2 === 1 ? ' class="z"' : '' ?>><td class="nw"><?= $date($line['paid_on']) ?></td><td>Despesa</td><td><?= $this->e((string)$line['description']) ?></td><td class="n"><?= $num((int)$line['amount_cents']) ?></td>
@@ -215,5 +217,34 @@ $head = function (string $title, ?string $subtitle = null, bool $first = false) 
     <?php if ($forPdf): ?><div data-annex-anchor="<?= (int)$line['seq'] ?>" style="height:1px"></div><?php endif; ?>
 </div>
 <?php endforeach; ?>
+
+<?php // ADR 0756: extrato bancário do mês no fim (pedido do Djalma, 04/12/2026), uma tabela por conta. ?>
+<?php if (($doc['bank_statements'] ?? []) !== []): ?>
+<?= $head('Extrato bancário de ' . $range) ?>
+    <?php foreach ($doc['bank_statements'] as $statement): ?>
+        <div class="statement">
+            <p class="statement__name"><strong><?= $this->e((string)$statement['name']) ?></strong><?= $statement['number'] !== '' ? ' · ' . $this->e((string)$statement['number']) : '' ?></p>
+            <?php if ($statement['source'] === 'ledger'): ?>
+                <p class="note">Extrato do banco não importado para este mês: abaixo, os movimentos lançados nesta conta.</p>
+            <?php endif; ?>
+            <table class="grid grid--lines">
+                <thead><tr><th>Data</th><th>Histórico</th><th class="n">Crédito</th><th class="n">Débito</th><th class="n">Saldo</th></tr></thead>
+                <tbody>
+                    <tr><td></td><td>Saldo anterior</td><td class="n"></td><td class="n"></td><td class="n"><?= $num((int)$statement['opening_cents']) ?></td></tr>
+                    <?php foreach ($statement['rows'] as $k => $row): $amount = (int)$row['amount_cents']; ?>
+                        <tr<?= $k % 2 === 0 ? ' class="z"' : '' ?>><td class="nw"><?= $date((string)$row['on_date']) ?></td><td><?= $this->e((string)$row['description']) ?></td>
+                            <td class="n"><?= $amount > 0 ? $num($amount) : '' ?></td><td class="n"><?= $amount < 0 ? $num(-$amount) : '' ?></td><td class="n"><?= $num((int)$row['balance_cents']) ?></td></tr>
+                    <?php endforeach; ?>
+                    <?php if ($statement['rows'] === []): ?><tr><td colspan="5" class="note">Sem movimento no mês.</td></tr><?php endif; ?>
+                    <tr class="tot tot--all"><td colspan="2">Saldo final</td><td class="n"><?= $num((int)$statement['in_cents']) ?></td><td class="n"><?= $num((int)$statement['out_cents']) ?></td><td class="n"><?= $num((int)$statement['closing_cents']) ?></td></tr>
+                </tbody>
+            </table>
+            <?php if ((int)$statement['difference_cents'] !== 0): ?>
+                <p class="note">Diferença de <?= $num((int)$statement['difference_cents']) ?> entre o saldo final do extrato e o saldo do livro caixa: confira a conciliação desta conta.</p>
+            <?php endif; ?>
+        </div>
+    <?php endforeach; ?>
+</div>
+<?php endif; ?>
 </body>
 </html>

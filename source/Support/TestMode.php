@@ -26,12 +26,14 @@ final class TestMode
     public const MAIL_QUEUE = 'system.mail_queue_send';
     public const RESIDENT_PUSH = 'system.resident_push';
     public const TEAM_PUSH = 'system.team_push';
+    /** NFS-e na produção de verdade (ADR 0764); desligada = produção restrita da Receita, o ambiente de teste. */
+    public const NFSE_PRODUCTION = 'system.nfse_production';
 
     /** Chaves aceitas e o tipo. */
-    public const KEYS = [self::MAIL_TEST => 'bool', self::MAIL_TO => 'email', self::MAIL_QUEUE => 'bool', self::RESIDENT_PUSH => 'bool', self::TEAM_PUSH => 'bool'];
+    public const KEYS = [self::MAIL_TEST => 'bool', self::MAIL_TO => 'email', self::MAIL_QUEUE => 'bool', self::RESIDENT_PUSH => 'bool', self::TEAM_PUSH => 'bool', self::NFSE_PRODUCTION => 'bool'];
 
     /** Mudanças que fazem algo sair de verdade: pedem digitar PRODUÇÃO e a senha. */
-    public const REAL = [self::MAIL_TEST => false, self::RESIDENT_PUSH => true, self::TEAM_PUSH => true];
+    public const REAL = [self::MAIL_TEST => false, self::RESIDENT_PUSH => true, self::TEAM_PUSH => true, self::NFSE_PRODUCTION => true];
 
     /** @var array<string, mixed>|null */
     private static ?array $cache = null;
@@ -97,6 +99,21 @@ final class TestMode
         [$env, $key] = $which === 'team' ? ['TEAM_PUSH_DELIVERY', self::TEAM_PUSH] : ['CONNECT_RESIDENT_PUSH', self::RESIDENT_PUSH];
         $stored = self::stored();
         return self::pushMode((string)(getenv($env) ?: 'log'), isset($stored[$key]) ? (bool)$stored[$key] : null);
+    }
+
+    /**
+     * As notas fiscais vão para a produção de verdade? (regra pura) Só no servidor de produção e com a chave do Studio
+     * ligada; em todo o resto, produção restrita (o ambiente de teste da Receita).
+     */
+    public static function nfseProductionState(string $appEnv, ?bool $studio): bool
+    {
+        return $appEnv === 'production' && $studio === true;
+    }
+
+    public static function nfseProduction(): bool
+    {
+        $stored = self::stored()[self::NFSE_PRODUCTION] ?? null;
+        return self::nfseProductionState(defined('CONF_APP_ENV') ? (string)CONF_APP_ENV : 'development', is_bool($stored) ? $stored : null);
     }
 
     /** Valor conferido de uma chave (regra pura). */

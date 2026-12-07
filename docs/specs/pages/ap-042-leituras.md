@@ -18,6 +18,9 @@ FEITO (tela das leituras do mês, condomínio da barra superior):
   sem campo.
 - Indicadores: relógios lidos, consumo, valor e cobradas; aviso das leituras sem tarifa vigente, com link para Tarifas.
 - Faturar (só com um condomínio escolhido): conta de receita analítica e vencimento.
+- FEITO (ADR 0787): no Faturar, "Boleto" com a fatura da competência (padrão; a conta vai no boleto da fatura da
+  unidade, com o vencimento dela) ou "Boleto separado", e "Dividir a conta do prédio pelo consumo" (total da conta;
+  cada unidade paga a parte do consumo, centavo pelo maior resto).
 - Leitura pelo celular: app Connect Leituras, com o prédio pela localização e a foto do relógio guardada com a leitura
   (ADR 0695).
 

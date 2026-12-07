@@ -13,9 +13,11 @@ use Source\Services\Erp\UnitDocuments;
 use Source\Services\Erp\Registry\RegistryNotFound;
 use Source\Services\Erp\Registry\RegistryValidationException;
 use Source\Services\Erp\ResidentPortalPermissions;
+use Source\Services\Erp\VirtualDisk;
 use Source\Services\Resident\ResidentCertificates;
 use Source\Services\Resident\ResidentFeatureDisabled;
 use Source\Services\Resident\ResidentHousehold;
+use Source\Services\Resident\ResidentPetsVehicles;
 use Source\Services\Resident\ResidentNotAllowed;
 use Source\Services\Resident\ResidentLinks;
 use Source\Services\Resident\ResidentPortal;
@@ -23,7 +25,7 @@ use Source\Services\Resident\ResidentTicketClosed;
 use Source\Services\Resident\ResidentTickets;
 
 /**
- * Aplicativo do morador (ADR 0302): vínculo válido, matriz desligada por padrão, isolamento por unidade e
+ * Aplicativo do morador (ADR 0302): vínculo válido, matriz ligada por padrão (ADR 0769) e desligada nos testes, isolamento por unidade e
  * condomínio, cadastros pelas regras do ERP e auditoria.
  */
 final class ResidentAppIntegrationTest extends TestCase
@@ -53,6 +55,23 @@ final class ResidentAppIntegrationTest extends TestCase
         $this->admin = (new User())->findById($adminId);
         $this->morador = $this->resident($this->alpha, $this->unitA, 'Ana Moradora', 'owner');
         $this->vizinho = $this->resident($this->alpha, $this->unitB, 'Beto Vizinho', 'resident');
+        // ADR 0769: o portal começa ligado; aqui os dois condomínios partem com tudo desligado pela equipe, para cada
+        // teste ligar só o que usa (o padrão ligado é conferido em testNewCondominiumStartsWithEverythingOn).
+        $off = $this->pdo->prepare('INSERT INTO erp_resident_portal_permissions (condominium_id, feature, enabled) VALUES (?, ?, 0)');
+        foreach ([$this->alpha, $this->beta] as $condominium) {
+            foreach (array_keys(ResidentPortalPermissions::FEATURES) as $feature) {
+                $off->execute([$condominium, $feature]);
+            }
+        }
+    }
+
+    public function testNewCondominiumStartsWithEverythingOn(): void
+    {
+        $this->pdo->prepare('DELETE FROM erp_resident_portal_permissions WHERE condominium_id = ?')->execute([$this->alpha]);
+        $features = (new ResidentLinks($this->pdo))->forUser($this->morador)[0]['features'];
+        foreach (['boletos', 'reservations', 'announcements', 'documents', 'accountability', 'assemblies'] as $feature) {
+            self::assertContains($feature, $features, "ADR 0769: {$feature} começa ligado.");
+        }
     }
 
     public function testLinksAreFailClosed(): void
@@ -62,7 +81,7 @@ final class ResidentAppIntegrationTest extends TestCase
         self::assertSame([], $links->forUser($staff), 'Conta sem vínculo não entra no app.');
         $link = $links->forUser($this->morador)[0];
         self::assertSame([$this->alpha, $this->unitA, 'Ana Moradora'], [$link['condominium_id'], $link['unit_id'], $link['name']]);
-        self::assertSame([], $link['features'], 'Tudo começa desligado.');
+        self::assertSame([], $link['features'], 'Tudo desligado pela equipe: nada aparece.');
 
         $this->enable($this->alpha, ['boletos', 'reservations']);
         self::assertSame(['boletos', 'reservations'], $links->forUser($this->morador)[0]['features']);
@@ -236,6 +255,48 @@ final class ResidentAppIntegrationTest extends TestCase
         self::assertSame(1, (int)$this->pdo->query("SELECT COUNT(*) FROM system_audit_logs WHERE entity = 'erp_documents' AND action = 'update'")->fetchColumn());
     }
 
+    /** ADR 0782: quem vê cada arquivo no app segue o vínculo (proprietário, inquilino) e o cargo no síndico e conselho. */
+    public function testDocumentAudienceFollowsRelationshipAndBoard(): void
+    {
+        $this->enable($this->alpha, ['documents']);
+        $tenant = $this->resident($this->alpha, $this->unitA, 'Caio Inquilino', 'tenant');
+        $insert = $this->pdo->prepare("INSERT INTO erp_documents (condominium_id, folder, title, original_name, path, mime, size_bytes, sha256) VALUES (?, ?, ?, 'a.pdf', ?, 'application/pdf', 10, ?)");
+        $ids = [];
+        foreach (['Ata geral' => 'a', 'Orçamento da pintura' => 'b', 'Contrato da Cemig' => 'c', 'Prestação de outubro' => 'd', 'Planta do subsolo' => 'e'] as $title => $ch) {
+            $insert->execute([$this->alpha, $title === 'Prestação de outubro' ? 'notas_fiscais' : 'outros', $title, '1/2026/' . str_repeat($ch, 32) . '.pdf', str_repeat($ch, 64)]);
+            $ids[$title] = (int)$this->pdo->lastInsertId();
+        }
+        $disk = new VirtualDisk($this->pdo);
+        $disk->setAudience($this->admin, $ids['Ata geral'], ['all']);
+        $saved = $disk->setAudience($this->admin, $ids['Orçamento da pintura'], ['owner', 'sindico', 'conselho']);
+        self::assertSame(['sindico', 'conselho', 'owner'], $saved['visible_to']);
+        self::assertSame(['Síndico', 'Conselho', 'Proprietários'], $saved['visible_labels']);
+        self::assertTrue($saved['shared_with_residents']);
+        $disk->setAudience($this->admin, $ids['Contrato da Cemig'], ['sindico']);
+        $disk->setAudience($this->admin, $ids['Prestação de outubro'], 'owner,tenant');
+        self::assertSame([], $disk->setAudience($this->admin, $ids['Planta do subsolo'], [])['visible_to'], 'Nada marcado = só a equipe.');
+
+        $portal = new ResidentPortal($this->pdo);
+        $titles = fn (User $user): array => array_column($portal->documents($this->link($user)), 'title');
+        self::assertEqualsCanonicalizing(['Ata geral', 'Orçamento da pintura', 'Prestação de outubro'], $titles($this->morador), 'Proprietário.');
+        self::assertEqualsCanonicalizing(['Ata geral', 'Prestação de outubro'], $titles($tenant), 'O inquilino não vê o orçamento.');
+        self::assertSame(['Ata geral'], $titles($this->vizinho), 'Morador sem vínculo de proprietário ou inquilino vê só o de todos.');
+        $folders = array_column($portal->documents($this->link($tenant)), 'folder', 'title');
+        self::assertSame('prestacao_contas', $folders['Prestação de outubro'], 'Nota fiscal aparece em Prestação de contas.');
+
+        // O vizinho vira conselheiro fiscal: passa a ver o orçamento, mas não o contrato só do síndico.
+        $this->pdo->prepare("INSERT INTO erp_board_members (condominium_id, role, name, resident_id, term_starts_on, term_ends_on) VALUES (?, 'fiscal', 'Beto Vizinho', ?, CURDATE() - INTERVAL 1 MONTH, CURDATE() + INTERVAL 1 YEAR)")
+            ->execute([$this->alpha, (int)$this->link($this->vizinho)['resident_id']]);
+        self::assertEqualsCanonicalizing(['Ata geral', 'Orçamento da pintura'], $titles($this->vizinho), 'Conselho.');
+        // Mandato vencido não conta.
+        $this->pdo->exec("UPDATE erp_board_members SET term_ends_on = CURDATE() - INTERVAL 1 DAY");
+        self::assertSame(['Ata geral'], $titles($this->vizinho), 'Mandato vencido.');
+
+        self::assertSame(4, (int)$this->pdo->query("SELECT COUNT(*) FROM system_audit_logs WHERE entity = 'erp_documents' AND action = 'update'")->fetchColumn(), 'Cada mudança auditada (a planta já estava só com a equipe).');
+        $this->expectException(RegistryNotFound::class);
+        $portal->documentFile($this->link($tenant), $ids['Orçamento da pintura']);
+    }
+
     /** ADR 0305: a ocorrência do morador é um chamado; ele vê só os dele, conversa e não responde chamado fechado. */
     public function testResidentOccurrenceIsATicketWithConversation(): void
     {
@@ -361,6 +422,60 @@ final class ResidentAppIntegrationTest extends TestCase
         self::assertNotContains('Eva Nova Inquilina', array_column($household->list($neighbor, '2026-11-15')['data'], 'name'));
         $this->expectException(RegistryNotFound::class);
         $household->block($this->vizinho, ['relationship' => 'owner'] + $neighbor, $new['id'], '2026-11-15');
+    }
+
+    /** ADR 0777: proprietário, inquilino e morador cadastram e tiram veículo e pet da própria unidade; o vínculo manda. */
+    public function testResidentAddsAndRemovesVehiclesAndPetsInOwnUnitOnly(): void
+    {
+        $service = new ResidentPetsVehicles($this->pdo);
+        $owner = $this->link($this->morador);
+        $neighbor = $this->link($this->vizinho);
+        self::assertSame(['pets' => [], 'vehicles' => [], 'can_manage' => true], $service->list($owner));
+
+        $car = $service->addVehicle($this->morador, $owner, ['plate' => 'abc-1d23', 'kind' => 'carro', 'model' => 'Fiat Argo', 'color' => 'Prata',
+            'parking_spot' => '99', 'condominium_id' => $this->beta, 'unit_id' => $this->unitBeta]);
+        self::assertSame(['ABC1D23', 'Carro', null], [$car['plate'], $car['kind_label'], $car['parking_spot']], 'Placa normalizada; vaga fica com a administração.');
+        $row = $this->pdo->query('SELECT condominium_id, unit_id, owner_name, created_by FROM erp_vehicles WHERE id = ' . $car['id'])->fetch(\PDO::FETCH_ASSOC);
+        self::assertSame([$this->alpha, $this->unitA, 'Ana Moradora', (int)$this->morador->id], [(int)$row['condominium_id'], (int)$row['unit_id'], $row['owner_name'], (int)$row['created_by']]);
+
+        try {
+            $service->addVehicle($this->vizinho, $neighbor, ['plate' => 'ABC1D23', 'kind' => 'carro']);
+            self::fail('Placa repetida no condomínio.');
+        } catch (RegistryValidationException $error) {
+            self::assertNotSame([], $error->errors);
+        }
+        try {
+            $service->addVehicle($this->morador, $owner, ['plate' => '123', 'kind' => 'carro']);
+            self::fail('Placa inválida.');
+        } catch (RegistryValidationException $error) {
+            self::assertArrayHasKey('plate', $error->errors);
+        }
+
+        $pet = $service->addPet($this->vizinho, $neighbor, ['name' => 'Thor', 'species' => 'cao', 'size' => 'grande', 'vaccinated' => '1']);
+        self::assertSame(['Thor', 'Cão', true], [$pet['name'], $pet['species_label'], $pet['vaccinated']]);
+        self::assertSame([], $service->list($owner)['pets'], 'O pet do vizinho não aparece para a outra unidade.');
+
+        // Responsável financeiro só vê.
+        $payer = $this->resident($this->alpha, $this->unitA, 'Fábio Financeiro', 'financial');
+        $payerLink = $this->link($payer);
+        self::assertFalse($service->list($payerLink)['can_manage']);
+        try {
+            $service->addPet($payer, $payerLink, ['name' => 'Mia', 'species' => 'gato']);
+            self::fail('Responsável financeiro não cadastra.');
+        } catch (ResidentNotAllowed) {
+            self::assertTrue(true);
+        }
+
+        // Tirar: só da própria unidade, com auditoria.
+        try {
+            $service->remove($this->vizinho, $neighbor, 'vehicle', $car['id']);
+            self::fail('Vizinho não tira o carro de outra unidade.');
+        } catch (RegistryNotFound) {
+            self::assertTrue(true);
+        }
+        $service->remove($this->morador, $owner, 'vehicle', $car['id']);
+        self::assertSame([], $service->list($owner)['vehicles']);
+        self::assertSame(1, (int)$this->pdo->query("SELECT COUNT(*) FROM system_audit_logs WHERE entity = 'erp_vehicles' AND action = 'delete' AND entity_id = " . $car['id'])->fetchColumn());
     }
 
     /** ADR 0638: o morador pede a CND (chamado), a equipe emite no ERP; com débito, ninguém gera a certidão. */

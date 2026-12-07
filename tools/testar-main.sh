@@ -58,6 +58,10 @@ phpunit_line() {
   if [ -z "$line" ] && grep -q 'exceeded the timeout' "$1"; then
     line="o composer cortou a suíte por tempo (process-timeout)"
   fi
+  # 06/12/2026: o container app parou no meio da suíte (outro script mexeu no Docker) e o resumo saía em branco.
+  if grep -qE 'container [0-9a-f]+ is not running|service "app" is not running' "$1"; then
+    line="o container app parou no meio da suíte (o código não chegou a falhar); rode de novo sem outro script junto"
+  fi
   [ -n "$line" ] || line=$(strip <"$1" | grep -m1 -E 'Exception|Error:' | cut -c1-140)
   echo "$line"
 }
@@ -116,7 +120,9 @@ fi
 # versão do repositório (o git pull traz a nova, e o próximo acesso gera de novo).
 # Vale para todo app em apps/ (morador, meu-dia, sac, leituras, portaria, ponto e os que vierem; ADR 0702).
 generated="container/app/connect/v1/assets/style.css container/app/connect/v1/assets/scripts.js container/erp/connect/v1/assets/erp.min.css container/erp/connect/v1/assets/erp.min.js"
-for file in apps/*/tsconfig.json apps/*/package-lock.json; do
+# package.json e app.json: o prebuild do tools/apps/simulador.sh regrava os dois; se ele foi fechado sem chegar ao
+# fim (janela fechada, Mac desligado), o devolver_arquivos_app não rodou e a pasta ficava "alterada" (06/12/2026).
+for file in apps/*/tsconfig.json apps/*/package-lock.json apps/*/package.json apps/*/app.json; do
   [ -f "$file" ] && generated="$generated $file"
 done
 restored=""

@@ -52,7 +52,7 @@ final class DocumentVerificationFooterTest extends TestCase
     {
         $view = (string)file_get_contents(dirname(__DIR__, 3) . '/' . self::VIEW);
         // Todos os tipos (certidão, declaração, quitação, anuência e recibo) usam este mesmo modelo de impressão.
-        self::assertSame(['debt_certificate', 'delinquency_declaration', 'quittance', 'consent_letter', 'receipt'], array_keys(UnitDocuments::ALL_KINDS));
+        self::assertSame(['debt_certificate', 'delinquency_declaration', 'quittance', 'consent_letter', 'receipt', 'tenant_quittance'], array_keys(UnitDocuments::ALL_KINDS));
         self::assertSame(1, substr_count($view, '<footer class="erp-unit-doc__foot"'), 'Um rodapé, comum a todos os tipos.');
         foreach (['DocumentVerification::footer(', 'DocumentVerification::configuredBase())', 'Para conferir a autenticidade, acesse <a href="<?= $this->e($verification[\'link\']) ?>"', 'data-unit-document-signatures', 'Síndico(a)',
             '$this->e($verification[\'address\'])', '\Source\Support\QrCode::svg($verification[\'link\']'] as $needle) {

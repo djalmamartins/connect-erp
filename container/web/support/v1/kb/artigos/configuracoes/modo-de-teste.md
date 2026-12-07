@@ -30,6 +30,8 @@ Todo e-mail enviado aparece em **Studio › Notificações**, já enviado ou com
 
 >! No **laboratório**, o modo de teste fica sempre ligado. Nenhum e-mail do laboratório vai para um endereço real.
 
+Os links dos e-mails (convite do morador, senha, boleto, atraso, prestação de contas e comunicado) usam o endereço do ambiente em que foram enviados. No laboratório eles abrem o próprio laboratório, por exemplo `https://www.connect.lab/convite`; na produção, o domínio do site. Um convite enviado antes desta correção ainda leva para o domínio do site: reenvie o convite.
+
 ## Passar para produção
 
 1. No servidor de produção, o `.env` precisa ter **uma vez só** a linha `ERP_MAIL_DELIVERY=production`. Ela é a trava que permite o envio de verdade.
@@ -48,6 +50,7 @@ Cada banco aparece com a sua situação. Hoje o **Banco Inter**, o **Sicoob** e 
 
 - **Notificações no celular do morador** e **Notificações nos apps da equipe**: desligadas, os avisos só ficam registrados e nada chega ao celular. Para ligar, o servidor precisa ter o envio pronto no `.env`: `CONNECT_RESIDENT_PUSH=expo` e `TEAM_PUSH_DELIVERY=expo`.
 - **Notas fiscais (NFS-e)**: é a mesma chave de ERP › Configurações › Financeiro.
+- **Notas fiscais em produção**: com ela desligada, as notas dos condomínios vão para a produção restrita da Receita (teste, sem valor fiscal). Só pode ser ligada no servidor de produção; no laboratório fica travada. Veja [Nota fiscal do condomínio](artigo:nota-fiscal).
 
 Ligar qualquer coisa que sai de verdade pede **PRODUÇÃO** e a sua senha.
 

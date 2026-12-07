@@ -4,7 +4,7 @@ titulo: Chamados que chegam pelo WhatsApp (Connect Talk)
 resumo: Toda conversa atendida no Connect Talk vira um chamado do SAC, com o nome, o condomínio e a unidade do morador puxados do cadastro do ERP. Veja como reconhecer esses chamados, quando o Talk manda a 2ª via do boleto e como ligar o Talk ao ERP.
 categoria: operacional
 rota: /operacional/chamados
-menu: Agenda > Atendimento > Chamados
+menu: SAC > Atendimento > Chamados
 icone: chatbubbles-outline
 situacao: guia
 relacionados: chamados, proprietarios-e-inquilinos, usuarios-do-sistema
@@ -66,7 +66,7 @@ Ele só responde quando quem escreve está no telefone do cadastro do morador. O
 
 O chamado só chega ao SAC quando o atendente do Talk clica em **Abrir chamado** e preenche o título, a descrição e o
 setor que vai cuidar. Conversa comum, que termina no próprio WhatsApp, fica só no Talk. Cada conversa vira no máximo
-**um** chamado, mesmo que o Talk tente de novo por falha de rede. Em [[Agenda > Atendimento > Chamados]] ele aparece com:
+**um** chamado, mesmo que o Talk tente de novo por falha de rede. Em [[SAC > Atendimento > Chamados]] ele aparece com:
 
 - origem **WhatsApp (Connect Talk)** (use o filtro de origem para ver só esses);
 - o nome do cadastro do ERP, o condomínio, a unidade e o telefone de quem escreveu;

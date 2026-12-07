@@ -34,7 +34,7 @@ final class ResidentAppXssCanaryIntegrationTest extends TestCase
         'erp_visit_forecasts' => ['status' => 'active', 'deleted_at' => null],
         'erp_assemblies' => ['status' => 'convened', 'kind' => 'ordinaria', 'mode' => 'presencial', 'deleted_at' => null],
         'erp_assembly_items' => ['status' => 'pending', 'vote_basis' => 'unit', 'quorum' => 'simple'],
-        'erp_documents' => ['shared_with_residents' => 1, 'folder' => 'atas', 'scan_status' => 'clean', 'deleted_at' => null],
+        'erp_documents' => ['shared_with_residents' => 1, 'visible_to' => 'all', 'folder' => 'atas', 'scan_status' => 'clean', 'deleted_at' => null],
         'erp_unit_documents' => ['kind' => 'debt_certificate', 'status' => 'issued'],
         'erp_pets' => ['status' => 'active', 'deleted_at' => null],
         'erp_vehicles' => ['status' => 'active', 'deleted_at' => null],

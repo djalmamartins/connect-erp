@@ -3,6 +3,7 @@ import { ApiError } from '../api/client';
 import type { DayEvent, EventStatus, TeamApi } from '../api/team';
 import { dialog } from '../ui/Dialog';
 import { copyParams, postponeOptions, shortDay } from './day';
+import { SAVED_TOAST, wasSaved } from './meuDiaOffline';
 
 /**
  * O menu de um compromisso, igual em Hoje e na Semana (ADR 0670): concluir, cancelar, reabrir e adiar
@@ -23,7 +24,7 @@ export async function eventActions(api: TeamApi, event: DayEvent, today: string,
   const canStop = !!event.recurrence_id;
   const choice = await dialog.choose({
     title: event.title,
-    message: [shortDay(event.starts_at.slice(0, 10)) + ' · ' + event.start + (event.end ? `–${event.end}` : ''), event.repeat_label ? `Repete: ${event.repeat_label}` : null, event.condominium, event.protocol ? `Chamado ${event.protocol}` : null, event.description || null]
+    message: [shortDay(event.starts_at.slice(0, 10)) + ' · ' + event.start + (event.end ? `–${event.end}` : ''), event.repeat_label ? `Repete: ${event.repeat_label}` : null, event.shift_label ? `${event.shift_label} (fim de semana e feriado vão para o dia útil anterior)` : null, event.condominium, event.protocol ? `Chamado ${event.protocol}` : null, event.description || null]
       .filter(Boolean)
       .join('\n'),
     options: [
@@ -53,8 +54,8 @@ export async function eventActions(api: TeamApi, event: DayEvent, today: string,
     return;
   }
   try {
-    await api.setStatus(event.id, options[choice]!.status);
-    dialog.toast(options[choice]!.status === 'completed' ? 'Concluída' : options[choice]!.status === 'cancelled' ? 'Cancelada' : 'Reaberta');
+    const r = await api.setStatus(event.id, options[choice]!.status);
+    dialog.toast(wasSaved(r) ? SAVED_TOAST : options[choice]!.status === 'completed' ? 'Concluída' : options[choice]!.status === 'cancelled' ? 'Cancelada' : 'Reaberta');
     await reload();
   } catch (e) {
     await dialog.notice({ title: 'Não deu certo', message: e instanceof ApiError ? e.message : 'Tente de novo.', tone: 'error' });
@@ -62,7 +63,9 @@ export async function eventActions(api: TeamApi, event: DayEvent, today: string,
 }
 
 async function postpone(api: TeamApi, event: DayEvent, today: string, reload: () => Promise<void>): Promise<void> {
-  const shortcuts = postponeOptions(event, today);
+  // Fim de semana e feriado (ADR 0771): primeiro atalho, passar para o próximo dia útil depois do dia original (a segunda).
+  const forward = event.can_push_forward && event.push_to ? [{ label: `Passar para ${shortDay(event.push_to)}`, date: event.push_to, start: event.start }] : [];
+  const shortcuts = [...forward, ...postponeOptions(event, today).filter((o) => !forward.some((f) => f.date === o.date && f.start === o.start))];
   const choice = await dialog.choose({
     title: 'Adiar para quando?',
     message: event.title,
@@ -76,8 +79,8 @@ async function postpone(api: TeamApi, event: DayEvent, today: string, reload: ()
     return;
   }
   try {
-    await api.moveEvent(event.id, pick.date, pick.start);
-    dialog.toast(`Adiado para ${shortDay(pick.date)} às ${pick.start}`);
+    const r = await api.moveEvent(event.id, pick.date, pick.start);
+    dialog.toast(wasSaved(r) ? SAVED_TOAST : `Adiado para ${shortDay(pick.date)} às ${pick.start}`);
     await reload();
   } catch (e) {
     await dialog.notice({ title: 'Não deu para adiar', message: e instanceof ApiError ? e.message : 'Tente de novo.', tone: 'error' });

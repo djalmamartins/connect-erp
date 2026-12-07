@@ -242,6 +242,10 @@ final class LabSampleYear
         $removed['month_closings'] = $this->run('DELETE FROM erp_month_closings WHERE condominium_id = ?', $c);
         // Previsão orçamentária (AP-163) lançada no lab sobre as contas de exemplo: a FK para o plano trava a remoção.
         $removed['budget_lines'] = $this->run('DELETE FROM erp_budget_lines WHERE condominium_id = ?', $c);
+        // Nota fiscal do condomínio (ADR 0764): notas, situação fiscal e certificado gravados no lab travam a remoção pela FK.
+        $removed['nfse_documents'] = $this->run('DELETE FROM erp_nfse_documents WHERE condominium_id = ?', $c);
+        $this->run('DELETE FROM erp_nfse_profiles WHERE condominium_id = ?', $c);
+        $this->run('DELETE FROM erp_nfse_certificates WHERE condominium_id = ?', $c);
         $removed['transfers'] = $this->run('DELETE FROM erp_bank_transfers WHERE condominium_id = ?', $c);
         $removed['openings'] = $this->run('DELETE FROM erp_chart_account_openings WHERE condominium_id = ?', $c);
         $removed['investment_links'] = $this->run('UPDATE erp_bank_accounts SET parent_bank_account_id = NULL WHERE condominium_id = ? AND parent_bank_account_id IS NOT NULL', $c);

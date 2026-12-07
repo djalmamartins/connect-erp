@@ -55,7 +55,7 @@ Com o celular marcado como WhatsApp, a ficha também tem {{Enviar pelo WhatsApp}
 
 ## A ficha da pessoa
 
-Na lista **Usuários**, clique em {{Abrir ficha}} na linha da pessoa. No alto ficam a foto, o nome, o papel, o e-mail, o celular e a data em que a conta foi criada. Embaixo, a ficha tem abas:
+Na lista **Usuários**, clique em {{Ver}} na linha da pessoa. No alto ficam a foto, o nome, o papel, o e-mail, o celular e a data em que a conta foi criada. Embaixo, a ficha tem abas:
 
 - **Dados**: nome, sobrenome, e-mail, CPF, celular (com **É WhatsApp**), papel, data de nascimento e gênero. Clique em {{Salvar dados}}.
 - **Endereço**: CEP, rua, número, complemento, bairro, cidade e UF. Clique em {{Salvar endereço}}. É o mesmo endereço do Studio.
@@ -67,10 +67,10 @@ Depois de salvar, a página volta na mesma aba.
 
 ```tela usuarios-do-sistema-ficha
 rota: /configuracoes/usuarios-do-sistema
-antes: clicar main a:has-text("Abrir ficha") >> nth=0
+antes: clicar main a[href*="usuario="] >> nth=0
 recorte: main #ficha
 legenda: Ficha da pessoa, com a câmera na foto e as abas
-1: main #ficha .cx-photo-edit__cam | Câmera: trocar ou remover a foto da pessoa
+1: main #ficha .erp-avatar--head | Foto da pessoa: na ficha de quem você pode editar, a câmera no canto troca ou remove a foto
 2: main #ficha [role=tablist] | Abas Dados, Endereço, Condomínios, Acessos e Senha e conta
 ```
 

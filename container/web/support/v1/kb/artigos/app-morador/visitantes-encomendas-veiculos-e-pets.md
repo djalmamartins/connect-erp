@@ -1,14 +1,14 @@
 ---
 codigo:
 titulo: Visitantes, encomendas, veículos e pets
-resumo: Como o morador avisa a portaria de um visitante ou prestador, vê as encomendas que chegaram e quem retirou, e confere os veículos e pets cadastrados da unidade.
+resumo: Como o morador avisa a portaria de um visitante ou prestador, vê as encomendas que chegaram e quem retirou, e cadastra os veículos e pets da unidade.
 categoria: app-morador
 rota:
 menu: App do morador > Unidade
 icone: shield-checkmark-outline
 situacao: guia
 relacionados: resolva-facil-e-unidade, moradores-da-unidade-no-app, chegou-visitante-ou-prestador
-palavras: visitante, autorizar entrada, portaria, prestador, encomenda, correspondência, entrega, veículo, carro, placa, pet, cachorro
+palavras: visitante, autorizar entrada, portaria, prestador, encomenda, correspondência, entrega, veículo, carro, placa, pet, cachorro, gato, cadastrar veículo, cadastrar pet
 rascunho: nao
 ---
 
@@ -45,4 +45,10 @@ Depois da retirada, a encomenda fica como **Retirada**, com o dia e o nome de qu
 
 ## Veículos e pets
 
-Em **Unidade > Veículos** e **Unidade > Pets** ficam os carros, motos e animais cadastrados da unidade. Algo errado ou faltando? Peça a correção à administração pelo [Chamado](artigo:abrir-chamado-ou-ocorrencia-no-app).
+Em **Unidade > Veículos** e **Unidade > Pets** ficam os carros, motos e animais da unidade. O proprietário, o inquilino e o morador cadastram e tiram; o responsável financeiro só vê.
+
+1. Toque em {{Cadastrar veículo}}, digite a **placa** (ex.: ABC1D23), escolha o **tipo** e, se quiser, a marca, o modelo e a cor. Toque em {{Cadastrar veículo}} de novo para salvar.
+2. Para um pet, toque em {{Cadastrar pet}}, digite o **nome**, escolha a **espécie** e, se quiser, o porte, a raça e se a vacinação está em dia.
+3. Vendeu o carro ou o pet não mora mais aí? Toque em {{Tirar}} ao lado dele e confirme.
+
+A portaria e a administração veem o cadastro na hora. A **vaga** de garagem é definida pela administração. Placa já cadastrada em outra unidade do condomínio não entra: fale com a administração pelo [Chamado](artigo:abrir-chamado-ou-ocorrencia-no-app).

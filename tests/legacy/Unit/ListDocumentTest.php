@@ -35,7 +35,7 @@ final class ListDocumentTest extends TestCase
     {
         $html = ListDocument::html(self::TABLE, ['title' => 'Unidades', 'condominium' => 'Alpha (Lafaiete / CENTRO)', 'date' => '16/11/2026']);
         foreach (['CONNECT CONDOMÍNIOS LTDA', 'CNPJ 43.346.552/0001-69', '16/11/2026', 'Alpha (Lafaiete / CENTRO)', '>Unidades<', '&lt;b&gt;Ana &amp; Cia&lt;/b&gt;',
-            '<td class="num">-10,50</td>', '<th class="num">Saldo</th>', 'display:table-header-group'] as $needle) {
+            '<td class="is-money">−R$ 10,50</td>', '<td class="is-money">R$ 1.234,56</td>', '<th class="is-money">Saldo</th>', '<td>Sala 501</td>', 'display:table-header-group'] as $needle) {
             self::assertStringContainsString($needle, $html);
         }
         self::assertStringNotContainsString('<b>Ana', $html);

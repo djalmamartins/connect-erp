@@ -73,6 +73,7 @@ export const KIND_LABEL: Record<OverdueKind, string> = {
   deadline: 'Vencimento',
   bill: 'Conta a pagar',
   maintenance: 'Manutenção',
+  routine: 'Rotina',
 };
 
 /**
@@ -80,7 +81,7 @@ export const KIND_LABEL: Record<OverdueKind, string> = {
  */
 export function overdueItems(day: Day): OverdueItem[] {
   if (Array.isArray(day.overdue)) {
-    return [...day.overdue].sort((a, b) => a.due_on.localeCompare(b.due_on) || a.id - b.id);
+    return [...day.overdue].sort((a, b) => a.due_on.localeCompare(b.due_on) || a.id - b.id || (a.key ?? '').localeCompare(b.key ?? ''));
   }
   const today = day.today;
   const items: OverdueItem[] = [];
@@ -264,4 +265,54 @@ export function copyParams(e: Pick<DayEvent, 'title' | 'type' | 'description' | 
     start: e.start,
     end: e.end ?? '',
   };
+}
+
+/** Cumprimento do topo de Hoje (ADR 0797): Bom dia até 11:59, Boa tarde até 17:59, depois Boa noite. */
+export function greeting(hour: number): string {
+  if (hour < 12) return 'Bom dia';
+  if (hour < 18) return 'Boa tarde';
+  return 'Boa noite';
+}
+
+/** Primeiro nome para o cumprimento ("Juliana Ferreira Costa" → "Juliana"). */
+export function firstName(name: string | null | undefined): string {
+  return (name ?? '').trim().split(/\s+/)[0] ?? '';
+}
+
+/** Quanto falta para o próximo compromisso ("em 40 min", "em 2 h", "em 1 h 30", "agora"), com horas HH:MM. */
+export function untilLabel(now: string, start: string): string {
+  const toMin = (t: string) => {
+    const [h, m] = t.split(':').map(Number);
+    return (h ?? 0) * 60 + (m ?? 0);
+  };
+  const diff = toMin(start) - toMin(now);
+  if (diff <= 0) return 'agora';
+  if (diff < 60) return `em ${diff} min`;
+  const h = Math.floor(diff / 60);
+  const m = diff % 60;
+  return m === 0 ? `em ${h} h` : `em ${h} h ${String(m).padStart(2, '0')}`;
+}
+
+/** Selo curto do atraso na caixa de atrasadas ("ontem", "4 dias"). */
+export function lateShort(daysLate: number): string {
+  return daysLate <= 1 ? 'ontem' : `${daysLate} dias`;
+}
+
+/**
+ * Onde entra a linha dourada do "agora" na agenda de hoje: antes do primeiro compromisso que ainda não começou.
+ * Devolve events.length quando todos já começaram (linha no fim) e -1 quando a lista está vazia.
+ */
+export function nowIndex(events: Pick<DayEvent, 'start'>[], now: string): number {
+  if (events.length === 0) return -1;
+  const i = events.findIndex((e) => e.start > now);
+  return i === -1 ? events.length : i;
+}
+
+/** Topo da Semana (ADR 0797): "7 a 13 de dezembro" ou "29 de dezembro a 4 de janeiro". */
+export function weekRange(first: string, last: string): string {
+  const a = parseDay(first);
+  const b = parseDay(last);
+  return a.getMonth() === b.getMonth()
+    ? `${a.getDate()} a ${b.getDate()} de ${MONTHS[b.getMonth()]}`
+    : `${a.getDate()} de ${MONTHS[a.getMonth()]} a ${b.getDate()} de ${MONTHS[b.getMonth()]}`;
 }

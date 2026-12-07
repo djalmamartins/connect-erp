@@ -6,6 +6,7 @@ import { addDays, dayKey, shortDay } from '../../src/lib/day';
 import { parseDate } from '../../src/lib/format';
 import { dialog } from '../../src/ui/Dialog';
 import { Body, Button, Card, Choice, Field, Screen } from '../../src/ui/kit';
+import { SAVED_TOAST, useOfflineApi, wasSaved } from '../../src/lib/meuDiaOffline';
 
 function br(iso: string): string {
   const [y, m, d] = iso.split('-');
@@ -17,7 +18,7 @@ function br(iso: string): string {
  * Sem "Termina às", o servidor mantém a duração que o compromisso já tinha.
  */
 export default function Postpone() {
-  const { api } = useAuth();
+  const api = useOfflineApi();
   const params = useLocalSearchParams<{ id: string; title?: string; date?: string; start?: string }>();
   const id = Number(params.id);
   const today = dayKey(new Date());
@@ -36,8 +37,8 @@ export default function Postpone() {
     setBusy(true);
     setErrors({});
     try {
-      await api.moveEvent(id, iso, start, end || undefined);
-      dialog.toast(`Adiado para ${shortDay(iso)} às ${start}`);
+      const r = await api.moveEvent(id, iso, start, end || undefined);
+      dialog.toast(wasSaved(r) ? SAVED_TOAST : `Adiado para ${shortDay(iso)} às ${start}`);
       router.navigate({ pathname: '/', params: { date: iso } });
     } catch (e) {
       if (e instanceof ApiError && Object.keys(e.fields).length > 0) setErrors(e.fields as Record<string, string>);

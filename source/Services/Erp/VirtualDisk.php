@@ -28,6 +28,8 @@ use Source\Support\Storage\LocalDocumentStore;
  * - O mesmo arquivo (sha256) já enviado na mesma pasta do condomínio é recusado.
  * - Download só com permissão e escopo (o controller manda como anexo, com nosniff).
  * - Exclusão lógica, auditada: o arquivo continua guardado.
+ * - Quem vê no app do morador (ADR 0782): visible_to com 'all' (todos os moradores) ou a lista de públicos
+ *   (sindico, conselho, owner, tenant). NULL = só a equipe. shared_with_residents acompanha (1 quando há público).
  * - Antivírus (ADR 0098): o arquivo passa pela UploadScanPolicy antes de ir para a pasta privada. Com
  *   ERP_AV_MODE=enforce, infectado é recusado (422) e antivírus fora do ar também (503); no modo off
  *   (padrão) entra com scan_status=unscanned.
@@ -35,7 +37,19 @@ use Source\Support\Storage\LocalDocumentStore;
 final class VirtualDisk
 {
     public const MAX_BYTES = 20971520; // 20 MB
-    public const FOLDERS = ['atas' => 'Atas', 'contratos' => 'Contratos', 'plantas' => 'Plantas', 'notas_fiscais' => 'Notas fiscais', 'comprovantes' => 'Comprovantes', 'documentos' => 'Documentos do condomínio', 'comunicados' => 'Comunicados', 'outros' => 'Outros'];
+    public const FOLDERS = ['atas' => 'Atas', 'contratos' => 'Contratos', 'plantas' => 'Plantas', 'prestacao_contas' => 'Prestação de contas', 'notas_fiscais' => 'Notas fiscais', 'comprovantes' => 'Comprovantes', 'documentos' => 'Documentos do condomínio', 'comunicados' => 'Comunicados', 'outros' => 'Outros'];
+    /**
+     * Pastas da tela (ADR 0782): notas fiscais e comprovantes (anexos dos lançamentos) aparecem dentro de Prestação de
+     * contas. As chaves antigas continuam válidas na API e nos anexos dos lançamentos.
+     */
+    public const SCREEN_FOLDERS = ['atas' => 'Atas', 'contratos' => 'Contratos', 'plantas' => 'Plantas', 'prestacao_contas' => 'Prestação de contas', 'documentos' => 'Documentos do condomínio', 'comunicados' => 'Comunicados', 'outros' => 'Outros'];
+    /** Pasta da tela => pastas guardadas que ela reúne. */
+    public const FOLDER_GROUPS = ['prestacao_contas' => ['prestacao_contas', 'notas_fiscais', 'comprovantes']];
+    /** Quem vê no app do morador (ADR 0782). 'all' vale por todos; vazio = só a equipe. */
+    public const AUDIENCES = ['all' => 'Todos os moradores', 'sindico' => 'Síndico', 'conselho' => 'Conselho', 'owner' => 'Proprietários', 'tenant' => 'Inquilinos'];
+    /** Cargos do cadastro Síndico e conselho (erp_board_members.role) de cada público. */
+    public const SINDICO_ROLES = ['sindico', 'subsindico'];
+    public const CONSELHO_ROLES = ['fiscal', 'consultivo', 'suplente'];
     /** tipo (finfo) => extensões aceitas para ele */
     public const ALLOWED = [
         'application/pdf' => ['pdf'],
@@ -97,9 +111,82 @@ final class VirtualDisk
         return in_array($extension, self::ALLOWED[$mime] ?? [], true);
     }
 
+    /** Pasta da tela de uma pasta guardada (regra pura): notas_fiscais e comprovantes => prestacao_contas. */
+    public static function screenFolder(string $folder): string
+    {
+        foreach (self::FOLDER_GROUPS as $screen => $stored) {
+            if (in_array($folder, $stored, true)) {
+                return $screen;
+            }
+        }
+        return $folder;
+    }
+
+    /**
+     * Público escolhido (regra pura, ADR 0782): lista ou texto separado por vírgula com chaves de AUDIENCES.
+     * 'all' vale por todos; nada escolhido = null (só a equipe). Chave desconhecida = erro.
+     */
+    public static function normalizeAudience(mixed $value): ?string
+    {
+        if ($value === null || $value === '' || $value === []) {
+            return null;
+        }
+        $list = is_string($value) ? explode(',', $value) : (is_array($value) ? $value : null);
+        if ($list === null) {
+            throw new InvalidArgumentException('Informe quem vê como lista: ' . implode(', ', array_keys(self::AUDIENCES)) . '.');
+        }
+        $picked = [];
+        foreach ($list as $item) {
+            $item = is_string($item) ? trim($item) : '';
+            if ($item === '') {
+                continue;
+            }
+            if (!isset(self::AUDIENCES[$item])) {
+                throw new InvalidArgumentException('Quem vê aceita só: ' . implode(', ', array_keys(self::AUDIENCES)) . '.');
+            }
+            $picked[$item] = true;
+        }
+        if ($picked === []) {
+            return null;
+        }
+        if (isset($picked['all'])) {
+            return 'all';
+        }
+        $ordered = array_values(array_filter(array_keys(self::AUDIENCES), static fn (string $a): bool => isset($picked[$a])));
+        return implode(',', $ordered);
+    }
+
+    /** Lista do público gravado (regra pura); [] = só a equipe. Marcado antes do ADR 0782 sem público = todos. @return list<string> */
+    public static function audienceList(?string $visibleTo, bool $shared): array
+    {
+        if (!$shared) {
+            return [];
+        }
+        return $visibleTo === null || $visibleTo === '' ? ['all'] : explode(',', $visibleTo);
+    }
+
+    /**
+     * A pessoa vê o arquivo no app? (regra pura, ADR 0782). Vale o vínculo com a unidade (owner, tenant) ou o cargo
+     * ativo no cadastro Síndico e conselho. "Todos os moradores" libera qualquer vínculo válido.
+     *
+     * @param list<string> $roles cargos ativos da pessoa no condomínio
+     */
+    public static function visibleTo(?string $visibleTo, bool $shared, string $relationship, array $roles): bool
+    {
+        $list = self::audienceList($visibleTo, $shared);
+        if ($list === []) {
+            return false;
+        }
+        if (in_array('all', $list, true) || in_array($relationship, $list, true)) {
+            return true;
+        }
+        return (in_array('sindico', $list, true) && array_intersect($roles, self::SINDICO_ROLES) !== [])
+            || (in_array('conselho', $list, true) && array_intersect($roles, self::CONSELHO_ROLES) !== []);
+    }
+
     /**
      * @param array{name?:string, tmp_name?:string, error?:int} $upload item de $_FILES
-     * @param array{condominium_id?:mixed, folder?:mixed, title?:mixed} $input
+     * @param array{condominium_id?:mixed, folder?:mixed, title?:mixed, visible_to?:mixed} $input
      */
     public function upload(User $user, array $upload, array $input): array
     {
@@ -130,6 +217,7 @@ final class VirtualDisk
         if (!self::accepts($mime, $extension)) {
             throw new InvalidArgumentException('Tipo de arquivo não aceito. Envie PDF, imagem (JPG, PNG, WebP), DOCX, XLSX, ODT, ODS, CSV, TXT ou XML, com a extensão certa.');
         }
+        $audience = self::normalizeAudience($input['visible_to'] ?? null);
         $title = is_string($input['title'] ?? null) ? trim((string)preg_replace('/\s+/u', ' ', $input['title'])) : '';
         $title = mb_substr($title !== '' ? $title : pathinfo($original, PATHINFO_FILENAME), 0, 160);
         $sha = hash_file('sha256', $temporary);
@@ -146,9 +234,10 @@ final class VirtualDisk
             throw new \RuntimeException('Não foi possível guardar o arquivo.');
         }
         try {
-            $this->pdo->prepare('INSERT INTO erp_documents (condominium_id, folder, title, original_name, path, mime, size_bytes, sha256, uploaded_by, scan_status, scanned_at)
-                VALUES (:c, :f, :t, :o, :p, :m, :s, :h, :u, :ss, :sa)')->execute([
+            $this->pdo->prepare('INSERT INTO erp_documents (condominium_id, folder, title, original_name, path, mime, size_bytes, sha256, uploaded_by, scan_status, scanned_at, shared_with_residents, visible_to)
+                VALUES (:c, :f, :t, :o, :p, :m, :s, :h, :u, :ss, :sa, :sh, :vt)')->execute([
                 'c' => $condominium, 'f' => $folder, 't' => $title, 'o' => $original, 'p' => $relative, 'm' => $mime, 's' => $size, 'h' => $sha, 'u' => (int)$user->id,
+                'sh' => $audience === null ? 0 : 1, 'vt' => $audience,
                 'ss' => $scanStatus, 'sa' => $scanStatus === ScanStatus::UNSCANNED ? null : date('Y-m-d H:i:s'),
             ]);
         } catch (\Throwable $error) {
@@ -156,7 +245,7 @@ final class VirtualDisk
             throw $error;
         }
         $id = (int)$this->pdo->lastInsertId();
-        Audit::record('create', 'erp_documents', $id, null, ['folder' => $folder, 'title' => $title, 'mime' => $mime, 'size_bytes' => $size, 'sha256' => $sha, 'scan_status' => $scanStatus]);
+        Audit::record('create', 'erp_documents', $id, null, ['folder' => $folder, 'title' => $title, 'mime' => $mime, 'size_bytes' => $size, 'sha256' => $sha, 'scan_status' => $scanStatus, 'visible_to' => $audience]);
         return $this->find($user, $id);
     }
 
@@ -175,8 +264,13 @@ final class VirtualDisk
         $where = 'd.deleted_at IS NULL AND d.condominium_id IN (' . implode(',', $ids) . ')';
         $params = [];
         if (is_string($filters['folder'] ?? null) && isset(self::FOLDERS[$filters['folder']])) {
-            $where .= ' AND d.folder = :f';
-            $params['f'] = $filters['folder'];
+            $stored = self::FOLDER_GROUPS[$filters['folder']] ?? [$filters['folder']];
+            $marks = [];
+            foreach ($stored as $i => $f) {
+                $marks[] = ':f' . $i;
+                $params['f' . $i] = $f;
+            }
+            $where .= ' AND d.folder IN (' . implode(', ', $marks) . ')';
         }
         $q = is_string($filters['q'] ?? null) ? trim(mb_substr($filters['q'], 0, 100)) : '';
         if ($q !== '') {
@@ -192,6 +286,40 @@ final class VirtualDisk
         $stmt->execute($params);
         return ['data' => array_map(fn (array $r): array => $this->present($r), $stmt->fetchAll(PDO::FETCH_ASSOC)),
             'total' => $total, 'page' => $page, 'per_page' => $perPage, 'pages' => (int)ceil($total / $perPage)];
+    }
+
+    /**
+     * Quantos arquivos e quantos bytes por pasta da tela (ADR 0782), no condomínio escolhido ou em todo o escopo.
+     *
+     * @return array{folders: array<string, array{label:string, count:int, bytes:int}>, count:int, bytes:int}
+     */
+    public function summary(User $user, ?int $condominiumId = null): array
+    {
+        $folders = [];
+        foreach (self::SCREEN_FOLDERS as $key => $label) {
+            $folders[$key] = ['label' => $label, 'count' => 0, 'bytes' => 0];
+        }
+        $out = ['folders' => $folders, 'count' => 0, 'bytes' => 0];
+        $ids = array_map('intval', $this->scope->allowedIds($user));
+        if ($condominiumId !== null) {
+            $ids = in_array($condominiumId, $ids, true) ? [$condominiumId] : [];
+        }
+        if ($ids === []) {
+            return $out;
+        }
+        $stmt = $this->pdo->query('SELECT folder, COUNT(*) AS n, COALESCE(SUM(size_bytes), 0) AS b FROM erp_documents
+            WHERE deleted_at IS NULL AND condominium_id IN (' . implode(',', $ids) . ') GROUP BY folder');
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $key = self::screenFolder((string)$row['folder']);
+            if (!isset($out['folders'][$key])) {
+                $key = 'outros';
+            }
+            $out['folders'][$key]['count'] += (int)$row['n'];
+            $out['folders'][$key]['bytes'] += (int)$row['b'];
+            $out['count'] += (int)$row['n'];
+            $out['bytes'] += (int)$row['b'];
+        }
+        return $out;
     }
 
     public function find(User $user, int $documentId): array
@@ -233,54 +361,80 @@ final class VirtualDisk
     }
 
     /**
-     * Liga ou desliga a visibilidade do documento no aplicativo do morador (ADR 0302), com auditoria.
+     * Liga ou desliga a visibilidade do documento no aplicativo do morador (ADR 0302): ligar = todos os moradores
+     * (ADR 0782), desligar = só a equipe.
      */
     public function share(User $user, int $documentId, bool $shared): array
     {
+        return $this->setAudience($user, $documentId, $shared ? 'all' : null);
+    }
+
+    /** Quem vê o arquivo no app do morador (ADR 0782), com auditoria. $audience: lista ou texto de AUDIENCES; vazio = só a equipe. */
+    public function setAudience(User $user, int $documentId, mixed $audience): array
+    {
         $row = $this->row($user, $documentId);
-        $before = (int)($row['shared_with_residents'] ?? 0) === 1;
-        if ($before !== $shared) {
-            $this->pdo->prepare('UPDATE erp_documents SET shared_with_residents = :s WHERE id = :id AND deleted_at IS NULL')
-                ->execute(['s' => $shared ? 1 : 0, 'id' => $documentId]);
-            Audit::record('update', 'erp_documents', $documentId, ['shared_with_residents' => $before], ['shared_with_residents' => $shared]);
+        $after = self::normalizeAudience($audience);
+        $before = (int)($row['shared_with_residents'] ?? 0) === 1 ? ($row['visible_to'] ?? null ?: 'all') : null;
+        if ($before !== $after) {
+            $this->pdo->prepare('UPDATE erp_documents SET shared_with_residents = :s, visible_to = :v WHERE id = :id AND deleted_at IS NULL')
+                ->execute(['s' => $after === null ? 0 : 1, 'v' => $after, 'id' => $documentId]);
+            Audit::record('update', 'erp_documents', $documentId, ['visible_to' => $before], ['visible_to' => $after]);
         }
         return $this->find($user, $documentId);
     }
 
+    /** Cargos ativos da pessoa no cadastro Síndico e conselho do condomínio (mandato em dia). @return list<string> */
+    public function boardRoles(int $condominiumId, int $residentId): array
+    {
+        if ($residentId <= 0) {
+            return [];
+        }
+        $stmt = $this->pdo->prepare("SELECT DISTINCT role FROM erp_board_members WHERE condominium_id = ? AND resident_id = ? AND status = 'active'
+            AND deleted_at IS NULL AND (term_ends_on IS NULL OR term_ends_on >= CURDATE())");
+        $stmt->execute([$condominiumId, $residentId]);
+        return array_map('strval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+    }
+
     /**
      * Documentos liberados para os moradores de um condomínio (ADR 0302): marcados, não excluídos e sem
-     * vírus. Quem chama já conferiu o vínculo do morador e a matriz do portal.
+     * vírus. Quem chama já conferiu o vínculo do morador e a matriz do portal. Com $viewer (vínculo e cargos,
+     * ADR 0782), só os que essa pessoa pode ver; sem $viewer, só os de "Todos os moradores".
      *
+     * @param array{relationship?:string, roles?:list<string>}|null $viewer
      * @return list<array{id:int, folder:string, folder_label:string, title:string, mime:string, size_bytes:int, uploaded_at:string}>
      */
-    public function sharedWithResidents(int $condominiumId): array
+    public function sharedWithResidents(int $condominiumId, ?array $viewer = null): array
     {
-        $stmt = $this->pdo->prepare("SELECT id, folder, title, mime, size_bytes, created_at, scan_status FROM erp_documents
+        $stmt = $this->pdo->prepare("SELECT id, folder, title, mime, size_bytes, created_at, scan_status, visible_to FROM erp_documents
             WHERE condominium_id = :c AND shared_with_residents = 1 AND deleted_at IS NULL ORDER BY folder, title, id LIMIT 200");
         $stmt->execute(['c' => $condominiumId]);
         $out = [];
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
-            if (!self::downloadable((string)($row['scan_status'] ?? ScanStatus::UNSCANNED))) {
+            if (!self::downloadable((string)($row['scan_status'] ?? ScanStatus::UNSCANNED))
+                || !self::visibleTo($row['visible_to'] ?? null, true, (string)($viewer['relationship'] ?? ''), $viewer['roles'] ?? [])) {
                 continue;
             }
-            $out[] = ['id' => (int)$row['id'], 'folder' => (string)$row['folder'], 'folder_label' => self::FOLDERS[$row['folder']] ?? (string)$row['folder'],
+            $screen = self::screenFolder((string)$row['folder']);
+            $out[] = ['id' => (int)$row['id'], 'folder' => $screen, 'folder_label' => self::FOLDERS[$screen] ?? (string)$row['folder'],
                 'title' => (string)$row['title'], 'mime' => (string)$row['mime'], 'size_bytes' => (int)$row['size_bytes'], 'uploaded_at' => (string)$row['created_at']];
         }
         return $out;
     }
 
     /**
-     * Arquivo liberado para o morador, ou null (não marcado, de outro condomínio, excluído, bloqueado pelo antivírus).
+     * Arquivo liberado para o morador, ou null (não marcado, não liberado para essa pessoa (ADR 0782), de outro
+     * condomínio, excluído, bloqueado pelo antivírus).
      *
      * @return array{path:string, mime:string, name:string, size:int}|null
      */
-    public function sharedFile(int $documentId, int $condominiumId): ?array
+    public function sharedFile(int $documentId, int $condominiumId, ?array $viewer = null): ?array
     {
-        $stmt = $this->pdo->prepare('SELECT path, mime, original_name, size_bytes, scan_status FROM erp_documents
+        $stmt = $this->pdo->prepare('SELECT path, mime, original_name, size_bytes, scan_status, visible_to FROM erp_documents
             WHERE id = :id AND condominium_id = :c AND shared_with_residents = 1 AND deleted_at IS NULL');
         $stmt->execute(['id' => $documentId, 'c' => $condominiumId]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
-        if (!is_array($row) || !self::downloadable((string)($row['scan_status'] ?? ScanStatus::UNSCANNED))) {
+        if (!is_array($row) || !self::downloadable((string)($row['scan_status'] ?? ScanStatus::UNSCANNED))
+            || !self::visibleTo($row['visible_to'] ?? null, true, (string)($viewer['relationship'] ?? ''), $viewer['roles'] ?? [])) {
             return null;
         }
         $path = $this->absolute((string)$row['path']);
@@ -324,6 +478,9 @@ final class VirtualDisk
             'size_bytes' => (int)$row['size_bytes'], 'sha256' => (string)$row['sha256'], 'uploaded_at' => $row['created_at'],
             'scan_status' => (string)($row['scan_status'] ?? ScanStatus::UNSCANNED), 'scanned_at' => $row['scanned_at'] ?? null,
             'shared_with_residents' => (int)($row['shared_with_residents'] ?? 0) === 1,
+            'screen_folder' => self::screenFolder((string)$row['folder']),
+            'visible_to' => $audience = self::audienceList($row['visible_to'] ?? null, (int)($row['shared_with_residents'] ?? 0) === 1),
+            'visible_labels' => array_values(array_map(static fn (string $a): string => self::AUDIENCES[$a] ?? $a, $audience)),
         ];
     }
 }
