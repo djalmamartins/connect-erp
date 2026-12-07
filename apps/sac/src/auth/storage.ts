@@ -36,12 +36,12 @@ export const storage = {
   /** Condomínio escolhido no filtro da Fila (ADR 0670); 0 ou vazio = todos. */
   getQueueCondominium: () => read(QUEUE_CONDOMINIUM_KEY),
   setQueueCondominium: (id: number) => write(QUEUE_CONDOMINIUM_KEY, id > 0 ? String(id) : null),
-  /** Pedir Face ID / digital ao abrir o app (escolha da pessoa, só neste aparelho; ADR 0792, igual ao Leituras). */
+  /** Pedir Face ID / digital ao abrir o app (escolha da pessoa, só neste aparelho; ADR 0796, igual ao Leituras). */
   async getBiometric(): Promise<boolean> {
     return (await read(BIOMETRIC_KEY)) === '1';
   },
   setBiometric: (on: boolean) => write(BIOMETRIC_KEY, on ? '1' : null),
-  /** Últimas buscas da aba Buscar, mais nova primeiro (ADR 0792). */
+  /** Últimas buscas da aba Buscar, mais nova primeiro (ADR 0796). */
   async getRecentSearches(): Promise<string[]> {
     try {
       const list = JSON.parse((await read(RECENT_KEY)) ?? '[]');

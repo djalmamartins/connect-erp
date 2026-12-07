@@ -11,12 +11,12 @@ import { Empty, ErrorBox, Loading, Screen } from '../../src/ui/kit';
 import { LoadMore } from '../../src/ui/LoadMore';
 import { TicketRow } from '../../src/ui/TicketRow';
 
-/** Cor do texto de cada situação nos botões do filtro (ADR 0792). */
+/** Cor do texto de cada situação nos botões do filtro (ADR 0796). */
 const STATUS_INK: Record<TicketStatus, string> = { open: colors.info, in_progress: colors.warning, waiting_customer: colors.info, resolved: colors.success, closed: colors.muted };
 
 /**
  * Busca em todos os chamados do escopo (abertos e fechados) por assunto ou protocolo SAC/OCO.
- * A situação filtra a busca; escolhida sem texto, lista todos daquela situação. Visual da ADR 0792: mesma linha da
+ * A situação filtra a busca; escolhida sem texto, lista todos daquela situação. Visual da ADR 0796: mesma linha da
  * Fila com a palavra buscada marcada, quantos achou e as últimas buscas guardadas neste celular.
  */
 export default function Buscar() {

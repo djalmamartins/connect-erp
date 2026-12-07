@@ -18,7 +18,7 @@ const CHANNEL_TONE: Record<Channel, { bg: string; fg: string; icon: React.Compon
 };
 
 /**
- * Linha da fila do SAC (ADR 0792): faixa da cor da prioridade à esquerda; assunto primeiro; condomínio e unidade;
+ * Linha da fila do SAC (ADR 0796): faixa da cor da prioridade à esquerda; assunto primeiro; condomínio e unidade;
  * canal, quem pediu e o prazo num selo (vermelho quando atrasado); protocolo e há quanto tempo, pequenos, embaixo.
  * À direita, a foto ou as iniciais de quem atende (avatar único, ADR 0699). Na busca, a palavra buscada fica marcada.
  */

@@ -202,7 +202,7 @@ export function searchReady(search: string, status: TicketStatus | ''): boolean 
   return search.trim().length >= 2 || status !== '';
 }
 
-/* ------------------------------------------------------------------ visual novo (ADR 0792) */
+/* ------------------------------------------------------------------ visual novo (ADR 0796) */
 
 /** Tempo curto: "25 min", "1h30", "3h", "2 dias". */
 export function shortDuration(minutes: number): string {

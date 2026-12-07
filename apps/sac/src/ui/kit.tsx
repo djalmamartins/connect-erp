@@ -254,7 +254,7 @@ export function Button({
 }: {
   title: string;
   onPress: () => void;
-  /** outline-danger: contorno vermelho em fundo branco, para Sair (ADR 0792). */
+  /** outline-danger: contorno vermelho em fundo branco, para Sair (ADR 0796). */
   variant?: 'primary' | 'secondary' | 'danger' | 'outline-danger';
   disabled?: boolean;
   busy?: boolean;

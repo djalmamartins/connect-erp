@@ -23,7 +23,7 @@ import { LoadMore } from '../../src/ui/LoadMore';
 import { TicketRow } from '../../src/ui/TicketRow';
 
 /**
- * Fila do SAC (visual da ADR 0792): "Olá" com o selo Online no site, quatro números grandes (Meus, Sem resp.,
+ * Fila do SAC (visual da ADR 0796): "Olá" com o selo Online no site, quatro números grandes (Meus, Sem resp.,
  * Atrasados, Todos) que são o próprio filtro, condomínio num botão só (ADR 0670) e o atalho do Meu Dia.
  * Atrasado fica em vermelho e vai para o topo. A chave do balão do site fica no Perfil; a busca, na aba Buscar.
  */

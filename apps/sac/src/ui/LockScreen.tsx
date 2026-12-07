@@ -10,7 +10,7 @@ import { dialog } from './Dialog';
 import { Button } from './kit';
 
 /**
- * Trava do Connect SAC (ADR 0792, a mesma do Leituras e do Meu Dia): o app já tem a sessão do aparelho, falta só o
+ * Trava do Connect SAC (ADR 0796, a mesma do Leituras e do Meu Dia): o app já tem a sessão do aparelho, falta só o
  * Face ID / digital. Ícone e nome do SAC sobre o fundo da abertura; pede sozinha ao abrir e, se a pessoa cancelar,
  * fica o botão para tentar de novo ou entrar com a senha. Avisa quando há envios guardados sem internet.
  */

@@ -1,4 +1,4 @@
-# ADR 0792 — App SAC: visual novo das 6 telas e trava com Face ID / digital
+# ADR 0796 — App SAC: visual novo das 6 telas e trava com Face ID / digital
 
 - Status: Aceito
 - Data: 07/12/2026

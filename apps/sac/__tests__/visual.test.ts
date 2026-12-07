@@ -1,7 +1,7 @@
 import { whatsappUrl } from '../src/lib/format';
 import { dueBadge, highlightParts, pushRecent, shortDuration } from '../src/lib/tickets';
 
-// Regras do visual novo do SAC (ADR 0792).
+// Regras do visual novo do SAC (ADR 0796).
 const now = new Date(2026, 11, 7, 10, 20);
 
 test('tempo curto do atraso', () => {

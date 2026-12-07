@@ -28,7 +28,7 @@ function isFinalStatus(status: TicketStatus | undefined): boolean {
 }
 
 /**
- * Um chamado do SAC (visual da ADR 0792): topo curto com protocolo, cronômetro e selos que se tocam para trocar
+ * Um chamado do SAC (visual da ADR 0796): topo curto com protocolo, cronômetro e selos que se tocam para trocar
  * situação, prioridade e responsável; quem pediu com Ligar, WhatsApp e E-mail; a conversa (com notas internas e as
  * respostas guardadas sem internet, ADR 0791); e a resposta presa embaixo, como no WhatsApp, com Resolver ao lado.
  */

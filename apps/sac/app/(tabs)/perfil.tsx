@@ -14,7 +14,7 @@ import { Button, Screen } from '../../src/ui/kit';
 import { PersonAvatar } from '../../src/ui/PersonAvatar';
 
 /**
- * Perfil (ADR 0792): cartão escuro com foto, nome, e-mail e papel; opções em lista (balão do site, Face ID,
+ * Perfil (ADR 0796): cartão escuro com foto, nome, e-mail e papel; opções em lista (balão do site, Face ID,
  * avisos, Meu Dia e versão) e Sair com contorno vermelho, como a Conta do Leituras.
  * A chave do balão do site saiu da Fila e veio para cá; na Fila fica só o selo "Online no site".
  */

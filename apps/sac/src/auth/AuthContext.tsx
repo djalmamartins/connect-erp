@@ -19,7 +19,7 @@ type AuthValue = {
   me: Me | null;
   api: SacApi;
   lastLogin: string | null;
-  /** Face ID / digital do aparelho e se a pessoa ligou a trava (ADR 0792, a mesma do Leituras e do Meu Dia). */
+  /** Face ID / digital do aparelho e se a pessoa ligou a trava (ADR 0796, a mesma do Leituras e do Meu Dia). */
   biometric: BiometricInfo & { enabled: boolean };
   unlock(): Promise<boolean>;
   setBiometric(on: boolean): Promise<boolean>;
@@ -32,7 +32,7 @@ const AuthContext = createContext<AuthValue | null>(null);
 
 /**
  * Sessão do app do SAC: token Bearer da equipe (ADR 0660), o mesmo login do ERP. Com a trava ligada no Perfil, pede
- * Face ID / digital ao abrir e ao voltar de mais de 5 minutos fora (ADR 0792, igual ao Leituras); a senha nunca fica.
+ * Face ID / digital ao abrir e ao voltar de mais de 5 minutos fora (ADR 0796, igual ao Leituras); a senha nunca fica.
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>('loading');

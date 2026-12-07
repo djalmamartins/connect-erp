@@ -24,7 +24,7 @@ const PRIORITIES: TicketPriority[] = ['low', 'medium', 'high', 'urgent'];
 /**
  * Novo chamado: a equipe registra o pedido de quem ligou, mandou WhatsApp para o número da Connect
  * ou veio ao escritório (POST /api/v1/sac/tickets, ADR 0661). O protocolo SAC sai ao salvar.
- * Visual da ADR 0792: três blocos (Onde, Quem pediu, O pedido), unidades em botões, prioridade com cor e a barra
+ * Visual da ADR 0796: três blocos (Onde, Quem pediu, O pedido), unidades em botões, prioridade com cor e a barra
  * "Fica comigo / Abrir chamado" presa acima das abas (some com o teclado aberto).
  */
 export default function Novo() {
@@ -272,7 +272,7 @@ export default function Novo() {
   );
 }
 
-/** Ícone de cada canal do Novo chamado (ADR 0792). */
+/** Ícone de cada canal do Novo chamado (ADR 0796). */
 const CHANNEL_ICONS: Record<Channel, React.ComponentProps<typeof Ionicons>['name']> = { telefone: 'call', whatsapp: 'logo-whatsapp', presencial: 'walk' };
 /** Unidades mostradas em botões antes do "todas". */
 const QUICK_UNITS = 11;
