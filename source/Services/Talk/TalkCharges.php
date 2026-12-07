@@ -42,7 +42,7 @@ final class TalkCharges
 
     /**
      * @return list<array{id:int, condominium:string, unit:string, competence:string, due_on:string, amount_cents:int,
-     *   digitable_line:?string, pix_copy_paste:?string, portal_url:string, pdf_available:bool}>
+     *   digitable_line:?string, pix_copy_paste:?string, portal_url:string, pdf_available:bool, download_url:?string}>
      * @throws TicketError 422 sem morador ou telefone; 404 quando o telefone não confere
      */
     public function open(?User $agent, int $residentId, string $phone, ?string $today = null): array
@@ -111,6 +111,7 @@ final class TalkCharges
             ORDER BY b.due_on, b.id LIMIT " . self::MAX_ITEMS);
         $stmt->execute(['c' => $resident['condominium_id'], 'c2' => $resident['condominium_id'], 'u' => $resident['unit_id'], 'from' => $from]);
         $base = function_exists('app_url') ? rtrim((string)app_url('/boletos'), '/') : '/boletos';
+        $tokenId = isset(TalkTokens::current()['id']) ? (int)TalkTokens::current()['id'] : null;
         $out = [];
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
             $out[] = [
@@ -125,6 +126,9 @@ final class TalkCharges
                 'portal_url' => $base . '/' . (int)$row['entry_id'],
                 // PDF do banco (Inter, Cora, Sicoob) ou, sem ele, a carta de cobrança gerada pelo ERP: basta a linha digitável (ADR 0757)
                 'pdf_available' => $row['digitable_line'] !== null && $row['digitable_line'] !== '',
+                // link do PDF que abre sem login (assinado, 7 dias, preso ao token do Talk; ADR 0757)
+                'download_url' => $tokenId !== null && $row['digitable_line'] !== null && $row['digitable_line'] !== ''
+                    ? TalkChargeLink::url((int)$row['id'], $residentId, $tokenId) : null,
             ];
         }
         return [$resident, $out];

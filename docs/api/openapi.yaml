@@ -10547,6 +10547,7 @@ paths:
                         pix_copy_paste: { type: [string, 'null'] }
                         portal_url: { type: string, description: Página do boleto no aplicativo do morador (exige login) }
                         pdf_available: { type: boolean, description: 'GET /talk/charges/{id}/pdf disponível: há linha digitável (PDF do banco ou a carta de cobrança do ERP; ADR 0757)' }
+                        download_url: { type: [string, 'null'], description: 'Link do PDF que abre sem login (/boleto/{token}): assinado, válido por 7 dias, cai se o token do Talk for revogado ou o boleto for pago (ADR 0757)' }
         '401': { description: Token ausente ou inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '404': { description: Morador não encontrado ou telefone não confere, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '422': { description: Sem morador ou telefone, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
