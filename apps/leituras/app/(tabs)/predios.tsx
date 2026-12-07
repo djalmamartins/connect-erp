@@ -5,10 +5,12 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { Kind, Meter } from '../../src/api/leituras';
 import { useWork } from '../../src/lib/WorkContext';
 import { formatReading, groupByUnit, issueTag, KIND_LABEL, matchUnit, meterKey, shortUnit, unitDone, type MeterState, type UnitGroup } from '../../src/lib/reading';
-import { colors, controlHeight, fonts, kindTone, radius, space } from '../../src/theme';
+import { colors, fonts, kindTone, radius, space } from '../../src/theme';
 import { dialog } from '../../src/ui/Dialog';
 import { Body, Button, Card, Empty, ErrorBox, Loading, Screen } from '../../src/ui/kit';
 import { OfflineBanner } from '../../src/ui/OfflineBanner';
+import { UnitSheet } from '../../src/ui/UnitSheet';
+import { count } from '../../src/lib/format';
 
 type Scope = Kind | 'all';
 type Order = 'up' | 'down';
@@ -39,6 +41,7 @@ export default function Predio() {
   const [q, setQ] = useState('');
   const [closed, setClosed] = useState<Record<Section, boolean>>({ todo: false, done: true });
   const [sending, setSending] = useState(false);
+  const [sheet, setSheet] = useState<UnitGroup | null>(null);
 
   const current: Scope = scope && (scope === 'all' ? kinds.length > 1 : kinds.includes(scope)) ? scope : (kinds[0] ?? 'all');
   const state = work.meterState;
@@ -81,23 +84,22 @@ export default function Predio() {
     router.push(`/leitura/${m.meter_id}` as Href);
   }
 
-  /** Em Os dois: pergunta qual relógio da unidade ler (ou pular a unidade). */
-  async function openUnit(g: UnitGroup) {
-    if (g.meters.length === 1) return openMeter(g.meters[0]);
-    const options = g.meters.map((m) => ({
-      label: `${KIND_LABEL[m.kind]} · ${statusText(m)}${m.where ? ` · ${m.where}` : ''}`,
-      icon: kindTone[m.kind]?.icon ?? 'speedometer',
-    }));
-    const open = g.meters.filter((m) => state(m) === 'todo');
-    const choice = await dialog.choose({
-      title: g.label,
-      message: 'Qual relógio você vai ler agora?',
-      options: open.length > 0 ? [...options, { label: 'Pular esta unidade (sem acesso)', icon: 'play-skip-forward' as const }] : options,
-    });
-    if (choice === null) return;
-    if (choice < g.meters.length) return openMeter(g.meters[choice]);
-    for (const m of open) work.skip(m, 'Sem acesso ao relógio');
+  /** Em Os dois: abre a folha de baixo com um cartão para cada relógio da unidade (ADR 0793). */
+  function openUnit(g: UnitGroup) {
+    if (g.meters.length === 1) return void openMeter(g.meters[0]);
+    setSheet(g);
   }
+
+  /** Pula os relógios ainda sem leitura da unidade (sem acesso). */
+  function skipUnit(g: UnitGroup) {
+    for (const m of g.meters.filter((x) => state(x) === 'todo')) work.skip(m, 'Sem acesso ao relógio');
+  }
+
+  /** Quanto foi lido em cada recorte, para o seletor Água / Gás / Os dois. */
+  const scopeCount = (k: Scope): string => {
+    const list = (route?.meters ?? []).filter((m) => k === 'all' || m.kind === k);
+    return `${list.filter((m) => state(m) === 'done' || state(m) === 'pending').length}/${list.length}`;
+  };
 
   const statusText = (m: Meter): string => {
     const local = item(m);
@@ -128,14 +130,19 @@ export default function Predio() {
         </Text>
         {single ? (
           state(m) !== 'todo' ? <Text style={[styles.tileState, { color: tone.fg }]} numberOfLines={1}>{statusText(m)}</Text> : null
+        ) : allRead ? (
+          <Text style={[styles.tileState, { color: tone.fg }]} numberOfLines={1}>
+            {g.meters.some(look) ? `! ${statusText(g.meters.find(look) ?? m)}` : g.meters.some((x) => state(x) === 'pending') ? 'a enviar' : `✓ ${g.meters.map((x) => KIND_LABEL[x.kind].toLowerCase()).join(' e ')}`}
+          </Text>
         ) : (
-          <View style={styles.dots}>
+          <View style={styles.halves}>
             {g.meters.map((x) => {
               const t = kindTone[x.kind];
-              const ok = state(x) === 'done' || state(x) === 'pending';
+              const st = state(x);
+              const ok = st === 'done' || st === 'pending';
               return (
-                <View key={x.meter_id} style={[styles.dot, { backgroundColor: ok ? t.fg : t.bg }]}>
-                  <Ionicons name={ok ? 'checkmark' : t.icon} size={11} color={ok ? '#fff' : t.fg} />
+                <View key={x.meter_id} style={[styles.half, { backgroundColor: ok ? t.fg : st === 'skipped' ? colors.dangerSoft : t.bg }]}>
+                  <Ionicons name={st === 'pending' ? 'cloud-upload' : ok ? 'checkmark' : st === 'skipped' ? 'remove' : t.icon} size={13} color={ok ? '#fff' : st === 'skipped' ? colors.danger : t.fg} />
                 </View>
               );
             })}
@@ -145,14 +152,15 @@ export default function Predio() {
     );
   };
 
-  const section = (key: Section, title: string, list: UnitGroup[]) =>
+  const section = (key: Section, title: string, list: UnitGroup[], hint?: string) =>
     list.length > 0 ? (
       <View key={key}>
         <Pressable onPress={() => setClosed((c) => ({ ...c, [key]: !c[key] }))} style={styles.section} accessibilityRole="button" accessibilityState={{ expanded: !closed[key] }}>
-          <Text style={styles.sectionText}>
-            {title} ({list.length})
-          </Text>
-          <Ionicons name={closed[key] ? 'chevron-down' : 'chevron-up'} size={18} color={colors.muted} />
+          <Text style={styles.sectionText}>{title}</Text>
+          <View style={styles.sectionRight}>
+            {hint ? <Text style={styles.sectionHint}>{hint}</Text> : null}
+            <Ionicons name={closed[key] ? 'chevron-down' : 'chevron-up'} size={18} color={colors.muted} />
+          </View>
         </Pressable>
         {!closed[key] ? <View style={styles.grid}>{list.map(tile)}</View> : null}
       </View>
@@ -171,85 +179,104 @@ export default function Predio() {
         <Loading />
       ) : (
         <>
-          <View style={styles.topRow}>
-            <View style={styles.seg} accessibilityRole="radiogroup">
-              {[...kinds, ...(kinds.length > 1 ? (['all'] as const) : [])].map((k) => {
-                const on = k === current;
-                return (
-                  <Pressable key={k} onPress={() => setScope(k)} accessibilityRole="radio" accessibilityState={{ selected: on }} style={[styles.segItem, on && styles.segOn]}>
+          <View style={styles.seg} accessibilityRole="radiogroup">
+            {[...kinds, ...(kinds.length > 1 ? (['all'] as const) : [])].map((k) => {
+              const on = k === current;
+              return (
+                <Pressable key={k} onPress={() => setScope(k)} accessibilityRole="radio" accessibilityState={{ selected: on }} style={[styles.segItem, on && styles.segOn]}>
+                  <View style={styles.segHead}>
                     {k !== 'all' ? <Ionicons name={kindTone[k].icon} size={14} color={kindTone[k].fg} /> : null}
                     <Text style={[styles.segText, on && styles.segTextOn]}>{k === 'all' ? both : KIND_LABEL[k]}</Text>
-                  </Pressable>
-                );
-              })}
+                  </View>
+                  <Text style={styles.segCount}>{scopeCount(k)}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <View style={styles.searchRow}>
+            <View style={styles.search}>
+              <Ionicons name="search" size={18} color={colors.faint} />
+              <TextInput
+                value={q}
+                onChangeText={setQ}
+                placeholder="Buscar unidade ou bloco"
+                placeholderTextColor={colors.faint}
+                style={styles.searchInput}
+                autoCorrect={false}
+                accessibilityLabel="Buscar unidade ou bloco"
+              />
             </View>
-            <Pressable onPress={() => setOrder((o) => (o === 'up' ? 'down' : 'up'))} style={styles.order} accessibilityRole="button" accessibilityLabel={order === 'up' ? 'Ordem: do térreo para cima. Toque para do alto para baixo' : 'Ordem: do alto para baixo. Toque para do térreo para cima'}>
-              <Ionicons name="swap-vertical" size={14} color={colors.brand} />
-              <Text style={styles.orderText}>{order === 'up' ? 'Do térreo' : 'Do alto'}</Text>
+            <Pressable
+              onPress={() => setOrder((o) => (o === 'up' ? 'down' : 'up'))}
+              style={({ pressed }) => [styles.order, pressed && { opacity: 0.7 }]}
+              accessibilityRole="button"
+              accessibilityLabel={order === 'up' ? 'Ordem: do térreo para cima. Toque para do alto para baixo' : 'Ordem: do alto para baixo. Toque para do térreo para cima'}
+            >
+              <Ionicons name={order === 'up' ? 'arrow-up' : 'arrow-down'} size={20} color={colors.brand} />
             </Pressable>
           </View>
-          <TextInput
-            value={q}
-            onChangeText={setQ}
-            placeholder="Buscar unidade ou bloco"
-            placeholderTextColor={colors.faint}
-            style={styles.search}
-            autoCorrect={false}
-            accessibilityLabel="Buscar unidade ou bloco"
-          />
-          <View>
-            <View style={styles.progressLine}>
-              <Text style={styles.progressText}>
-                {read} de {meters.length} lidos
-              </Text>
-              <Text style={styles.progressPct}>{percent}%</Text>
-            </View>
-            <View style={styles.bar}>
-              <View style={[styles.barFill, { width: `${percent}%` }]} />
-            </View>
+          <View style={styles.bar} accessible accessibilityLabel={`${read} de ${meters.length} lidos, ${percent}%`}>
+            <View style={[styles.barFill, { width: `${percent}%` }]} />
           </View>
           {groups.length === 0 ? <Empty text={q.trim() ? 'Nenhuma unidade com esse número ou bloco.' : 'Nenhum relógio neste prédio.'} /> : null}
-          {section('todo', current === 'all' ? 'Falta algum' : 'Sem leitura', todo)}
-          {section('done', current === 'all' ? 'Tudo lido' : 'Com leitura', done)}
-          {pending.length > 0 ? <Button title={`Enviar ${pending.length} leitura(s) ao ERP`} onPress={() => void send()} busy={sending} /> : null}
+          {section('todo', `Faltam ${count(todo.length, 'unidade', 'unidades')}`, todo, order === 'up' ? 'Do térreo para cima' : 'Do alto para baixo')}
+          {section('done', `Lidas (${done.length})`, done)}
+          {pending.length > 0 ? <Button title={`Enviar ${count(pending.length, 'leitura', 'leituras')} ao ERP`} onPress={() => void send()} busy={sending} /> : null}
         </>
       )}
+      <UnitSheet
+        group={sheet}
+        building={building?.name ?? ''}
+        status={statusText}
+        state={state}
+        onClose={() => setSheet(null)}
+        onPick={(m) => {
+          setSheet(null);
+          void openMeter(m);
+        }}
+        onSkip={(g) => {
+          setSheet(null);
+          skipUnit(g);
+        }}
+      />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  topRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
-  seg: { flexDirection: 'row', backgroundColor: colors.surfaceMuted, borderRadius: radius.pill, padding: 3, gap: 2, flexShrink: 1 },
-  segItem: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 8, borderRadius: radius.pill },
-  segOn: { backgroundColor: colors.surface, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
-  segText: { fontFamily: fonts.semibold, fontSize: 13.5, color: colors.muted },
+  seg: { flexDirection: 'row', backgroundColor: '#e6eeea', borderRadius: 14, padding: 4, gap: 3 },
+  segItem: { flex: 1, minHeight: 48, borderRadius: 11, alignItems: 'center', justifyContent: 'center', gap: 1 },
+  segOn: { backgroundColor: colors.surface, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  segHead: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  segText: { fontFamily: fonts.semibold, fontSize: 14.5, color: colors.muted },
   segTextOn: { color: colors.text },
-  order: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.brandSoft, borderRadius: radius.pill, paddingHorizontal: 11, paddingVertical: 8 },
-  orderText: { fontFamily: fonts.semibold, fontSize: 12.5, color: colors.brand },
+  segCount: { fontFamily: fonts.regular, fontSize: 11.5, color: colors.muted },
+  searchRow: { flexDirection: 'row', gap: space[2] },
   search: {
-    height: controlHeight,
-    borderRadius: radius.md,
+    flex: 1,
+    height: 46,
+    borderRadius: 13,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
     paddingHorizontal: space[3],
-    fontFamily: fonts.regular,
-    fontSize: 16,
-    color: colors.text,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
   },
-  progressLine: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
-  progressText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.text },
-  progressPct: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted },
-  bar: { height: 8, borderRadius: radius.pill, backgroundColor: '#e3eae6', overflow: 'hidden' },
+  searchInput: { flex: 1, height: '100%', fontFamily: fonts.regular, fontSize: 16, color: colors.text },
+  order: { width: 46, height: 46, borderRadius: 13, backgroundColor: colors.brandSoft, alignItems: 'center', justifyContent: 'center' },
+  bar: { height: 6, borderRadius: radius.pill, backgroundColor: '#e3eae6', overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.brand },
   section: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: space[2], paddingHorizontal: 2 },
-  sectionText: { fontFamily: fonts.bold, fontSize: 15, color: colors.text },
+  sectionText: { fontFamily: fonts.bold, fontSize: 15.5, color: colors.text },
+  sectionRight: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  sectionHint: { fontFamily: fonts.regular, fontSize: 12.5, color: colors.muted },
   grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: '2%', rowGap: 9, marginBottom: space[2] },
-  tile: { width: '23.5%', minHeight: 66, borderWidth: 1, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, paddingVertical: 6 },
-  tileMain: { fontFamily: fonts.bold, fontSize: 18, color: colors.text },
+  tile: { width: '23.5%', minHeight: 78, borderWidth: 1.5, borderRadius: 16, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, paddingVertical: 6 },
+  tileMain: { fontFamily: fonts.bold, fontSize: 21, color: colors.text, letterSpacing: -0.3 },
   tileSub: { fontFamily: fonts.semibold, fontSize: 10, color: colors.muted },
-  tileState: { fontFamily: fonts.semibold, fontSize: 10.5, marginTop: 1 },
-  dots: { flexDirection: 'row', gap: 6, marginTop: 4 },
-  dot: { width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  tileState: { fontFamily: fonts.semibold, fontSize: 11, marginTop: 2 },
+  halves: { flexDirection: 'row', gap: 5, marginTop: 7, alignSelf: 'stretch', paddingHorizontal: 4 },
+  half: { flex: 1, height: 22, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
 });

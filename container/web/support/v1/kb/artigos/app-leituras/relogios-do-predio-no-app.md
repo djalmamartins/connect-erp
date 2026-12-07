@@ -16,21 +16,21 @@ rascunho: nao
 app: leituras
 rota: /predios
 legenda: Aba Prédio
-1: text="Os dois" | Água, Gás ou os dois juntos
-2: text="Do térreo" | Ordem: do térreo para cima ou do alto para baixo
-3: text=5 de 8 lidos | Quanto já foi lido
-4: text=Sem leitura (3) | Unidades que faltam, em quadrados
+1: text="Os dois" | Água, Gás ou os dois juntos, com quanto já foi lido em cada
+2: [aria-label^="Ordem"] | Ordem: do térreo para cima ou do alto para baixo
+3: text=/^Faltam \d+ unidades?$/ | Unidades que faltam, em quadrados
+4: text=/^Lidas \(\d+\)$/ | Unidades já lidas
 ```
 
 ## Passo a passo
 
-1. Toque na aba **Prédio** (ou em {{Escolher a unidade}} no Início).
-2. No alto, escolha **Água**, **Gás** ou **Os dois**.
-3. Toque em **Do térreo** para trocar para **Do alto** (1001 primeiro) quando for descer a escada. Ou busque pela unidade ou pelo bloco.
-4. As unidades aparecem em quadrados, separadas em **Sem leitura** e **Com leitura** (toque no título para abrir ou fechar). Toque na unidade em que você está:
+1. Toque na aba **Prédio** (ou em {{Continuar leitura}} no Início).
+2. No alto, escolha **Água**, **Gás** ou **Os dois**. Embaixo de cada um aparece quanto já foi lido (por exemplo, 6/16).
+3. Toque na seta ao lado da busca para trocar de **do térreo para cima** para **do alto para baixo** (1001 primeiro) quando for descer a escada. Ou busque pela unidade ou pelo bloco.
+4. As unidades aparecem em quadrados, separadas em **Faltam** e **Lidas** (toque no título para abrir ou fechar). Toque na unidade em que você está:
    - em **Água** ou **Gás**, abre a câmera daquele relógio;
-   - em **Os dois**, cada quadrado mostra a gota (água) e a chama (gás), cheias com ✓ quando já lidas; ao tocar, o app pergunta qual relógio ler, com o lugar de cada um, ou se quer pular a unidade. Bom para duplex e gás em outro andar.
-5. Depois de **Confirmar**, o app volta para esta lista. Não há ordem obrigatória.
+   - em **Os dois**, cada quadrado mostra a gota (água) e a chama (gás), cheias com ✓ quando já lidas; ao tocar, abre embaixo um cartão para cada relógio, com o lugar e a leitura anterior, e {{Ler}}. Embaixo fica **Pular esta unidade (sem acesso)**. Bom para duplex e gás em outro andar.
+5. Depois de **Confirmar e voltar à lista**, o app volta para esta lista. Não há ordem obrigatória.
 
 Cores dos quadrados: branco falta; verde lido; azul esperando envio; amarelo consumo para olhar; borda vermelha tracejada pulado. Toque num quadrado já lido para corrigir.
 

@@ -1,6 +1,10 @@
--- ADR 0797: visual novo do app Meu Dia 1.7.0. Só registra a versão em Studio > Versões.
+-- ADR 0797: visual novo do app Meu Dia 1.7.0 e a Central de Ajuda dele, ERP 1.9.59. Só registra as versões em Studio > Versões.
 -- Idempotente; versões publicadas à mão no Studio não são alteradas.
 INSERT INTO movesos_versions (product,version,name,notes,status,created_by,published_at) VALUES
+('erp','1.9.59','Ajuda do app Meu Dia novo','Por que subiu: Melhoria pedida pelo Djalma.
+
+O que mudou:
+- Os artigos do app Meu Dia na Central de Ajuda foram reescritos para o visual novo, com fotos novas das telas.','archived',NULL,'2026-12-07 02:30:00'),
 ('meudia','1.7.0','Visual novo','Por que subiu: Melhoria pedida pelo Djalma.
 
 O que mudou:
@@ -11,10 +15,11 @@ O que mudou:
 - Semana com barras dos dias e dias livres numa linha só.
 - Nova tarefa em blocos (Quando, Para quem, Repetir) com o Salvar sempre à vista.
 - Visitas da quinzena com a lista de prédios primeiro e o Agendar numa barra embaixo.
-- Conta e trava do Face ID iguais às do SAC e do Leituras.','archived',NULL,'2026-12-07 00:50:00')
+- Conta e trava do Face ID iguais às do SAC e do Leituras.','archived',NULL,'2026-12-07 02:30:00')
 ON DUPLICATE KEY UPDATE
   notes = IF(created_by IS NULL AND name = 'Fundação', VALUES(notes), notes),
   published_at = IF(created_by IS NULL AND name = 'Fundação', VALUES(published_at), published_at),
   name = IF(created_by IS NULL AND name = 'Fundação', VALUES(name), name);
 
-UPDATE movesos_versions SET status = IF(version = '1.7.0', 'current', 'archived') WHERE product = 'meudia' AND NOT EXISTS (SELECT 1 FROM (SELECT id FROM movesos_versions WHERE product = 'meudia' AND created_by IS NOT NULL AND published_at > '2026-12-07 00:50:00') manual);
+UPDATE movesos_versions SET status = IF(version = '1.7.0', 'current', 'archived') WHERE product = 'meudia' AND NOT EXISTS (SELECT 1 FROM (SELECT id FROM movesos_versions WHERE product = 'meudia' AND created_by IS NOT NULL AND published_at > '2026-12-07 02:30:00') manual);
+UPDATE movesos_versions SET status = IF(version = '1.9.59', 'current', 'archived') WHERE product = 'erp' AND NOT EXISTS (SELECT 1 FROM (SELECT id FROM movesos_versions WHERE product = 'erp' AND created_by IS NOT NULL AND published_at > '2026-12-07 02:30:00') manual);

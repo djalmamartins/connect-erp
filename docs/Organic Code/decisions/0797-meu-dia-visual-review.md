@@ -2,7 +2,7 @@
 
 - Status: Aceito
 - Data: 07/12/2026
-- Versão: app Meu Dia 1.7.0
+- Versão: app Meu Dia 1.7.0 e ERP 1.9.59 (artigos da Central de Ajuda); migration 20261207_0230_meu_dia_visual
 - Base: branch do PR #925 (Meu Dia 1.6.0, sem internet, ADR 0791)
 
 ## Contexto
