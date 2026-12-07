@@ -40,13 +40,13 @@ O Talk procura o telefone em [[Cadastros > Proprietários e inquilinos]]. Só en
 
 ## 2ª via do boleto pelo WhatsApp
 
-Na conversa, o atendente clica em **Enviar 2ª via do boleto**. O Talk consulta o ERP, mostra os boletos em aberto (quando há mais de um, o atendente escolhe qual) e manda na conversa a **linha digitável**, o **Pix copia e cola** e, quando o banco fornece, o **PDF do boleto**. Para proteger o morador, o ERP só responde quando tudo confere:
+Na conversa, o atendente clica em **Enviar 2ª via do boleto**. O Talk consulta o ERP, mostra os boletos em aberto (quando há mais de um, o atendente escolhe qual) e manda na conversa a **linha digitável**, o **Pix copia e cola** e o **PDF do boleto**. Para proteger o morador, o ERP só responde quando tudo confere:
 
 - o telefone que escreveu é o mesmo do cadastro em [[Cadastros > Proprietários e inquilinos]] (com ou sem 55 e nono dígito);
 - o cadastro está ativo, ligado a uma unidade, e o vínculo é **proprietário** ou **responsável financeiro**. Inquilino e morador não recebem; quando o inquilino é quem paga, cadastre-o também como responsável financeiro;
 - o boleto está **registrado no banco** e ainda não foi pago, com vencimento de até 60 dias atrás. Vão no máximo 3, do mais antigo para o mais novo, com o link da página do boleto no aplicativo do morador.
 
-O PDF só sai de um boleto que está nessa mesma lista, para o mesmo telefone, e vem do banco do condomínio (Inter, Cora ou Sicoob). Boleto do ambiente de testes não tem PDF: nesse caso vai só o texto.
+O PDF só sai de um boleto que está nessa mesma lista, para o mesmo telefone. Ele vem do banco do condomínio (Inter, Cora ou Sicoob); quando o banco não fornece o PDF, o ERP manda a **carta de cobrança**, com a ficha do boleto, o código de barras e o QR do Pix.
 
 Se algo não confere, o ERP responde que não encontrou, sem dizer o motivo, e o Talk passa a conversa para o **Financeiro**. Boletos vencidos há mais de 60 dias também vão para o Financeiro.
 

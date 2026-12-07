@@ -8,8 +8,8 @@ use PDO;
 use Source\Core\Connect;
 use Source\Models\User;
 use Source\Services\CondominiumScope;
-use Source\Services\Erp\Banking\BankAdapters;
 use Source\Services\Erp\Banking\BankCharges;
+use Source\Services\Erp\BillingLetter;
 use Source\Services\Support\TicketError;
 use Source\Support\Audit;
 
@@ -55,16 +55,32 @@ final class TalkCharges
      * prazo). Qualquer dúvida = 404 sem motivo. Banco sem PDF = DomainException (409 no controller).
      *
      * @param null|callable(int,int,int):string $download só para teste; padrão = BankCharges::residentPdf (canal talk)
+     * @param null|callable(int):string $letter só para teste; padrão = carta de cobrança do ERP (BillingLetter) quando o banco não tem PDF
      * @throws TicketError 422/404 como open(); \DomainException; \RuntimeException quando o banco falha
      */
-    public function pdf(?User $agent, int $chargeId, int $residentId, string $phone, ?string $today = null, ?callable $download = null): string
+    public function pdf(?User $agent, int $chargeId, int $residentId, string $phone, ?string $today = null, ?callable $download = null, ?callable $letter = null): string
     {
         [$resident, $charges] = $this->list($agent, $residentId, $phone, $today);
         if ($chargeId <= 0 || !in_array($chargeId, array_column($charges, 'id'), true)) {
             throw new TicketError('charge_id', 'Boleto não encontrado.', 404);
         }
-        $download ??= fn (int $id, int $condominium, int $unit): string => (new BankCharges($this->pdo))->residentPdf($id, $condominium, $unit, 'talk');
-        return $download($chargeId, (int)$resident['condominium_id'], (int)$resident['unit_id']);
+        $condominium = (int)$resident['condominium_id'];
+        $unit = (int)$resident['unit_id'];
+        $download ??= fn (int $id, int $c, int $u): string => (new BankCharges($this->pdo))->residentPdf($id, $c, $u, 'talk');
+        try {
+            return $download($chargeId, $condominium, $unit);
+        } catch (\DomainException $noBankPdf) {
+            // Banco sem PDF (sandbox ou banco que não fornece): o ERP gera a carta de cobrança, com a ficha do boleto,
+            // a linha digitável, o código de barras e o Pix (ADR 0317/0757). Só para o boleto já conferido acima.
+            if ($agent === null) {
+                throw $noBankPdf;
+            }
+            $letter ??= fn (int $id): string => (function () use ($agent, $id): string {
+                $service = new BillingLetter($this->pdo);
+                return $service->pdf($service->build($agent, $id));
+            })();
+            return $letter($chargeId);
+        }
     }
 
     /** @return array{0:array<string,mixed>, 1:list<array<string,mixed>>} morador conferido e os boletos dele */
@@ -107,8 +123,8 @@ final class TalkCharges
                 'digitable_line' => $row['digitable_line'] !== null && $row['digitable_line'] !== '' ? (string)$row['digitable_line'] : null,
                 'pix_copy_paste' => $row['pix_copy_paste'] !== null && $row['pix_copy_paste'] !== '' ? (string)$row['pix_copy_paste'] : null,
                 'portal_url' => $base . '/' . (int)$row['entry_id'],
-                // mesma regra do aplicativo do morador: só banco real devolve o PDF (ADR 0757)
-                'pdf_available' => in_array((string)$row['adapter'], BankAdapters::REAL, true) && !empty($row['external_id']),
+                // PDF do banco (Inter, Cora, Sicoob) ou, sem ele, a carta de cobrança gerada pelo ERP: basta a linha digitável (ADR 0757)
+                'pdf_available' => $row['digitable_line'] !== null && $row['digitable_line'] !== '',
             ];
         }
         return [$resident, $out];

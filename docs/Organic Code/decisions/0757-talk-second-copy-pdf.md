@@ -18,8 +18,10 @@ mandava esse texto. Não havia como o Talk pegar o PDF do boleto, que é o que o
   receberia agora (registrado, em aberto, vencido há no máximo 60 dias, entre os 3 primeiros). Qualquer dúvida = 404.
 - O arquivo vem de `BankCharges::residentPdf()` com o condomínio e a unidade do morador, a mesma regra do aplicativo do
   morador; a auditoria registra `channel: talk`.
-- A lista ganha `pdf_available` (banco real e título com `external_id`), igual ao aplicativo do morador. Banco sem PDF
-  (sandbox) = 409 `pdf_unavailable`; falha do banco = 502.
+- Banco sem PDF (sandbox, ou banco que não fornece): o ERP gera a **carta de cobrança** (ADR 0317, `BillingLetter`), com
+  a ficha do boleto, linha digitável, código de barras e QR do Pix. Pedido do Djalma no teste do lab em 07/12/2026
+  ("precisa ir o boleto em pdf"). A lista ganha `pdf_available` = há linha digitável. Falha da carta = 409
+  `pdf_unavailable`; falha do banco = 502.
 - Sem tabela nova e sem migration; não muda o número de versão do ERP (entra na próxima).
 
 ## Consequências
