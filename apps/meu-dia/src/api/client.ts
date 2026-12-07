@@ -138,9 +138,10 @@ export function createClient(options: ClientOptions) {
     getWithMeta<T, M>(path: string, query: Query = {}): Promise<{ data: T; meta: M }> {
       return send<{ data: T; meta: M }>('GET', path, query, { headers: headers() }, true);
     },
-    post<T>(path: string, body: unknown = {}, query: Query = {}): Promise<T> {
+    /** extra: cabeçalhos a mais, ex.: Idempotency-Key do envio guardado sem internet (ADR 0789). */
+    post<T>(path: string, body: unknown = {}, query: Query = {}, extra: Record<string, string> = {}): Promise<T> {
       return send<T>('POST', path, query, {
-        headers: headers({ 'Content-Type': 'application/json' }),
+        headers: headers({ 'Content-Type': 'application/json', ...extra }),
         body: JSON.stringify(body),
       });
     },
@@ -154,7 +155,7 @@ export function createClient(options: ClientOptions) {
       return send<T>('DELETE', path, query, { headers: headers() });
     },
     /** multipart/form-data (fotos). Cada foto entra pelo appendFile, que o fetch do Expo SDK 58 aceita (ADR 0704). */
-    upload<T>(path: string, fields: Record<string, string>, files: { field: string; file: UploadFile }[]): Promise<T> {
+    upload<T>(path: string, fields: Record<string, string>, files: { field: string; file: UploadFile }[], extra: Record<string, string> = {}): Promise<T> {
       return (async () => {
         const form = new FormData();
         for (const [key, value] of Object.entries(fields)) {
@@ -163,7 +164,7 @@ export function createClient(options: ClientOptions) {
         for (const { field, file } of files) {
           await appendFile(form, field, file);
         }
-        return send<T>('POST', path, {}, { headers: headers(), body: form }, false, UPLOAD_TIMEOUT_MS);
+        return send<T>('POST', path, {}, { headers: headers(extra), body: form }, false, UPLOAD_TIMEOUT_MS);
       })();
     },
     /** Endereço com resident_id, para baixar arquivo com o cabeçalho de autenticação. */

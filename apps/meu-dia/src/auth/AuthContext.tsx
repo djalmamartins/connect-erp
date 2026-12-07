@@ -4,6 +4,7 @@ import { createClient } from '../api/client';
 import { teamApi, type LoginResult, type Me, type TeamApi } from '../api/team';
 import { apiBaseUrl } from '../config';
 import { clearReminders, forgetPush, registerPush } from '../lib/notify';
+import { meuDiaCopies, meuDiaOutbox } from '../lib/meuDiaStores';
 import { offline } from '../lib/offline';
 import { askBiometric, biometricInfo, type BiometricInfo } from './biometrics';
 import { storage } from './storage';
@@ -176,6 +177,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } catch {
           // Sem rede o aparelho esquece o token mesmo assim; o servidor expira a sessão sozinho.
         }
+        // Só no Sair: com a sessão vencida (401), o que está guardado espera a pessoa entrar de novo (ADR 0789).
+        meuDiaOutbox.clear();
+        meuDiaCopies.clear();
         await signOutLocally();
       },
     }),

@@ -10,6 +10,7 @@ use Source\Models\User;
 use Source\Services\Inspections\InspectionBoard;
 use Source\Services\Inspections\InspectionError;
 use Source\Services\Inspections\InspectionService;
+use Source\Services\Team\IdempotentRequests;
 
 /**
  * API REST da vistoria presencial (docs/api/openapi.yaml, tag Inspections).
@@ -114,10 +115,12 @@ final class Inspections
     /** POST /api/v1/inspections/{id}/items/{item}/photos (multipart: photo, latitude, longitude) */
     public function photo(array $data): void
     {
-        $this->run(function (User $user, InspectionService $service) use ($data): array {
-            $photoId = $service->addPhoto($user, (int)($data['id'] ?? 0), (int)($data['item'] ?? 0), is_array($_FILES['photo'] ?? null) ? $_FILES['photo'] : [], $_POST);
-            return [201, ['data' => ['id' => $photoId]]];
-        });
+        // Foto guardada no celular sem internet (ADR 0789): a mesma Idempotency-Key não grava a foto duas vezes.
+        $this->run(fn (User $user, InspectionService $service): array => IdempotentRequests::once((int)$user->id, 'inspections.photo.' . (int)($data['id'] ?? 0),
+            function () use ($user, $service, $data): array {
+                $photoId = $service->addPhoto($user, (int)($data['id'] ?? 0), (int)($data['item'] ?? 0), is_array($_FILES['photo'] ?? null) ? $_FILES['photo'] : [], $_POST);
+                return [201, ['data' => ['id' => $photoId]]];
+            }));
     }
 
     /**
@@ -191,11 +194,12 @@ final class Inspections
     /** POST /api/v1/inspections/{id}/complete */
     public function complete(array $data): void
     {
-        $this->run(function (User $user, InspectionService $service) use ($data): array {
-            $id = (int)($data['id'] ?? 0);
-            $service->complete($user, $id, (string)($this->body()['summary'] ?? ''));
-            return [200, ['data' => $this->public($service->get($user, $id))]];
-        });
+        $this->run(fn (User $user, InspectionService $service): array => IdempotentRequests::once((int)$user->id, 'inspections.complete.' . (int)($data['id'] ?? 0),
+            function () use ($user, $service, $data): array {
+                $id = (int)($data['id'] ?? 0);
+                $service->complete($user, $id, (string)($this->body()['summary'] ?? ''));
+                return [200, ['data' => $this->public($service->get($user, $id))]];
+            }));
     }
 
     /** @param callable(User, InspectionService): array{0: int, 1: array} $action */

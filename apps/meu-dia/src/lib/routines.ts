@@ -2,6 +2,7 @@ import { ApiError } from '../api/client';
 import type { TeamApi } from '../api/team';
 import { dialog } from '../ui/Dialog';
 import { routineMessage, type RoutineLike } from './routineRules';
+import { SAVED_TOAST, wasSaved } from './meuDiaOffline';
 
 export { routineMessage, type RoutineLike } from './routineRules';
 
@@ -23,8 +24,8 @@ export async function routineActions(api: TeamApi, r: RoutineLike, reload: () =>
   });
   if (choice !== 0) return;
   try {
-    await api.checkRoutine({ routine: r.routine, condominium_id: r.condominium_id, period: r.period });
-    dialog.toast('Feito. Saiu também de quem acompanha.');
+    const done = await api.checkRoutine({ routine: r.routine, condominium_id: r.condominium_id, period: r.period });
+    dialog.toast(wasSaved(done) ? SAVED_TOAST : 'Feito. Saiu também de quem acompanha.');
     await reload();
   } catch (e) {
     await dialog.notice({ title: 'Não deu certo', message: e instanceof ApiError ? e.message : 'Tente de novo.', tone: 'error' });

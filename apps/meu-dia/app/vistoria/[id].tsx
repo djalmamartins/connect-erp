@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { type ImageURISource, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ApiError } from '../../src/api/client';
 import type { Inspection, InspectionItem, InspectionSituation } from '../../src/api/team';
@@ -13,6 +13,9 @@ import { colors, fonts, radius, space } from '../../src/theme';
 import { dialog } from '../../src/ui/Dialog';
 import { Button, Card, ErrorBox, Field, Loading, Screen, SectionTitle } from '../../src/ui/kit';
 import { PhotoStrip } from '../../src/ui/PhotoStrip';
+import { inspectionRef, inspectionWithPending, SAVED_TOAST, useCopy } from '../../src/lib/meuDiaOffline';
+import { useOutbox } from '../../src/lib/OutboxContext';
+import { OfflineBanner } from '../../src/ui/OfflineBanner';
 
 /**
  * Vistoria pelo app (ADR 0663), no mesmo jeito do quadro do ERP (ADR 0723): situação de cada item (Conforme, Com
@@ -24,8 +27,18 @@ export default function InspectionScreen() {
   const { api } = useAuth();
   const { id: rawId } = useLocalSearchParams<{ id: string }>();
   const id = Number(rawId);
-  const resource = useResource(() => api.inspection(id), [id]);
+  // Vistoria começada segue sem internet (ADR 0789): abre da cópia, e respostas, fotos e Concluir vão pela caixa de saída.
+  const outbox = useOutbox();
+  const copy = useCopy();
+  const resource = useResource(() => copy.withCopy(inspectionRef(id), () => api.inspection(id)), [id]);
   const [data, setData] = useState<Inspection | null>(null);
+  const waiting = outbox.forRef(inspectionRef(id)).filter((i) => i.error === null).length;
+  const waitingBefore = useRef(waiting);
+  useEffect(() => {
+    if (waiting < waitingBefore.current) void resource.reload();
+    waitingBefore.current = waiting;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waiting]);
   const [summary, setSummary] = useState('');
   const [busy, setBusy] = useState(false);
   const [cancelling, setCancelling] = useState(false);
@@ -45,7 +58,7 @@ export default function InspectionScreen() {
     );
   }
   if (!data) return <Loading />;
-  const insp = data;
+  const insp = inspectionWithPending(data, outbox.state.items);
   const done = answered(insp.items);
   const missing = blockers(insp.items);
 
@@ -56,12 +69,15 @@ export default function InspectionScreen() {
       return false;
     }
     try {
-      // Servidor antigo sem o quadro (sem item.situation) recebe a resposta pela rota de antes.
-      setData(
-        item.situation === undefined && (situation === 'ok' || situation === 'issue' || situation === 'not_applicable' || situation === 'pending')
-          ? await api.answer(insp.id, item.id, situation, note)
-          : await api.board(insp.id, item.id, { situation, note }),
-      );
+      // Servidor antigo sem o quadro (sem item.situation) recebe a resposta pela rota de antes (no envio).
+      const done = await outbox.submit<Inspection>({
+        kind: 'insp-board',
+        label: `Vistoria: ${item.label}`,
+        ref: inspectionRef(insp.id),
+        payload: { inspectionId: insp.id, itemId: item.id, situation, note, legacy: item.situation === undefined },
+      });
+      if (done.kind === 'sent') setData(done.result);
+      else dialog.toast(SAVED_TOAST);
       return true;
     } catch (e) {
       await dialog.notice({ title: 'Não deu para salvar', message: e instanceof ApiError ? e.message : 'Tente de novo.', tone: 'error' });
@@ -83,7 +99,17 @@ export default function InspectionScreen() {
     if (!file) return;
     try {
       const position = await currentPosition();
-      await api.addPhoto(insp.id, item.id, file, position ?? undefined);
+      const done = await outbox.submit({
+        kind: 'insp-photo',
+        label: `Foto da vistoria: ${item.label}`,
+        ref: inspectionRef(insp.id),
+        payload: { inspectionId: insp.id, itemId: item.id, position: position ? { latitude: position.latitude, longitude: position.longitude } : null },
+        files: [file],
+      });
+      if (done.kind === 'saved') {
+        dialog.toast('Sem internet: foto guardada no celular, vai sozinha');
+        return;
+      }
       setData(await api.inspection(insp.id));
       dialog.toast('Foto enviada');
     } catch (e) {
@@ -94,6 +120,10 @@ export default function InspectionScreen() {
   async function removePhoto(item: InspectionItem, index: number) {
     const target = item.photos[index];
     if (!target) return;
+    if (target.id < 0) {
+      await dialog.notice({ title: 'Foto ainda no celular', message: 'Esta foto vai para o ERP quando o sinal voltar. Para tirar, espere ela chegar.', tone: 'info' });
+      return;
+    }
     const ok = await dialog.confirm({
       title: 'Remover esta foto?',
       message: `Ela sai do item "${item.label}" e o arquivo é apagado.`,
@@ -124,7 +154,12 @@ export default function InspectionScreen() {
     if (!ok) return;
     setBusy(true);
     try {
-      setData(await api.completeInspection(insp.id, summary));
+      const done = await outbox.submit<Inspection>({ kind: 'insp-complete', label: `Concluir a vistoria de ${insp.condominium}`, ref: inspectionRef(insp.id), payload: { inspectionId: insp.id, summary } });
+      if (done.kind === 'saved') {
+        dialog.toast('Sem internet: a conclusão vai depois das respostas e das fotos');
+        return;
+      }
+      setData(done.result);
       dialog.toast('Vistoria concluída');
     } catch (e) {
       await dialog.notice({ title: 'Não deu para concluir', message: e instanceof ApiError ? e.message : 'Tente de novo.', tone: 'error' });
@@ -164,6 +199,7 @@ export default function InspectionScreen() {
 
   return (
     <Screen back eyebrow={`Vistoria · ${insp.template}`} title={insp.condominium} subtitle={checkinLabel(insp)} refreshing={resource.loading} onRefresh={() => void resource.reload()}>
+      <OfflineBanner staleAt={copy.staleAt} waiting={waiting} noun={['resposta ou foto guardada', 'respostas e fotos guardadas']} />
       <View style={styles.progressBox}>
         <Text style={styles.progressText}>
           {finished ? (insp.status === 'completed' ? 'Vistoria concluída' : 'Vistoria cancelada') : `${done} de ${insp.items.length} itens respondidos`}
@@ -208,7 +244,7 @@ export default function InspectionScreen() {
             <ItemCard
               key={item.id}
               item={item}
-              photos={item.photos.map((p) => api.photoSource(photoPath(insp.id, p)))}
+              photos={item.photos.map((p) => (p.id < 0 ? { uri: p.url } : api.photoSource(photoPath(insp.id, p))))}
               choices={item.editable ?? (insp.editable && !finished) ? choicesFor(insp.status, item) : []}
               canPhoto={(item.editable ?? insp.editable) && !finished}
               onSave={save}

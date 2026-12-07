@@ -121,6 +121,13 @@ export type TicketPage = { data: Ticket[]; meta: TicketPageMeta };
 
 export type Triage = Partial<{ status: TicketStatus; priority: TicketPriority; assigned_to: number | null; team: string }>;
 
+export type OpenedTicket = { id: number; protocol: string; due_at: string; ticket: Ticket };
+
+/** Cabeçalho do envio guardado no celular (ADR 0789). */
+function idem(key?: string): Record<string, string> {
+  return key ? { 'Idempotency-Key': key } : {};
+}
+
 export function sacApi(client: ApiClient) {
   return {
     async login(login: string, password: string, deviceName: string): Promise<LoginResult> {
@@ -151,22 +158,24 @@ export function sacApi(client: ApiClient) {
     presence: () => client.get<Presence>('/sac/presence'),
     setPresence: (isPublic: boolean) => client.post<Presence>('/sac/presence', { public: isPublic }),
     units: (condominiumId: number) => client.get<Unit[]>('/sac/units', { condominium_id: condominiumId }),
-    open: (input: NewTicket, files: UploadFile[] = []) =>
+    /** key = Idempotency-Key (ADR 0789): repetir a mesma chave não abre outro chamado. */
+    open: (input: NewTicket, files: UploadFile[] = [], key?: string) =>
       files.length > 0
-        ? client.upload<{ id: number; protocol: string; due_at: string; ticket: Ticket }>('/sac/tickets', formFields(input), files.map((file) => ({ field: 'attachments[]', file })))
-        : client.post<{ id: number; protocol: string; due_at: string; ticket: Ticket }>('/sac/tickets', input),
+        ? client.upload<OpenedTicket>('/sac/tickets', formFields(input), files.map((file) => ({ field: 'attachments[]', file })), idem(key))
+        : client.post<OpenedTicket>('/sac/tickets', input, {}, idem(key)),
     ticket: (id: number) => client.get<TicketDetail>(`/sac/tickets/${id}`),
     take: (id: number) => client.post<{ changed: string[]; status: string; ticket: Ticket }>(`/sac/tickets/${id}/take`),
     triage: (id: number, input: Triage) => client.post<{ changed: string[]; status: string; ticket: Ticket }>(`/sac/tickets/${id}/triage`, input),
     /** Com fotos vai em multipart (attachments[]); sem fotos, JSON. */
-    answer: (id: number, message: string, internal: boolean, resolve: boolean, files: UploadFile[] = [], timeSpent = 0) =>
+    answer: (id: number, message: string, internal: boolean, resolve: boolean, files: UploadFile[] = [], timeSpent = 0, key?: string) =>
       files.length > 0
         ? client.upload<{ message_id: number; status: string; ticket: Ticket }>(
             `/sac/tickets/${id}/answers`,
             { message, internal: String(internal), resolve: String(resolve), time_spent: String(timeSpent) },
             files.map((file) => ({ field: 'attachments[]', file })),
+            idem(key),
           )
-        : client.post<{ message_id: number; status: string; ticket: Ticket }>(`/sac/tickets/${id}/answers`, { message, internal, resolve, time_spent: timeSpent }),
+        : client.post<{ message_id: number; status: string; ticket: Ticket }>(`/sac/tickets/${id}/answers`, { message, internal, resolve, time_spent: timeSpent }, {}, idem(key)),
     /** Cabeçalho com o token, para baixar anexo protegido. */
     authHeaders: () => client.authHeaders(),
 
