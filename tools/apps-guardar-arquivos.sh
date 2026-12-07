@@ -34,6 +34,32 @@ devolver_arquivos_app() {
   return 0
 }
 
+# Vários apps de uma vez (tools/apps/expo-go-todos.sh, ADR 0789): uma cópia por app, devolvidas juntas.
+# Uso:  guardar_arquivos_apps "$root/apps/sac" "$root/apps/ponto"; trap '...; devolver_arquivos_apps' EXIT
+_apps_guardados=()
+
+guardar_arquivos_apps() {
+  local dir
+  for dir in "$@"; do
+    guardar_arquivos_app "$dir"
+    _apps_guardados+=("${_app_guardado_dir}|${_app_guardado_copia}")
+    _app_guardado_copia=""
+  done
+  return 0
+}
+
+devolver_arquivos_apps() {
+  local par
+  for par in "${_apps_guardados[@]:-}"; do
+    [ -n "$par" ] || continue
+    _app_guardado_dir="${par%%|*}"
+    _app_guardado_copia="${par#*|}"
+    devolver_arquivos_app
+  done
+  _apps_guardados=()
+  return 0
+}
+
 # Instala só quando falta ou o package-lock mudou. Usa npm ci, que não reescreve o package-lock; se o
 # lock não bater com o package.json, cai no npm install (e o devolver_arquivos_app desfaz a regravação).
 instalar_app() {

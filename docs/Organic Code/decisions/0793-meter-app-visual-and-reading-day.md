@@ -2,8 +2,8 @@
 
 - Status: Aceito
 - Data: 07/12/2026
-- Versões: app Leituras 1.4.0, ERP 1.9.54 (migration 20261207_0110 só registra as versões em Studio > Versões)
-- Base: branch do PR #925 (sem internet, ADRs 0790/0791) com o do PR #921 (ADRs 0783/0784/0788/0789)
+- Versões: app Leituras 1.4.0, ERP 1.9.58 (migration 20261207_0110 só registra as versões em Studio > Versões)
+- Base: branch do PR #925 (sem internet, ADRs 0790/0791) com o do PR #921 (ADRs 0783/0784/0788/0794)
 
 ## Contexto
 

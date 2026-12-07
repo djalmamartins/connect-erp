@@ -20,7 +20,7 @@ type AuthValue = {
   me: Me | null;
   api: LeiturasApi;
   lastLogin: string | null;
-  /** Face ID / digital do aparelho e se a pessoa ligou a trava (ADR 0789, como o Meu Dia, ADR 0667). */
+  /** Face ID / digital do aparelho e se a pessoa ligou a trava (ADR 0794, como o Meu Dia, ADR 0667). */
   biometric: BiometricInfo & { enabled: boolean };
   unlock(): Promise<boolean>;
   setBiometric(on: boolean): Promise<boolean>;
@@ -34,7 +34,7 @@ const AuthContext = createContext<AuthValue | null>(null);
 /**
  * Sessão do app Leituras: token Bearer da equipe (ADR 0660), o mesmo login do ERP, guardado no cofre do celular (fica
  * conectado até sair ou passar 30 dias sem uso). Com a trava ligada em Conta, pede Face ID / digital ao abrir e ao
- * voltar de mais de 5 minutos fora (ADR 0789, igual ao Meu Dia); a biometria só destrava o token, a senha nunca fica.
+ * voltar de mais de 5 minutos fora (ADR 0794, igual ao Meu Dia); a biometria só destrava o token, a senha nunca fica.
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>('loading');
@@ -144,7 +144,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return true;
   }, [api, bio]);
 
-  /** Logo depois de entrar com a senha, oferece uma vez ligar o Face ID / digital (ADR 0789). */
+  /** Logo depois de entrar com a senha, oferece uma vez ligar o Face ID / digital (ADR 0794). */
   const offerBiometric = useCallback(async () => {
     if (!bio.available || bioEnabled) return;
     const yes = await dialog.confirm({

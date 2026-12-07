@@ -45,6 +45,28 @@ final class Banking
         }
     }
 
+    /** Contas para "Emitir boleto" (ADR 0792): a da fatura já com a soma da água, do gás e do rateio, sem as que vão junto. */
+    public function issuable(): void
+    {
+        $user = $this->authorize('view');
+        if ($user !== null) {
+            $this->run(200, fn () => (new BankCharges())->issuable($user, (int)$this->int($_GET['condominium_id'] ?? null), (string)($_GET['q'] ?? '')));
+        }
+    }
+
+    /** Boletos das unidades marcadas na Prévia da cobrança (ADR 0792). Corpo {condominium_id, competence, unit_ids[], bank_account_id, limit}. */
+    public function issueUnits(): void
+    {
+        [$user, $body] = $this->write();
+        if ($user !== null) {
+            $limit = (int)($this->int($body['limit'] ?? null) ?? 20);
+            $this->run(200, fn () => (new BankCharges())->issueForUnits($user, (int)$this->int($body['condominium_id'] ?? null), (string)($body['competence'] ?? ''),
+                is_array($body['unit_ids'] ?? null) ? $body['unit_ids'] : [], (int)$this->int($body['bank_account_id'] ?? null), $limit, static function (): void {
+                    usleep(300000);
+                }));
+        }
+    }
+
     public function show(array $data): void
     {
         $user = $this->authorize('view');
