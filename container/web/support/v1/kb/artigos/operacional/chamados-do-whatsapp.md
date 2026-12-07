@@ -48,6 +48,8 @@ Na conversa, o atendente clica em **Enviar 2ª via do boleto**. O Talk consulta 
 
 O PDF só sai de um boleto que está nessa mesma lista, para o mesmo telefone. Ele vem do banco do condomínio (Inter, Cora ou Sicoob); quando o banco não fornece o PDF, o ERP manda a **carta de cobrança**, com a ficha do boleto, o código de barras e o QR do Pix.
 
+A mensagem também leva um **link para baixar o boleto** que abre sem entrar no aplicativo. O link vale por 7 dias e para de abrir quando o boleto é pago.
+
 Se algo não confere, o ERP responde que não encontrou, sem dizer o motivo, e o Talk passa a conversa para o **Financeiro**. Boletos vencidos há mais de 60 dias também vão para o Financeiro.
 
 > Cada consulta de boleto fica registrada na auditoria do ERP, com o telefone escondido.

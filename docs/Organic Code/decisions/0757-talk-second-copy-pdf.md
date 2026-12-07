@@ -24,6 +24,13 @@ mandava esse texto. Não havia como o Talk pegar o PDF do boleto, que é o que o
   `pdf_unavailable`; falha do banco = 502.
 - Sem tabela nova e sem migration; não muda o número de versão do ERP (entra na próxima).
 
+- **Link sem login** (pedido do Djalma em 07/12/2026: "o link, a pessoa tem que entrar no app"): a lista ganha
+  `download_url` = `/boleto/{boleto}.{morador}.{token}.{vence}.{assinatura}` (`TalkChargeLink`), HMAC com o segredo do
+  ERP, válido por 7 dias e preso ao token de integração do Talk (revogado ou vencido derruba o link). No download o ERP
+  refaz toda a conferência do `GET /talk/charges` com o telefone do cadastro: boleto pago ou fora da lista = 404 igual
+  a link inválido. Rota pública `TalkBoletoPublic` com limite de 30 por 10 min por IP, sem cache, sem referrer,
+  fora dos buscadores e com CSP sandbox.
+
 ## Consequências
 
 - O Talk manda o texto e, quando `pdf_available`, o PDF como documento no WhatsApp.

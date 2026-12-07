@@ -912,6 +912,8 @@ $route->post("/verificar", "DocumentVerify:verify");
 $route->get("/prestacao/{token}", "AccountabilityLinkPublic:show");
 $route->get("/prestacao/{token}/documento/{attachment}", "AccountabilityLinkPublic:file");
 $route->get("/prestacao/{token}/pdf", "AccountabilityLinkPublic:pdf");
+// PDF da 2ª via que o Talk manda no WhatsApp (ADR 0757): sem login, link assinado de 7 dias, conferido de novo no download.
+$route->get("/boleto/{token}", "TalkBoletoPublic:pdf");
 $route->namespace(null);
 
 $moduleRole = Access::role(Auth::user());
