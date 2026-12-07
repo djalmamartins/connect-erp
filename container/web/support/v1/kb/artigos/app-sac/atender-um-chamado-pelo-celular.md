@@ -18,11 +18,11 @@ rascunho: nao
 app: sac
 rota: /chamados/302
 legenda: Chamado sem responsável
-1: text=Atrasado desde | Prazo do chamado
+1: [aria-label^="Situação"] | Situação, prioridade e responsável
 2: text="Assumir" | Botão {{Assumir}}
 ```
 
-Chamado sem responsável mostra o botão {{Assumir}}. Toque nele e o chamado passa a ser seu.
+Chamado que não está com você mostra o botão dourado {{Assumir}} no topo. Toque nele e o chamado passa a ser seu.
 
 ## Responder e resolver
 
@@ -30,24 +30,26 @@ Chamado sem responsável mostra o botão {{Assumir}}. Toque nele e o chamado pas
 app: sac
 rota: /chamados/301
 legenda: Conversa do chamado
-1: text="Ligar" | Liga ou escreve para quem pediu
-2: text="Situação" | Situação, prioridade e passar
-3: text=Conversa | Respostas e notas internas
-4: text=nota interna | A nota interna só a equipe vê
+1: [aria-label="Ligar"] | Ligar, WhatsApp ou e-mail para quem pediu
+2: text=Nota interna · | A nota interna só a equipe vê
+3: text="Resolver" | Envia a resposta e resolve
+4: [aria-label="Enviar resposta"] | Enviar a resposta
 ```
 
-1. Leia a **conversa**. As notas internas aparecem em amarelo.
-2. Para falar com quem pediu, toque em {{Ligar}} ou {{E-mail}}.
-3. Lá embaixo, escolha **Responder** (vai para quem pediu) ou **Nota interna** (só a equipe vê).
-4. Escreva. Se quiser, junte fotos com {{Câmera}} ou {{Fotos}}, ou use uma {{Resposta rápida}}.
-5. Toque em {{Enviar resposta}}. Se o problema acabou, toque em {{Enviar e resolver}}.
+1. Leia a **conversa**, como no WhatsApp: quem pediu à esquerda, a equipe à direita em dourado e as notas internas no meio, em amarelo com cadeado.
+2. Para falar com quem pediu, use os botões redondos ao lado do nome: **ligar**, **WhatsApp** ou **e-mail**.
+3. A caixa de resposta fica presa embaixo. Escolha **Responder** (vai para quem pediu) ou **Nota interna** (só a equipe vê).
+4. Escreva. Se quiser, junte fotos com a câmera ou a galeria, ou toque em {{Rápida}} para usar uma resposta pronta.
+5. Toque na setinha para enviar. Se o problema acabou, toque em {{Resolver}}: a resposta vai e o chamado fica resolvido.
 
-> O **tempo dedicado** conta sozinho enquanto o chamado está aberto na tela. Use {{Pausar}} ou {{Zerar}} quando precisar.
+> O **tempo dedicado** conta sozinho no relógio do topo enquanto o chamado está aberto na tela. Toque nele para pausar ou zerar. O **histórico** das mudanças fica no fim da conversa, em {{Ver histórico}}.
 
-## Situação, prioridade e passar
+## Situação, prioridade e responsável
 
-- {{Situação}}: Aberto, Em atendimento, Aguardando cliente, Resolvido ou Fechado.
-- {{Prioridade}}: Baixa, Média, Alta ou Urgente.
-- {{Passar}}: entrega o chamado para outra pessoa da equipe, que recebe o aviso no celular.
+Os selos do topo se tocam para mudar:
+
+- **Situação**: Aberto, Em atendimento, Aguardando cliente, Resolvido ou Fechado.
+- **Prioridade**: Baixa, Média, Alta ou Urgente.
+- **Responsável**: entrega o chamado para outra pessoa da equipe, que recebe o aviso no celular.
 
 >! A ocorrência (protocolo **OCO**) também é um chamado e é atendida do mesmo jeito.

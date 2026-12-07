@@ -9,3 +9,6 @@ export function apiBaseUrl(): string {
   const fromConfig = (Constants.expoConfig?.extra as { apiBaseUrl?: string } | undefined)?.apiBaseUrl;
   return (fromEnv || fromConfig || 'https://erp.connect.lab').replace(/\/+$/, '');
 }
+
+/** Versão do app mostrada no Perfil; igual a VERSION_SAC em source/Boot/Settings.php (Studio › Versões). */
+export const APP_VERSION = '1.6.0';

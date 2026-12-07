@@ -25,9 +25,9 @@ legenda: Novo chamado
 ## Passo a passo
 
 1. Toque na aba **Novo**.
-2. Escolha o **condomínio** e, se for de uma unidade, a **unidade**. Sem unidade, o chamado é da área comum.
-3. Em **Como chegou**, escolha **Telefone**, **WhatsApp** ou **Presencial**.
+2. No bloco **Onde**, escolha o **condomínio** e toque na **unidade** (ou em **Área comum**). Se a unidade não aparecer nos botões, toque em **todas** e busque.
+3. No bloco **Quem pediu**, escolha como chegou: **Telefone**, **WhatsApp** ou **Presencial**.
 4. Informe **quem pediu**, com o **telefone** ou o **e-mail** (um dos dois basta).
-5. Escreva o **assunto** ("Vazamento no teto da garagem") e a **descrição** com o que a pessoa contou.
-6. Junte até **5 fotos**, se tiver, e escolha a **prioridade**.
-7. Toque em {{Abrir chamado}}. O app mostra o protocolo, e o chamado entra na fila e no Help Desk do ERP.
+5. No bloco **O pedido**, escreva o **assunto** ("Vazamento no teto da garagem") e a **descrição** com o que a pessoa contou. Junte até **5 fotos**, se tiver.
+6. Escolha a **prioridade** (a bolinha mostra a cor que o chamado terá na fila).
+7. Na barra de baixo, deixe **Fica comigo** ligado para o chamado já ser seu, e toque em {{Abrir chamado}}. O app mostra o protocolo, e o chamado entra na fila e no Help Desk do ERP.
