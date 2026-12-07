@@ -51,7 +51,7 @@ JavaScript em `launchAsset.url` (conferido em 06/12 com o SAC e o Ponto).
 - Testado num Linux com o SAC e o Ponto (Connect simulado): pontes, Metros, preparo (6,1 MB em 9 s), QR lido de
   volta e encerramento com os arquivos devolvidos. No Mac e no celular de verdade, só o Djalma testa.
 
-## Ajuste de 07/12/2026 (ERP 1.9.55)
+## Ajuste de 07/12/2026 (ERP 1.9.61)
 
 No Mac do Djalma o comando parou com "a porta 8081 do morador já está em uso" (um Metro de outro Terminal ou
 esquecido ficou com a porta). Pedido dele: rodar em outra porta. Agora, quando a porta padrão do Metro, da ponte

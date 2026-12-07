@@ -134,3 +134,9 @@ export function initials(name: string | null | undefined): string {
   const last = parts.length > 1 ? parts[parts.length - 1]!.charAt(0) : '';
   return (first + last).toUpperCase();
 }
+
+/** "1 leitura", "3 leituras", "0 leituras": número com a palavra no singular ou no plural, sem "(s)". */
+export function count(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+

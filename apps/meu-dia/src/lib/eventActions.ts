@@ -3,6 +3,7 @@ import { ApiError } from '../api/client';
 import type { DayEvent, EventStatus, TeamApi } from '../api/team';
 import { dialog } from '../ui/Dialog';
 import { copyParams, postponeOptions, shortDay } from './day';
+import { SAVED_TOAST, wasSaved } from './meuDiaOffline';
 
 /**
  * O menu de um compromisso, igual em Hoje e na Semana (ADR 0670): concluir, cancelar, reabrir e adiar
@@ -53,8 +54,8 @@ export async function eventActions(api: TeamApi, event: DayEvent, today: string,
     return;
   }
   try {
-    await api.setStatus(event.id, options[choice]!.status);
-    dialog.toast(options[choice]!.status === 'completed' ? 'Concluída' : options[choice]!.status === 'cancelled' ? 'Cancelada' : 'Reaberta');
+    const r = await api.setStatus(event.id, options[choice]!.status);
+    dialog.toast(wasSaved(r) ? SAVED_TOAST : options[choice]!.status === 'completed' ? 'Concluída' : options[choice]!.status === 'cancelled' ? 'Cancelada' : 'Reaberta');
     await reload();
   } catch (e) {
     await dialog.notice({ title: 'Não deu certo', message: e instanceof ApiError ? e.message : 'Tente de novo.', tone: 'error' });
@@ -78,8 +79,8 @@ async function postpone(api: TeamApi, event: DayEvent, today: string, reload: ()
     return;
   }
   try {
-    await api.moveEvent(event.id, pick.date, pick.start);
-    dialog.toast(`Adiado para ${shortDay(pick.date)} às ${pick.start}`);
+    const r = await api.moveEvent(event.id, pick.date, pick.start);
+    dialog.toast(wasSaved(r) ? SAVED_TOAST : `Adiado para ${shortDay(pick.date)} às ${pick.start}`);
     await reload();
   } catch (e) {
     await dialog.notice({ title: 'Não deu para adiar', message: e instanceof ApiError ? e.message : 'Tente de novo.', tone: 'error' });

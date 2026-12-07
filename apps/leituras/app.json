@@ -12,7 +12,11 @@
       "bundleIdentifier": "br.com.connectcondominios.leituras",
       "infoPlist": {
         "NSCameraUsageDescription": "A câmera fotografa o relógio de água, gás ou energia para ler os números e guardar a foto com a leitura.",
-        "NSLocationWhenInUseUsageDescription": "A localização acha o prédio onde você está para abrir os relógios dele."
+        "NSLocationWhenInUseUsageDescription": "A localização acha o prédio onde você está para abrir os relógios dele.",
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": false,
+          "NSAllowsLocalNetworking": true
+        }
       }
     },
     "android": {
@@ -52,12 +56,26 @@
         }
       ],
       [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "O Connect Leituras usa o Face ID para abrir sem digitar a senha."
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "image": "./assets/intro-mark.png",
           "imageWidth": 64,
           "resizeMode": "contain",
           "backgroundColor": "#dcf3e5"
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#078b4c",
+          "defaultChannel": "leituras"
         }
       ]
     ],

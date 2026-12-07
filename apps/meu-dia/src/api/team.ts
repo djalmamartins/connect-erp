@@ -378,6 +378,11 @@ export type NewTask = {
 /** Foto do item; api_path é o GET /inspections/{id}/photos/{photo} (ADR 0674), que aceita o token do app. */
 export type InspectionPhoto = { id: number; url: string; api_path?: string; created_at: string };
 
+/** Cabeçalho do envio guardado no celular (ADR 0791). */
+function idem(key?: string): Record<string, string> {
+  return key ? { 'Idempotency-Key': key } : {};
+}
+
 export function teamApi(client: ApiClient) {
   return {
     async login(login: string, password: string, deviceName: string): Promise<LoginResult> {
@@ -405,18 +410,20 @@ export function teamApi(client: ApiClient) {
       client.put<Inspection>(`/inspections/${id}/items/${itemId}`, { result, note }),
     board: (id: number, itemId: number, input: InspectionBoardInput) =>
       client.put<Inspection>(`/inspections/${id}/items/${itemId}/board`, input),
-    addPhoto: (id: number, itemId: number, file: UploadFile, position?: { latitude: number; longitude: number }) =>
+    /** key = Idempotency-Key (ADR 0791): repetir a mesma chave não grava a foto duas vezes. */
+    addPhoto: (id: number, itemId: number, file: UploadFile, position?: { latitude: number; longitude: number }, key?: string) =>
       client.upload<{ id: number }>(
         `/inspections/${id}/items/${itemId}/photos`,
         position ? { latitude: String(position.latitude), longitude: String(position.longitude) } : {},
         [{ field: 'photo', file }],
+        idem(key),
       ),
     deletePhoto: (id: number, photoId: number) => client.delete<Inspection>(`/inspections/${id}/photos/${photoId}`),
     /** Origem da imagem com o cabeçalho do token, para o <Image> do React Native. */
     photoSource: (path: string) => ({ uri: client.url(path), headers: client.authHeaders() }),
     cancelInspection: (id: number, reason: string) => client.post<Inspection>(`/inspections/${id}/cancel`, { reason }),
-    completeInspection: (id: number, summary: string) => client.post<Inspection>(`/inspections/${id}/complete`, { summary }),
-    createTask: (task: NewTask) => client.post<{ id: number; recurrence_id?: number | null; created?: number }>('/my-day/events', task),
+    completeInspection: (id: number, summary: string, key?: string) => client.post<Inspection>(`/inspections/${id}/complete`, { summary }, {}, idem(key)),
+    createTask: (task: NewTask, key?: string) => client.post<{ id: number; recurrence_id?: number | null; created?: number }>('/my-day/events', task, {}, idem(key)),
     recurrences: (personId?: number | null) => client.get<Recurrence[]>('/my-day/recurrences', { person_id: personId ?? undefined }),
     payBill: (id: number, body: { paid_on?: string; bank_account_id?: number } = {}) => client.post<Bill>(`/my-day/bills/${id}/pay`, body),
     checkDebit: (id: number, ok: boolean, note?: string) => client.post<Bill>(`/my-day/bills/${id}/debit`, { ok, note }),

@@ -19,13 +19,13 @@ app: meu-dia
 rota: /visitas
 legenda: Visitas da quinzena
 1: text=50% visitados | Quantos prédios já foram visitados
-2: text="3" | Quantas visitas por dia
-3: text=Agendar os que faltam | Marca as visitas que faltam na agenda
+2: text=Falta marcar | Cada prédio com a visita marcada ou o que falta
+3: [aria-label="Agendar os que faltam"] | Escolhe quem vai e quantas por dia
 ```
 
-1. Na tela Hoje, toque em **Visitas da quinzena**.
-2. Confira quantos prédios já foram visitados e quantos faltam.
-3. Escolha quantas **visitas por dia** e toque em {{Agendar os que faltam}}. As visitas entram no Meu Dia.
+1. Na tela Hoje, toque no bloco **Visitas**, em Também hoje.
+2. O anel mostra quantos prédios já foram visitados e quantos faltam. Cada prédio aparece com um selo: a visita marcada (por exemplo, "Hoje 14:00" e quem vai), **Visitado** ou **Falta marcar**.
+3. Na barra de baixo, toque em {{Agendar}}, escolha **quem vai** e quantas **visitas por dia** e toque em {{Agendar}} de novo. As visitas entram no Meu Dia.
 
 ## Painel da visita
 
@@ -38,7 +38,7 @@ legenda: Painel da visita
 3: text=Checklist de chegada | O que fazer ao chegar
 ```
 
-Antes de entrar no prédio, toque na visita da agenda e escolha {{Painel da visita}}. Ele mostra os chamados abertos, os documentos que vencem e as pendências da última vistoria. Siga o **checklist de chegada** e toque em {{Iniciar vistoria}}: o app faz o check-in com a localização do celular.
+Antes de entrar no prédio, toque na visita da agenda e escolha {{Painel da visita}} (ou toque no prédio, nas Visitas da quinzena). Ele mostra os chamados abertos, os documentos que vencem e as pendências da última vistoria. Siga o **checklist de chegada** e toque em {{Iniciar vistoria}}: o app faz o check-in com a localização do celular.
 
 ## A vistoria
 

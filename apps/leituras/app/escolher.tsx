@@ -6,7 +6,7 @@ import { distanceLabel } from '../src/lib/reading';
 import { colors, controlHeight, fonts, radius, space } from '../src/theme';
 import { Body, Empty, IconRow, Loading, Screen } from '../src/ui/kit';
 
-/** Lista dos prédios com relógio, do mais perto para o mais longe, com busca pelo nome ou endereço. */
+/** Lista dos prédios do acesso (os sem relógio no fim), do mais perto para o mais longe, com busca pelo nome ou endereço. */
 export default function Escolher() {
   const { buildings, chooseBuilding, building } = useWork();
   const [q, setQ] = useState('');
@@ -27,7 +27,7 @@ export default function Escolher() {
         autoCorrect={false}
       />
       {buildings === null ? <Loading /> : null}
-      {buildings !== null && list.length === 0 ? <Empty text="Nenhum prédio com relógio encontrado." /> : null}
+      {buildings !== null && list.length === 0 ? <Empty text="Nenhum prédio encontrado." /> : null}
       {list.map((b) => {
         const total = Object.values(b.kinds).reduce((s, k) => s + (k?.total ?? 0), 0);
         const done = Object.values(b.kinds).reduce((s, k) => s + (k?.done ?? 0), 0);
@@ -36,7 +36,7 @@ export default function Escolher() {
             key={b.id}
             icon={b.here ? 'location' : 'business'}
             title={b.name}
-            subtitle={[distanceLabel(b.distance_m), b.address, `${done} de ${total} lidos`].filter(Boolean).join(' · ')}
+            subtitle={[distanceLabel(b.distance_m), b.address, total > 0 ? `${done} de ${total} lidos` : 'sem relógio cadastrado'].filter(Boolean).join(' · ')}
             right={building?.id === b.id ? <Text style={styles.current}>Atual</Text> : undefined}
             onPress={() => {
               chooseBuilding(b.id);
