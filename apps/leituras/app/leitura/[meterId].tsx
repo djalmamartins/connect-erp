@@ -8,23 +8,28 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Meter } from '../../src/api/leituras';
 import { today } from '../../src/lib/format';
 import { currentPosition } from '../../src/lib/location';
-import { frameOnPhoto, ocrAvailable, readFrame, shrinkForUpload } from '../../src/lib/ocr';
-import { checkConsumption, consumption, formatReading, guessReading, KIND_LABEL, KIND_METER, meterKey, nextMeter, parseReading, toInput, type Check } from '../../src/lib/reading';
+import { cropToFrame, frameOnPhoto, ocrAvailable, readFrame, shrinkForUpload, squareAround } from '../../src/lib/ocr';
+import { AUTO_DECIMALS, checkConsumption, consumption, formatReading, guessReading, KIND_LABEL, KIND_METER, maskReading, meterKey, unitSiblings, parseReading, toInput, toMaskedInput, type Check } from '../../src/lib/reading';
 import { useWork } from '../../src/lib/WorkContext';
 import { colors, fonts, radius, space } from '../../src/theme';
 import { dialog } from '../../src/ui/Dialog';
 import { Body, Button, Card, Loading } from '../../src/ui/kit';
 import { KindIcon } from '../../src/ui/parts';
 
-type Shot = { uri: string; width: number; height: number };
+/** cropped: já recortada no quadrado e pequena (ADR 0784), vai assim para o ERP. */
+type Shot = { uri: string; width: number; height: number; cropped?: boolean };
 
 /** Topo da moldura dos números, em fração da altura da tela. */
 const FRAME_TOP = 0.34;
 
+/** Leitura ao mirar (ADR 0784): intervalo entre as tentativas e quantas leituras iguais seguidas preenchem sozinho. */
+const AIM_INTERVAL_MS = 900;
+const AIM_MATCHES = 2;
+
 /**
  * Leitura de um relógio (ADR 0695): câmera com a moldura nos números, leitura dos números na foto no próprio
  * celular e a conferência (número em caixas para corrigir, consumo e aviso quando foge da média). Confirmar guarda
- * no celular e manda ao ERP na hora; sem internet, vai depois. Depois abre o próximo relógio do mesmo tipo.
+ * no celular e manda ao ERP na hora; sem internet, vai depois. Depois volta para a lista do prédio, onde a pessoa escolhe o próximo (ADR 0788).
  */
 export default function Leitura() {
   const { meterId } = useLocalSearchParams<{ meterId: string }>();
@@ -34,7 +39,9 @@ export default function Leitura() {
   const start = useMemo(() => {
     if (!meter) return { known: '', photo: null as string | null };
     const local = work.queue.items.find((i) => i.key === meterKey(meter.meter_id, work.competence));
-    return { known: local?.input.reading ?? (meter.reading ? toInput(meter.reading.reading) : ''), photo: local?.photoUri ?? null };
+    // Já na máscara do tipo (vírgula automática da água e do gás, ADR 0784).
+    const saved = local ? parseReading(local.input.reading) : meter.reading ? meter.reading.reading : null;
+    return { known: toMaskedInput(saved, AUTO_DECIMALS[meter.kind]), photo: local?.photoUri ?? null };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [meterId, meter === null]);
   const [shot, setShot] = useState<Shot | null>(start.photo ? { uri: start.photo, width: 0, height: 0 } : null);
@@ -64,7 +71,7 @@ export default function Leitura() {
       onShot={(s, guess) => {
         setShot(s);
         setOcr(guess);
-        setValue(guess !== null ? toInput(guess) : '');
+        setValue(guess !== null ? toMaskedInput(guess, AUTO_DECIMALS[meter.kind]) : '');
         setPhase('check');
       }}
       onTypeInstead={() => setPhase('check')}
@@ -76,17 +83,17 @@ export default function Leitura() {
         });
         if (choice === null) return;
         work.skip(meter, ['Sem acesso ao relógio', 'Relógio quebrado ou ilegível', 'Outro motivo'][choice]);
-        goNext(work.route!.meters, meter);
+        backToList();
       }}
     />
   ) : (
     <CheckStep meter={meter} shot={shot} ocr={ocr} value={value} setValue={setValue} onRetake={() => setPhase('camera')} />
   );
 
-  function goNext(meters: Meter[], current: Meter) {
-    const next = nextMeter(meters, (m) => (m.meter_id === current.meter_id ? 'skipped' : work.meterState(m)), current.meter_id);
-    if (next) router.replace(`/leitura/${next.meter_id}` as Href);
-    else router.back();
+  /** Volta para a lista do prédio, onde a pessoa escolhe o próximo relógio (ADR 0788). */
+  function backToList() {
+    if (router.canGoBack()) router.back();
+    else router.replace('/predios' as Href);
   }
 }
 
@@ -94,37 +101,89 @@ export default function Leitura() {
 
 function CameraStep({ meter, onShot, onTypeInstead, onSkip }: { meter: Meter; onShot: (s: Shot, guess: number | null) => void; onTypeInstead: () => void; onSkip: () => void }) {
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const [permission, requestPermission] = useCameraPermissions();
   const camera = useRef<CameraView>(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [torch, setTorch] = useState(false);
   const [view, setView] = useState<LayoutRectangle | null>(null);
+  // O desenho do quadro usa a tela inteira até a medida da câmera chegar (na web ela pode não chegar).
+  const shown: LayoutRectangle = view ?? { x: 0, y: 0, width, height };
   const frameWidth = Math.min(width - 64, 320);
   const frameHeight = Math.round(frameWidth * 0.32);
+  // Leitura ao mirar: o que foi visto por último, para mostrar na tela enquanto confirma.
+  const [seen, setSeen] = useState<number | null>(null);
+  const working = useRef(false);
+  const done = useRef(false);
+  const box = (v: LayoutRectangle) => ({ x: (v.width - frameWidth) / 2, y: v.height * FRAME_TOP, width: frameWidth, height: frameHeight });
 
   useEffect(() => {
     if (permission && !permission.granted && permission.canAskAgain) void requestPermission();
   }, [permission, requestPermission]);
 
+  // Leitura ao mirar (ADR 0784): só onde a leitura existe (versão instalada, não o Expo Go). Tira fotos sem som a cada
+  // AIM_INTERVAL_MS, lê os números dentro da moldura e, quando o mesmo número aparece AIM_MATCHES vezes seguidas,
+  // usa aquela foto e abre a conferência com o número preenchido. A pessoa ainda confere antes de enviar.
+  useEffect(() => {
+    if (!ocrAvailable() || !ready || !view) return;
+    let stopped = false;
+    let last: number | null = null;
+    let matches = 0;
+    const timer = setInterval(() => {
+      if (stopped || done.current || working.current || !camera.current) return;
+      working.current = true;
+      void (async () => {
+        try {
+          const photo = await camera.current!.takePictureAsync({ quality: 0.7, exif: false, shutterSound: false });
+          if (stopped || done.current) return;
+          const s = { uri: photo.uri, width: photo.width, height: photo.height };
+          const texts = await readFrame(s.uri, s, frameOnPhoto(view, s, box(view)), false);
+          const guess = guessReading(texts, meter.previous_reading, meter.average).value;
+          matches = guess !== null && guess === last ? matches + 1 : guess !== null ? 1 : 0;
+          last = guess;
+          if (!stopped) setSeen(guess);
+          if (guess !== null && matches >= AIM_MATCHES && !stopped && !done.current) {
+            done.current = true;
+            onShot(await cropToFrame(s.uri, s, frameOnPhoto(view, s, squareAround(view, box(view)), 0)), guess);
+          }
+        } catch {
+          // Foto ou leitura falhou nesta volta: tenta na próxima.
+        } finally {
+          working.current = false;
+        }
+      })();
+    }, AIM_INTERVAL_MS);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, view, meter.meter_id]);
+
   async function take() {
-    if (!camera.current || busy) return;
+    if (!camera.current || busy || done.current) return;
     setBusy(true);
+    // Espera a volta da leitura ao mirar terminar, para a câmera não tirar duas fotos ao mesmo tempo.
+    for (let i = 0; working.current && i < 30; i++) await new Promise((r) => setTimeout(r, 100));
+    if (done.current) return;
+    working.current = true;
     try {
       const photo = await camera.current.takePictureAsync({ quality: 0.85, exif: false, shutterSound: false });
       const s = { uri: photo.uri, width: photo.width, height: photo.height };
       let guess: number | null = null;
       if (ocrAvailable() && view) {
         // A moldura fica centralizada, com o topo a 34% da altura da tela (como no desenho abaixo).
-        const box = { x: (view.width - frameWidth) / 2, y: view.height * FRAME_TOP, width: frameWidth, height: frameHeight };
-        const texts = await readFrame(s.uri, s, frameOnPhoto(view, s, box));
+        const texts = await readFrame(s.uri, s, frameOnPhoto(view, s, box(view)));
         guess = guessReading(texts, meter.previous_reading, meter.average).value;
       }
-      onShot(s, guess);
+      done.current = true;
+      // Guarda só o quadrado verde, pequeno (ADR 0784); a leitura dos números usou a foto inteira, acima.
+      onShot(view ? await cropToFrame(s.uri, s, frameOnPhoto(view, s, squareAround(view, box(view)), 0)) : s, guess);
     } catch {
       await dialog.notice({ title: 'Não deu para tirar a foto', message: 'Tente de novo ou digite o número.', tone: 'error' });
     } finally {
+      working.current = false;
       setBusy(false);
     }
   }
@@ -146,45 +205,92 @@ function CameraStep({ meter, onShot, onTypeInstead, onSkip }: { meter: Meter; on
     <View style={[styles.fill, styles.dark]} onLayout={(e) => setView(e.nativeEvent.layout)}>
       <StatusBar style="light" />
       <CameraView ref={camera} style={StyleSheet.absoluteFill} facing="back" enableTorch={torch} onCameraReady={() => setReady(true)} />
-      <View pointerEvents="none" style={[styles.frameWrap, { top: `${FRAME_TOP * 100}%` }]}>
-        <View style={[styles.frame, { width: frameWidth, height: frameHeight }]} />
-      </View>
+      {shown.height > 0 ? (
+        // Quadrado = o que fica guardado na foto (ADR 0784). Fora dele a imagem escurece; dentro, a faixa tracejada é
+        // onde ficam os números (ADR 0793).
+        <Frame view={shown} square={squareAround(shown, box(shown))} band={box(shown)} frameWidth={frameWidth} />
+      ) : null}
       <View style={[styles.camTop, { paddingTop: insets.top + space[2] }]}>
-        <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Fechar">
-          <Ionicons name="close" size={28} color="#fff" />
+        <Pressable onPress={() => router.back()} hitSlop={8} accessibilityRole="button" accessibilityLabel="Fechar" style={styles.round}>
+          <Ionicons name="close" size={24} color="#fff" />
         </Pressable>
         <View style={{ alignItems: 'center', flex: 1 }}>
           <Text style={styles.camTitle}>{meter.unit_label || `Relógio ${meter.number}`}</Text>
-          <Text style={styles.camSub}>
-            {KIND_METER[meter.kind]} nº {meter.number}
+          <Text style={styles.camSub} numberOfLines={1}>
+            {[`${KIND_METER[meter.kind]} nº ${meter.number}`, meter.where].filter(Boolean).join(' · ')}
           </Text>
+          <UnitSwitch meter={meter} dark />
         </View>
-        <Pressable onPress={() => setTorch((t) => !t)} hitSlop={12} accessibilityRole="button" accessibilityLabel={torch ? 'Desligar a lanterna' : 'Ligar a lanterna'}>
-          <Ionicons name={torch ? 'flash' : 'flash-outline'} size={24} color="#fff" />
+        <Pressable onPress={() => setTorch((t) => !t)} hitSlop={8} accessibilityRole="button" accessibilityLabel={torch ? 'Desligar a lanterna' : 'Ligar a lanterna'} style={[styles.round, torch && styles.roundOn]}>
+          <Ionicons name={torch ? 'flash' : 'flash-outline'} size={21} color={torch ? colors.text : '#fff'} />
         </Pressable>
       </View>
-      <View style={styles.kindPill}>
-        <Text style={styles.kindPillText}>{KIND_LABEL[meter.kind]}</Text>
-      </View>
-      <View pointerEvents="none" style={styles.hintWrap}>
-        <Text style={styles.hint}>
-          Enquadre só os <Text style={{ fontFamily: fonts.bold }}>números</Text> no retângulo.
-        </Text>
-        <Text style={styles.hintSmall}>
-          {ocrAvailable() ? 'Os vermelhos (litros) entram como decimais. Você confere antes de enviar.' : 'Nesta versão o app não lê sozinho: depois da foto, digite o número.'}
-        </Text>
+      {shown.height > 0 ? (
+        <View pointerEvents="none" style={[styles.hintTop, { top: Math.max(insets.top + 120, squareAround(shown, box(shown)).y - 46) }]}>
+          <Text style={styles.hintPill}>Encaixe os números na faixa tracejada</Text>
+        </View>
+      ) : null}
+      <View pointerEvents="none" style={[styles.hintWrap, shown.height > 0 ? { top: Math.min(shown.height * 0.74, squareAround(shown, box(shown)).y + squareAround(shown, box(shown)).height + space[3]) } : null]}>
+        {ocrAvailable() && seen !== null ? (
+          <View style={styles.seenChip}>
+            <Ionicons name="scan" size={14} color={colors.text} />
+            <Text style={styles.seenText}>Lendo {formatReading(seen)}. Segure parado…</Text>
+          </View>
+        ) : (
+          <Text style={styles.hintSmall}>
+            {ocrAvailable() ? 'Segure parado: o app lê sozinho. Os vermelhos (litros) entram como decimais.' : 'Tire a foto e digite o número que aparece no relógio.'}
+          </Text>
+        )}
       </View>
       <View style={[styles.camBottom, { paddingBottom: insets.bottom + space[5] }]}>
-        <Pressable onPress={onTypeInstead} style={styles.camSide} accessibilityRole="button">
-          <Text style={styles.camSideText}>Digitar{'\n'}à mão</Text>
+        <Pressable onPress={onTypeInstead} style={styles.camSide} accessibilityRole="button" accessibilityLabel="Digitar o número à mão">
+          <View style={styles.sideIcon}>
+            <Ionicons name="keypad" size={21} color="#fff" />
+          </View>
+          <Text style={styles.camSideText}>Digitar</Text>
         </Pressable>
         <Pressable onPress={() => void take()} disabled={!ready || busy} accessibilityRole="button" accessibilityLabel="Tirar a foto" style={styles.shutter}>
           {busy ? <ActivityIndicator color="#fff" /> : <View style={styles.shutterInner} />}
         </Pressable>
-        <Pressable onPress={onSkip} style={styles.camSide} accessibilityRole="button">
-          <Text style={styles.camSideText}>Pular{'\n'}(sem acesso)</Text>
+        <Pressable onPress={onSkip} style={styles.camSide} accessibilityRole="button" accessibilityLabel="Pular, sem acesso ao relógio">
+          <View style={styles.sideIcon}>
+            <Ionicons name="play-skip-forward" size={20} color="#fff" />
+          </View>
+          <Text style={styles.camSideText}>Sem acesso</Text>
         </Pressable>
       </View>
+    </View>
+  );
+}
+
+type Rect = { x: number; y: number; width: number; height: number };
+
+/** Escurece tudo fora do quadrado, com cantos verdes e a faixa tracejada dos números dentro (ADR 0793). */
+function Frame({ view, square, band, frameWidth }: { view: LayoutRectangle; square: Rect; band: Rect; frameWidth: number }) {
+  const shade = 'rgba(5,15,12,0.58)';
+  const corner = 30;
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: square.y, backgroundColor: shade }} />
+      <View style={{ position: 'absolute', left: 0, right: 0, top: square.y + square.height, bottom: 0, backgroundColor: shade }} />
+      <View style={{ position: 'absolute', left: 0, width: square.x, top: square.y, height: square.height, backgroundColor: shade }} />
+      <View style={{ position: 'absolute', left: square.x + square.width, right: 0, top: square.y, height: square.height, backgroundColor: shade }} />
+      {(['tl', 'tr', 'bl', 'br'] as const).map((c) => (
+        <View
+          key={c}
+          style={[
+            styles.corner,
+            { width: corner, height: corner },
+            c[0] === 't' ? { top: square.y - 2, borderTopWidth: 5 } : { top: square.y + square.height - corner + 2, borderBottomWidth: 5 },
+            c[1] === 'l' ? { left: square.x - 2, borderLeftWidth: 5 } : { left: square.x + square.width - corner + 2, borderRightWidth: 5 },
+            c === 'tl' && { borderTopLeftRadius: 16 },
+            c === 'tr' && { borderTopRightRadius: 16 },
+            c === 'bl' && { borderBottomLeftRadius: 16 },
+            c === 'br' && { borderBottomRightRadius: 16 },
+          ]}
+        />
+      ))}
+      <View style={[styles.band, { left: (view.width - (frameWidth - 24)) / 2, width: frameWidth - 24, height: band.height, top: band.y }]} />
     </View>
   );
 }
@@ -198,6 +304,7 @@ function CheckStep({ meter, shot, ocr, value, setValue, onRetake }: { meter: Met
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [zoom, setZoom] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(false);
   const parsed = parseReading(value);
   const used = parsed !== null ? consumption(meter.previous_reading, parsed) : null;
   const check: Check | null = used !== null ? checkConsumption(used, meter.average) : null;
@@ -237,7 +344,10 @@ function CheckStep({ meter, shot, ocr, value, setValue, onRetake }: { meter: Met
     setSaving(true);
     try {
       const here = await currentPosition();
-      const photo = shot && shot.width > 0 ? await shrinkForUpload(shot.uri, shot) : shot ? { uri: shot.uri, name: 'leitura.jpg', type: 'image/jpeg' } : null;
+      const photo = shot?.cropped
+        ? { uri: shot.uri, name: 'leitura.jpg', type: 'image/jpeg' }
+        : shot && shot.width > 0
+          ? await shrinkForUpload(shot.uri, shot) : shot ? { uri: shot.uri, name: 'leitura.jpg', type: 'image/jpeg' } : null;
       const key = meterKey(meter.meter_id, work.competence);
       const result = await work.save({
         key,
@@ -268,9 +378,12 @@ function CheckStep({ meter, shot, ocr, value, setValue, onRetake }: { meter: Met
         return;
       }
       dialog.toast(result === 'sent' ? 'Leitura no ERP' : 'Sem internet: guardada para enviar depois');
-      const next = nextMeter(work.route!.meters, (m) => (m.meter_id === meter.meter_id ? 'pending' : work.meterState(m)), meter.meter_id);
-      if (next) router.replace(`/leitura/${next.meter_id}` as Href);
-      else router.replace({ pathname: '/enviado', params: { done: '1', condominium: work.route!.condominium.name } } as unknown as Href);
+      // Sem sequência (ADR 0788): volta para a lista do prédio e a pessoa escolhe o próximo; acabou tudo, a tela de fim.
+      const left = work.route!.meters.some((m) => m.meter_id !== meter.meter_id && work.meterState(m) === 'todo');
+      if (left) {
+        if (router.canGoBack()) router.back();
+        else router.replace('/predios' as Href);
+      } else router.replace({ pathname: '/enviado', params: { done: '1', condominium: work.route!.condominium.name } } as unknown as Href);
     } finally {
       setSaving(false);
     }
@@ -281,38 +394,35 @@ function CheckStep({ meter, shot, ocr, value, setValue, onRetake }: { meter: Met
       <StatusBar style="dark" />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.fill}>
         <ScrollView contentContainerStyle={[styles.checkContent, { paddingTop: insets.top + space[2], paddingBottom: insets.bottom + space[6] }]} keyboardShouldPersistTaps="handled">
-          <View style={styles.checkTop}>
-            <Pressable onPress={shot || !meter.reading ? onRetake : () => router.back()} hitSlop={10} accessibilityRole="button">
-              <Text style={styles.link}>‹ {shot || !meter.reading ? 'Câmera' : 'Voltar'}</Text>
-            </Pressable>
-            <Pressable onPress={() => router.back()} hitSlop={10} accessibilityRole="button" accessibilityLabel="Fechar">
-              <Ionicons name="close" size={24} color={colors.text} />
-            </Pressable>
-          </View>
           <View style={styles.titleRow}>
-            <KindIcon kind={meter.kind} size={40} />
+            <KindIcon kind={meter.kind} size={42} />
             <View style={{ flex: 1 }}>
-              <Text style={styles.title}>Conferir a leitura</Text>
-              <Text style={styles.sub}>
-                {meter.unit_label || `Relógio ${meter.number}`} · {KIND_LABEL[meter.kind]} · nº {meter.number}
+              <Text style={styles.title} accessibilityRole="header">
+                {meter.unit_label || `Relógio ${meter.number}`} · {KIND_LABEL[meter.kind]}
+              </Text>
+              <Text style={styles.sub} numberOfLines={1}>
+                {[`${KIND_METER[meter.kind]} nº ${meter.number}`, meter.where].filter(Boolean).join(' · ')}
               </Text>
             </View>
+            <Pressable onPress={() => router.back()} hitSlop={10} accessibilityRole="button" accessibilityLabel="Fechar">
+              <Ionicons name="close" size={26} color={colors.text} />
+            </Pressable>
           </View>
+          <UnitSwitch meter={meter} />
 
           {shot ? (
-            <Card style={styles.photoCard} onPress={() => setZoom((z) => !z)} accessibilityLabel="Ampliar a foto">
+            <Pressable onPress={() => setZoom((z) => !z)} accessibilityRole="button" accessibilityLabel={zoom ? 'Reduzir a foto' : 'Ampliar a foto'}>
               <Image source={{ uri: shot.uri }} style={zoom ? styles.photoBig : styles.photo} resizeMode="cover" />
-              {!zoom ? (
-                <Text style={styles.sub}>
-                  Foto guardada com a leitura.{'\n'}Toque para {zoom ? 'reduzir' : 'ampliar'}.
-                </Text>
-              ) : null}
-            </Card>
+              <Pressable onPress={onRetake} style={styles.retake} accessibilityRole="button" hitSlop={6}>
+                <Ionicons name="camera-reverse" size={14} color="#fff" />
+                <Text style={styles.retakeText}>Tirar outra</Text>
+              </Pressable>
+            </Pressable>
           ) : null}
 
-          <Card>
-            <Text style={styles.sub}>
-              {ocr !== null ? `Número lido na foto (${meter.unit}) · toque para corrigir` : `Número do relógio (${meter.unit})`}
+          <Card style={styles.digitsCard}>
+            <Text style={[styles.sub, { textAlign: 'center' }]}>
+              {ocr !== null ? `Número lido na foto (${meter.unit}) · toque para corrigir` : `Número do relógio (${meter.unit}) · toque para digitar`}
             </Text>
             <Pressable onPress={() => input.current?.focus()} style={styles.digits} accessibilityRole="button" accessibilityLabel={`Leitura: ${value || 'vazia'}. Toque para digitar.`}>
               {(intPart ?? '').split('').map((d, i) => (
@@ -335,33 +445,77 @@ function CheckStep({ meter, shot, ocr, value, setValue, onRetake }: { meter: Met
             <TextInput
               ref={input}
               value={value}
-              onChangeText={(t) => setValue(t.replace(/[^\d.,]/g, '').replace(/([.,].*)[.,]/g, '$1').slice(0, 13))}
-              keyboardType="decimal-pad"
+              onChangeText={(t) => setValue(maskReading(t, AUTO_DECIMALS[meter.kind]))}
+              keyboardType={AUTO_DECIMALS[meter.kind] > 0 ? 'number-pad' : 'decimal-pad'}
               style={styles.hiddenInput}
               editable={!billed}
               accessibilityLabel="Leitura do relógio"
             />
-            <View style={styles.line}>
-              <Text style={styles.lineLabel}>Leitura anterior{meter.previous_read_on ? ` (${meter.previous_read_on.slice(8, 10)}/${meter.previous_read_on.slice(5, 7)})` : ''}</Text>
-              <Text style={styles.lineValue}>{formatReading(meter.previous_reading)}</Text>
-            </View>
-            <View style={styles.line}>
-              <Text style={styles.lineLabel}>Consumo do mês</Text>
-              <Text style={[styles.lineValue, { color: used !== null && used < 0 ? colors.danger : colors.brand }]}>{used !== null ? `${formatReading(used)} ${meter.unit}` : '—'}</Text>
-            </View>
-            {check ? <CheckBox check={check} unit={meter.unit} /> : null}
-            {billed ? <Text style={[styles.sub, { marginTop: space[2] }]}>Esta leitura já foi cobrada no ERP e não muda mais.</Text> : null}
+            {billed ? <Text style={[styles.sub, { marginTop: space[2], textAlign: 'center' }]}>Esta leitura já foi cobrada no ERP e não muda mais.</Text> : null}
           </Card>
 
-          <Card>
-            <Text style={styles.sub}>Observação (opcional)</Text>
-            <TextInput value={notes} onChangeText={setNotes} maxLength={255} placeholder="Ex.: relógio embaçado, vazamento aparente" placeholderTextColor={colors.faint} style={styles.notes} multiline />
-          </Card>
+          <View style={styles.pair}>
+            <Card style={styles.pairCard}>
+              <Text style={styles.sub}>Anterior{meter.previous_read_on ? ` (${meter.previous_read_on.slice(8, 10)}/${meter.previous_read_on.slice(5, 7)})` : ''}</Text>
+              <Text style={styles.pairValue}>{formatReading(meter.previous_reading)}</Text>
+            </Card>
+            <Card style={[styles.pairCard, used !== null && used >= 0 ? styles.pairGood : null]}>
+              <Text style={styles.sub}>Consumo do mês</Text>
+              <Text style={[styles.pairValue, { color: used !== null && used < 0 ? colors.danger : used !== null ? colors.brand : colors.faint }]}>
+                {used !== null ? `${formatReading(used)} ${meter.unit}` : '—'}
+              </Text>
+            </Card>
+          </View>
+          {check ? <CheckBox check={check} unit={meter.unit} /> : null}
 
-          {!billed ? <Button title="Confirmar e ir para o próximo" onPress={() => void confirm()} busy={saving} disabled={parsed === null} /> : null}
-          <Button title={shot ? 'Tirar outra foto' : 'Tirar foto do relógio'} variant="secondary" onPress={onRetake} />
+          {noteOpen || notes !== '' ? (
+            <Card>
+              <Text style={styles.sub}>Observação (opcional)</Text>
+              <TextInput value={notes} onChangeText={setNotes} maxLength={255} placeholder="Ex.: relógio embaçado, vazamento aparente" placeholderTextColor={colors.faint} style={styles.notes} multiline autoFocus={noteOpen && notes === ''} />
+            </Card>
+          ) : (
+            <Pressable onPress={() => setNoteOpen(true)} style={styles.addNote} accessibilityRole="button">
+              <Ionicons name="chatbox-ellipses-outline" size={17} color={colors.muted} />
+              <Text style={styles.addNoteText}>Adicionar observação</Text>
+            </Pressable>
+          )}
+
+          {!billed ? <Button title="Confirmar e voltar à lista" onPress={() => void confirm()} busy={saving} disabled={parsed === null} /> : null}
+          {!shot ? <Button title="Tirar foto do relógio" variant="secondary" onPress={onRetake} /> : null}
         </ScrollView>
       </KeyboardAvoidingView>
+    </View>
+  );
+}
+
+/**
+ * Água, gás e energia da mesma unidade lado a lado (ADR 0788): o leiturista que está no 101 faz a água e troca para o
+ * gás sem atravessar o prédio. Com um relógio só na unidade, mostra só o tipo. Feito ou guardado aparece com ✓.
+ */
+function UnitSwitch({ meter, dark = false }: { meter: Meter; dark?: boolean }) {
+  const work = useWork();
+  const siblings = work.route ? unitSiblings(work.route.meters, meter) : [meter];
+  return (
+    <View style={[styles.switchRow, dark ? styles.switchRowDark : null]} accessibilityRole="tablist">
+      {siblings.map((m) => {
+        const current = m.meter_id === meter.meter_id;
+        const state = work.meterState(m);
+        const done = state === 'done' || state === 'pending';
+        return (
+          <Pressable
+            key={m.meter_id}
+            onPress={() => (current ? undefined : router.replace(`/leitura/${m.meter_id}` as Href))}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: current }}
+            accessibilityLabel={`${KIND_LABEL[m.kind]}${done ? ', já lido' : ''}`}
+            hitSlop={6}
+            style={[styles.switchPill, dark ? styles.switchPillDark : null, current ? (dark ? styles.switchPillOn : styles.switchPillOnLight) : null]}
+          >
+            {done ? <Ionicons name="checkmark" size={14} color={current ? (dark ? colors.text : '#fff') : dark ? '#fff' : colors.success} /> : null}
+            <Text style={[styles.switchText, (dark && !current) || (!dark && current) ? { color: '#fff' } : null]}>{KIND_LABEL[m.kind]}</Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -371,7 +525,7 @@ function CheckBox({ check, unit }: { check: Check; unit: string }) {
     return <Text style={[styles.box, styles.boxBad]}>Menor que a leitura anterior. Confira o número.</Text>;
   }
   if (check.kind === 'ok') {
-    return <Text style={[styles.box, styles.boxOk]}>✓ Dentro do normal.{check.average ? ` A média dos últimos meses é ${formatReading(check.average)} ${unit}.` : ''}</Text>;
+    return <Text style={[styles.box, styles.boxOk]}>✓ Normal.{check.average ? ` A média dos últimos meses é ${formatReading(check.average)} ${unit}.` : ''}</Text>;
   }
   const text =
     check.kind === 'zero'
@@ -388,31 +542,50 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   darkTitle: { fontFamily: fonts.bold, fontSize: 20, color: '#fff' },
   darkText: { fontFamily: fonts.regular, fontSize: 15, color: 'rgba(255,255,255,0.8)', textAlign: 'center', lineHeight: 21 },
-  frameWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
-  frame: { borderWidth: 3, borderColor: '#39d17f', borderRadius: 12, shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 8 },
+  corner: { position: 'absolute', borderColor: '#4cc98a' },
+  band: { position: 'absolute', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.85)', borderStyle: 'dashed', borderRadius: 8 },
   camTop: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space[4], gap: space[3] },
   camTitle: { fontFamily: fonts.bold, fontSize: 17, color: '#fff' },
-  camSub: { fontFamily: fonts.regular, fontSize: 12, color: 'rgba(255,255,255,0.8)' },
-  kindPill: { position: 'absolute', top: '21%', alignSelf: 'center', backgroundColor: '#fff', borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 6 },
-  kindPillText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.text },
+  camSub: { fontFamily: fonts.regular, fontSize: 12.5, color: '#cfe9db' },
+  round: { width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(0,0,0,0.42)', alignItems: 'center', justifyContent: 'center' },
+  roundOn: { backgroundColor: '#fff' },
+  hintTop: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  hintPill: { fontFamily: fonts.semibold, fontSize: 14, color: '#fff', backgroundColor: 'rgba(0,0,0,0.6)', paddingHorizontal: 15, paddingVertical: 9, borderRadius: radius.pill, overflow: 'hidden' },
+  seenChip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#4cc98a', borderRadius: radius.pill, paddingHorizontal: 13, paddingVertical: 7 },
+  seenText: { fontFamily: fonts.bold, fontSize: 13, color: colors.text },
+  sideIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+  switchRow: { flexDirection: 'row', gap: space[2], alignSelf: 'center', marginTop: space[2] },
+  switchRowDark: { marginTop: 8 },
+  switchPill: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 6, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  switchPillDark: { borderColor: 'rgba(255,255,255,0.5)', backgroundColor: 'rgba(0,0,0,0.35)' },
+  switchPillOn: { backgroundColor: '#fff', borderColor: '#fff' },
+  switchPillOnLight: { backgroundColor: colors.brand, borderColor: colors.brand },
+  switchText: { fontFamily: fonts.semibold, fontSize: 13, color: colors.text },
   hintWrap: { position: 'absolute', top: '62%', left: space[6], right: space[6], alignItems: 'center', gap: 4 },
-  hint: { fontFamily: fonts.regular, fontSize: 15, color: '#fff', textAlign: 'center' },
   hintSmall: { fontFamily: fonts.regular, fontSize: 13, color: 'rgba(255,255,255,0.75)', textAlign: 'center' },
-  camBottom: { position: 'absolute', bottom: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around' },
+  camBottom: { position: 'absolute', bottom: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingTop: space[5], backgroundColor: 'rgba(5,15,12,0.35)' },
   camSide: { width: 90, alignItems: 'center' },
-  camSideText: { fontFamily: fonts.medium, fontSize: 13, color: '#fff', textAlign: 'center' },
-  shutter: { width: 78, height: 78, borderRadius: 39, borderWidth: 5, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  camSideText: { fontFamily: fonts.semibold, fontSize: 12.5, color: '#fff', textAlign: 'center' },
+  shutter: { width: 82, height: 82, borderRadius: 41, borderWidth: 5, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   shutterInner: { width: 60, height: 60, borderRadius: 30, backgroundColor: '#fff' },
   checkContent: { paddingHorizontal: space[4], gap: space[3] },
   checkTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   link: { fontFamily: fonts.semibold, fontSize: 15, color: colors.brand },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-  title: { fontFamily: fonts.bold, fontSize: 24, color: colors.text },
+  title: { fontFamily: fonts.bold, fontSize: 21, color: colors.text, letterSpacing: -0.3 },
   sub: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted },
-  photoCard: { flexDirection: 'row', alignItems: 'center', gap: space[3], flexWrap: 'wrap' },
-  photo: { width: 110, height: 74, borderRadius: 10, backgroundColor: '#1b1f24' },
-  photoBig: { width: '100%', aspectRatio: 3 / 4, borderRadius: 10, backgroundColor: '#1b1f24' },
-  digits: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: 4, marginTop: space[2], minHeight: 52 },
+  photo: { width: '100%', height: 132, borderRadius: 18, backgroundColor: '#1b1f24' },
+  photoBig: { width: '100%', aspectRatio: 1, borderRadius: 18, backgroundColor: '#1b1f24' },
+  retake: { position: 'absolute', right: 10, bottom: 10, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: radius.pill, paddingHorizontal: 11, paddingVertical: 7 },
+  retakeText: { fontFamily: fonts.semibold, fontSize: 12.5, color: '#fff' },
+  digitsCard: { alignItems: 'center' },
+  pair: { flexDirection: 'row', gap: space[3] },
+  pairCard: { flex: 1, padding: 13 },
+  pairGood: { backgroundColor: colors.brandSoft, borderColor: colors.accentLine },
+  pairValue: { fontFamily: fonts.bold, fontSize: 18, color: colors.text, marginTop: 3 },
+  addNote: { height: 46, borderRadius: 13, borderWidth: 1, borderStyle: 'dashed', borderColor: '#c8d4ce', flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[4] },
+  addNoteText: { fontFamily: fonts.medium, fontSize: 14.5, color: colors.muted },
+  digits: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'center', gap: 5, marginTop: space[2], minHeight: 52 },
   digit: { width: 34, height: 48, borderRadius: 8, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center' },
   digitRed: { backgroundColor: colors.danger },
   digitEmpty: { backgroundColor: colors.surfaceMuted },
@@ -428,3 +601,4 @@ const styles = StyleSheet.create({
   boxBad: { backgroundColor: colors.dangerSoft, color: colors.danger },
   notes: { marginTop: space[2], minHeight: 44, borderRadius: 10, borderWidth: 1, borderColor: colors.border, padding: space[3], fontFamily: fonts.regular, fontSize: 15, color: colors.text },
 });
+

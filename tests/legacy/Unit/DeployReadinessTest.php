@@ -21,6 +21,7 @@ final class DeployReadinessTest extends TestCase
             'CONNECT_2FA_KEY' => base64_encode(str_repeat('a', 32)), 'CONNECT_BANK_VAULT_KEY' => base64_encode(str_repeat('b', 32)),
             'TALK_KEY' => base64_encode(str_repeat('c', 32)), 'CONNECT_2FA_ENFORCE_FROM' => '2026-12-01', 'ALERT_EMAIL' => 'alerta@connectcondominios.com.br',
             'ERP_MAIL_DELIVERY' => 'production', 'MOVESOS_SMTP_HOST' => 'smtp.hostinger.com',
+            'TURNSTILE_SITE_KEY' => '0x4AAAAAAA', 'TURNSTILE_SECRET_KEY' => '0x4AAAAAAA-secret', 'BANK_WEBHOOK_ALLOWED_IPS' => '200.0.0.0/24', 'ERP_AV_MODE' => 'clamd',
         ];
     }
 
@@ -140,5 +141,20 @@ final class DeployReadinessTest extends TestCase
         }
         self::assertGreaterThanOrEqual(max($limits), DeployReadiness::REQUIRED_UPLOAD_BYTES,
             'um limite de envio do sistema passou do que o deploy-check pede ao PHP');
+    }
+
+    public function testBotProtectionKeys(): void
+    {
+        $env = self::good();
+        $env['CONNECT_BOT_GUARD'] = 'off';
+        self::assertStringContainsString('CONNECT_BOT_GUARD', implode("\n", DeployReadiness::env($env, self::NOW)['errors']));
+        $env = self::good();
+        $env['TURNSTILE_SECRET_KEY'] = '';
+        self::assertStringContainsString('vão juntas', implode("\n", DeployReadiness::env($env, self::NOW)['errors']));
+        $env = self::good();
+        unset($env['TURNSTILE_SITE_KEY'], $env['TURNSTILE_SECRET_KEY'], $env['BANK_WEBHOOK_ALLOWED_IPS'], $env['ERP_AV_MODE']);
+        $check = DeployReadiness::env($env, self::NOW);
+        self::assertSame([], $check['errors'], 'sem Turnstile o sistema sobe; só avisa');
+        self::assertCount(3, $check['warnings']);
     }
 }

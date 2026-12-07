@@ -23,7 +23,7 @@ namespace Source\Support;
  *   (formulário injetado não manda senha ou dados para outro site). O form-action usa o domínio do pedido sem o primeiro
  *   nome do sistema (erp., app., studio., talk., www.), porque o site posta para o ERP e o ERP para o site.
  *
- * Não restringe scripts (CSP completa fica para depois do piloto, ROADMAP §3.7). Uma rota que precisa de mais (download
+ * Scripts de fora só da lista SCRIPT_HOSTS (ADR 0799); scripts dentro da página ainda passam. Uma rota que precisa de mais (download
  * com sandbox) troca o Content-Security-Policy com header() normal.
  */
 final class SecurityHeaders
@@ -48,14 +48,35 @@ final class SecurityHeaders
         return implode('.', $labels);
     }
 
-    /** Content-Security-Policy sem restringir scripts (ADR 0355 e 0387). */
+    /**
+     * Endereços de fora de onde um script pode vir (ADR 0799). Tudo o mais é recusado pelo navegador: um script
+     * injetado não consegue puxar código de outro site. Os ícones do Studio (unpkg), o desafio contra robôs
+     * (Cloudflare Turnstile) e, no site, estatística e anúncios que só carregam depois do aceite dos cookies.
+     */
+    public const SCRIPT_HOSTS = [
+        'https://unpkg.com',
+        'https://challenges.cloudflare.com',
+        'https://www.googletagmanager.com',
+        'https://www.google-analytics.com',
+        'https://googleads.g.doubleclick.net',
+        'https://www.googleadservices.com',
+        'https://connect.facebook.net',
+    ];
+
+    /**
+     * Content-Security-Policy (ADR 0355, 0387 e 0799). Scripts só do próprio sistema e da lista SCRIPT_HOSTS; scripts
+     * dentro da página continuam aceitos ('unsafe-inline'), porque as telas ainda usam onclick e <script> no HTML.
+     */
     public static function csp(string $host): string
     {
         $policy = "frame-ancestors 'self'; object-src 'none'; base-uri 'self'";
         $base = self::baseDomain($host);
         // Sem porta, a origem só vale na porta padrão; o laboratório numa porta própria leva a mesma porta.
         $port = preg_match('/:(\d{1,5})$/', trim($host), $m) ? ':' . $m[1] : '';
-        return $base !== '' ? $policy . "; form-action 'self' {$base}{$port} *.{$base}{$port}" : $policy;
+        $own = $base !== '' ? " {$base}{$port} *.{$base}{$port}" : '';
+        $policy .= "; script-src 'self'{$own} 'unsafe-inline' 'unsafe-eval' blob: " . implode(' ', self::SCRIPT_HOSTS)
+            . "; worker-src 'self' blob:";
+        return $base !== '' ? $policy . "; form-action 'self'{$own}" : $policy;
     }
 
     public static function indexable(string $host, string $path): bool

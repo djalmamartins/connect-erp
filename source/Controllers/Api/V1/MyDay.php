@@ -15,6 +15,7 @@ use Source\Services\Erp\MyDayRoutines;
 use Source\Services\Erp\MyDayRecurrence;
 use Source\Services\Erp\VisitCycle;
 use Source\Support\Access;
+use Source\Services\Team\IdempotentRequests;
 
 /**
  * API REST do Meu Dia (CN-010, ADR 0630; docs/api/openapi.yaml, tag MyDay). As mesmas regras da tela:
@@ -53,7 +54,9 @@ final class MyDay
     /** POST /api/v1/my-day/events — com repeat/repeat_until vira tarefa que se repete (ADR 0689). */
     public function store(): void
     {
-        $this->run(fn (User $user, MyDayService $service): array => [201, ['data' => $service->create($user, $this->body())]]);
+        // Tarefa guardada no celular sem internet (ADR 0791): a mesma Idempotency-Key não cria outra.
+        $this->run(fn (User $user, MyDayService $service): array => IdempotentRequests::once((int)$user->id, 'my-day.events.store',
+            fn (): array => [201, ['data' => $service->create($user, $this->body())]]));
     }
 
     /** GET /api/v1/my-day/recurrences?person_id= — as tarefas que se repetem da pessoa (ADR 0689). */

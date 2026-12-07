@@ -25,7 +25,7 @@ $this->layout('layouts/login', ['loadingText' => 'Enviando...']);
             </header>
             <div class="ajax_response" role="status" aria-live="polite"><?= flash() ?></div>
             <form action="<?= url('/forget') ?>" method="post" data-reset="true">
-                <?= csrf_input() ?>
+                <?= csrf_input() ?><?= human_check_fields('forget') ?>
                 <label><span>E-mail ou CPF</span><span class="connect-login__field"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h18v12H3zM3.5 7l8.5 7 8.5-7"/></svg><input name="email" type="text" placeholder="seu@email.com ou CPF" autocomplete="username" autocapitalize="off" spellcheck="false" required autofocus></span></label>
                 <div class="connect-login__options"><span>Área restrita</span><a href="<?= htmlspecialchars($loginBack) ?>">Voltar para o login</a></div>
                 <button class="connect-login__submit" type="submit"><span>Enviar link</span><strong>→</strong></button>

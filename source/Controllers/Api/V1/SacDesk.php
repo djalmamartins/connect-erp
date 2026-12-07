@@ -13,7 +13,9 @@ use Source\Services\Support\TicketDesk;
 use Source\Services\Support\TicketError;
 use Source\Services\Support\TicketService;
 use Source\Support\Access;
+use Source\Services\Team\IdempotentRequests;
 use Source\Support\AppLogger;
+
 
 /**
  * Atendimento do SAC pela API, para o app do SAC no celular (ADR 0660). As mesmas regras da tela
@@ -153,7 +155,7 @@ final class SacDesk
     /** Chamado aberto pela equipe com quem ligou, mandou mensagem ou veio ao escritório (protocolo SAC, ADR 0637). */
     public function store(): void
     {
-        $this->run(true, function (User $user): array {
+        $this->run(true, fn (User $user): array => $this->once($user, 'sac.tickets.store', function () use ($user): array {
             [$body, $files] = $this->input();
             $channel = (string)($body['channel'] ?? '');
             if (!isset(self::CHANNELS[$channel])) {
@@ -177,7 +179,7 @@ final class SacDesk
             (new TicketDesk())->update($user, $opened['id'], ['tags' => 'canal:' . $channel]);
             return [201, ['data' => ['id' => $opened['id'], 'protocol' => $opened['protocol'], 'due_at' => $opened['due_at'],
                 'ticket' => $service->findFor($user, $opened['id'])]]];
-        });
+        }));
     }
 
     public function show(array $data): void
@@ -229,10 +231,12 @@ final class SacDesk
     {
         $this->run(true, function (User $user) use ($data): array {
             $id = $this->visible($user, $data);
-            [$body, $files] = $this->input();
-            $result = (new TicketDesk())->reply($user, $id, (string)($body['message'] ?? ''), self::flag($body['internal'] ?? false),
-                max(0, min(86400, (int)($body['time_spent'] ?? 0))), self::flag($body['resolve'] ?? false), $files);
-            return [201, ['data' => $result + ['ticket' => (new TicketService())->findFor($user, $id)]]];
+            return $this->once($user, 'sac.tickets.answer.' . $id, function () use ($user, $id): array {
+                [$body, $files] = $this->input();
+                $result = (new TicketDesk())->reply($user, $id, (string)($body['message'] ?? ''), self::flag($body['internal'] ?? false),
+                    max(0, min(86400, (int)($body['time_spent'] ?? 0))), self::flag($body['resolve'] ?? false), $files);
+                return [201, ['data' => $result + ['ticket' => (new TicketService())->findFor($user, $id)]]];
+            });
         });
     }
 
@@ -292,6 +296,18 @@ final class SacDesk
             AppLogger::exception($error, 'tickets', ['event_type' => 'sac_api_failed', 'users_id' => (int)$user->id]);
             JsonResponse::send(500, ['error' => ['code' => 'internal_error', 'message' => 'Não foi possível concluir agora. Tente de novo.']]);
         }
+    }
+
+    /**
+     * Envio guardado no celular sem internet (ADR 0791): com o cabeçalho Idempotency-Key, a repetição devolve a primeira
+     * resposta sem gravar de novo. Erro de validação não fica gravado (TicketError sobe e a reserva é liberada).
+     *
+     * @param callable():array{0:int,1:array<string,mixed>} $action
+     * @return array{0:int,1:array<string,mixed>}
+     */
+    private function once(User $user, string $scope, callable $action): array
+    {
+        return IdempotentRequests::once((int)$user->id, $scope, $action);
     }
 
     /** "true", "1", "on" do formulário multipart ou true do JSON. */

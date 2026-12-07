@@ -134,3 +134,10 @@ export function initials(name: string | null | undefined): string {
   const last = parts.length > 1 ? parts[parts.length - 1]!.charAt(0) : '';
   return (first + last).toUpperCase();
 }
+
+/** Link do WhatsApp para o telefone de quem pediu (DDD do Brasil; com 10 ou 11 dígitos ganha o 55). Null se não der. */
+export function whatsappUrl(phone: string | null | undefined): string | null {
+  let digits = (phone ?? '').replace(/\D/g, '');
+  if (digits.length === 10 || digits.length === 11) digits = `55${digits}`;
+  return digits.length >= 12 && digits.length <= 13 ? `https://wa.me/${digits}` : null;
+}

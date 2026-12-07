@@ -99,6 +99,10 @@ class Web extends Controller
             echo json_encode(['message' => $this->message->error('Sessão expirada. Atualize a página e tente novamente.')->render()]);
             return;
         }
+        if (($robot = human_check($data, 'proposal')) !== null) {
+            echo json_encode(['message' => $this->message->warning($robot)->render()]);
+            return;
+        }
         if (request_limit('public_proposal', 4, 3600)) {
             echo json_encode(['message' => $this->message->warning('Você já enviou algumas solicitações. Aguarde antes de tentar novamente.')->render()]);
             return;
@@ -383,6 +387,12 @@ class Web extends Controller
 
             if (empty($data["email"])) {
                 $json['message'] = $this->message->info("Informe seu e-mail para continuar")->render();
+                echo json_encode($json);
+                return;
+            }
+
+            if (($robot = human_check($data, "forget")) !== null) {
+                $json['message'] = $this->message->warning($robot)->render();
                 echo json_encode($json);
                 return;
             }

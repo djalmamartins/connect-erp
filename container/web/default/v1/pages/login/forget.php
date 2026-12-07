@@ -16,7 +16,7 @@ $this->layout("layouts/error"); ?>
                     <div class="ajax_response"><?= flash(); ?></div>
                     <form class="login" data-reset="true" action="<?= url("/forget"); ?>" method="post"
                           enctype="multipart/form-data">
-                        <?= csrf_input(); ?>
+                        <?= csrf_input(); ?><?= human_check_fields('forget') ?>
                         <label>
                             <div>
                                 <span class="icon-user">Email ou CPF:</span>

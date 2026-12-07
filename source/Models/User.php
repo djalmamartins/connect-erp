@@ -149,6 +149,10 @@ class User extends Model
             $max = CONF_PASSWD_MAX_LEN;
             $this->message->warning("A senha deve ter entre {$min} e {$max} caracteres");
             return false;
+        } elseif (($weak = (new \Source\Support\PasswordPolicy())->problem((string)$this->password)) !== null) {
+            // Senha nova que aparece em vazamentos (ADR 0799); hash já gravado passa direto.
+            $this->message->warning($weak);
+            return false;
         } else {
             $this->password = passwd($this->password);
         }

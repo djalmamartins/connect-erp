@@ -141,7 +141,9 @@ Sem proxy próprio não dá para exigir o certificado do banco. A rota `/api/v1/
 protegida pelo segredo do endereço e pela consulta de cada título no banco antes da baixa. A lista de IPs do banco vai
 no `.env`, em `BANK_WEBHOOK_ALLOWED_IPS` (IPs ou faixas CIDR separados por vírgula, ADR 0360): chamada de fora da lista
 recebe 404, como se o endereço não existisse, e fica no log como `bank_webhook_ip_blocked`. Preencher com os IPs que o
-Inter e a Cora informarem; vazio aceita qualquer origem. A consulta de hora em hora (`cron.sh hora`) dá a baixa mesmo se o webhook falhar.
+Inter e a Cora informarem; vazio aceita qualquer origem. Enquanto a lista está vazia, cada notificação aceita grava o IP de origem
+no log (`bank_webhook_source`, ADR 0800); depois das primeiras entregas, `php tools/hosting/webhook-ips.php` mostra os IPs
+e a linha pronta para o `.env`. A consulta de hora em hora (`cron.sh hora`) dá a baixa mesmo se o webhook falhar.
 
 ## 8. Monitoramento (ADR 0333)
 
@@ -182,6 +184,10 @@ php tools/hosting/load-test-limits.php --base=https://erp.connectcondominios.com
 Esperado: no primeiro, `aceitos` igual a 6 (limite por conta); no segundo, até 30 (limite por IP no banco; o contador em
 arquivo corta em 40). O seu IP fica bloqueado por 15 minutos depois do teste. Não rodar contra o servidor com moradores
 usando: quem estiver no mesmo IP do teste também fica bloqueado.
+
+Desde o ADR 0799, rode o teste com `CONNECT_BOT_GUARD=off` e as chaves `TURNSTILE_*` vazias no `.env` do servidor (a
+trava de robôs e o desafio da Cloudflare cortariam os pedidos antes do limite de login) e volte as duas logo depois.
+Proteção contra robôs e como ligar o Turnstile: `docs/security/SEGURANCA_ROBOS.md`.
 
 ## 10. Arquivos no OneDrive da Connect (ADR 0373/0374)
 

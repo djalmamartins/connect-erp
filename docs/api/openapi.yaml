@@ -938,6 +938,8 @@ paths:
       summary: Abre chamado recebido por telefone, WhatsApp ou presencial (app do SAC, ADR 0661)
       description: Só para quem atende (support.manage). Origem helpdesk, canal gravado nas tags como canal:<valor>. Telefone ou e-mail de quem pediu. Protocolo SAC na resposta.
       security: [{ teamApp: [] }, { session: [] }]
+      parameters:
+        - { name: Idempotency-Key, in: header, required: false, description: 'UUID do envio guardado no celular sem internet (ADR 0791). Repetir a mesma chave devolve a primeira resposta sem gravar de novo (cabeçalho Idempotent-Replayed: true); 409 in_progress enquanto a primeira está gravando.', schema: { type: string, pattern: '^[A-Za-z0-9-]{8,64}$' } }
       requestBody:
         required: true
         content:
@@ -1075,6 +1077,7 @@ paths:
       security: [{ teamApp: [] }, { session: [], csrf: [] }]
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+        - { name: Idempotency-Key, in: header, required: false, description: 'UUID do envio guardado no celular sem internet (ADR 0791). Repetir a mesma chave devolve a primeira resposta sem gravar de novo (cabeçalho Idempotent-Replayed: true); 409 in_progress enquanto a primeira está gravando.', schema: { type: string, pattern: '^[A-Za-z0-9-]{8,64}$' } }
       requestBody:
         required: true
         content:
@@ -1221,7 +1224,7 @@ paths:
               required: [token, app]
               properties:
                 token: { type: string }
-                app: { type: string, enum: [sac, meu-dia] }
+                app: { type: string, enum: [sac, meu-dia, leituras] }
                 platform: { type: string, enum: [ios, android] }
       responses:
         '201': { description: Gravado, content: { application/json: { schema: { type: object, properties: { data: { type: object, properties: { ok: { const: true } } } } } } } }
@@ -1236,7 +1239,7 @@ paths:
       security: [{ teamApp: [] }, { session: [], csrf: [] }]
       parameters:
         - { name: token, in: query, required: false, schema: { type: string } }
-        - { name: app, in: query, required: false, schema: { type: string, enum: [sac, meu-dia] } }
+        - { name: app, in: query, required: false, schema: { type: string, enum: [sac, meu-dia, leituras] } }
       responses:
         '200': { description: Apagado, content: { application/json: { schema: { type: object, properties: { data: { type: object, properties: { ok: { const: true } } } } } } } }
         '401': { $ref: '#/components/responses/Unauthenticated' }
@@ -7150,9 +7153,9 @@ paths:
     get:
       operationId: listMeterReadingBuildings
       tags: [Leituras]
-      summary: Prédios com relógio, do mais perto para o mais longe (app Leituras, ADR 0695)
+      summary: Prédios do acesso, do mais perto para o mais longe (app Leituras, ADR 0695 e 0783)
       description: >-
-        Condomínios do escopo com relógio ativo. A distância usa a posição do aparelho e o ponto do condomínio da
+        Condomínios ativos do escopo; os sem relógio ativo vêm no fim com meters = 0 (ADR 0783). A distância usa a posição do aparelho e o ponto do condomínio da
         vistoria (condominium_geolocations); sem ponto, vem no fim. here = dentro do raio do ponto (mínimo 300 m).
       security: [{ teamApp: [] }, { session: [] }]
       parameters:
@@ -7160,7 +7163,7 @@ paths:
         - { name: longitude, in: query, schema: { type: number } }
         - { name: competence, in: query, schema: { type: string, example: '2026-11' }, description: 'Padrão: mês atual' }
       responses:
-        '200': { description: '{ data: [{ id, name, address, has_point, distance_m, here, kinds: { agua: { total, done } } }] }' }
+        '200': { description: '{ data: [{ id, name, address, has_point, distance_m, here, kinds: { agua: { total, done } }, meters }] }' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
@@ -9479,6 +9482,8 @@ paths:
       tags: [MyDay]
       summary: Marca um compromisso na agenda (para outra pessoa, exige erp.myday.team)
       security: [{ session: [], csrf: [] }]
+      parameters:
+        - { name: Idempotency-Key, in: header, required: false, description: 'UUID do envio guardado no celular sem internet (ADR 0791). Repetir a mesma chave devolve a primeira resposta sem gravar de novo (cabeçalho Idempotent-Replayed: true); 409 in_progress enquanto a primeira está gravando.', schema: { type: string, pattern: '^[A-Za-z0-9-]{8,64}$' } }
       requestBody:
         required: true
         content:
@@ -10233,6 +10238,7 @@ paths:
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
         - { name: item, in: path, required: true, schema: { type: integer } }
+        - { name: Idempotency-Key, in: header, required: false, description: 'UUID do envio guardado no celular sem internet (ADR 0791). Repetir a mesma chave devolve a primeira resposta sem gravar de novo (cabeçalho Idempotent-Replayed: true); 409 in_progress enquanto a primeira está gravando.', schema: { type: string, pattern: '^[A-Za-z0-9-]{8,64}$' } }
       requestBody:
         required: true
         content:
@@ -10314,6 +10320,7 @@ paths:
       security: [{ session: [], csrf: [] }]
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: Idempotency-Key, in: header, required: false, description: 'UUID do envio guardado no celular sem internet (ADR 0791). Repetir a mesma chave devolve a primeira resposta sem gravar de novo (cabeçalho Idempotent-Replayed: true); 409 in_progress enquanto a primeira está gravando.', schema: { type: string, pattern: '^[A-Za-z0-9-]{8,64}$' } }
       requestBody:
         content:
           application/json:
@@ -10539,9 +10546,33 @@ paths:
                         digitable_line: { type: [string, 'null'] }
                         pix_copy_paste: { type: [string, 'null'] }
                         portal_url: { type: string, description: Página do boleto no aplicativo do morador (exige login) }
+                        pdf_available: { type: boolean, description: 'GET /talk/charges/{id}/pdf disponível: há linha digitável (PDF do banco ou a carta de cobrança do ERP; ADR 0757)' }
+                        download_url: { type: [string, 'null'], description: 'Link do PDF que abre sem login (/boleto/{token}): assinado, válido por 7 dias, cai se o token do Talk for revogado ou o boleto for pago (ADR 0757)' }
         '401': { description: Token ausente ou inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '404': { description: Morador não encontrado ou telefone não confere, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '422': { description: Sem morador ou telefone, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /talk/charges/{id}/pdf:
+    get:
+      operationId: talkChargePdf
+      tags: [Talk]
+      summary: PDF da 2ª via de um boleto do morador (ADR 0757, charges.read)
+      description: >-
+        Mesmas regras de GET /talk/charges: só sai o PDF de um boleto que essa lista devolveria agora ao mesmo morador e
+        telefone; qualquer outra situação é 404 sem dizer o motivo. O arquivo vem do banco, pelo mesmo caminho do
+        aplicativo do morador; se o banco não fornece PDF (sandbox), o ERP gera a carta de cobrança com a ficha do
+        boleto. A consulta vai para a auditoria (canal talk).
+      security: [{ talkIntegration: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+        - { name: resident_id, in: query, required: true, schema: { type: integer, minimum: 1 } }
+        - { name: phone, in: query, required: true, schema: { type: string, maxLength: 30 }, description: Telefone com DDD, com ou sem 55 }
+      responses:
+        '200': { description: PDF do boleto, content: { application/pdf: { schema: { type: string, format: binary } } } }
+        '401': { description: Token ausente ou inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: Boleto, morador ou telefone não conferem, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '409': { description: Não foi possível gerar o PDF deste boleto (pdf_unavailable), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429': { description: Muitas consultas de boleto, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '502': { description: O banco não devolveu o PDF agora, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '429': { description: Muitas consultas, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /talk/me:
     get:
@@ -10586,11 +10617,68 @@ paths:
         required: true
         content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string, pattern: '^[a-f0-9]{64}$' } } } } }
       responses:
-        '200': { description: Funcionário, content: { application/json: { schema: { type: object, properties: { data: { type: object, required: [id, name, email], properties: { id: { type: integer }, name: { type: string }, email: { type: string, description: minúsculas }, admin: { type: boolean, description: 'developer ou super_admin: entra no Talk como supervisor (ADR 0739)' }, environments: { type: array, description: 'Ambientes que a pessoa abre, cada um pela sua permissão (ADR 0739)', items: { type: object, properties: { key: { type: string }, label: { type: string }, description: { type: string } } } } } } } } } } }
+        '200': { description: Funcionário, content: { application/json: { schema: { type: object, properties: { data: { type: object, required: [id, name, email], properties: { id: { type: integer }, name: { type: string }, email: { type: string, description: minúsculas }, admin: { type: boolean, description: 'developer ou super_admin: entra no Talk como supervisor (ADR 0739)' }, environments: { type: array, description: 'Ambientes que a pessoa abre, cada um pela sua permissão (ADR 0739)', items: { type: object, properties: { key: { type: string }, label: { type: string }, description: { type: string } } } }, photo: { type: [string, 'null'] }, session_key: { type: [string, 'null'], description: 'Chave de sessão (12 h) para POST /talk/staff/handoff (ADR 0759); null se a migração não rodou' } } } } } } } }
         '401': { description: Token ausente ou inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '403': { description: Token sem o escopo staff.login (insufficient_scope), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '404': { description: Código inválido, vencido, já usado, de outro ambiente ou de quem não tem talk.access, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '429': { description: Muitas tentativas (30 por minuto por IP), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /talk/residents:
+    post:
+      operationId: talkRegisterResident
+      tags: [Talk]
+      summary: Cadastra o contato do WhatsApp como proprietário, inquilino ou morador, em nome do atendente (ADR 0760, people.write)
+      description: >-
+        session_key (do login do Talk, ADR 0759) diz quem cadastra. Valem as permissões dele (erp.access, erp.residents.view e
+        erp.residents.manage), o escopo de condomínio dele e as validações e a auditoria da tela Proprietários e inquilinos.
+        O telefone entra marcado "É WhatsApp". A resposta tem o formato de GET /talk/people.
+      security: [{ talkIntegration: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [session_key, condominium_id, relationship, name, phone], properties: { session_key: { type: string }, condominium_id: { type: integer }, unit_id: { type: [integer, 'null'] }, unit_label: { type: [string, 'null'] }, relationship: { type: string, enum: [owner, tenant, resident] }, name: { type: string }, document: { type: [string, 'null'] }, email: { type: [string, 'null'] }, phone: { type: string } } } } }
+      responses:
+        '201': { description: Pessoa cadastrada, content: { application/json: { schema: { type: object, properties: { data: { type: object, properties: { id: { type: integer }, name: { type: string }, relationship: { type: string }, email: { type: [string, 'null'] }, condominium: { type: object }, unit: { type: [object, 'null'] } } } } } } } }
+        '401': { description: Token ausente ou inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Token sem people.write, chave de sessão vencida ou atendente sem permissão de cadastro, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { description: Dados inválidos (mesmas regras da tela), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /talk/staff/password-login:
+    post:
+      operationId: talkStaffPasswordLogin
+      tags: [Talk]
+      summary: Login na tela do Talk com e-mail/CPF e senha do ERP (ADR 0761, staff.login)
+      description: >-
+        Mesmas regras do login do ERP: limite de tentativas por conta e pelo IP de quem digitou (ip, mandado pelo Talk),
+        mensagem genérica, 2FA (otp com o código do autenticador ou de recuperação; sem ele, 428) e talk.access. Quem precisa
+        configurar o 2FA configura no ERP (403). A resposta é a mesma de /talk/staff/login, com session_key.
+      security: [{ talkIntegration: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [login, password], properties: { login: { type: string, description: e-mail ou CPF }, password: { type: string }, otp: { type: [string, 'null'] }, ip: { type: [string, 'null'] } } } } }
+      responses:
+        '200': { description: Funcionário (igual a /talk/staff/login), content: { application/json: { schema: { type: object } } } }
+        '401': { description: Credenciais inválidas ou sem talk.access (invalid_credentials), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Token sem staff.login, ou 2FA obrigatório ainda não configurado, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '428': { description: Falta o código do 2FA (otp_required), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429': { description: Muitas tentativas, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /talk/staff/handoff:
+    post:
+      operationId: talkStaffHandoff
+      tags: [Talk]
+      summary: Troca de ambiente a partir do Talk (ADR 0759, staff.login)
+      description: >-
+        Com a session_key do login do Talk, o ERP emite o mesmo código de uso único (60 s) do alternador do ERP para o
+        ambiente pedido e devolve o endereço /ambiente/entrar do ambiente no host certo. erp_web_url é o endereço do ERP
+        que o navegador usa (erp.<domínio> ou host único; nunca host interno). O ambiente confere a permissão de novo.
+        Chave vencida ou errada, ambiente sem permissão, talk ou endereço inválido = 404.
+      security: [{ talkIntegration: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [session_key, environment, erp_web_url], properties: { session_key: { type: string, pattern: '^[a-f0-9]{64}$' }, environment: { type: string, example: erp }, erp_web_url: { type: string, example: 'https://erp.connectcondominios.com.br' } } } } }
+      responses:
+        '200': { description: Endereço para o navegador, content: { application/json: { schema: { type: object, properties: { data: { type: object, required: [url], properties: { url: { type: string } } } } } } } }
+        '401': { description: Token ausente ou inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Token sem o escopo staff.login, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: Troca recusada, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429': { description: Muitas trocas (60 por minuto por IP), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /talk/staff:
     get:
       operationId: talkStaffList

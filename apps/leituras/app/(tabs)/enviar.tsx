@@ -2,7 +2,8 @@ import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useWork } from '../../src/lib/WorkContext';
-import { formatReading, KIND_LABEL } from '../../src/lib/reading';
+import { formatReading, KIND_LABEL, parseReading } from '../../src/lib/reading';
+import { count } from '../../src/lib/format';
 import { colors, space } from '../../src/theme';
 import { dialog } from '../../src/ui/Dialog';
 import { Body, Button, Empty, IconRow, Screen } from '../../src/ui/kit';
@@ -43,11 +44,11 @@ export default function Enviar() {
   }
 
   return (
-    <Screen title="Enviar" subtitle={items.length > 0 ? `${items.length} leitura(s) guardada(s) no celular` : undefined} tab>
+    <Screen title="Enviar" subtitle={items.length > 0 ? `${items.length === 1 ? '1 leitura guardada' : `${items.length} leituras guardadas`} no celular` : undefined} tab>
       {items.length === 0 ? <Empty text="Tudo enviado. As leituras conferidas vão sozinhas para o ERP." /> : null}
       {failed.length > 0 ? (
         <Body muted style={styles.note}>
-          {failed.length} leitura(s) voltaram do ERP com um aviso. Toque para corrigir ou apagar.
+          {failed.length === 1 ? '1 leitura voltou' : `${failed.length} leituras voltaram`} do ERP com um aviso. Toque para corrigir ou apagar.
         </Body>
       ) : null}
       {items.map((i) => (
@@ -57,14 +58,14 @@ export default function Enviar() {
           tint={i.error ? colors.danger : colors.info}
           bg={i.error ? colors.dangerSoft : colors.infoSoft}
           title={`${i.unitLabel} · ${KIND_LABEL[i.kind]}`}
-          subtitle={i.error ?? `${i.condominium.name} · ${i.input.reading} (${formatReading(i.consumption)} de consumo)${i.photoUri ? ' · com foto' : ''}`}
+          subtitle={i.error ?? `${i.condominium.name} · ${formatReading(parseReading(i.input.reading))} (${formatReading(i.consumption)} de consumo)${i.photoUri ? ' · com foto' : ''}`}
           onPress={() => void act(i.key, i.input.meter_id, !!i.error)}
           right={i.flagged ? <Tag text="fora do normal" tone="warning" /> : undefined}
         />
       ))}
       {items.length > 0 ? (
         <View style={{ gap: space[3] }}>
-          <Button title={`Enviar ${items.length} leitura(s) ao ERP`} onPress={() => void sendAll()} busy={sending} />
+          <Button title={`Enviar ${count(items.length, 'leitura', 'leituras')} ao ERP`} onPress={() => void sendAll()} busy={sending} />
           <Body muted style={styles.note}>Sem internet, as leituras continuam guardadas e vão quando a conexão voltar.</Body>
         </View>
       ) : null}
