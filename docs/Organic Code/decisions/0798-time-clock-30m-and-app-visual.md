@@ -2,7 +2,7 @@
 
 - Status: Aceito
 - Data: 07/12/2026
-- Versões: ERP 1.9.57 (1.9.54 a 1.9.56 estão na main e em PRs abertos) e app Ponto 1.2.0
+- Versões: ERP 1.9.59 (1.9.54 a 1.9.58 estão na main e em PRs abertos) e app Ponto 1.2.0
 
 ## Contexto
 
