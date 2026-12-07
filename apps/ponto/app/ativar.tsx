@@ -11,7 +11,7 @@ import { Button, Field } from '../src/ui/kit';
 const BACKGROUND = require('../assets/intro-background.jpg');
 
 /**
- * Ativar o celular (ADR 0697; visual ADR 0794): CPF e o código de 6 números que o gestor gerou no ERP, em quadrinhos.
+ * Ativar o celular (ADR 0697; visual ADR 0798): CPF e o código de 6 números que o gestor gerou no ERP, em quadrinhos.
  * Um campo só por baixo dos quadrinhos, para o iPhone sugerir o código e colar de uma vez. Vale uma vez, por 24 horas.
  */
 export default function Ativar() {

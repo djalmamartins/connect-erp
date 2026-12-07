@@ -10,7 +10,7 @@ import { groupByDay, matchReceipt, receiptKinds, shortDay } from '../../src/lib/
 import { colors, fonts, space } from '../../src/theme';
 import { Empty, ErrorBox, Loading, Screen } from '../../src/ui/kit';
 
-/** Comprovantes das marcações mais recentes (até 60), separados por dia, com busca por dia ou NSR (ADR 0794). */
+/** Comprovantes das marcações mais recentes (até 60), separados por dia, com busca por dia ou NSR (ADR 0798). */
 export default function Comprovantes() {
   const { api } = useAuth();
   const { data, error, loading, refreshing, reload } = useResource(() => api.receipts(), []);

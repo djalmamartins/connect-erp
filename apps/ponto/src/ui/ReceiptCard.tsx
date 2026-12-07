@@ -7,7 +7,7 @@ import { colors, fonts, space } from '../theme';
 
 /**
  * Comprovante da marcação (Portaria 671): empregador com CNPJ e endereço, local, pessoa com CPF, data e hora, NSR e o
- * código de conferência. Visual da ADR 0794: hora grande, aro dourado e o código numa caixa à parte.
+ * código de conferência. Visual da ADR 0798: hora grande, aro dourado e o código numa caixa à parte.
  */
 export function ReceiptCard({ receipt, kind }: { receipt: Receipt; kind?: string }) {
   const method = receipt.method === 'qr' ? 'QR da portaria' : receipt.method === 'adjustment' ? 'ajuste aprovado' : 'GPS';

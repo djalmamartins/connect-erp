@@ -15,7 +15,7 @@ import { dialog } from '../src/ui/Dialog';
 import { Button, Field, Screen } from '../src/ui/kit';
 
 /**
- * Pedido de ajuste (ADR 0697; visual ADR 0794): incluir a marcação que faltou ou desconsiderar uma errada. Os últimos
+ * Pedido de ajuste (ADR 0697; visual ADR 0798): incluir a marcação que faltou ou desconsiderar uma errada. Os últimos
  * dias em botões (com o que já foi batido), a hora grande e motivos prontos. O gestor aprova no ERP e a marcação
  * original nunca é apagada. Desconsiderar abre a partir de uma marcação tocada no Mês (?punch=ID); ?dia= já escolhe o dia.
  */

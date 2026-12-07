@@ -62,7 +62,7 @@ final class TimeClockRulesTest extends TestCase
     {
         self::assertSame(30, TimeClockRules::radius(5));
         self::assertSame(300, TimeClockRules::radius(2000));
-        self::assertSame(30, TimeClockRules::radius(null), 'Raio padrão do ponto: 30 m (ADR 0794).');
+        self::assertSame(30, TimeClockRules::radius(null), 'Raio padrão do ponto: 30 m (ADR 0798).');
         self::assertSame(30, TimeClockRules::DEFAULT_RADIUS_M);
         self::assertSame(150, TimeClockRules::radius('150'));
     }

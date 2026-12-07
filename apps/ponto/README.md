@@ -10,7 +10,7 @@ interno** (decisão do Djalma, 28/11/2026): o registro no INPI e a assinatura IC
 2. No app, a pessoa digita o CPF e o código. O celular recebe um token (o banco guarda só o sha256). Um celular por
    pessoa: ativar outro desliga o anterior.
 3. **Bater o ponto**: o celular pede Face ID, digital ou a senha do aparelho (a biometria não sai do celular), lê o
-   GPS e manda. O servidor aceita só no local de trabalho (30 m do prédio ou do escritório + folga de até 30 m pela precisão do GPS, ADR 0794) e recusa local falso
+   GPS e manda. O servidor aceita só no local de trabalho (30 m do prédio ou do escritório + folga de até 30 m pela precisão do GPS, ADR 0798) e recusa local falso
    (`mocked` do Android), GPS com precisão pior que 100 m e marcação longe. Recusa vira tentativa (90 dias).
 4. **QR code da portaria**: quando o GPS falha dentro do prédio. Só vale a até 300 m do prédio.
 5. **Sem internet**: a marcação fica no celular com a hora do aparelho e vai sozinha depois (até 7 dias). O

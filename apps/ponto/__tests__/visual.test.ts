@@ -2,7 +2,7 @@ import type { MonthDay, PunchBrief, Receipt } from '../src/api/ponto';
 import type { Waiting } from '../src/lib/queue';
 import { adjustDays, adjustKind, dayParts, duration, groupByDay, lastDayOf, matchReceipt, monthBars, receiptKinds, receiptText, shortDay, timeline, workedToday } from '../src/lib/visual';
 
-// Regras do visual novo do Ponto (ADR 0794).
+// Regras do visual novo do Ponto (ADR 0798).
 const P = (id: number, at: string, extra: Partial<PunchBrief> = {}): PunchBrief => ({ id, punched_at: `2026-12-07T${at}:00-03:00`, method: 'gps', offline: false, nsr: 1190 + id, ...extra });
 const R = (id: number, day: string, at: string, extra: Partial<Receipt> = {}): Receipt => ({
   id,

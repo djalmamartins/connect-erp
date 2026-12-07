@@ -17,7 +17,7 @@ function monthName(month: string): string {
 }
 
 /**
- * Espelho do mês (ADR 0794): total grande com barrinhas por dia, selos de dia sem saída e de ajuste esperando, e cada
+ * Espelho do mês (ADR 0798): total grande com barrinhas por dia, selos de dia sem saída e de ajuste esperando, e cada
  * dia numa linha. Tocar numa marcação pede para desconsiderar; no dia sem saída, "Pedir ajuste" já abre o dia.
  */
 export default function Mes() {

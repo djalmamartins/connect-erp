@@ -11,7 +11,7 @@ import { Button, Screen } from '../../src/ui/kit';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
-/** Conta (ADR 0794): cartão roxo da pessoa, onde vale o ponto com o raio desenhado, este celular e sair. */
+/** Conta (ADR 0798): cartão roxo da pessoa, onde vale o ponto com o raio desenhado, este celular e sair. */
 export default function Conta() {
   const { me, logout } = useAuth();
   const { queue } = usePunch();

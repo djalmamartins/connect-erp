@@ -1,8 +1,8 @@
-# ADR 0794 — Ponto a 30 m do local e visual novo do app Connect Ponto
+# ADR 0798 — Ponto a 30 m do local e visual novo do app Connect Ponto
 
 - Status: Aceito
 - Data: 07/12/2026
-- Versões: ERP 1.9.55 (1.9.54 está nos PRs abertos #927 e #929) e app Ponto 1.2.0
+- Versões: ERP 1.9.57 (1.9.54 a 1.9.56 estão na main e em PRs abertos) e app Ponto 1.2.0
 
 ## Contexto
 

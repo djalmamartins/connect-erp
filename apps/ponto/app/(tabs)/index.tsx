@@ -53,7 +53,7 @@ function useClock(): Date {
 
 const two = (n: number) => String(n).padStart(2, '0');
 
-/** Tela do ponto (ADR 0794): cartão roxo com o local, a hora e o botão; embaixo, o dia em linha do tempo. */
+/** Tela do ponto (ADR 0798): cartão roxo com o local, a hora e o botão; embaixo, o dia em linha do tempo. */
 export default function Ponto() {
   const { me, refresh } = useAuth();
   const { punch, busy, queue, sendWaiting } = usePunch();

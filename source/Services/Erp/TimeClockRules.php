@@ -29,7 +29,7 @@ final class TimeClockRules
     public const MAX_TOLERANCE_M = 30.0;
     public const MIN_RADIUS_M = 30;
     /**
-     * Raio do ponto: 30 m (decisão do Djalma, 07/12/2026, ADR 0794). Nos prédios vale sempre este raio; o raio de
+     * Raio do ponto: 30 m (decisão do Djalma, 07/12/2026, ADR 0798). Nos prédios vale sempre este raio; o raio de
      * condominium_geolocations é da vistoria e do app Leituras (150 m) e não alarga o ponto. O escritório começa nele.
      */
     public const DEFAULT_RADIUS_M = 30;

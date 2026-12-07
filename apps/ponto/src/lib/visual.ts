@@ -3,7 +3,7 @@ import { dmy, hm, localHm } from './clock';
 import type { Waiting } from './queue';
 
 /**
- * Regras puras do visual novo do Connect Ponto (ADR 0794). Só mostram: quem aceita, recusa ou soma horas de verdade
+ * Regras puras do visual novo do Connect Ponto (ADR 0798). Só mostram: quem aceita, recusa ou soma horas de verdade
  * é o servidor (TimeClockRules). O total de hoje aqui é uma conta de olho, até a última batida.
  */
 

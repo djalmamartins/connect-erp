@@ -70,7 +70,7 @@ final class TimeClockIntegrationTest extends TestCase
         $me = $this->clock->me($session);
         self::assertSame('in', $me['next']);
         self::assertSame(['condo:' . $this->alpha], array_column($me['places'], 'key'));
-        self::assertSame([30], array_column($me['places'], 'radius_m'), 'O ponto vale a 30 m do prédio, não no raio da vistoria (ADR 0794).');
+        self::assertSame([30], array_column($me['places'], 'radius_m'), 'O ponto vale a 30 m do prédio, não no raio da vistoria (ADR 0798).');
 
         $receipt = $this->clock->punch($session, $this->at(self::LAT + 0.0001, self::LNG));
         self::assertSame(1, $receipt['nsr']);

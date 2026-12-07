@@ -8,7 +8,7 @@ import { Body, Button, Screen } from '../src/ui/kit';
 import { ReceiptCard } from '../src/ui/ReceiptCard';
 
 /**
- * Comprovante logo depois de bater o ponto (novo=1) ou aberto da lista (ADR 0794): check verde, "Saída registrada" e
+ * Comprovante logo depois de bater o ponto (novo=1) ou aberto da lista (ADR 0798): check verde, "Saída registrada" e
  * o cartão do comprovante. Compartilhar manda o texto do comprovante pelo menu do celular (WhatsApp, e-mail).
  */
 export default function Comprovante() {
