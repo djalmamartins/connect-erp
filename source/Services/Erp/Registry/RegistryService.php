@@ -1045,6 +1045,9 @@ final class RegistryService
         $errors = [];
         foreach ($definition['unique'] as $rule) {
             $where = ['deleted_at IS NULL'];
+            if (isset($rule['where'])) {
+                $where[] = $rule['where'];   // condição fixa da definição (ex.: só relógios ativos, ADR 0792), nunca dado do usuário
+            }
             $params = [];
             $complete = true;
             // ADR 0688: 'unless' => campo bool. Marcado, não compara; os registros marcados não contam.

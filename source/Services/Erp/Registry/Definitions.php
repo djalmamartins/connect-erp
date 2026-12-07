@@ -890,7 +890,10 @@ final class Definitions
                 'initial_reading' => ['label' => 'Leitura inicial', 'type' => 'decimal', 'scale' => 3, 'min' => 0, 'max_value' => 999999999.999, 'span' => 4, 'hint' => 'Vazio = 0'],
                 'notes' => $notesField,
             ],
-            'unique' => [['fields' => ['condominium_id', 'kind', 'number'], 'message' => 'Já existe um relógio deste tipo com este número no condomínio.']],
+            'unique' => [['fields' => ['condominium_id', 'kind', 'number'], 'message' => 'Já existe um relógio deste tipo com este número no condomínio.'],
+                // ADR 0792 (Djalma: "não pode cobrar dobrado"): um relógio ativo por unidade e tipo. Troca = inativar o antigo.
+                ['fields' => ['unit_id', 'kind'], 'where' => "status = 'active'",
+                    'message' => 'Esta unidade já tem um relógio ativo deste tipo. Para trocar o relógio, inative o antigo antes (assim a unidade não é cobrada duas vezes).']],
             'title' => 'number',
             'order' => 'number',
         ];

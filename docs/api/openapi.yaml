@@ -1933,6 +1933,32 @@ paths:
         '419': { $ref: '#/components/responses/CsrfInvalid' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
 
+  /bank-charges/issuable:
+    get:
+      operationId: listIssuableEntries
+      summary: Contas a receber em aberto e sem boleto para "Emitir boleto", uma por unidade com a soma do que vai junto (ADR 0792)
+      security: [{ session: [] }]
+      parameters:
+        - { name: condominium_id, in: query, required: true, schema: { type: integer } }
+        - { name: q, in: query, schema: { type: string }, description: 'Descrição, competência ou unidade' }
+      responses:
+        '200': { description: '{ data: [{ id, unit_id, unit_label, description, competence, due_on, amount_cents (com as acompanhantes), bundled[{ id, description, amount_cents }] }] }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { description: 'Condomínio fora do escopo' }
+  /bank-charges/units:
+    post:
+      operationId: issueBankChargesForUnits
+      summary: Boletos das unidades marcadas na Prévia da cobrança, um por unidade, em lotes (erp.bank_charges.manage, ADR 0792)
+      security: [{ session: [], csrf: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [condominium_id, competence, unit_ids, bank_account_id], properties: { condominium_id: { type: integer }, competence: { type: string, pattern: '^\\d{4}-\\d{2}$' }, unit_ids: { type: array, items: { type: integer } }, bank_account_id: { type: integer }, limit: { type: integer, default: 20, maximum: 50 } } } } }
+      responses:
+        '200': { description: '{ data: { processed[{ entry_id, unit_label, charge_id, our_number, amount_cents, status, status_label, error }], counts{ registered, pending, rejected }, remaining, skipped_rejected } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { description: 'Competência inválida, nenhuma unidade ou conta bancária de outro condomínio' }
   /bank-charges:
     get:
       operationId: listBankCharges
