@@ -59,7 +59,9 @@ final class ClientIpTest extends TestCase
     public function testBankWebhookChecksTheIpListBeforeReadingTheBody(): void
     {
         $source = (string)file_get_contents(__DIR__ . '/../../../source/Controllers/Api/V1/BankWebhook.php');
-        $check = strpos($source, "ClientIp::allowed(ClientIp::resolve(), (string)(getenv('BANK_WEBHOOK_ALLOWED_IPS')");
+        $check = strpos($source, '!ClientIp::allowed($ip, $allowedIps)');
+        self::assertStringContainsString('$ip = ClientIp::resolve();', $source);
+        self::assertStringContainsString("getenv('BANK_WEBHOOK_ALLOWED_IPS')", $source);
         self::assertNotFalse($check, 'webhook do banco sem a lista de IPs (ADR 0360)');
         self::assertLessThan(strpos($source, 'php://input'), $check);
         self::assertLessThan(strpos($source, '(new BankWebhooks())->receive('), $check);
