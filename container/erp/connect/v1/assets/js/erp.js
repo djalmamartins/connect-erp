@@ -1372,6 +1372,66 @@
     });
   });
 
+  /* CN-025 (ADR 0792): marcar as unidades conferidas na Prévia e emitir os boletos de uma vez, um por unidade. */
+  $$('[data-erp-billing-issue]').forEach(function (root) {
+    var call = apiClient(root);
+    var dialog = $('#billing-issue', root);
+    var form = dialog && $('[data-billing-issue-form]', dialog);
+    var open = $('[data-billing-issue-open]', root);
+    var all = $('[data-billing-issue-all]', root);
+    if (!form || !open) return;
+    var accounts = $('[data-billing-issue-accounts]', form);
+    var progress = $('[data-billing-issue-progress]', form);
+    var boxes = $$('[data-billing-issue-unit]', root).filter(function (b) { return !b.disabled; });
+    var chosen = function () { return boxes.filter(function (b) { return b.checked; }).map(function (b) { return parseInt(b.value, 10); }); };
+    var sync = function () {
+      var n = chosen().length;
+      $('[data-billing-issue-count]', open).textContent = String(n);
+      open.disabled = n === 0;
+      if (all) { all.checked = n > 0 && n === boxes.length; all.indeterminate = n > 0 && n < boxes.length; all.disabled = boxes.length === 0; }
+    };
+    boxes.forEach(function (b) { b.addEventListener('change', sync); });
+    if (all) all.addEventListener('change', function () { boxes.forEach(function (b) { b.checked = all.checked; }); sync(); });
+    sync();
+    open.addEventListener('click', function () {
+      progress.innerHTML = '';
+      $('[data-billing-issue-label]', form).textContent = chosen().length + ' unidade(s) marcada(s).';
+      loadBankAccounts(call, root.getAttribute('data-accounts-api'), parseInt(root.getAttribute('data-condominium') || '0', 10), accounts);
+      openDialog(dialog);
+    });
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+      var button = $('[type="submit"]', form);
+      var units = chosen();
+      var totals = { registered: 0, pending: 0, rejected: 0 };
+      var refused = [];
+      var skipped = 0;
+      busy(button, true);
+      var show = function (remaining, done) {
+        progress.innerHTML = '<p><strong>' + totals.registered + '</strong> registrado(s) · ' + totals.pending + ' aguardando banco · ' + totals.rejected + ' recusado(s)' +
+          (done ? '' : ' · faltam ' + remaining + '…') + (done && skipped ? ' · ' + skipped + ' com boleto recusado antes (emita pela tela Boletos)' : '') + '</p>' +
+          (refused.length ? '<ul class="erp-muted">' + refused.map(function (r) { return '<li>' + esc(r.unit_label) + ': ' + esc(r.error || 'recusado') + '</li>'; }).join('') + '</ul>' : '');
+      };
+      var step = function () {
+        call('POST', root.getAttribute('data-api'), { condominium_id: parseInt(root.getAttribute('data-condominium'), 10), competence: root.getAttribute('data-competence'),
+          unit_ids: units, bank_account_id: parseInt(accounts.value, 10), limit: 20 })
+          .then(function (json) {
+            var d = json.data || {};
+            ['registered', 'pending', 'rejected'].forEach(function (k) { totals[k] += (d.counts && d.counts[k]) || 0; });
+            (d.processed || []).forEach(function (r) { if (r.status === 'rejected') refused.push(r); });
+            skipped = d.skipped_rejected || 0;
+            if ((d.processed || []).length && d.remaining > 0) { show(d.remaining, false); step(); return; }
+            show(0, true);
+            busy(button, false);
+            toast(totals.registered + totals.pending ? 'Boletos emitidos: ' + (totals.registered + totals.pending) + '.' : 'As unidades marcadas já têm boleto.', totals.rejected ? 'warning' : 'success');
+          })
+          .catch(function (error) { busy(button, false); show(0, true); toast(error.message, 'danger'); });
+      };
+      step();
+    });
+  });
+
   /* AP-032: faturas da cobrança pela API /api/v1/invoices (ADR 0033) ------------------ */
   $$('[data-erp-invoices]').forEach(function (root) {
     var api = root.getAttribute('data-api');
@@ -1797,18 +1857,16 @@
       entries.innerHTML = '<option value="">' + (id ? 'Carregando…' : 'Escolha o condomínio') + '</option>';
       if (!id) return;
       var q = search.value.trim();
-      // Teste do manual 10.10: cada conta mostra a unidade primeiro, para achar a certa sem abrir o lançamento.
-      var units = root.getAttribute('data-units-api') ? call('GET', root.getAttribute('data-units-api') + '?condominium_id=' + id + '&per_page=500').catch(function () { return { data: [] }; }) : Promise.resolve({ data: [] });
-      Promise.all([call('GET', root.getAttribute('data-entries-api') + '?type=receita&status=active&condominium_id=' + id + (q ? '&q=' + encodeURIComponent(q) : '')), units])
-        .then(function (both) {
-          var json = both[0];
-          var labels = {};
-          (both[1].data || []).forEach(function (unit) { labels[unit.id] = unit.label; });
-          var list = (json.data || []).filter(function (entry) { return !entry.paid_on; });
+      // Teste do manual 10.10: a unidade primeiro. ADR 0792: a conta da fatura já vem com a água, o gás e o rateio
+      // somados (um boleto só por unidade); o que vai junto não aparece sozinho.
+      call('GET', root.getAttribute('data-issuable-api') + '?condominium_id=' + id + (q ? '&q=' + encodeURIComponent(q) : ''))
+        .then(function (json) {
+          var list = json.data || [];
           entries.innerHTML = '<option value="">' + (list.length ? 'Escolha' : 'Nenhuma conta a receber em aberto') + '</option>' + list.map(function (entry) {
             var due = entry.due_on ? entry.due_on.slice(8, 10) + '/' + entry.due_on.slice(5, 7) + '/' + entry.due_on.slice(0, 4) : '';
-            var unit = entry.unit_id && labels[entry.unit_id] ? 'Unidade ' + labels[entry.unit_id] + ' · ' : '';
-            return '<option value="' + entry.id + '">' + esc(unit + entry.description + ' · vence ' + due + ' · ' + brl(entry.amount_cents || 0)) + '</option>';
+            var unit = entry.unit_label ? 'Unidade ' + entry.unit_label + ' · ' : '';
+            var extra = (entry.bundled || []).length ? ' + ' + entry.bundled.map(function (b) { return (b.description || '').split(' ')[0]; }).join(' + ') : '';
+            return '<option value="' + entry.id + '">' + esc(unit + entry.description + extra + ' · vence ' + due + ' · ' + brl(entry.amount_cents || 0)) + '</option>';
           }).join('');
         })
         .catch(function (error) { entries.innerHTML = '<option value="">Contas a receber indisponíveis</option>'; toast(error.message, 'danger'); });
