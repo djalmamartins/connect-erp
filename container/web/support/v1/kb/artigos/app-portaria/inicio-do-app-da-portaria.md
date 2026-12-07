@@ -18,11 +18,11 @@ rota: /
 legenda: Início no celular
 1: text=Chegou visitante >> nth=0 | Visitante, prestador ou entregador
 2: text=Chegou encomenda >> nth=0 | Registrar uma encomenda
-3: text=Registrar ocorrência >> nth=0 | Vira chamado para a administração
+3: text="Ocorrência" >> nth=0 | Vira chamado para a administração
 4: text=Achados e perdidos >> nth=0 | Guardar e devolver objetos
 ```
 
-No tablet deitado, a mesma tela mostra tudo lado a lado:
+No tablet deitado, o turno e os botões ficam numa coluna vinho à esquerda, e o resto à direita, sem precisar rolar. Ali aparece também quem está no prédio agora:
 
 ```tela app-portaria-inicio-tablet
 app: portaria
@@ -33,11 +33,12 @@ legenda: Início no tablet do balcão
 
 ## O que tem no Início
 
-- **Chegou visitante** e **Chegou encomenda**: os dois botões mais usados, sempre no alto.
-- **Registrar ocorrência** e **Achados e perdidos**.
-- **Números do dia**: visitas previstas, visitantes no prédio agora, encomendas na portaria e ocorrências abertas.
-- **Encomendas esperando há mais tempo**: as que estão paradas há 5 dias ou mais ficam em destaque.
-- **Reservas de hoje**: salão, churrasqueira, com o horário e a unidade.
-- **Livro da portaria**: os últimos recados entre os turnos.
+- **No alto, em vinho**: o prédio, o cumprimento e desde quando o turno está aberto (e a hora em que fecha sozinho).
+- **Chegou visitante** e **Chegou encomenda**: os dois botões mais usados, lado a lado.
+- **Ocorrência** e **Achados e perdidos**, em botões menores.
+- **Números do dia**, numa faixa só: no prédio agora, visitas previstas, encomendas na portaria e ocorrências abertas. Toque num número para abrir a aba dele.
+- **Precisa de atenção**: as encomendas paradas há 5 dias ou mais, em amarelo, com o número da unidade em destaque.
+- **Hoje no condomínio**: as reservas do dia (salão, churrasqueira), com o horário e a unidade.
+- **Último recado do livro**: o recado mais novo entre os turnos. Toque para abrir a aba **Turno**.
 
 Embaixo ficam as abas **Início**, **Visitas**, **Encomendas** e **Turno**.

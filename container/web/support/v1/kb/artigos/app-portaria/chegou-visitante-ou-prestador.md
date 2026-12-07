@@ -14,14 +14,14 @@ rascunho: nao
 
 ## 1. Procure a unidade
 
-Toque em {{Chegou visitante}}. Digite o número, o bloco ou o nome do morador.
+Toque em {{Chegou visitante}}. Digite o número, o bloco ou o nome do morador. As unidades aparecem em quadrados, separadas por andar, com o número grande.
 
 ```tela app-portaria-buscar-unidade
 app: portaria
 rota: /buscar
 legenda: Visita para qual unidade?
 1: input >> nth=0 | Número, bloco ou nome do morador
-2: text=Bloco A · Apto 104 | Toque na unidade
+2: [aria-label="Bloco A · Apto 104"] | Toque na unidade (o número grande, o bloco embaixo)
 ```
 
 ## 2. Confira e registre a entrada
@@ -29,31 +29,32 @@ legenda: Visita para qual unidade?
 ```tela app-portaria-unidade
 app: portaria
 rota: /unidade/1104
-legenda: Unidade com quem mora, avisos e o formulário de entrada
-1: text=Quem mora | Primeiro nome de quem mora
-2: text=Não deixar entrar | Pessoas bloqueadas pela unidade
-3: text=Previsto hoje: Marcos Pereira (eletricista) | Visita que o morador avisou pelo app
-4: text="Visitante" | Tipo: Visitante, Prestador ou Entregador
+legenda: Unidade com quem mora, avisos e quem chegou
+1: text=Mora: Lúcia, Pedro, Júlia | Primeiro nome de quem mora
+2: text=Não deixar entrar: Ex-inquilino Paulo R. | Pessoas bloqueadas pela unidade
+3: text=Marcos Pereira (eletricista) | Visita que o morador avisou pelo app
+4: [aria-label="Visitante"] | Tipo: Visitante, Prestador ou Entregador
+5: text=Escolha quem chegou | O botão fica fixo no pé da tela
 ```
 
 A tela da unidade mostra, nesta ordem:
 
-- **Quem mora**: só o primeiro nome de cada morador.
-- **Não deixar entrar**: quem a unidade bloqueou. Não libere.
-- **Previsto hoje**: quem o morador avisou pelo app. Toque para preencher a entrada com os dados dessa visita.
-- **Autorizado**: quem tem entrada liberada, como a diarista.
+- **Mora**: só o primeiro nome de cada morador, embaixo do número da unidade.
+- **Não deixar entrar**, em vermelho: quem a unidade bloqueou. Não libere.
+- **Quem chegou?**: quem o morador avisou para hoje (selo verde **Prevista hoje**), quem tem entrada liberada (como a diarista, **Autorizada sempre**) e **Outra pessoa**.
 
 Depois:
 
-1. Escolha **Quem é**: Visitante, Prestador ou Entregador.
-2. Preencha o **nome**. Documento e placa são opcionais: preencha só quando o condomínio pedir.
-3. Toque em registrar a entrada. A visita prevista fica como realizada.
+1. Toque em quem chegou. O cartão fica marcado com um visto verde. Se for outra pessoa, toque em **Outra pessoa** e escreva o nome.
+2. Escolha o tipo: Visitante, Prestador ou Entregador.
+3. Documento, placa e observação ficam recolhidos: toque na linha para abrir, só quando o condomínio pedir.
+4. Toque no botão do pé da tela, **Registrar entrada de** (o nome). A visita prevista fica como realizada.
 
 > Na dúvida, interfone para a unidade antes de liberar.
 
 ## 3. Marque a saída
 
-Na aba **Visitas**, a lista **No prédio agora** mostra quem entrou e ainda não saiu. Toque em {{Saiu}} quando a pessoa for embora.
+Na aba **Visitas**, a lista **No prédio agora** mostra quem entrou e ainda não saiu. Toque em {{Saiu}} quando a pessoa for embora. Sobe uma folha com a hora em que entrou, a hora de agora e quanto tempo ficou; confirme em **Marcar saída**.
 
 ```tela app-portaria-visitas
 app: portaria

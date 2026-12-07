@@ -56,3 +56,45 @@ describe('textos da portaria', () => {
     expect(timeOf(null)).toBe('');
   });
 });
+
+describe('visual novo (ADR 0795)', () => {
+  const { unitShort, unitRest, floorOf, groupByFloor, initials, shiftProgress, duration, timeInside } = require('../src/lib/portaria');
+
+  it('tira o número da unidade para o quadrado', () => {
+    expect(unitShort('Apto 402')).toBe('402');
+    expect(unitShort('Bloco 2 · Apto 104')).toBe('104');
+    expect(unitShort('Casa 3')).toBe('3');
+    expect(unitShort('Loja 12A')).toBe('12A');
+    expect(unitShort('Portaria')).toBe('POR');
+    expect(unitRest('Bloco A · Apto 104')).toBe('Bloco A');
+    expect(unitRest('Apto 402')).toBe('');
+    expect(unitRest('Torre 2 - Sala 1203')).toBe('Torre 2');
+  });
+
+  it('agrupa por andar, do mais alto para o térreo', () => {
+    expect(floorOf('Apto 1201')).toEqual({ key: 12, label: '12º andar' });
+    expect(floorOf('Casa 3').label).toBe('Outras');
+    expect(floorOf('Bloco 2 · Apto 104').label).toBe('1º andar');
+    const groups = groupByFloor([{ label: 'Apto 101' }, { label: 'Casa 2' }, { label: 'Apto 402' }, { label: 'Apto 401' }]);
+    expect(groups.map((g: { label: string }) => g.label)).toEqual(['4º andar', '1º andar', 'Outras']);
+    expect(groups[0].items.map((i: { label: string }) => i.label)).toEqual(['Apto 402', 'Apto 401']);
+  });
+
+  it('iniciais e tempo de turno', () => {
+    expect(initials('José Raimundo Ferreira')).toBe('JR');
+    expect(initials('  rosângela ')).toBe('R');
+    expect(duration(100 * 60000)).toBe('1 h 40');
+    expect(duration(35 * 60000)).toBe('35 min');
+    expect(duration(120 * 60000)).toBe('2 h');
+    const p = shiftProgress('2026-12-07T06:00:00-03:00', '2026-12-07T20:00:00-03:00', new Date('2026-12-07T10:20:00-03:00'));
+    expect(p.elapsed).toBe('4 h 20');
+    expect(Math.round(p.ratio * 100)).toBe(31);
+    expect(shiftProgress('x', 'y').ratio).toBe(0);
+  });
+
+  it('tempo no prédio desde a entrada', () => {
+    const now = new Date(2026, 11, 7, 10, 20);
+    expect(timeInside('08:40', now)).toBe('1 h 40');
+    expect(timeInside('11:00', now)).toBe('');
+  });
+});
