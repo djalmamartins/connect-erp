@@ -346,6 +346,16 @@ return [
         'tabs' => [],
         'kpis' => [],
     ],
+    'CN-025' => [
+        'kind' => 'report',
+        'entity' => 'unidade',
+        'gender' => 'a',
+        'columns' => ['Unidade:text', 'Fatura:money', 'Água:money', 'Total:money', 'Mês anterior:money'],
+        'fields' => [],
+        'filters' => ['condo'],
+        'tabs' => [],
+        'kpis' => [],
+    ],
     'CN-002' => [
         'kind' => 'list',
         'entity' => 'centro de custo',

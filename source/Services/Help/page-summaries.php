@@ -677,16 +677,16 @@ return [
                 'title' => 'Conferir e emitir',
             ],
             [
+                'id' => 'agua-gas-e-energia',
+                'title' => 'Água, gás e energia',
+            ],
+            [
                 'id' => 'gerar-todos-os-boletos-de-uma-vez',
                 'title' => 'Gerar todos os boletos de uma vez',
             ],
             [
                 'id' => 'boleto-pago-com-atraso',
                 'title' => 'Boleto pago com atraso',
-            ],
-            [
-                'id' => 'como-usar',
-                'title' => 'Como usar',
             ],
         ],
     ],
@@ -849,6 +849,10 @@ return [
         'artigo' => 'leituras',
         'topicos' => [
             [
+                'id' => 'faturar-um-boleto-so-por-unidade',
+                'title' => 'Faturar: um boleto só por unidade',
+            ],
+            [
                 'id' => 'outros-botoes-da-tela',
                 'title' => 'Outros botões da tela',
             ],
@@ -869,6 +873,14 @@ return [
             [
                 'id' => 'como-cadastrar',
                 'title' => 'Como cadastrar',
+            ],
+            [
+                'id' => 'tarifa-fixa',
+                'title' => 'Tarifa fixa',
+            ],
+            [
+                'id' => 'gas-vendido-por-kg-conversor-para-m3',
+                'title' => 'Gás vendido por kg: conversor para m³',
             ],
             [
                 'id' => 'como-as-faixas-se-encadeiam',
@@ -3587,6 +3599,36 @@ return [
             [
                 'id' => 'teste-e-producao',
                 'title' => 'Teste e produção',
+            ],
+        ],
+    ],
+    'CN-025' => [
+        'faz' => 'Quanto cada unidade vai pagar no mês, com cada fatura, a água, o gás e as cobranças extras, o que já foi emitido e o que ainda falta emitir.',
+        'artigo' => 'previa-da-cobranca-do-mes',
+        'topicos' => [
+            [
+                'id' => 'os-numeros-do-topo',
+                'title' => 'Os números do topo',
+            ],
+            [
+                'id' => 'a-tabela-das-unidades',
+                'title' => 'A tabela das unidades',
+            ],
+            [
+                'id' => 'o-detalhe-da-unidade',
+                'title' => 'O detalhe da unidade',
+            ],
+            [
+                'id' => 'a-agua-nao-aparece-na-fatura',
+                'title' => 'A água não aparece na fatura',
+            ],
+            [
+                'id' => 'boleto-unico',
+                'title' => 'Boleto único',
+            ],
+            [
+                'id' => 'imprimir',
+                'title' => 'Imprimir',
             ],
         ],
     ],

@@ -1,5 +1,5 @@
 -- ADR 0789: os seis apps ligados de uma vez para o Expo Go, com a página de QR. ERP 1.9.53; a versão não passa da 1.9.
--- (1.9.51 e 1.9.52 ficam para os branches abertos da prévia da cobrança e do app Leituras.) Idempotente; versões manuais do Studio ficam.
+-- (1.9.51 é da prévia da cobrança; 1.9.52 fica para o branch aberto do app Leituras.) Idempotente; versões manuais do Studio ficam.
 INSERT INTO movesos_versions (product,version,name,notes,status,created_by,published_at) VALUES
 ('erp','1.9.53','Todos os apps no Expo Go de uma vez','Por que subiu: Melhoria pedida pelo Djalma.
 
