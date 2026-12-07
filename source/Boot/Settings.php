@@ -133,7 +133,7 @@ const VERSION_SUPPORT = "1.5.0"; // SAC (antigo Help Desk) e Central de Ajuda
 // Apps de celular, webmail e Talk em Studio > Versões (ADR 0729). O histórico de cada um vem da migration 20261129_2340.
 const VERSION_MORADOR = "1.5.1";
 const VERSION_MEUDIA = "1.6.0";
-const VERSION_SAC = "1.5.0";
+const VERSION_SAC = "1.6.0";
 const VERSION_LEITURAS = "1.3.0";
 const VERSION_PORTARIA = "1.1.0";
 const VERSION_PONTO = "1.1.0";

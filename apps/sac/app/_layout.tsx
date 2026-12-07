@@ -12,6 +12,7 @@ import { pushRoute } from '../src/lib/tickets';
 import { colors } from '../src/theme';
 import { DialogHost } from '../src/ui/Dialog';
 import { IntroSplash } from '../src/ui/IntroSplash';
+import { LockScreen } from '../src/ui/LockScreen';
 import { Loading } from '../src/ui/kit';
 
 configurePushDisplay();
@@ -39,6 +40,7 @@ function RootStack() {
   const { status } = useAuth();
   usePushNavigation(status === 'signedIn');
   if (status === 'loading') return <Loading />;
+  if (status === 'locked') return <LockScreen />;
   const signedIn = status === 'signedIn';
   return (
     <SacOutbox>
