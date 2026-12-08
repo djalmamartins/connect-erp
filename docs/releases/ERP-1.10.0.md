@@ -1,7 +1,7 @@
 # Connect ERP 1.10.0: primeira versão de produção
 
 Fechada em 08/12/2026 (ADR 0804). O número 1.10.0 foi escolhido pelo Djalma em 07/12 (ver
-`docs/process/RELEASE_PRODUCAO.md`). Base: main em ERP 1.9.68 (PR #942). O histórico de cada entrega fica em Studio › Versões e nas ADRs (`docs/decisions/README.md`).
+`docs/process/RELEASE_PRODUCAO.md`). Base: main em ERP 1.9.68 (PR #942), mais o que estava pronto em 08/12 (#881, #938, #939). O histórico de cada entrega fica em Studio › Versões e nas ADRs (`docs/decisions/README.md`).
 
 ## Versões que vão juntas
 
@@ -37,7 +37,11 @@ Fechada em 08/12/2026 (ADR 0804). O número 1.10.0 foi escolhido pelo Djalma em 
   urgência, e-mails do morador limitados aos cinco previstos.
 - **Documentos:** Disco Virtual com quem vê cada arquivo, nota fiscal do condomínio (CN-024, emissão só no regime
   regular), relatórios conferidos com os do sistema anterior e impressão no papel timbrado.
-- **Equipe:** Meu Dia por papel (rotinas, atrasadas, fim de semana e feriado), SAC com protocolo e chamados de todas as
+- **Envio dos boletos do mês:** Enviar aos moradores na Prévia da cobrança (e-mail e WhatsApp do Talk, aos poucos) e
+  Cobrança › Envio pelo WhatsApp (agendado, WhatsApp oficial, só para quem autorizou). O lado do Talk ainda precisa
+  ser feito para o WhatsApp sair.
+- **Equipe:** contas fixas no Meu Dia de quem está no checklist, com as previstas dos meses à frente e o aviso do
+  meio-dia; Meu Dia por papel (rotinas, atrasadas, fim de semana e feriado), SAC com protocolo e chamados de todas as
   origens, papéis Admin global, Gerente, Financeiro, Operador, Auxiliar administrativo, Atendente.
 - **Morador:** app web e app de celular com boletos, segunda via, Pix, chamados, ocorrências, reservas com aprovação do
   síndico, veículos, pets, documentos e convite em lista.
@@ -60,12 +64,11 @@ Fechada em 08/12/2026 (ADR 0804). O número 1.10.0 foi escolhido pelo Djalma em 
 ## Fora desta versão (próximas)
 
 - Apps nas lojas (por enquanto pelo Expo / instalação direta).
-- Pagamentos a fornecedores pelo banco (AP-031), Itaú e CNAB 240, Cora, Sicoob e CondoConta em produção.
+- Pagamentos a fornecedores pelo banco (AP-031), Itaú e CNAB 240, Cora, Sicoob e CondoConta (PR #727: falta o código
+  do banco e a credencial do sandbox).
 - NFS-e automática (etapas 2 e 3).
 - Talk dentro do ERP (fica no Raspberry Pi, ligado pela API).
 - Redesenho do Meu Dia no estilo Google (versão 2).
-- Envio dos boletos do mês por WhatsApp oficial e e-mail (PRs #938 e #939) e contas fixas no Meu Dia de quem está no
-  checklist (PR #881, a refazer como 1.10.1).
 
 ## Riscos e lacunas conhecidos
 
