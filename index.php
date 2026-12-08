@@ -85,6 +85,11 @@ $route->get("/talk/me", "Talk:me", null, \Source\Support\Middleware\TalkApiAuthe
 $route->post("/talk/billing-dispatches/claim", "Talk:billingDispatchClaim", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->post("/talk/billing-dispatches/{id}/results", "Talk:billingDispatchResults", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/billing-dispatches/{id}/items/{item}/pdf", "Talk:billingDispatchPdf", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
+// Envio dos boletos do mês pelo Talk (ADR 0801, escopo dispatches.write): pega os próximos no ritmo, devolve a situação, SAIR e PDF.
+$route->post("/talk/charge-dispatches/claim", "Talk:dispatchClaim", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
+$route->post("/talk/charge-dispatches/items/{id}/status", "Talk:dispatchStatus", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
+$route->get("/talk/charge-dispatches/items/{id}/pdf", "Talk:dispatchPdf", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
+$route->post("/talk/charge-dispatches/opt-out", "Talk:dispatchOptOut", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 // Login único (ADR 0359): o Talk troca o código do ERP pelo funcionário com talk.access e revalida de tempos em tempos.
 $route->post("/talk/staff/login", "Talk:staffLogin", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->post("/talk/staff/password-login", "Talk:staffPasswordLogin", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
@@ -185,6 +190,14 @@ $route->get("/billing-dispatches/preview", "BillingDispatches:preview", null, \S
 $route->get("/billing-dispatches/{id}", "BillingDispatches:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/billing-dispatches", "BillingDispatches:store", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/billing-dispatches/{id}/cancel", "BillingDispatches:cancel", null, \Source\Support\Middleware\ApiAuthenticated::class);
+// Enviar aos moradores (ADR 0801): envio dos boletos da competência pelo Talk (WhatsApp) e pela fila de e-mail, com andamento e reenvio.
+$route->get("/charge-dispatches", "ChargeDispatches:overview", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/charge-dispatches", "ChargeDispatches:store", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/charge-dispatches/{id}", "ChargeDispatches:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/charge-dispatches/{id}/pause", "ChargeDispatches:pause", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/charge-dispatches/{id}/resume", "ChargeDispatches:resume", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/charge-dispatches/{id}/cancel", "ChargeDispatches:cancel", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/charge-dispatches/items/{id}/retry", "ChargeDispatches:retry", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/bank-charges", "Banking:store", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/bank-charges/{id}", "Banking:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/bank-charges/{id}/refresh", "Banking:refresh", null, \Source\Support\Middleware\ApiAuthenticated::class);

@@ -5,7 +5,9 @@
  * Dados de MonthlyBillingPreview::build() (BillingPreviewScreens). ?unidade=ID abre o detalhe da unidade.
  * Imprimir pela base única (?imprimir=1, ADR 0635). ADR 0792: marcar as unidades e emitir os boletos de uma vez
  * ($previewCanIssue = erp.bank_charges.manage), um boleto único por unidade pela API /api/v1/bank-charges/units.
- * @var array $currentPage @var ?array $preview @var string $previewCompetence @var ?int $previewUnit @var ?int $previewContext @var ?string $previewError @var bool $previewCanIssue
+ * ADR 0801: "Enviar aos moradores" manda os boletos registrados por e-mail e pelo WhatsApp do Connect Talk, no ritmo das
+ * Configurações, com o andamento de cada unidade (API /api/v1/charge-dispatches; $previewCanDispatch = erp.bank_charges.view).
+ * @var array $currentPage @var ?array $preview @var string $previewCompetence @var ?int $previewUnit @var ?int $previewContext @var ?string $previewError @var bool $previewCanIssue @var bool $previewCanDispatch
  */
 use Source\Services\Erp\MonthlyBillingPreview;
 
@@ -16,6 +18,7 @@ $month = static fn (string $value): string => substr($value, 5, 2) . '/' . subst
 $date = static fn (?string $value): string => $value ? date('d/m/Y', (int)strtotime($value)) : '—';
 $link = static fn (array $params): string => $route . '?' . http_build_query($params);
 $previewCanIssue ??= false;
+$previewCanDispatch ??= false;
 ob_start(); ?>
     <button type="button" class="erp-btn" data-erp-print><?= $icon('printer', 'erp-icon--sm') ?>Imprimir</button>
 <?php $actions = (string)ob_get_clean();
@@ -126,5 +129,14 @@ $this->insert('components/layout/page-head', [
 </dialog>
 <?php endif; ?>
 </div>
+<?php if ($previewCanDispatch && $preview['units'] !== []): ?>
+<section class="erp-card" aria-labelledby="bp-dispatch" style="margin-top:16px" data-erp-charge-dispatch data-api="<?= $this->e(url('/api/v1/charge-dispatches')) ?>"
+    data-condominium="<?= (int)$preview['condominium_id'] ?>" data-competence="<?= $this->e($preview['competence']) ?>" data-can-manage="<?= $previewCanIssue ? '1' : '0' ?>">
+    <?= csrf_input() ?>
+    <div class="erp-card__head"><div><h2 id="bp-dispatch">Enviar aos moradores</h2><p>Os boletos registrados de <?= $this->e($month($preview['competence'])) ?> saem por e-mail e pelo WhatsApp do Connect Talk, juntos para cada unidade e aos poucos, para o WhatsApp não ser bloqueado.</p></div>
+        <?php if ($previewCanIssue): ?><div><button type="button" class="erp-btn erp-btn--primary" data-dispatch-start hidden><?= $icon('mail', 'erp-icon--sm') ?>Enviar aos moradores</button></div><?php endif; ?></div>
+    <div data-dispatch-body aria-live="polite"><p class="erp-muted">Carregando…</p></div>
+</section>
+<?php endif; ?>
 <p class="erp-muted" style="margin-top:12px">De onde vem: contas a receber da competência (faturas emitidas, leituras cobradas, cobranças extras, multas e acordos), faturas em preparação e leituras com valor ainda não cobradas (tarifa fixa mais o consumo; o relógio sem leitura no mês entra só com a tarifa fixa). Nada aqui gera cobrança: para emitir, use Faturas e Leituras.</p>
 <?php endif; ?>

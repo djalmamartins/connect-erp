@@ -1962,6 +1962,93 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { description: 'Competência inválida, nenhuma unidade ou conta bancária de outro condomínio' }
+  /charge-dispatches:
+    get:
+      operationId: chargeDispatchOverview
+      summary: Enviar aos moradores — boletos prontos para enviar e os envios da competência (erp.bank_charges.view, ADR 0801)
+      security: [{ session: [] }]
+      parameters:
+        - { name: condominium_id, in: query, required: true, schema: { type: integer } }
+        - { name: competence, in: query, required: true, schema: { type: string, pattern: '^\\d{4}-\\d{2}$' } }
+      responses:
+        '200': { description: '{ data: { competence, condominium_id, pace{ batch, every_seconds, from_hour, to_hour }, eligible{ charges, with_email, with_whatsapp, without_contact }, dispatches[{ id, status, status_label, created_at, created_by, finished_at, counts{ total, queued, processed, whatsapp_sent, whatsapp_failed, whatsapp_skipped, email_queued, cancelled } }] } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { description: Condomínio fora do escopo }
+        '422': { description: Competência inválida }
+    post:
+      operationId: startChargeDispatch
+      summary: Começa o envio dos boletos registrados e em aberto da competência que ainda não foram enviados (erp.bank_charges.manage)
+      description: >-
+        Um envio por condomínio e competência em andamento. O Connect Talk pega as unidades no ritmo das Configurações
+        (talk.dispatch_*) por /talk/charge-dispatches/claim; o e-mail "boleto disponível" (charge.ready) entra na fila do ERP
+        no mesmo momento.
+      security: [{ session: [], csrf: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [condominium_id, competence], properties: { condominium_id: { type: integer }, competence: { type: string, pattern: '^\\d{4}-\\d{2}$' } } } } }
+      responses:
+        '201': { description: 'O envio com items[] (mesmo formato de GET /charge-dispatches/{id})' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { description: Condomínio fora do escopo }
+        '409': { description: Já existe envio desta competência em andamento (dispatch_conflict) }
+        '422': { description: Competência inválida ou nenhum boleto novo para enviar }
+  /charge-dispatches/{id}:
+    get:
+      operationId: showChargeDispatch
+      summary: Andamento do envio e situação de cada unidade (e-mail e WhatsApp)
+      security: [{ session: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: '{ data: { id, status, status_label, counts{...}, items[{ id, unit_id, unit_label, bank_charge_id, amount_cents, due_on, status, email_status, email_label, email_note, whatsapp_status, whatsapp_label, whatsapp_to, skip_reason, last_error, sent_at, can_retry }] } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { description: Fora do escopo }
+  /charge-dispatches/{id}/pause:
+    post:
+      operationId: pauseChargeDispatch
+      summary: Pausa o envio (o Talk deixa de receber unidades dele)
+      security: [{ session: [], csrf: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: O envio atualizado }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { description: Fora do escopo }
+        '409': { description: O envio não está enviando }
+  /charge-dispatches/{id}/resume:
+    post:
+      operationId: resumeChargeDispatch
+      summary: Retoma o envio pausado
+      security: [{ session: [], csrf: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: O envio atualizado }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { description: Fora do escopo }
+        '409': { description: O envio não está pausado }
+  /charge-dispatches/{id}/cancel:
+    post:
+      operationId: cancelChargeDispatch
+      summary: Cancela o que ainda não saiu; o que já foi enviado fica
+      security: [{ session: [], csrf: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: O envio atualizado }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { description: Fora do escopo }
+        '409': { description: O envio já terminou ou foi cancelado }
+  /charge-dispatches/items/{id}/retry:
+    post:
+      operationId: retryChargeDispatchItem
+      summary: Põe a unidade de volta na fila (e-mail e WhatsApp), se o boleto ainda está registrado e em aberto
+      security: [{ session: [], csrf: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: O envio atualizado }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { description: Fora do escopo }
+        '409': { description: Ainda na fila, boleto pago ou cancelado, ou envio cancelado }
   /bank-charges:
     get:
       operationId: listBankCharges
@@ -2164,7 +2251,7 @@ paths:
       security: [{ session: [], csrf: [] }]
       requestBody:
         required: true
-        content: { application/json: { schema: { type: object, required: [name, user_id, scopes], properties: { name: { type: string, minLength: 3, maxLength: 80 }, user_id: { type: integer }, scopes: { type: array, minItems: 1, items: { type: string, enum: [condominiums.read, people.read, residents.read, charges.read, tickets.write, staff.login, people.write, billing.dispatch] } }, expires_in_days: { type: integer, enum: [0, 30, 90, 180, 365], default: 0 }, allowed_ips: { type: [string, 'null'], maxLength: 255 } } } } }
+        content: { application/json: { schema: { type: object, required: [name, user_id, scopes], properties: { name: { type: string, minLength: 3, maxLength: 80 }, user_id: { type: integer }, scopes: { type: array, minItems: 1, items: { type: string, enum: [condominiums.read, people.read, residents.read, charges.read, tickets.write, staff.login, people.write, billing.dispatch, dispatches.write] } }, expires_in_days: { type: integer, enum: [0, 30, 90, 180, 365], default: 0 }, allowed_ips: { type: [string, 'null'], maxLength: 255 } } } } }
       responses:
         '201': { description: Criado, content: { application/json: { schema: { type: object, properties: { data: { type: object, properties: { token: { type: string, pattern: '^ctk_[0-9a-f]{64}$' }, item: { type: object } } } } } } } }
         '400': { description: JSON inválido }
@@ -10532,6 +10619,67 @@ paths:
         '403': { description: Token sem o escopo tickets.write (insufficient_scope), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '404': { description: Chamado não é do Talk, fora do escopo ou não existe, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+  /talk/charge-dispatches/claim:
+    post:
+      operationId: talkChargeDispatchClaim
+      tags: [Talk]
+      summary: Próximos boletos a enviar pelo WhatsApp, no ritmo das Configurações (dispatches.write, ADR 0801)
+      description: >-
+        Devolve no máximo talk.dispatch_batch unidades a cada talk.dispatch_every_seconds segundos, só entre
+        talk.dispatch_from_hour e talk.dispatch_to_hour, somando todos os condomínios do token. Fora disso devolve data
+        vazio e meta.retry_after (segundos até pedir de novo). O e-mail de cada unidade já sai pelo ERP; o Talk manda o
+        WhatsApp (message pronto + PDF de pdf_path) e devolve a situação em /items/{id}/status em até 15 minutos, senão
+        o item vira falha (nunca é reenviado sozinho). Unidade sem WhatsApp não vem na lista.
+      security: [{ talkIntegration: [] }]
+      requestBody:
+        required: false
+        content: { application/json: { schema: { type: object, properties: { limit: { type: integer, minimum: 1, maximum: 10 } } } } }
+      responses:
+        '200': { description: '{ data: [{ item_id, dispatch_id, attempt, whatsapp{ phone, name }, charge{ id, condominium, unit, competence, due_on, amount_cents, digitable_line, pix_copy_paste, portal_url }, message, pdf_path }], meta: { pace{ batch, every_seconds, from_hour, to_hour }, claimed, retry_after } }' }
+        '401': { description: Token ausente ou inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Token sem o escopo dispatches.write (insufficient_scope), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /talk/charge-dispatches/items/{id}/status:
+    post:
+      operationId: talkChargeDispatchStatus
+      tags: [Talk]
+      summary: Situação do WhatsApp da unidade (sent, delivered, read, failed); só anda para a frente
+      security: [{ talkIntegration: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [status], properties: { status: { type: string, enum: [sent, delivered, read, failed] }, provider_id: { type: string, maxLength: 120 }, error: { type: string, maxLength: 255 } } } } }
+      responses:
+        '200': { description: '{ data: { id, whatsapp_status, changed } } — changed false quando o aviso chegou fora de ordem' }
+        '401': { description: Token ausente ou inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Token sem o escopo dispatches.write, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: Item fora do escopo, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { description: status inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /talk/charge-dispatches/items/{id}/pdf:
+    get:
+      operationId: talkChargeDispatchPdf
+      tags: [Talk]
+      summary: PDF do boleto da unidade para anexar no WhatsApp (dispatches.write)
+      security: [{ talkIntegration: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: PDF, content: { application/pdf: { schema: { type: string, format: binary } } } }
+        '404': { description: Item fora do escopo, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '409': { description: Banco sem PDF ou boleto não registrado — enviar só o texto, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '502': { description: Banco não respondeu — enviar só o texto, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /talk/charge-dispatches/opt-out:
+    post:
+      operationId: talkChargeDispatchOptOut
+      tags: [Talk]
+      summary: O morador respondeu SAIR — sem cobrança pelo WhatsApp neste telefone (dispatches.write)
+      security: [{ talkIntegration: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [phone], properties: { phone: { type: string, example: '5531999998888' } } } } }
+      responses:
+        '200': { description: '{ data: { opted_out } } — quantos cadastros foram marcados' }
+        '401': { description: Token ausente ou inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Token sem o escopo dispatches.write, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { description: Telefone sem DDD, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /talk/tickets/{id}/transfer:
     post:
       operationId: talkTransferTicket
@@ -10739,7 +10887,7 @@ paths:
                     properties:
                       id: { type: integer }
                       name: { type: string }
-                      scopes: { type: array, items: { type: string, enum: [condominiums.read, people.read, residents.read, charges.read, tickets.write, staff.login] } }
+                      scopes: { type: array, items: { type: string, enum: [condominiums.read, people.read, residents.read, charges.read, tickets.write, staff.login, people.write, dispatches.write] } }
                       expires_at: { type: [string, 'null'], description: 'AAAA-MM-DD HH:MM:SS; null = sem validade' }
                       rate_limit: { type: object, properties: { requests: { type: integer, example: 120 }, seconds: { type: integer, example: 60 } } }
                       condominiums: { type: array, items: { type: object, properties: { id: { type: integer }, name: { type: string } } } }

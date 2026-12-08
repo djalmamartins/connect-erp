@@ -7,6 +7,7 @@ namespace Source\Controllers\Api\V1;
 use Connect\Http\JsonResponse;
 use Source\Models\Auth;
 use Source\Models\User;
+use Source\Services\Erp\ChargeDispatches;
 use Source\Services\Erp\Registry\RegistryNotFound;
 use Source\Services\Resident\ResidentFeatureDisabled;
 use Source\Services\Erp\BillingDispatches;
@@ -44,6 +45,10 @@ use Source\Support\AppLogger;
  *   GET  /api/v1/talk/tickets?after=N                 respostas da equipe nos chamados do Talk (ADR 0634, tickets.write)
  *   GET  /api/v1/talk/tickets/{id}                    o chamado com a conversa pública
  *   POST /api/v1/talk/tickets/{id}/messages           mensagem do WhatsApp no chamado (idempotente por talk_message_id)
+ *   POST /api/v1/talk/charge-dispatches/claim {limit}  próximos boletos a enviar, no ritmo (ADR 0801, dispatches.write)
+ *   POST /api/v1/talk/charge-dispatches/items/{id}/status {status, provider_id?, error?}  situação do WhatsApp
+ *   GET  /api/v1/talk/charge-dispatches/items/{id}/pdf PDF do boleto para anexar
+ *   POST /api/v1/talk/charge-dispatches/opt-out {phone} o morador respondeu SAIR
  * Cada rota pede um escopo do token (TalkTokens::SCOPES); sem ele = 403 insufficient_scope.
  */
 final class Talk
@@ -428,6 +433,75 @@ final class Talk
             return;
         }
         $this->run('talk_ticket_close_failed', fn (): array => [200, (new TalkHelpdesk())->close($agent, (int)($data['id'] ?? 0), $this->body())]);
+    }
+
+    /** Próximos boletos a enviar (ADR 0801). Vazio fora do horário ou antes do intervalo: meta.retry_after diz quando pedir de novo. */
+    public function dispatchClaim(): void
+    {
+        $agent = $this->agent('dispatches.write');
+        if ($agent !== null) {
+            $this->dispatchRun('talk_dispatch_claim_failed', fn (): array => (new ChargeDispatches())->claim($agent, (int)($this->body()['limit'] ?? 0)), false);
+        }
+    }
+
+    public function dispatchStatus(array $data): void
+    {
+        $agent = $this->agent('dispatches.write');
+        if ($agent !== null) {
+            $this->dispatchRun('talk_dispatch_status_failed', fn (): array => (new ChargeDispatches())->report($agent, (int)($data['id'] ?? 0), $this->body()));
+        }
+    }
+
+    public function dispatchOptOut(): void
+    {
+        $agent = $this->agent('dispatches.write');
+        if ($agent !== null) {
+            $this->dispatchRun('talk_dispatch_opt_out_failed', fn (): array => (new ChargeDispatches())->optOut($agent, mb_substr((string)($this->body()['phone'] ?? ''), 0, 30)));
+        }
+    }
+
+    public function dispatchPdf(array $data): void
+    {
+        $agent = $this->agent('dispatches.write');
+        if ($agent === null) {
+            return;
+        }
+        try {
+            $pdf = (new ChargeDispatches())->pdf($agent, (int)($data['id'] ?? 0));
+        } catch (RegistryNotFound) {
+            JsonResponse::send(404, ['error' => ['code' => 'not_found', 'message' => 'Não encontrado.']]);
+            return;
+        } catch (\DomainException $error) {
+            JsonResponse::send(409, ['error' => ['code' => 'pdf_unavailable', 'message' => $error->getMessage()]]);
+            return;
+        } catch (\Throwable $error) {
+            AppLogger::exception($error, 'integration', ['event_type' => 'talk_dispatch_pdf_failed', 'origin' => 'talk']);
+            JsonResponse::send(502, ['error' => ['code' => 'bank_unavailable', 'message' => 'O banco não devolveu o PDF agora. Envie sem o anexo.']]);
+            return;
+        }
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: attachment; filename="boleto-' . (int)($data['id'] ?? 0) . '.pdf"');
+        header('Cache-Control: no-store, private');
+        header('X-Content-Type-Options: nosniff');
+        echo $pdf;
+    }
+
+    /** @param callable():array $action */
+    private function dispatchRun(string $failure, callable $action, bool $wrap = true): void
+    {
+        try {
+            $result = $action();
+            JsonResponse::send(200, $wrap ? ['data' => $result] : $result);
+        } catch (RegistryNotFound) {
+            JsonResponse::send(404, ['error' => ['code' => 'not_found', 'message' => 'Não encontrado.']]);
+        } catch (\JsonException) {
+            JsonResponse::send(400, ['error' => ['code' => 'invalid_json', 'message' => 'Corpo JSON inválido.']]);
+        } catch (\InvalidArgumentException $error) {
+            JsonResponse::send(422, ['error' => ['code' => 'validation_failed', 'message' => $error->getMessage()]]);
+        } catch (\Throwable $error) {
+            AppLogger::exception($error, 'integration', ['event_type' => $failure, 'origin' => 'talk']);
+            JsonResponse::send(500, ['error' => ['code' => 'internal_error', 'message' => 'Não foi possível concluir o pedido do Talk.']]);
+        }
     }
 
     /** @param callable():array{0:int,1:mixed} $action */

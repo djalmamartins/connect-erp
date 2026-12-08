@@ -48,6 +48,7 @@ final class TalkTokens
         'staff.login' => ['Entrar no Talk com o usuário do ERP (login único, exige talk.access)', 'read'],
         'people.write' => ['Cadastrar proprietário ou inquilino pelo Talk, em nome do atendente (exige o cadastro de pessoas dele)', 'write'],
         'billing.dispatch' => ['Enviar os boletos do mês agendados no ERP pelo WhatsApp oficial e devolver o resultado (ADR 0805)', 'write'],
+        'dispatches.write' => ['Enviar os boletos do mês aos moradores pelo WhatsApp, no ritmo das Configurações (ADR 0801)', 'write'],
     ];
     /** O que o Talk já fazia antes dos escopos (tokens criados pelo terminal e o token que já existia). */
     public const LEGACY_SCOPES = ['people.read', 'charges.read', 'tickets.write'];
