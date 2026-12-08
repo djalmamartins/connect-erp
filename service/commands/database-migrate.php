@@ -97,6 +97,7 @@ try {
     }
     $pending = [];
     $acceptedOld = is_file(__DIR__ . '/migration-checksums-aceitos.php') ? (array)require __DIR__ . '/migration-checksums-aceitos.php' : [];
+    $labEnvironment = in_array(strtolower((string)$environment), ['local', 'lab', 'development', 'dev'], true);
     $fixChecksum = $pdo->prepare('UPDATE movesos_schema_migrations SET checksum = :checksum WHERE migration = :migration');
     foreach ($files as $file) {
         $name = basename($file);
@@ -107,6 +108,13 @@ try {
                 if (in_array($applied[$name], (array)($acceptedOld[$name] ?? []), true)) {
                     $fixChecksum->execute(['checksum' => $checksum, 'migration' => $name]);
                     echo "[aplicada] {$name} (só o comentário mudou; soma atualizada)\n";
+                    continue;
+                }
+                // No lab (APP_ENV local/lab/development), a migration costuma ter sido aplicada pelo branch ainda aberto e
+                // mudado antes do merge (ADR 0802): avisa, grava a soma atual e segue. Em produção continua parando.
+                if ($labEnvironment) {
+                    $fixChecksum->execute(['checksum' => $checksum, 'migration' => $name]);
+                    echo "[aviso] {$name} mudou depois de aplicada neste lab (aplicada pelo branch antes do merge). Soma atualizada; o SQL não foi rodado de novo.\n";
                     continue;
                 }
                 throw new RuntimeException("Migration alterada depois de aplicada: {$name}");
