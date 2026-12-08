@@ -29,3 +29,12 @@
   lista no mesmo PR.
 - `MigrationChecksumsAcceptedTest` confere que cada entrada aponta para uma migration existente e nunca repete a
   soma atual. O caminho no banco não foi testado aqui (sem MariaDB); a lógica é uma comparação e um UPDATE.
+
+## Ajuste de 08/12/2026 (ERP 1.9.68)
+
+Logo depois, o lab parou de novo com "Migration alterada depois de aplicada: 20261206_2330_meter_app_all_buildings.sql".
+CONFIRMADO no Git: o Djalma aplicou a migration pelo branch aberto do app Leituras e, antes do merge, ela mudou
+(comentário e o UPDATE da versão atual). Uma lista por migration não acompanha esse ritmo. Agora, **no lab**
+(`APP_ENV` `local`, `lab`, `development` ou `dev`; o `compose.yaml` usa `local`), uma migration alterada depois de
+aplicada só gera `[aviso]`: o migrate grava a soma atual e segue, **sem rodar o SQL de novo**. Em produção (e em
+qualquer outro `APP_ENV`) continua parando, e a lista de somas aceitas continua valendo lá.

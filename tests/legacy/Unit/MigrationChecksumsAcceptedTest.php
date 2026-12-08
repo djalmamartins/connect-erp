@@ -35,4 +35,13 @@ final class MigrationChecksumsAcceptedTest extends TestCase
         self::assertStringContainsString('in_array($applied[$name], (array)($acceptedOld[$name] ?? []), true)', $code);
         self::assertStringContainsString('Migration alterada depois de aplicada', $code);
     }
+
+    public function testLabOnlyWarnsAndProductionStillStops(): void
+    {
+        $code = (string)file_get_contents(dirname(__DIR__, 3) . '/service/commands/database-migrate.php');
+        self::assertStringContainsString("['local', 'lab', 'development', 'dev']", $code);
+        self::assertStringNotContainsString("'production', 'local'", $code);
+        // O aviso do lab vem antes do erro, e o erro continua para os outros ambientes.
+        self::assertLessThan(strpos($code, 'throw new RuntimeException("Migration alterada depois de aplicada'), strpos($code, 'if ($labEnvironment)'));
+    }
 }
