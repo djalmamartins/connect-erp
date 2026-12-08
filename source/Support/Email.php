@@ -36,7 +36,7 @@ class Email
 
         //setup
         $this->mail->isSMTP();
-        $this->mail->setLanguage(CONF_MAIL_OPTION_LANG);
+        PHPMailer::setLanguage(CONF_MAIL_OPTION_LANG); // estático desde o PHPMailer 7 (ADR 0799)
         $this->mail->isHTML(CONF_MAIL_OPTION_HTML);
         $this->mail->SMTPAuth = CONF_MAIL_OPTION_AUTH;
         $this->mail->SMTPSecure = CONF_MAIL_OPTION_SECURE;

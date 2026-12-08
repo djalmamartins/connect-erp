@@ -61,6 +61,25 @@ final class HostingWatchdog
         return $out;
     }
 
+    /** Senhas erradas numa hora, somando todas as contas, a partir das quais o vigia avisa de ataque (ADR 0799). */
+    public const LOGIN_ATTACK_PER_HOUR = 60;
+
+    /**
+     * Ataque de senhas em massa (credential stuffing, ADR 0799): o limite por conta e por IP segura cada robô, mas muitos
+     * robôs em IPs diferentes, cada um com poucas tentativas, só aparecem na soma. Avisa uma vez com o total da hora.
+     *
+     * @return array<string, string>
+     */
+    public static function loginAttackProblems(int $failuresLastHour): array
+    {
+        if ($failuresLastHour < self::LOGIN_ATTACK_PER_HOUR) {
+            return [];
+        }
+        return ['login-attack' => sprintf('%d tentativas de senha errada na última hora, somando todas as contas (o normal é menos de %d). '
+            . 'Pode ser um ataque de senhas vazadas. Cada conta trava sozinha depois de 6 erros e o 2FA segura quem acertar a senha; '
+            . 'confira em Studio › Logs (canal authentication) e, se continuar, ligue o desafio Turnstile no .env.', $failuresLastHour, self::LOGIN_ATTACK_PER_HOUR)];
+    }
+
     /** Dias de antecedência para avisar do certificado do banco (o Inter e a Cora emitem por 1 ano; a troca leva dias). */
     public const BANK_CERT_WARN_DAYS = 30;
 

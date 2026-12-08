@@ -528,7 +528,7 @@ final class BankCharges
      * PDF do boleto para o aplicativo do morador (ADR 0302): o boleto precisa ser de uma conta da unidade
      * do vínculo, no condomínio do vínculo. Mesmas regras do pdf() da equipe; qualquer dúvida = não encontrado.
      */
-    public function residentPdf(int $chargeId, int $condominiumId, int $unitId): string
+    public function residentPdf(int $chargeId, int $condominiumId, int $unitId, string $channel = 'resident_app'): string
     {
         $stmt = $this->pdo->prepare("SELECT b.* FROM erp_bank_charges b JOIN erp_entries e ON e.id = b.entry_id
             WHERE b.id = :id AND b.condominium_id = :c AND e.condominium_id = :c2 AND e.unit_id = :u AND e.nature = 'receita' AND e.deleted_at IS NULL");
@@ -544,7 +544,7 @@ final class BankCharges
         if (!$adapter instanceof BankChargeExtras) {
             throw new DomainException('Este banco não fornece o PDF do boleto.');
         }
-        Audit::record('read', 'erp_bank_charges', $chargeId, null, ['pdf' => true, 'channel' => 'resident_app']);
+        Audit::record('read', 'erp_bank_charges', $chargeId, null, ['pdf' => true, 'channel' => $channel]);
         return $adapter->downloadBoleto((string)$charge['our_number'], $charge['external_id']);
     }
 

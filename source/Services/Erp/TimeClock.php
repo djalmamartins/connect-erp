@@ -572,7 +572,7 @@ final class TimeClock
         if ($name === '' || mb_strlen($name) > 80 || $lat === null || $lng === null) {
             throw new TimeClockError('validation_failed', 'Informe o nome e a latitude e longitude do escritório.');
         }
-        $radius = TimeClockRules::radius($input['radius_m'] ?? 80);
+        $radius = TimeClockRules::radius($input['radius_m'] ?? TimeClockRules::DEFAULT_RADIUS_M);
         $active = !isset($input['active']) || filter_var($input['active'], FILTER_VALIDATE_BOOL);
         $id = (int)($input['id'] ?? 0);
         if ($id > 0) {
@@ -612,7 +612,7 @@ final class TimeClock
         $point = $this->pdo->prepare('SELECT radius_m FROM condominium_geolocations WHERE condominium_id = :condo');
         $point->execute(['condo' => $condominiumId]);
         $radius = $point->fetchColumn();
-        return ['token' => $token, 'content' => 'connectponto:' . $token, 'has_point' => $radius !== false, 'radius_m' => $radius !== false ? TimeClockRules::radius($radius) : null];
+        return ['token' => $token, 'content' => 'connectponto:' . $token, 'has_point' => $radius !== false, 'radius_m' => $radius !== false ? TimeClockRules::DEFAULT_RADIUS_M : null];
     }
 
     /** Tentativas recusadas com mais de 90 dias saem (LGPD: só o necessário). */
@@ -754,7 +754,7 @@ final class TimeClock
             $places[] = ['key' => 'office:' . (int)$o['id'], 'name' => (string)$o['name'], 'latitude' => (float)$o['latitude'], 'longitude' => (float)$o['longitude'], 'radius_m' => (int)$o['radius_m']];
         }
         foreach ($condos as $c) {
-            $places[] = ['key' => 'condo:' . (int)$c['id'], 'name' => (string)$c['name'], 'latitude' => (float)$c['latitude'], 'longitude' => (float)$c['longitude'], 'radius_m' => (int)$c['radius_m']];
+            $places[] = ['key' => 'condo:' . (int)$c['id'], 'name' => (string)$c['name'], 'latitude' => (float)$c['latitude'], 'longitude' => (float)$c['longitude'], 'radius_m' => TimeClockRules::DEFAULT_RADIUS_M];
         }
         return $places;
     }

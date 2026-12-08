@@ -9,6 +9,7 @@ use PDOException;
 use Source\Core\Connect;
 use Source\Models\User;
 use Source\Support\Access;
+use Source\Support\AppLogger;
 use Source\Support\Audit;
 
 /**
@@ -37,11 +38,54 @@ final class CondominiumRegistry
         if ($user === null || $id <= 0 || !$this->inScope($user, $id)) {
             return null;
         }
-        $stmt = $this->pdo->prepare('SELECT id, ' . implode(', ', CondominiumValidator::FIELDS) . ' FROM condominiums WHERE id = :id');
-        $stmt->execute(['id' => $id]);
+        try {
+            $stmt = $this->pdo->prepare('SELECT id, ' . implode(', ', CondominiumValidator::FIELDS) . ' FROM condominiums WHERE id = :id');
+            $stmt->execute(['id' => $id]);
+        } catch (PDOException $exception) {
+            if (!self::isMissingColumn($exception)) {
+                throw $exception;
+            }
+            // Banco sem a migration de uma coluna nova (ex.: prazos da assembleia, ADR 0780): a tela abre
+            // com o que existe e os padrões no lugar do que falta, em vez de erro 500.
+            AppLogger::log('warning', 'Cadastro do condomínio com migration pendente: ' . $exception->getMessage(), [
+                'event_type' => 'condominium_pending_migration', 'condominium_id' => $id,
+            ], 'erp');
+            $stmt = $this->pdo->prepare('SELECT * FROM condominiums WHERE id = :id');
+            $stmt->execute(['id' => $id]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            return is_array($row) ? self::withFields($row) : null;
+        }
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         return is_array($row) ? $row : null;
     }
+
+    /**
+     * Só as colunas do cadastro (CondominiumValidator::FIELDS); a que ainda não existe no banco vem com o
+     * padrão do validador (prazos da assembleia) ou vazia (regra pura).
+     *
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>
+     */
+    public static function withFields(array $row): array
+    {
+        $defaults = [
+            'assembly_notice_days' => CondominiumValidator::ASSEMBLY_NOTICE_DAYS,
+            'assembly_urgent_notice_days' => CondominiumValidator::ASSEMBLY_URGENT_NOTICE_DAYS,
+        ];
+        $out = ['id' => $row['id'] ?? null];
+        foreach (CondominiumValidator::FIELDS as $column) {
+            $out[$column] = array_key_exists($column, $row) ? $row[$column] : ($defaults[$column] ?? null);
+        }
+        return $out;
+    }
+
+    /** Coluna desconhecida (MariaDB 1054, SQLSTATE 42S22): o banco ainda não recebeu a migration. */
+    public static function isMissingColumn(PDOException $exception): bool
+    {
+        return ($exception->errorInfo[1] ?? null) === 1054 || $exception->getCode() === '42S22';
+    }
+
+    private const PENDING_MIGRATION = 'O banco ainda não recebeu a atualização desta versão. Peça para rodar a atualização do sistema (tools/lab-atualizar.sh no laboratório) e salve de novo.';
 
     /**
      * @return array{ok: bool, id: ?int, errors: array<string, string>, data: array}
@@ -75,6 +119,10 @@ final class CondominiumRegistry
             if ($this->isDuplicate($exception)) {
                 return ['ok' => false, 'id' => null, 'errors' => ['document' => 'Já existe um condomínio com este CNPJ.'], 'data' => $data];
             }
+            if (self::isMissingColumn($exception)) {
+                AppLogger::exception($exception, 'erp', ['event_type' => 'condominium_pending_migration']);
+                return ['ok' => false, 'id' => null, 'errors' => ['_form' => self::PENDING_MIGRATION], 'data' => $data];
+            }
             throw $exception;
         }
         Audit::record('create', 'condominiums', $id, null, $data);
@@ -105,6 +153,10 @@ final class CondominiumRegistry
         } catch (PDOException $exception) {
             if ($this->isDuplicate($exception)) {
                 return ['ok' => false, 'id' => $id, 'errors' => ['document' => 'Já existe um condomínio com este CNPJ.'], 'data' => $data];
+            }
+            if (self::isMissingColumn($exception)) {
+                AppLogger::exception($exception, 'erp', ['event_type' => 'condominium_pending_migration', 'condominium_id' => $id]);
+                return ['ok' => false, 'id' => $id, 'errors' => ['_form' => self::PENDING_MIGRATION], 'data' => $data];
             }
             throw $exception;
         }

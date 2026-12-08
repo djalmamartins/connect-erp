@@ -9,6 +9,7 @@ use Source\Models\Auth;
 use Source\Models\User;
 use Source\Services\CondominiumScope;
 use Source\Services\Support\TicketError;
+use Source\Services\Talk\TalkChargeLink;
 use Source\Services\Talk\TalkCharges;
 use Source\Services\Talk\TalkHelpdesk;
 use Source\Services\Talk\TalkTokens;
@@ -23,6 +24,10 @@ final class TalkIntegrationTest extends TestCase
 {
     private int $alpha;
     private int $beta;
+    /** @var array<int,int> */
+    private array $chargeCharts = [];
+    /** @var array<int,int> */
+    private array $chargeBanks = [];
     private int $unit;
     private int $resident;
     private int $betaResident;
@@ -206,7 +211,9 @@ final class TalkIntegrationTest extends TestCase
     /** Boleto registrado de uma conta a receber (ADR 0386). */
     private function charge(int $condominium, ?int $unit, string $due, string $status = 'registered', ?string $paidOn = null, string $competence = '2026-11'): int
     {
-        static $chart = [], $bank = [];
+        // por teste (cada teste desfaz o banco): cache na instância, não em static
+        $chart = &$this->chargeCharts;
+        $bank = &$this->chargeBanks;
         if (!isset($chart[$condominium])) {
             $this->pdo->prepare("INSERT INTO erp_chart_accounts (code, name, nature, kind) VALUES (?, 'Taxa', 'receita', 'analitica')")->execute(['1.' . $condominium . '.' . random_int(100, 999)]);
             $chart[$condominium] = (int)$this->pdo->lastInsertId();
@@ -274,9 +281,87 @@ final class TalkIntegrationTest extends TestCase
         self::assertSame([], (new TalkCharges($this->pdo))->open($this->agent, $this->resident, '31999998888', '2026-11-18'));
     }
 
+    /** PDF da 2ª via (ADR 0757): só de boleto da lista do mesmo morador e telefone; banco sem PDF = DomainException. */
+    public function testSecondCopyPdfOnlyForAChargeInTheResidentsList(): void
+    {
+        $talk = new TalkCharges($this->pdo);
+        $open = $this->charge($this->alpha, $this->unit, '2026-11-10');
+        $paid = $this->charge($this->alpha, $this->unit, '2026-11-05', 'registered', '2026-11-05');
+        $other = $this->charge($this->beta, null, '2026-11-10');
+        $calls = [];
+        $fake = function (int $id, int $condominium, int $unit) use (&$calls): string {
+            $calls[] = [$id, $condominium, $unit];
+            return '%PDF-1.4 fake';
+        };
+        self::assertTrue($talk->open($this->agent, $this->resident, '31999998888', '2026-11-18')[0]['pdf_available'], 'Com linha digitável sempre há PDF (do banco ou a carta do ERP).');
+        self::assertSame('%PDF-1.4 fake', $talk->pdf($this->agent, $open, $this->resident, '5531999998888', '2026-11-18', $fake));
+        self::assertSame([[$open, $this->alpha, $this->unit]], $calls, 'Baixa pelo condomínio e unidade do morador.');
+
+        foreach ([[$paid, '31999998888'], [$other, '31999998888'], [$open, '31988887777'], [0, '31999998888']] as [$id, $phone]) {
+            try {
+                $talk->pdf($this->agent, $id, $this->resident, $phone, '2026-11-18', $fake);
+                self::fail('Devia ser 404.');
+            } catch (TicketError $error) {
+                self::assertSame(404, $error->status());
+            }
+        }
+        self::assertCount(1, $calls, 'Nenhum outro boleto foi baixado.');
+
+        // sandbox: o banco não fornece PDF, então vai a carta de cobrança gerada pelo ERP
+        $letters = [];
+        $letter = function (int $id) use (&$letters): string {
+            $letters[] = $id;
+            return '%PDF-1.7 carta';
+        };
+        self::assertSame('%PDF-1.7 carta', $talk->pdf($this->agent, $open, $this->resident, '31999998888', '2026-11-18', null, $letter));
+        self::assertSame([$open], $letters);
+        $pdf = $talk->pdf($this->agent, $open, $this->resident, '31999998888', '2026-11-18');
+        self::assertStringStartsWith('%PDF', $pdf, 'Carta de cobrança de verdade (Dompdf) para o boleto do sandbox.');
+    }
+
+    /** Link do PDF sem login (ADR 0757): assinado, 7 dias, preso ao token do Talk e conferido de novo no download. */
+    public function testSecondCopyDownloadLinkOpensWithoutLoginOnlyWhileValid(): void
+    {
+        $open = $this->charge($this->alpha, $this->unit, '2026-11-10');
+        $tokens = new TalkTokens($this->pdo);
+        $created = $tokens->create((int)$this->agent->id);
+        TalkTokens::setCurrent(['id' => $created['id'], 'scopes' => TalkTokens::LEGACY_SCOPES]);
+        try {
+            $list = (new TalkCharges($this->pdo))->open($this->agent, $this->resident, '31999998888', '2026-11-18');
+        } finally {
+            TalkTokens::setCurrent(null);
+        }
+        self::assertMatchesRegularExpression('~/boleto/' . $open . '\.' . $this->resident . '\.' . $created['id'] . '\.\d{10}\.[a-f0-9]{32}$~', (string)$list[0]['download_url']);
+        $token = substr((string)$list[0]['download_url'], strrpos((string)$list[0]['download_url'], '/') + 1);
+
+        $fake = static fn (int $id, int $c, int $u): string => '%PDF-banco ' . $id;
+        $link = new TalkChargeLink();
+        self::assertSame('%PDF-banco ' . $open, $link->pdf($token, $this->pdo, $fake));
+
+        // assinatura mexida, outro boleto no mesmo token, vencido
+        self::assertNull($link->pdf(substr($token, 0, -1) . (str_ends_with($token, 'a') ? 'b' : 'a'), $this->pdo, $fake));
+        $other = $this->charge($this->alpha, $this->unit, '2026-11-12');
+        self::assertNull($link->pdf($other . substr($token, strlen((string)$open)), $this->pdo, $fake), 'Trocar o id do boleto quebra a assinatura.');
+        self::assertNull(TalkChargeLink::parse(TalkChargeLink::token($open, $this->resident, $created['id'], time() - 1)), 'Link vencido.');
+        self::assertNotNull(TalkChargeLink::parse($token));
+
+        // boleto pago: o link para de abrir
+        $this->pdo->exec('UPDATE erp_entries e JOIN erp_bank_charges b ON b.entry_id = e.id SET e.paid_on = CURDATE() WHERE b.id = ' . $open);
+        self::assertNull($link->pdf($token, $this->pdo, $fake));
+        $this->pdo->exec('UPDATE erp_entries e JOIN erp_bank_charges b ON b.entry_id = e.id SET e.paid_on = NULL WHERE b.id = ' . $open);
+
+        // token do Talk revogado derruba o link
+        $this->pdo->exec('UPDATE erp_integration_tokens SET revoked_at = NOW() WHERE id = ' . $created['id']);
+        self::assertNull($link->pdf($token, $this->pdo, $fake));
+
+        $index = (string)file_get_contents(dirname(__DIR__, 3) . '/index.php');
+        self::assertStringContainsString('$route->get("/boleto/{token}", "TalkBoletoPublic:pdf");', $index);
+    }
+
     public function testChargesRouteIsBehindTheTalkToken(): void
     {
         $index = (string)file_get_contents(dirname(__DIR__, 3) . '/index.php');
         self::assertStringContainsString('$route->get("/talk/charges", "Talk:charges", null, \\Source\\Support\\Middleware\\TalkApiAuthenticated::class);', $index);
+        self::assertStringContainsString('$route->get("/talk/charges/{id}/pdf", "Talk:chargePdf", null, \\Source\\Support\\Middleware\\TalkApiAuthenticated::class);', $index);
     }
 }
