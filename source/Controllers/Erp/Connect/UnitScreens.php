@@ -154,7 +154,7 @@ final class UnitScreens
     {
         $competence = is_string($_GET['competencia'] ?? null) && RecurringEntries::isCompetence($_GET['competencia']) ? $_GET['competencia'] : date('Y-m');
         $kind = is_string($_GET['tipo'] ?? null) && isset(self::METER_KINDS[$_GET['tipo']]) ? $_GET['tipo'] : 'agua';
-        $data = ['meterSheet' => null, 'meterCompetence' => $competence, 'meterKind' => $kind, 'canManageReadings' => false, 'meterIssues' => []];
+        $data = ['meterSheet' => null, 'meterCompetence' => $competence, 'meterKind' => $kind, 'canManageReadings' => false, 'meterIssues' => [], 'meterFixedOnly' => []];
         if (Connect::databaseDisabled() || !Access::can('erp.meter_readings.view', $user)) {
             return $data;
         }
@@ -172,6 +172,10 @@ final class UnitScreens
             $labels = array_column($registry->units($user), 'label', 'id');
             $readings = (new MeterReadings())->list($user, $context, ['kind' => $kind])['data'];
             $data['meterSheet'] = self::readingSheet($meters, $labels, $readings, $competence);
+            // ADR 0803: relógio sem leitura no mês que o Faturar cobra só com a tarifa fixa (meter_id => centavos).
+            if ($context !== null && (new \Source\Services\CondominiumScope())->canAccess($user, $context)) {
+                $data['meterFixedOnly'] = array_column((new MeterReadings())->fixedOnly($context, $competence, $kind), 'amount_cents', 'meter_id');
+            }
             // O que a Conferência das leituras aponta (ADR 0220), na própria folha: leituras do app Leituras (ADR 0695)
             // fora do normal aparecem para a equipe olhar antes de faturar. Só com um condomínio na barra superior.
             if ($context !== null) {
