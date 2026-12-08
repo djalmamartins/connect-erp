@@ -22,6 +22,12 @@ $session = new Session();
 // Cabeçalhos de segurança de toda resposta (ADR 0355): sem moldura de outro site, nosniff, HSTS fora do lab.
 \Source\Support\SecurityHeaders::send(is_local_host());
 
+// Robôs (ADR 0799): scanner, robô de IA, sondagem de endereços e excesso de pedidos param aqui, antes das rotas.
+if (!\Source\Support\BotGuard::handle()) {
+    ob_end_flush();
+    return;
+}
+
 // Connect Talk (ADR 0620): as telas do Talk saíram do ERP; o Talk roda no Raspberry Pi e usa só a API /talk/...
 // Envio acima do post_max_size (ADR 0363): o PHP descarta o corpo inteiro; avisa o limite em vez de "sessão expirada".
 \Source\Support\OversizedPost::handle();
@@ -75,7 +81,7 @@ $route->post("/talk/tickets/{id}/close", "Talk:close", null, \Source\Support\Mid
 $route->get("/talk/charges", "Talk:charges", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/charges/{id}/pdf", "Talk:chargePdf", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/me", "Talk:me", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
-// Envio dos boletos do mês agendado no ERP (ADR 0800): o Talk pega na hora, baixa o PDF e devolve o resultado.
+// Envio dos boletos do mês agendado no ERP (ADR 0805): o Talk pega na hora, baixa o PDF e devolve o resultado.
 $route->post("/talk/billing-dispatches/claim", "Talk:billingDispatchClaim", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->post("/talk/billing-dispatches/{id}/results", "Talk:billingDispatchResults", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/billing-dispatches/{id}/items/{item}/pdf", "Talk:billingDispatchPdf", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
@@ -173,7 +179,7 @@ $route->post("/invoices/{id}/bank-charges", "Banking:issueInvoice", null, \Sourc
 $route->get("/bank-charges", "Banking:index", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/bank-charges/issuable", "Banking:issuable", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/bank-charges/units", "Banking:issueUnits", null, \Source\Support\Middleware\ApiAuthenticated::class);
-// Envio dos boletos do mês pelo WhatsApp oficial (CN-026, ADR 0800): a equipe agenda, o Talk envia.
+// Envio dos boletos do mês pelo WhatsApp oficial (CN-026, ADR 0805): a equipe agenda, o Talk envia.
 $route->get("/billing-dispatches", "BillingDispatches:index", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/billing-dispatches/preview", "BillingDispatches:preview", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/billing-dispatches/{id}", "BillingDispatches:show", null, \Source\Support\Middleware\ApiAuthenticated::class);

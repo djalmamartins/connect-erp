@@ -66,6 +66,25 @@ final class IpRateLimit
         return $count > $limit;
     }
 
+    /** Quantos pedidos o IP já fez na janela aberta, sem contar este (0 quando não há janela aberta; ADR 0799). */
+    public function count(string $key, string $ip, ?int $now = null): int
+    {
+        $now ??= time();
+        $data = json_decode((string)@file_get_contents($this->dir . '/' . hash('sha256', $key . '|' . $ip)), true);
+        if (!is_array($data) || (int)($data['reset'] ?? 0) <= $now) {
+            return 0;
+        }
+        return (int)($data['count'] ?? 0);
+    }
+
+    /** Segundos até a janela do IP fechar (0 sem janela aberta). */
+    public function retryAfter(string $key, string $ip, ?int $now = null): int
+    {
+        $now ??= time();
+        $data = json_decode((string)@file_get_contents($this->dir . '/' . hash('sha256', $key . '|' . $ip)), true);
+        return is_array($data) ? max(0, (int)($data['reset'] ?? 0) - $now) : 0;
+    }
+
     /** Apaga contadores parados há mais de um dia (cada IP gera um arquivo pequeno; limite de inodes da hospedagem). */
     public function purge(?int $now = null): int
     {

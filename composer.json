@@ -39,7 +39,7 @@
   "require": {
     "php": ">=8.2",
     "ext-pdo": "*",
-    "phpmailer/phpmailer": "6.*",
+    "phpmailer/phpmailer": "^7.4",
     "movescode/view": "^1.0",
     "movescode/compress": "^1.0",
     "movescode/storage": "^1.0",

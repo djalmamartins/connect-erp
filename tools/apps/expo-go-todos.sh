@@ -9,6 +9,7 @@
 #   bash tools/apps/expo-go-todos.sh --android        # prepara os apps para o Expo Go do Android
 #   bash tools/apps/expo-go-todos.sh --sem-preparar   # não prepara os apps antes (liga mais rápido)
 #   bash tools/apps/expo-go-todos.sh --limpar         # apaga o cache do Metro de todos (como o celular.sh)
+#   bash tools/apps/expo-go-todos.sh morador=9081     # escolhe a porta do Metro de um app (ponte: ponte-morador=9090)
 # Apps: morador, sac, meu-dia, leituras, portaria, ponto. Ctrl+C encerra tudo junto.
 # O celular precisa estar no mesmo Wi-Fi do Mac. Opções por variável: MAC_IP=192.168.x.x, PAGINA_PORTA=8089.
 # Porta de um app ocupada (outro Terminal, Metro esquecido): usa a próxima livre e avisa; a página e o QR já saem com ela.
@@ -38,8 +39,17 @@ usage() {
 apps=()
 warm=ios
 clear_all=0
+# Portas escolhidas à mão: "morador=9081" (Metro) e "ponte-morador=9090" (ponte).
+manual_ports=" "
+manual_port_of() { local hit="${manual_ports##* $1=}"; [ "$hit" != "$manual_ports" ] && echo "${hit%% *}"; return 0; }
 for arg in "$@"; do
   case "$arg" in
+    *=*)
+      key="${arg%%=*}"; val="${arg#*=}"
+      case "${key#ponte-}" in morador|sac|meu-dia|leituras|portaria|ponto) ;; *) printf 'Não conheço: %s\n\n' "$arg" >&2; usage ;; esac
+      [[ "$val" =~ ^[0-9]+$ ]] && [ "$val" -ge 1024 ] && [ "$val" -le 65535 ] || { printf 'Porta inválida: %s (use um número de 1024 a 65535)\n' "$arg" >&2; exit 1; }
+      manual_ports+="${key}=${val} "
+      ;;
     morador|sac|meu-dia|leituras|portaria|ponto) apps+=("$arg") ;;
     todos) apps=("${all_apps[@]}") ;;
     --android) warm=android ;;
@@ -110,6 +120,7 @@ echo "Mac em ${ip}"
 # Porta padrão ocupada: procura a próxima livre que não seja de outro app, do Connect ou já escolhida.
 reserved=" ${connect_port} "
 for a in "${all_apps[@]}"; do reserved+="$(expo_port_of "$a") $(bridge_port_of "$a") "; done
+for kv in $manual_ports; do reserved+="${kv#*=} "; done
 # Grava em $free_port (sem subshell, para a reserva valer para a próxima busca).
 free_port=""
 next_free_port() {
@@ -126,14 +137,19 @@ metro_ports=()
 bridge_ports=()
 reuse_bridge=()
 for a in "${apps[@]}"; do
-  eport="$(expo_port_of "$a")"
-  if port_busy "$eport"; then
+  eport="$(manual_port_of "$a")"
+  if [ -n "$eport" ]; then
+    port_busy "$eport" && stop "a porta ${eport} que você escolheu para o ${a} está em uso. Escolha outra (por exemplo ${a}=$((eport + 100)))."
+    echo "O ${a} vai usar a porta ${eport} (escolhida por você)."
+  elif eport="$(expo_port_of "$a")"; port_busy "$eport"; then
     next_free_port "$eport"; eport="$free_port"
     echo "A porta $(expo_port_of "$a") do ${a} está em uso (outro Terminal ou Metro esquecido): o ${a} vai usar a ${eport}."
   fi
-  bport="$(bridge_port_of "$a")"
+  bport="$(manual_port_of "ponte-$a")"
   reuse=0
-  if port_busy "$bport"; then
+  if [ -n "$bport" ]; then
+    port_busy "$bport" && stop "a porta ${bport} que você escolheu para a ponte do ${a} está em uso. Escolha outra."
+  elif bport="$(bridge_port_of "$a")"; port_busy "$bport"; then
     if bridge_reusable "$bport"; then
       reuse=1
     else

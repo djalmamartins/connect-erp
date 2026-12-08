@@ -1,7 +1,12 @@
 # Produção na hospedagem Cloud Startup
 
 Roteiro da etapa 4 de `docs/ROADMAP_V1.md` (ADR 0325). Nada aqui usa credencial real no Git: senhas, chaves e o
-`rclone.conf` ficam só no servidor.
+`rclone.conf` ficam só no servidor. A ordem do lançamento (o que precisa estar na main, conferências, troca do site
+antigo e volta) está em `docs/process/RELEASE_PRODUCAO.md`.
+
+Todo bloco colado no Terminal do servidor começa com a trava
+`if [ "$(whoami)" != "u807812373" ]; then echo "PARE: não é o servidor"; else ...; fi` e não usa `a && b || c`
+(incidente de 22/11: um bloco colado no Mac trocou o `.env` do laboratório).
 
 ## 1. Conferir o plano (primeiro acesso por SSH)
 
@@ -30,13 +35,16 @@ envio passar do `post_max_size`, o sistema avisa o limite em MB em vez de "sess�
 
 Todos apontam para o mesmo front controller do sistema; o roteamento por host é o mesmo do laboratório
 (`*.connect.lab`). SSL grátis do hPanel em todos. Com `APP_ENV=production`, o próprio sistema manda `http://` para `https://` (301; 308 em
-POST) no mesmo endereço do domínio do `APP_URL` (ADR 0364); `CONNECT_FORCE_HTTPS=false` desliga se der laço. O código fica **fora** de `public_html`; só a pasta pública é exposta.
+POST) no mesmo endereço do domínio do `APP_URL` (ADR 0364); `CONNECT_FORCE_HTTPS=false` desliga se der laço. O código fica **fora** de `public_html`; só a pasta pública é exposta. Na troca, o `public_html` antigo do domínio é
+renomeado (nunca apagado) e vira um link para `~/connect` (§4 do `RELEASE_PRODUCAO.md`).
 Como o `index.php` e os assets moram na raiz do projeto, a pasta pública costuma ser a própria pasta do projeto: o
 `.htaccess` barra `.git`, `.local` (backups), `tools`, `docs`, `database` e o código dos temas (ADR 0338). Depois de
 implantar, conferir com `php tools/hosting/smoke-http.php --domain=connectcondominios.com.br` (ADR 0356): páginas,
 `/api/v1/health`, HTTPS, pastas barradas (`.git/config` precisa responder 403 ou 404) e cabeçalhos de segurança.
 
 ## 3. Primeira implantação
+
+Feito em 26/11: o clone usa a deploy key só de leitura (`~/.ssh/github_connect`), não o endereço HTTPS abaixo.
 
 ```bash
 cd ~ && git clone https://github.com/djalmamartins/connect-erp.git connect && cd connect
@@ -141,7 +149,9 @@ Sem proxy próprio não dá para exigir o certificado do banco. A rota `/api/v1/
 protegida pelo segredo do endereço e pela consulta de cada título no banco antes da baixa. A lista de IPs do banco vai
 no `.env`, em `BANK_WEBHOOK_ALLOWED_IPS` (IPs ou faixas CIDR separados por vírgula, ADR 0360): chamada de fora da lista
 recebe 404, como se o endereço não existisse, e fica no log como `bank_webhook_ip_blocked`. Preencher com os IPs que o
-Inter e a Cora informarem; vazio aceita qualquer origem. A consulta de hora em hora (`cron.sh hora`) dá a baixa mesmo se o webhook falhar.
+Inter e a Cora informarem; vazio aceita qualquer origem. Enquanto a lista está vazia, cada notificação aceita grava o IP de origem
+no log (`bank_webhook_source`, ADR 0800); depois das primeiras entregas, `php tools/hosting/webhook-ips.php` mostra os IPs
+e a linha pronta para o `.env`. A consulta de hora em hora (`cron.sh hora`) dá a baixa mesmo se o webhook falhar.
 
 ## 8. Monitoramento (ADR 0333)
 
@@ -182,6 +192,10 @@ php tools/hosting/load-test-limits.php --base=https://erp.connectcondominios.com
 Esperado: no primeiro, `aceitos` igual a 6 (limite por conta); no segundo, até 30 (limite por IP no banco; o contador em
 arquivo corta em 40). O seu IP fica bloqueado por 15 minutos depois do teste. Não rodar contra o servidor com moradores
 usando: quem estiver no mesmo IP do teste também fica bloqueado.
+
+Desde o ADR 0799, rode o teste com `CONNECT_BOT_GUARD=off` e as chaves `TURNSTILE_*` vazias no `.env` do servidor (a
+trava de robôs e o desafio da Cloudflare cortariam os pedidos antes do limite de login) e volte as duas logo depois.
+Proteção contra robôs e como ligar o Turnstile: `docs/security/SEGURANCA_ROBOS.md`.
 
 ## 10. Arquivos no OneDrive da Connect (ADR 0373/0374)
 

@@ -87,6 +87,10 @@ final class AppLogin extends Controller
             $this->answer('error', 'Sessão expirada. Atualize a página e tente de novo.');
             return;
         }
+        if (($robot = human_check($data, 'login')) !== null) {
+            $this->answer('warning', $robot);
+            return;
+        }
         if (request_limit('resident_app_login', 8, 300)) {
             $this->answer('warning', 'Muitas tentativas. Aguarde alguns minutos.');
             return;

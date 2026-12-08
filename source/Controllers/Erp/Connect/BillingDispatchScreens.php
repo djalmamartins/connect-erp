@@ -13,7 +13,7 @@ use Source\Support\AppLogger;
 use Source\Support\Erp\CondominiumContext;
 
 /**
- * Cobrança › Envio pelo WhatsApp (CN-026, ADR 0800): agendar o envio dos boletos do mês, que o Connect Talk faz pelo
+ * Cobrança › Envio pelo WhatsApp (CN-026, ADR 0805): agendar o envio dos boletos do mês, que o Connect Talk faz pelo
  * número da API oficial na hora marcada, e acompanhar o resultado de cada boleto. Lê pelo mesmo serviço da API
  * /api/v1/billing-dispatches, no condomínio da barra superior (obrigatório). ?competencia=AAAA-MM muda a prévia e
  * ?envio=ID abre o detalhe. Ver exige erp.bank_charges.view; agendar e cancelar, erp.bank_charges.manage.

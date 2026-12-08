@@ -1,8 +1,8 @@
-# 0800 — Envio dos boletos do mês pelo WhatsApp oficial, agendado no ERP e feito pelo Talk (CN-026)
+# ADR 0805 — Envio dos boletos do mês pelo WhatsApp oficial, agendado no ERP e feito pelo Talk (CN-026)
 
 - Status: Aceito
 - Data: 07/12/2026
-- ERP: 1.9.63 · Talk: próxima versão depois da 1.9.0
+- ERP: 1.10.0 (era 0800 e ERP 1.9.63 no PR; renumerada no merge de 08/12) · Talk: próxima versão depois da 1.9.0
 - Relacionadas: 0056 e 0601 (boleto por e-mail e opt-in), 0308 e 0623 (API e escopos do Talk), 0386 e 0757 (2ª via,
   PDF e link público /boleto/{token}), 0710 (telefone é WhatsApp); Talk: ADR 0003 (fala com o ERP só por API),
   decisão de 14/11/2026 (WhatsApp híbrido: QR Code no atendimento, API oficial no envio em massa)

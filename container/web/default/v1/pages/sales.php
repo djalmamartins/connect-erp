@@ -91,7 +91,7 @@
 
 
                 <form class="proposal-form" action="<?= url('/solicite-sua-proposta') ?>" method="post">
-                    <?= csrf_input() ?>
+                    <?= csrf_input() ?><?= human_check_fields('proposal') ?>
                     <input type="hidden" name="source_url" value="<?= htmlspecialchars(url('/solicite-sua-proposta')) ?>">
                     <label class="proposal-honeypot" aria-hidden="true">Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
 

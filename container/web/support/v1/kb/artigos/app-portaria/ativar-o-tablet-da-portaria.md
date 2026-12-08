@@ -19,7 +19,7 @@ app: portaria
 rota: /
 etapa: ativar
 legenda: Ativação do aparelho
-1: input >> nth=0 | Código de ativação de 8 letras e números
+1: input >> nth=0 | Código de ativação: 8 letras e números, um em cada quadrinho
 2: text=Ativar este aparelho | Botão {{Ativar este aparelho}}
 ```
 
@@ -27,7 +27,7 @@ legenda: Ativação do aparelho
 
 1. Peça à Connect o **código de ativação** do prédio. Ele é gerado no ERP, em [[Portaria > App da portaria]], e tem 8 letras e números, como **KQ7M-3RTA**.
 2. Abra o app **Connect Portaria** no aparelho.
-3. Digite o código e toque em {{Ativar este aparelho}}.
+3. Digite o código: cada letra cai num quadrinho, e o traço do meio entra sozinho. Toque em {{Ativar este aparelho}}.
 4. Pronto: o app mostra **Quem está no turno?**, com os porteiros do prédio.
 
 >! O código vale **24 horas** e **uma vez só**. Venceu ou deu erro? Peça um novo.

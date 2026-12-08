@@ -376,9 +376,10 @@ $this->insert('components/layout/page-head', [
                     <section class="chk-panel__section chk-bills" id="contas-fixas" aria-labelledby="chk-contas">
                         <h3 id="chk-contas"><?= $icon('calendar', 'erp-icon--sm') ?>Contas fixas cadastradas</h3>
                         <p class="chk-bills__lead">
-                            Cada conta vira um lançamento fixo e aparece no Meu Dia
-                            <?= ($fixedBills['finance_owner'] ?? null) !== null ? 'de ' . $this->e($fixedBills['finance_owner']) : 'de todos do papel Financeiro' ?>
-                            na semana do vencimento. Débito automático aparece no dia para conferir se caiu.
+                            Cada conta vira um lançamento fixo e aparece no Meu Dia, no dia do vencimento,
+                            <?= ($fixedBills['finance_owner'] ?? null) !== null ? 'de ' . $this->e($fixedBills['finance_owner']) . ', ' : '' ?>de quem está marcado neste item
+                            (responsável e equipe) e de todos do Financeiro e do Auxiliar administrativo.
+                            Débito automático aparece no dia para conferir se caiu. Sem baixa até o meio-dia, a administração é avisada.
                         </p>
                         <?php if ($fixedBills['bills'] === []): ?>
                             <p class="chk-bills__empty">Nenhuma conta fixa cadastrada neste condomínio ainda.</p>

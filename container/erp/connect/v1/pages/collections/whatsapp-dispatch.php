@@ -1,6 +1,6 @@
 <?php
 /**
- * Cobrança › Envio pelo WhatsApp (CN-026, ADR 0800): agendar o envio dos boletos do mês, que o Connect Talk faz pelo
+ * Cobrança › Envio pelo WhatsApp (CN-026, ADR 0805): agendar o envio dos boletos do mês, que o Connect Talk faz pelo
  * número da API oficial na hora marcada, e acompanhar o resultado. Agendar e cancelar pela API /api/v1/billing-dispatches
  * (erp.js, data-erp-api-forms, CSRF no cabeçalho); a API confere de novo permissão e escopo.
  * Dados de BillingDispatchScreens::data().

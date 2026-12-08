@@ -62,7 +62,7 @@ final class Panel extends Controller
         'CN-019' => 'erp.residents.view',
         // Prévia da cobrança do mês (ADR 0786): mesma permissão da API e da conferência do faturamento.
         'CN-025' => 'erp.entries.view',
-        'CN-026' => 'erp.bank_charges.view',   // Envio pelo WhatsApp (ADR 0800); agendar e cancelar pedem erp.bank_charges.manage
+        'CN-026' => 'erp.bank_charges.view',   // Envio pelo WhatsApp (ADR 0805); agendar e cancelar pedem erp.bank_charges.manage
         // Telas que já pediam a permissão nos dados mas apareciam no menu para todos (ADR 0685): agora o menu esconde.
         'AP-003' => 'erp.units.view', 'AP-167' => 'erp.units.view', 'CN-008' => 'erp.management_fees.view', 'CN-024' => 'erp.nfse.view',
         'AP-030' => 'erp.closing.view', 'AP-032' => 'erp.invoices.view', 'AP-033' => 'erp.agreements.view', 'AP-034' => 'erp.agreements.view',

@@ -2473,7 +2473,7 @@ paths:
   /billing-dispatches:
     get:
       operationId: billingDispatchList
-      summary: Envios dos boletos do mês pelo WhatsApp oficial do condomínio, mais novos primeiro, com a contagem por situação (erp.bank_charges.view, CN-026, ADR 0800)
+      summary: Envios dos boletos do mês pelo WhatsApp oficial do condomínio, mais novos primeiro, com a contagem por situação (erp.bank_charges.view, CN-026, ADR 0805)
       security: [{ session: [] }]
       parameters:
         - { name: condominium_id, in: query, required: true, schema: { type: integer, minimum: 1 } }
@@ -2484,7 +2484,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
     post:
       operationId: billingDispatchSchedule
-      summary: Agenda o envio dos boletos da competência pelo WhatsApp oficial; um agendado ou enviando por condomínio e mês (erp.bank_charges.manage, CSRF, ADR 0800)
+      summary: Agenda o envio dos boletos da competência pelo WhatsApp oficial; um agendado ou enviando por condomínio e mês (erp.bank_charges.manage, CSRF, ADR 0805)
       security: [{ session: [] }]
       requestBody:
         required: true
@@ -2506,7 +2506,7 @@ paths:
   /billing-dispatches/preview:
     get:
       operationId: billingDispatchPreview
-      summary: Quem receberia agora o boleto da competência pelo WhatsApp (boletos registrados em aberto, com autorização, sem autorização, telefone inválido e já enviados) (erp.bank_charges.view, ADR 0800)
+      summary: Quem receberia agora o boleto da competência pelo WhatsApp (boletos registrados em aberto, com autorização, sem autorização, telefone inválido e já enviados) (erp.bank_charges.view, ADR 0805)
       security: [{ session: [] }]
       parameters:
         - { name: condominium_id, in: query, required: true, schema: { type: integer, minimum: 1 } }
@@ -2520,7 +2520,7 @@ paths:
   /billing-dispatches/{id}:
     get:
       operationId: billingDispatchShow
-      summary: Um envio com cada boleto (unidade, destinatário, telefone mascarado, vencimento, valor, situação e motivo) (erp.bank_charges.view, ADR 0800)
+      summary: Um envio com cada boleto (unidade, destinatário, telefone mascarado, vencimento, valor, situação e motivo) (erp.bank_charges.view, ADR 0805)
       security: [{ session: [] }]
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
@@ -2532,7 +2532,7 @@ paths:
   /billing-dispatches/{id}/cancel:
     post:
       operationId: billingDispatchCancel
-      summary: Cancela um envio agendado que o Talk ainda não pegou; depois disso, pausar e cancelar ficam no Talk (erp.bank_charges.manage, CSRF, ADR 0800)
+      summary: Cancela um envio agendado que o Talk ainda não pegou; depois disso, pausar e cancelar ficam no Talk (erp.bank_charges.manage, CSRF, ADR 0805)
       security: [{ session: [] }]
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
@@ -10650,7 +10650,7 @@ paths:
     post:
       operationId: talkBillingDispatchClaim
       tags: [Talk]
-      summary: O Talk pega os envios de boletos do mês que chegaram na hora (ADR 0800, billing.dispatch)
+      summary: O Talk pega os envios de boletos do mês que chegaram na hora (ADR 0805, billing.dispatch)
       description: >-
         Os agendados com send_at até agora, nos condomínios do token, viram "enviando" e ganham a lista, montada nesta
         hora: boletos registrados e em aberto da competência, para o responsável financeiro ou, sem ele, o proprietário
@@ -10666,7 +10666,7 @@ paths:
     post:
       operationId: talkBillingDispatchResults
       tags: [Talk]
-      summary: Situação de cada boleto do envio e fim do envio (ADR 0800, billing.dispatch)
+      summary: Situação de cada boleto do envio e fim do envio (ADR 0805, billing.dispatch)
       description: >-
         A situação só avança (na fila → enviado → entregue → lido; falhou e não enviado com motivo). Item de outro envio
         é ignorado. finished = true encerra o envio: o que ainda estava na fila vira "não enviado". Status que a Meta
@@ -10702,7 +10702,7 @@ paths:
     get:
       operationId: talkBillingDispatchPdf
       tags: [Talk]
-      summary: PDF de um boleto do envio, para anexar na mensagem (ADR 0800, billing.dispatch)
+      summary: PDF de um boleto do envio, para anexar na mensagem (ADR 0805, billing.dispatch)
       description: >-
         Só enquanto o envio está "enviando", com o boleto ainda registrado e em aberto e o morador ainda ativo e com o
         WhatsApp autorizado; qualquer outra situação é 404 sem motivo. Banco sem PDF = carta de cobrança do ERP.

@@ -83,7 +83,7 @@ Abra a ficha do item. Ela mostra:
 - **Falta cadastrar?**: as contas comuns que ainda não aparecem na lista. Clique em uma delas para abrir o cadastro de [[Lançamentos fixos]] já preenchido com a descrição, o dia, como paga e a conta do plano. Os salários já vêm no 5º dia útil e o FGTS e o INSS no dia 20. Confira, informe o valor e salve: você volta para a ficha do item.
 - {{Outra conta fixa}}: abre o cadastro em branco para este condomínio.
 
-Depois de cadastradas, as contas aparecem no **Meu Dia** do responsável financeiro do condomínio (ou de todos do papel Financeiro) na semana do vencimento. O débito automático aparece no dia para conferir se caiu. Quando todas estiverem cadastradas, marque o item como **Em dia**.
+Depois de cadastradas, as contas aparecem no **Meu Dia**, no dia do vencimento, para o responsável financeiro do condomínio, para quem estiver marcado como **responsável** ou na **equipe** deste item e para todos do Financeiro e do Auxiliar administrativo. O salário no 5º dia útil é contado com os feriados do prédio. Se a conta não tiver baixa até o meio-dia, a administração recebe um aviso. O débito automático aparece no dia para conferir se caiu. Quando todas estiverem cadastradas, marque o item como **Em dia**.
 
 > A lista e os atalhos aparecem para quem pode ver os lançamentos fixos. Cadastrar exige a permissão de alterar lançamentos fixos.
 

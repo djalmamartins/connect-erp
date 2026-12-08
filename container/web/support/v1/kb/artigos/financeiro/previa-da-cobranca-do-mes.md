@@ -63,6 +63,8 @@ Clique no número da unidade para ver cada item: de onde veio, a descrição, a 
 
 A água não é um tipo de fatura. Cada leitura vira a conta da **própria unidade** quando você clica em **Faturar** na tela [Leituras](artigo:leituras), no mês e no tipo certos, e vai **no mesmo boleto** da fatura do mês da unidade. Enquanto isso não acontece, a prévia mostra a água em amarelo como **falta emitir**, e a tela [Faturas](artigo:faturas) avisa no topo que há água ainda não cobrada, com o link para as Leituras.
 
+O valor da água de cada unidade é a **tarifa fixa mais o consumo** do mês, pelas faixas de [[Leituras > Tarifas]]. A unidade com relógio que ficou sem leitura no mês aparece só com a **tarifa fixa** ("sem leitura no mês: só a tarifa fixa"), e o Faturar cobra esse mesmo valor.
+
 Se a leitura aparece com R$ 0,00, falta a tarifa do tipo em [[Leituras > Tarifas]] (por exemplo, a tarifa fixa e as faixas da Copasa). No gás, você também pode dividir a conta do prédio pelo consumo ao faturar.
 
 ## Boleto único

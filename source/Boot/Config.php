@@ -45,6 +45,9 @@ if (is_file($environmentFile)) {
         // Webmail da Connect (ADR 0720): endereço do Roundcube no item E-mail do ERP e no alternador.
         "WEBMAIL_URL",
         "SITE_GA4_ID", "SITE_GOOGLE_ADS_ID", "SITE_META_PIXEL_ID", "APP_PLAY_STORE_URL", "APP_APPLE_STORE_URL",
+        // Proteção contra robôs (ADR 0799): desafio Cloudflare Turnstile (vazio = só armadilha e tempo mínimo) e
+        // a trava geral de robôs, scanners e excesso de pedidos (on, padrão; off só para teste de carga).
+        "TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY", "CONNECT_BOT_GUARD",
     ];
     foreach ($allowedEnvironmentKeys as $key) {
         if (getenv($key) === false && array_key_exists($key, $environment)) {

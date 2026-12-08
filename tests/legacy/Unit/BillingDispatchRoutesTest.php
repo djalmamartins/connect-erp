@@ -8,7 +8,7 @@ use MovesOSTests\TestCase;
 use Source\Controllers\Erp\Connect\BillingDispatchScreens;
 use Source\Services\Talk\TalkTokens;
 
-/** Envio dos boletos do mês pelo WhatsApp (ADR 0800): rotas, escopo do Talk, OpenAPI, tela e migration. */
+/** Envio dos boletos do mês pelo WhatsApp (ADR 0805): rotas, escopo do Talk, OpenAPI, tela e migration. */
 final class BillingDispatchRoutesTest extends TestCase
 {
     private function file(string $path): string

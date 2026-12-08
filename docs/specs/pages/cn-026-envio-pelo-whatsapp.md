@@ -5,7 +5,7 @@
   `POST /api/v1/billing-dispatches/{id}/cancel` (`BillingDispatches`)
 - API do Talk: `POST /api/v1/talk/billing-dispatches/claim`, `POST /api/v1/talk/billing-dispatches/{id}/results`,
   `GET /api/v1/talk/billing-dispatches/{id}/items/{item}/pdf` (escopo `billing.dispatch`)
-- Situação: CONFIRMADA (pedido do Djalma em 07/12/2026; ADR 0800)
+- Situação: CONFIRMADA (pedido do Djalma em 07/12/2026; ADR 0805)
 - Permissões: ver `erp.access` + `erp.bank_charges.view`; agendar e cancelar `erp.bank_charges.manage`.
 
 ## Conteúdo

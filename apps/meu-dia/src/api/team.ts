@@ -148,11 +148,11 @@ export type OverdueKind = 'event' | 'ticket' | 'visit' | 'deadline' | 'bill' | '
 
 /** Conta a pagar no Meu Dia de quem cuida do financeiro do condomínio (ADR 0706). */
 export type Bill = {
-  /** Negativo nas contas da própria Connect (source company, ADR 0707). */
+  /** Negativo nas contas da própria Connect (source company, ADR 0707) e nas contas fixas previstas (source forecast, ADR 0746). */
   id: number;
   /** Vencimento gravado, quando cai no fim de semana ou feriado e a conta aparece no dia útil (ADR 0771). */
   shifted_from?: string | null;
-  source?: 'condominium' | 'company';
+  source?: 'condominium' | 'company' | 'forecast';
   link?: string;
   amount_pending?: boolean;
   condominium_id: number;

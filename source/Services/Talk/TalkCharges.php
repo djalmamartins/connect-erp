@@ -68,7 +68,7 @@ final class TalkCharges
     }
 
     /**
-     * Arquivo do boleto já conferido por quem chama (2ª via acima ou envio do mês, ADR 0800): PDF do banco ou, sem ele,
+     * Arquivo do boleto já conferido por quem chama (2ª via acima ou envio do mês, ADR 0805): PDF do banco ou, sem ele,
      * a carta de cobrança do ERP. Não confere morador nem telefone: isso é de quem chama.
      * @throws \DomainException banco sem PDF e sem usuário para a carta; \RuntimeException quando o banco falha
      */

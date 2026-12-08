@@ -12,7 +12,7 @@ use Source\Services\Support\TicketError;
 use Source\Services\Talk\TalkChargeLink;
 
 /**
- * Envio dos boletos do mês pelo WhatsApp oficial (ADR 0800): agendar, cancelar, lista montada na hora em que o Talk
+ * Envio dos boletos do mês pelo WhatsApp oficial (ADR 0805): agendar, cancelar, lista montada na hora em que o Talk
  * pega (só quem autorizou, responsável financeiro primeiro), resultado que só avança, reenvio só do que faltou e PDF.
  */
 final class BillingDispatchesTest extends TestCase

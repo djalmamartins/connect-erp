@@ -13,7 +13,7 @@ use Source\Support\Access;
 use Source\Support\AppLogger;
 
 /**
- * Envio dos boletos do mês pelo WhatsApp oficial (CN-026, ADR 0800), para a equipe (sessão + CSRF):
+ * Envio dos boletos do mês pelo WhatsApp oficial (CN-026, ADR 0805), para a equipe (sessão + CSRF):
  *   GET  /api/v1/billing-dispatches?condominium_id=          envios do condomínio (erp.bank_charges.view)
  *   GET  /api/v1/billing-dispatches/preview?condominium_id=&competence=AAAA-MM   quem receberia agora
  *   GET  /api/v1/billing-dispatches/{id}                     um envio com cada boleto

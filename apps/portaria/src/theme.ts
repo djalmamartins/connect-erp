@@ -4,6 +4,11 @@
  */
 export const colors = {
   sidebar: '#22191c',
+  /** Vinho escuro dos topos (Início, Turno), da entrada (Ativar, Quem está no turno, PIN) e da coluna do tablet. ADR 0795. */
+  dark: '#4a1124',
+  darkLine: 'rgba(255,255,255,0.14)',
+  darkSoft: 'rgba(255,255,255,0.09)',
+  darkMuted: 'rgba(255,255,255,0.68)',
   sidebarInk: '#f6e9ed',
   brand: '#7a1d36',
   brandStrong: '#5c1326',
@@ -13,6 +18,10 @@ export const colors = {
   accentLine: '#e5c6cf',
   gold: '#c5a131',
   goldSoft: '#f8f2dc',
+  /** Dourado claro do nome na abertura; pontos do PIN e links sobre o vinho escuro. */
+  goldLight: '#f1d77d',
+  /** Avatar do porteiro: dourado mais fechado, para o branco das iniciais ler bem. */
+  goldDeep: '#a9852a',
   canvas: '#faf6f7',
   surface: '#ffffff',
   surfaceMuted: '#f3eef0',

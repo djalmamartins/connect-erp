@@ -31,7 +31,7 @@ use Source\Support\AppLogger;
  *   POST /api/v1/talk/tickets/{id}/close
  *   GET  /api/v1/talk/charges?resident_id=77&phone=5531999998888   2ª via do boleto (ADR 0386)
  *   GET  /api/v1/talk/charges/{id}/pdf?resident_id=77&phone=...      PDF dessa 2ª via (ADR 0757)
- *   POST /api/v1/talk/billing-dispatches/claim          envios de boletos do mês na hora marcada (ADR 0800, billing.dispatch)
+ *   POST /api/v1/talk/billing-dispatches/claim          envios de boletos do mês na hora marcada (ADR 0805, billing.dispatch)
  *   POST /api/v1/talk/billing-dispatches/{id}/results   situação de cada boleto e fim do envio
  *   GET  /api/v1/talk/billing-dispatches/{id}/items/{item}/pdf   PDF de um boleto do envio
  *   GET  /api/v1/talk/me                      o próprio token: nome, escopos, validade, condomínios (ADR 0623)
@@ -316,7 +316,7 @@ final class Talk
         echo $pdf;
     }
 
-    /** POST /talk/billing-dispatches/claim: pega os envios que chegaram na hora e devolve os que estão enviando (ADR 0800). */
+    /** POST /talk/billing-dispatches/claim: pega os envios que chegaram na hora e devolve os que estão enviando (ADR 0805). */
     public function billingDispatchClaim(): void
     {
         $agent = $this->agent('billing.dispatch');

@@ -67,11 +67,11 @@ O ajuste entra já aprovado, com o seu nome, o motivo e a hora em que foi feito,
 
 ## Local de trabalho e QR code da portaria
 
-O ponto do prédio é o mesmo usado na vistoria. Prédio sem localização não aceita ponto: marque o local na vistoria ou no app Leituras antes de ativar os celulares.
+O ponto do prédio no mapa é o mesmo usado na vistoria, mas o ponto só vale **a até 30 metros** dele (mais uma folga pela precisão do GPS, de no máximo 30 metros). Prédio sem localização não aceita ponto: marque o local na vistoria ou no app Leituras antes de ativar os celulares.
 
 Para lugares com GPS fraco, imprima o **QR code da portaria** em **Imprimir o QR code** e cole perto da entrada. O app aceita o QR só perto do prédio. Se o QR vazar, toque em **Trocar o QR code**: o impresso antes deixa de valer.
 
-Na **Equipe da Connect**, em **Escritório da Connect**, cadastre o escritório com o nome, a localização e o raio em metros.
+Na **Equipe da Connect**, em **Escritório da Connect**, cadastre o escritório com o nome, a localização e o raio em metros (começa com 30 m; vai de 30 a 300 m).
 
 ## O que acontece por trás
 

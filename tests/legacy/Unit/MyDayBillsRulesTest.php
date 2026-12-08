@@ -40,6 +40,22 @@ final class MyDayBillsRulesTest extends TestCase
         self::assertSame('2026-11-09', RecurringEntries::dueOnFor('2026-11', 5, 'business_day', null));
     }
 
+    public function testSalaryCountsSaturdayAndPaysOnTheBankDayBefore(): void
+    {
+        // ADR 0746 (escolha do Djalma, 02/12/2026): dez/2026 começa na terça; com o sábado, 1, 2, 3, 4, 5 → sábado 05/12,
+        // e a conta vem para sexta 04/12. Modelo que não é salário continua de segunda a sexta (07/12).
+        self::assertSame('2026-12-04', RecurringEntries::dueOnFor('2026-12', 5, 'business_day', 'transferencia', [], true));
+        self::assertSame('2026-12-07', RecurringEntries::dueOnFor('2026-12', 5, 'business_day', 'transferencia', [], false));
+        // Jan/2027: 1º é feriado; 2 (sáb), 4, 5, 6, 7 → quinta 07/01, dia de banco: fica.
+        self::assertSame('2027-01-07', RecurringEntries::salaryBusinessDay('2027-01', 5));
+        // Fev/2027: 1 (seg) a 6 (sáb) → 5º = sexta 05/02. Com feriado local na sexta, o sábado 06/02 é o 5º e a conta vai para quinta.
+        self::assertSame('2027-02-05', RecurringEntries::salaryBusinessDay('2027-02', 5));
+        self::assertSame('2027-02-04', RecurringEntries::salaryBusinessDay('2027-02', 5, ['2027-02-05']));
+        self::assertTrue(RecurringEntries::isSalary('Salários dos funcionários'));
+        self::assertTrue(RecurringEntries::isSalary('Folha do zelador'));
+        self::assertFalse(RecurringEntries::isSalary('FGTS dos funcionários (guia)'));
+    }
+
     public function testInvalidBusinessDayIsRefused(): void
     {
         $this->expectException(\InvalidArgumentException::class);

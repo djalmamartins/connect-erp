@@ -325,7 +325,7 @@ foreach ($catalog['pages'] as $id => $page) {
         continue;
     }
     if ($id === 'CN-026') {
-        // Envio pelo WhatsApp (ADR 0800): prévia, agendar, lista, detalhe e cancelar só no agendado, com escape.
+        // Envio pelo WhatsApp (ADR 0805): prévia, agendar, lista, detalhe e cancelar só no agendado, com escape.
         $evil = '<b>Zé</b>';
         $totals = static fn (array $over = []): array => $over + ['items' => 0, 'queued' => 0, 'sent' => 0, 'delivered' => 0, 'read' => 0, 'failed' => 0, 'skipped' => 0];
         $row = static fn (array $over): array => $over + ['condominium_id' => 7, 'competence' => '2026-12', 'send_at' => '2026-12-08 09:00:00', 'status' => 'scheduled', 'status_label' => 'Agendado',

@@ -1,8 +1,8 @@
--- Envio dos boletos do mês pelo WhatsApp oficial, agendado no ERP e feito pelo Connect Talk (ADR 0800, pedido do Djalma
+-- Envio dos boletos do mês pelo WhatsApp oficial, agendado no ERP e feito pelo Connect Talk (ADR 0805, pedido do Djalma
 -- em 07/12/2026). O ERP guarda o agendamento e o resultado de cada boleto; o Talk só envia.
 -- 1. Opt-in do morador: só recebe boleto pelo WhatsApp quem foi marcado no cadastro (LGPD), como no e-mail (billing_by_email).
 ALTER TABLE `erp_residents`
-  ADD COLUMN IF NOT EXISTS `billing_by_whatsapp` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 = autorizou receber o boleto pelo WhatsApp (ADR 0800)' AFTER `billing_by_email`;
+  ADD COLUMN IF NOT EXISTS `billing_by_whatsapp` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 = autorizou receber o boleto pelo WhatsApp (ADR 0805)' AFTER `billing_by_email`;
 
 -- 2. Agendamento por condomínio e competência. scheduled → sending (o Talk pegou) → done; canceled só antes de o Talk pegar.
 CREATE TABLE IF NOT EXISTS `erp_billing_dispatches` (

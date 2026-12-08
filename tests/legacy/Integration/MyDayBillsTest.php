@@ -54,7 +54,7 @@ final class MyDayBillsTest extends TestCase
 
         $bills = new MyDayBills($this->pdo, new CondominiumScope($this->pdo));
         self::assertSame([$this->serra], $bills->condominiumsFor($owner), 'responsável do prédio, mesmo sem o papel Financeiro');
-        self::assertSame([$this->pampulha], $bills->condominiumsFor($financial), 'papel Financeiro só fica com o prédio sem responsável');
+        self::assertSame([$this->serra, $this->pampulha], $bills->condominiumsFor($financial), 'papel Financeiro vê todos do seu alcance, com ou sem responsável (ADR 0746)');
         self::assertSame([], $bills->condominiumsFor($outsider), 'sem o condomínio no escopo, nada');
         self::assertSame([], $bills->condominiumsFor($this->admin), 'administrador sem papel Financeiro nem prédio não recebe contas');
     }
@@ -151,9 +151,9 @@ final class MyDayBillsTest extends TestCase
         self::assertSame([
             [$water, '2026-11', '2026-11-23', 'debito_automatico'],
             [$water, '2026-12', '2026-12-21', 'debito_automatico'],
-            [$salary, '2026-12', '2026-12-07', 'transferencia'],
+            [$salary, '2026-12', '2026-12-04', 'transferencia'],
         ], array_map(static fn (array $r): array => [(int)$r['recurring_entry_id'], $r['competence'], $r['due_on'], $r['payment_method']], $due),
-            '20/11 é feriado (Consciência Negra) e 20/12 é domingo: o débito vai para o dia útil seguinte; salário no 5º dia útil');
+            '20/11 é feriado (Consciência Negra) e 20/12 é domingo: o débito vai para o dia útil seguinte; salário no 5º dia útil contando o sábado (05/12) e pago na sexta (ADR 0746)');
         self::assertSame((int)$owner->id, (int)$due[0]['created_by'], 'gerado em nome do responsável financeiro');
 
         // Três pagamentos de R$ 4.000 e a conta de dezembro em R$ 6.650: 66% acima da média.

@@ -16,7 +16,7 @@ use Source\Services\Talk\TalkHelpdesk;
 use Source\Support\Audit;
 
 /**
- * Envio dos boletos do mês pelo WhatsApp oficial (ADR 0800, pedido do Djalma em 07/12/2026). O ERP agenda e guarda o
+ * Envio dos boletos do mês pelo WhatsApp oficial (ADR 0805, pedido do Djalma em 07/12/2026). O ERP agenda e guarda o
  * resultado; o Connect Talk pega a lista na hora marcada e envia pelo número da API oficial da Meta, com o modelo de
  * utilidade aprovado (PDF + link), no ritmo que a Meta libera.
  *
