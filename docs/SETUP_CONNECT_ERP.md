@@ -21,6 +21,23 @@ permissões e logs não estavam presentes na base disponível. Eles não foram
 recriados; a importação/compatibilidade permanece pendente antes dos módulos de
 negócio. O bootstrap HTTP atual é uma fundação mínima e temporária.
 
+## LAB do Mac mini no SSD (ADR 0806)
+
+Desde 08/12/2026 o lab oficial é o Mac mini com o SSD externo. O Connect fica em
+`/Volumes/SSD/Development/Projects/connect` e o HTTPS de `*.connect.lab` é do proxy central `lab-nginx`
+(rede `lab-network`, certificado `lab.pem`). O Connect não publica 80/443.
+
+```bash
+bash tools/lab/ssd-auditar.sh > /tmp/auditoria-lab.txt   # só lê (§13 da especificação)
+git clone https://github.com/djalmamartins/connect-erp.git /Volumes/SSD/Development/Projects/connect
+cd /Volumes/SSD/Development/Projects/connect
+bash tools/lab/ssd-migrar.sh          # .env e storage do checkout antigo, compose.lab.yaml, backup, up
+bash tools/lab/ssd-aplicar-nginx.sh   # connect.conf no lab-nginx, com backup e nginx -t
+bash tools/testar-main.sh             # teste completo, desta pasta
+```
+
+Voltar: `bash tools/lab/ssd-aplicar-nginx.sh --desfazer` e `docker compose up -d` na pasta antiga.
+
 ## Pré-requisitos
 
 - Docker Desktop com Compose v2
