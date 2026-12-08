@@ -104,7 +104,7 @@ final class ResidentPortalAdoptionTest extends TestCase
         self::assertSame(['inhabited' => 6, 'with_access' => 2, 'without_access' => 4], $report['units']);
         self::assertSame([2, 0, 0, 0], array_values($report['rows'][0]['by_relationship']));
         self::assertSame(1, $report['rows'][4]['by_relationship']['financial']);
-        self::assertSame(1, $report['enabled'], 'Só boletos ligado neste condomínio.');
+        self::assertSame(count(ResidentPortalPermissions::FEATURES) - 1, $report['enabled'], 'ADR 0769: tudo ligado menos reservas, que a equipe desligou.');
         $json = (string)json_encode($report, JSON_UNESCAPED_UNICODE);
         foreach (['Fulana', 'Beltrano', '52998224725', '111.444', '@', 'exemplo', 'h1', 'token', '"document"', '"email"', 'unit_id'] as $needle) {
             self::assertStringNotContainsString($needle, $json, 'Sem dado pessoal: ' . $needle);

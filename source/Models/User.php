@@ -149,11 +149,16 @@ class User extends Model
             $max = CONF_PASSWD_MAX_LEN;
             $this->message->warning("A senha deve ter entre {$min} e {$max} caracteres");
             return false;
+        } elseif (($weak = (new \Source\Support\PasswordPolicy())->problem((string)$this->password)) !== null) {
+            // Senha nova que aparece em vazamentos (ADR 0799); hash já gravado passa direto.
+            $this->message->warning($weak);
+            return false;
         } else {
             $this->password = passwd($this->password);
         }
 
-        $this->data = (object)filter_var_array((array)$this->data, FILTER_SANITIZE_FULL_SPECIAL_CHARS);
+        // Escapa só & < > " ' e conserta "Mar&iacute;lia" para "Marília" (ADR 0779): o FULL_SPECIAL_CHARS gravava o acento como entidade.
+        $this->data = (object)\Source\Support\TextEntities::cleanArray((array)$this->data);
         // Campos opcionais tipados não podem ser persistidos como string vazia
         // em bancos executando com modo SQL estrito.
         // sac_*: presença e autorização do balão do SAC (ADR 0631), nulas até a pessoa usar o atendimento.

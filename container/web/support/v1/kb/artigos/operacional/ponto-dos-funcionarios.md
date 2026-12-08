@@ -4,7 +4,7 @@ titulo: Ponto dos funcionários
 resumo: Acompanha o ponto dos funcionários dos condomínios e da equipe da Connect, batido no app Connect Ponto só no local de trabalho, com espelho do mês, ajustes e o QR code da portaria.
 categoria: operacional
 rota: /operacional/ponto
-menu: Agenda > Equipe > Ponto dos funcionários
+menu: SAC > Equipe > Ponto dos funcionários
 icone: finger-print-outline
 situacao: funciona
 relacionados: app-ponto, funcionarios, vistorias, meu-dia
@@ -18,13 +18,13 @@ Acompanha o ponto dos funcionários dos condomínios e da equipe da Connect. O p
 rota: /operacional/ponto
 condominio: residencial-jardim-das-acacias
 legenda: Ponto dos funcionários
-1: menu | Agenda > Ponto dos funcionários no menu lateral
+1: menu | SAC > Ponto dos funcionários no menu lateral
 2: main :is(a,button):has-text("Ativar celular") >> nth=0 | Botão {{Ativar celular}}: gera o código de 6 números
 ```
 
 ## Onde fica
 
-No menu lateral, abra [[Agenda > Equipe > Ponto dos funcionários]]. Confira o condomínio na barra superior: a tela mostra só os funcionários dele. Quem tem acesso a todos os condomínios vê também o botão **Equipe da Connect**, com o ponto do escritório.
+No menu lateral, abra [[SAC > Equipe > Ponto dos funcionários]]. Confira o condomínio na barra superior: a tela mostra só os funcionários dele. Quem tem acesso a todos os condomínios vê também o botão **Equipe da Connect**, com o ponto do escritório.
 
 ## Ativar o celular de um funcionário
 
@@ -67,11 +67,11 @@ O ajuste entra já aprovado, com o seu nome, o motivo e a hora em que foi feito,
 
 ## Local de trabalho e QR code da portaria
 
-O ponto do prédio é o mesmo usado na vistoria. Prédio sem localização não aceita ponto: marque o local na vistoria ou no app Leituras antes de ativar os celulares.
+O ponto do prédio no mapa é o mesmo usado na vistoria, mas o ponto só vale **a até 30 metros** dele (mais uma folga pela precisão do GPS, de no máximo 30 metros). Prédio sem localização não aceita ponto: marque o local na vistoria ou no app Leituras antes de ativar os celulares.
 
 Para lugares com GPS fraco, imprima o **QR code da portaria** em **Imprimir o QR code** e cole perto da entrada. O app aceita o QR só perto do prédio. Se o QR vazar, toque em **Trocar o QR code**: o impresso antes deixa de valer.
 
-Na **Equipe da Connect**, em **Escritório da Connect**, cadastre o escritório com o nome, a localização e o raio em metros.
+Na **Equipe da Connect**, em **Escritório da Connect**, cadastre o escritório com o nome, a localização e o raio em metros (começa com 30 m; vai de 30 a 300 m).
 
 ## O que acontece por trás
 

@@ -5,16 +5,19 @@ import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../src/auth/AuthContext';
+import { configurePushDisplay } from '../src/lib/push';
 import { WorkProvider } from '../src/lib/WorkContext';
 import { colors } from '../src/theme';
 import { DialogHost } from '../src/ui/Dialog';
 import { IntroSplash } from '../src/ui/IntroSplash';
 import { INTRO } from '../src/ui/introConfig';
 import { Loading } from '../src/ui/kit';
+import { LockScreen } from '../src/ui/LockScreen';
 
 function RootStack() {
   const { status } = useAuth();
   if (status === 'loading') return <Loading />;
+  if (status === 'locked') return <LockScreen />;
   const signedIn = status === 'signedIn';
   const stack = (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}>
@@ -34,6 +37,7 @@ function RootStack() {
 
 // A tela nativa (a marca da Connect no fundo do app) fica até a abertura animada estar pronta (ADR 0705).
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
+configurePushDisplay();
 
 export default function RootLayout() {
   const [loaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });

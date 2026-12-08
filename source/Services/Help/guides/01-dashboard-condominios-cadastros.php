@@ -71,7 +71,7 @@ return [
     'AP-008' => [
         'faz' => 'Cadastra o salão de festas, a churrasqueira, a academia e as outras áreas que os moradores podem usar, com as regras da reserva: se é livre, exige aprovação ou está bloqueada, capacidade, taxa e regras de uso.',
         'por_tras' => [
-            'O tipo de reserva decide o caminho do pedido: em área **Livre**, a reserva feita pela equipe já nasce confirmada; em área que **Exige aprovação**, a reserva espera em [[Agenda > Áreas comuns > Agendamentos Pendentes]] até alguém confirmar. O pedido feito pelo morador no aplicativo sempre espera a aprovação, mesmo em área livre.',
+            'O tipo de reserva decide o caminho do pedido: em área **Livre**, a reserva feita pela equipe já nasce confirmada; em área que **Exige aprovação**, a reserva espera em [[SAC > Áreas comuns > Agendamentos Pendentes]] até alguém confirmar. O pedido feito pelo morador no aplicativo sempre espera a aprovação, mesmo em área livre.',
             'Área **Bloqueada** ou **Não reservável** recusa qualquer reserva nova, e o sistema confere o horário de funcionamento da área.',
             'A **taxa de reserva** vale para as reservas da área quando a reserva não informa outro valor; a cobrança da taxa é feita depois, como cobrança extra da unidade.',
             'Não pode haver duas áreas com o mesmo nome no mesmo condomínio.',
@@ -108,6 +108,17 @@ return [
         ],
     ],
 
+    'CN-024' => [
+        'faz' => 'Guarda o certificado digital A1 de cada condomínio, a situação fiscal (não obrigado, taxas abaixo de 80% ou regime regular) e mostra quanto da receita veio das taxas nos últimos 12 meses. No regime regular, cada boleto pago vira uma nota fiscal para quem pagou.',
+        'por_tras' => [
+            'A senha e o certificado ficam cifrados no cofre do sistema; ninguém consegue exportar.',
+            'A cada hora, o sistema procura boletos pagos dos condomínios em regime regular, monta a declaração (DPS), assina com o certificado do condomínio e envia à API da NFS-e Nacional.',
+            'Se a Receita não responder, tenta de novo até 6 vezes. Se recusar, a nota mostra o motivo.',
+            'Todo dia o sistema confere a regra dos 80% e o vencimento dos certificados e avisa no sininho.',
+            'Toda gravação entra no histórico.',
+        ],
+    ],
+
     'CN-014' => [
         'faz' => 'Ativa o tablet ou celular da portaria do prédio para o app Connect Portaria e cadastra os porteiros, cada um com um PIN de 4 números.',
         'por_tras' => [
@@ -140,6 +151,8 @@ return [
             'Os chamados sem responsável aparecem só para quem tem a permissão de atender chamados e só dos condomínios do seu acesso.',
             'Tarefa que se repete: a regra fica guardada e cada data vira um compromisso comum, criado dois meses à frente ao salvar, ao abrir o Meu Dia e pela rotina de todo dia. A mesma data nunca entra duas vezes, e uma data adiada não volta para o dia original. Parar de repetir entra no histórico.',
             'Visitas da quinzena: a tela só lê as vistorias e as visitas marcadas dos condomínios do seu acesso. "Agendar os que faltam" cria as visitas de uma vez e entra no histórico.',
+            'Manutenções agendadas: a tela só lê o cadastro de Manutenções dos condomínios do seu acesso. Nada muda na manutenção quando ela aparece no Meu Dia; a conclusão é feita na tela de Manutenções.',
+            'Rotinas automáticas: a tela calcula as rotinas a partir do que já existe (funcionários, faturas, relógios, prestação, seguros, contratos, síndico, convites). Só o {{Feito}} grava, uma marca por rotina, condomínio e mês, que entra no histórico. A API é `POST /api/v1/my-day/routines/check`.',
             'Cada pessoa vê o próprio dia. Ver o dia de outra pessoa ou marcar compromisso para ela exige a permissão "Ver o Meu Dia da equipe". Toda marcação, conclusão e cancelamento entra no histórico.',
         ],
         'mais' => 'Um exemplo: a gerente abre o chamado "Portão quebrado" e atribui a você. Ele aparece em **Para agendar** com a etiqueta Urgente. Clique em {{Agendar}}, escolha o horário, e ele entra na sua agenda do dia.',

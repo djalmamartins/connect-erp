@@ -3,10 +3,11 @@
  * Folha do relatório (base única de impressão, ADR 0635): a moldura do ERP no modo ?imprimir=1. Sem menu
  * nem barra superior; a barra de cima (Voltar e "Imprimir ou salvar em PDF") some na impressão. A folha
  * tem o tamanho de uma A4 na tela, para a pessoa ver o PDF antes de imprimir. O cabeçalho vem do
- * page-head da própria tela (components/report/head); o rodapé fecha com a Connect e o aviso de conferência.
+ * page-head da própria tela (components/report/head); o rodapé é o do papel timbrado padrão (ADR 0754): razão social
+ * e CNPJ, endereço, telefone, e-mail e site.
  * @var string $reportContent HTML da seção 'content' da tela
  */
-$reportSite = defined('CONF_SITE_NAME') && CONF_SITE_NAME !== '' ? CONF_SITE_NAME : 'Connect Condomínios';
+$reportFooter = \Source\Support\Letterhead::footerLines();
 ?>
 <div class="erp-report-toolbar" role="toolbar" aria-label="Relatório para imprimir">
     <button type="button" class="erp-btn" data-erp-report-close><?= $icon('chevron-left', 'erp-icon--sm') ?>Voltar</button>
@@ -16,7 +17,7 @@ $reportSite = defined('CONF_SITE_NAME') && CONF_SITE_NAME !== '' ? CONF_SITE_NAM
 <main id="erp-main" class="erp-main erp-report-sheet" tabindex="-1">
     <?= $reportContent ?>
     <footer class="erp-report-foot">
-        <span><?= $this->e($reportSite) ?> · administradora de condomínios</span>
-        <span>Relatório gerado pelo ERP Connect Condomínios com os dados do momento da emissão.</span>
+        <?php foreach ($reportFooter as $line): ?><span><?= $this->e($line) ?></span><?php endforeach; ?>
+        <span class="erp-report-foot__note">Relatório gerado pelo ERP Connect Condomínios com os dados do momento da emissão.</span>
     </footer>
 </main>

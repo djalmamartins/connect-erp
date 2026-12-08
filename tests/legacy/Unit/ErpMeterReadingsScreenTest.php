@@ -51,8 +51,17 @@ final class ErpMeterReadingsScreenTest extends TestCase
     {
         $view = $this->file('container/erp/connect/v1/pages/operational/meter-readings.php');
         self::assertStringContainsString('$canManageReadings && !$locked', $view);
-        self::assertStringContainsString('<?php if ($canManageReadings && $billable > 0 && $context !== null): ?>', $view);
+        // ADR 0803: a unidade sem leitura que paga só a tarifa fixa também abre o Faturar.
+        self::assertStringContainsString('<?php if ($canManageReadings && ($billable + $fixedOnly > 0 || $splittable > 0) && $context !== null): ?>', $view);
+        self::assertStringContainsString('Sem leitura · tarifa fixa', $view);
         self::assertStringContainsString('csrf_input()', $view);
+        // ADR 0787: boleto da fatura e divisão da conta do prédio no Faturar, também no bundle publicado.
+        self::assertStringContainsString('name="bundle_invoice_type_id" data-meter-bundle', $view);
+        self::assertStringContainsString('name="split_total_cents"', $view);
+        foreach (['container/erp/connect/v1/assets/js/erp.js', 'container/erp/connect/v1/assets/erp.min.js'] as $js) {
+            self::assertStringContainsString('split_total_cents', $this->file($js));
+            self::assertStringContainsString('bundle_invoice_type_id', $this->file($js));
+        }
         self::assertStringContainsString("!Access::can('erp.meter_readings.view', \$user)", $this->file('source/Controllers/Erp/Connect/UnitScreens.php'));
     }
 

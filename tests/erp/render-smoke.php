@@ -173,7 +173,7 @@ foreach ($catalog['pages'] as $id => $page) {
         $evil = '<b>Residencial</b>';
         $item = static fn (int $n, string $result, array $photos = []): array => ['id' => $n, 'position' => $n, 'section' => 'Portaria', 'label' => "Item <i>{$n}</i>", 'requires_photo' => $n === 2, 'result' => $result, 'note' => $result === 'issue' ? 'Nota <script>' : null, 'answered_at' => null, 'photos' => $photos,
             'situation' => $result, 'situation_label' => \Source\Services\Inspections\InspectionBoard::SITUATIONS[$result], 'responsible' => $n === 2 ? ['id' => 1, 'name' => 'Ana <b>'] : null,
-            'team' => $n === 2 ? [['id' => 2, 'name' => 'Rafael', 'in_my_day' => true]] : [], 'due_date' => $n === 2 ? '2026-12-10' : null, 'work_date' => $n === 2 ? '2026-12-07' : null,
+            'team' => $n === 2 ? [['id' => 2, 'name' => 'Rafael', 'in_my_day' => true]] : [], 'due_date' => $n === 2 ? '2026-12-10' : null, 'work_date' => $n === 2 ? '2099-12-07' : null,
             'in_my_day' => $n === 2, 'resolved_at' => null, 'comments_count' => $n === 2 ? 1 : 0, 'editable' => true];
         $inspection = ['id' => 5, 'condominium_id' => 7, 'condominium' => $evil, 'template_id' => 1, 'template' => 'Ronda semanal', 'plan_id' => 1, 'inspector_id' => 1, 'inspector' => 'Ana Exemplo', 'status' => 'in_progress',
             'checkin' => ['at' => '2026-11-08 09:00:00', 'status' => 'outside', 'latitude' => -22.9, 'longitude' => -47.06, 'accuracy_m' => 12.0, 'distance_m' => 480.0, 'note' => 'GPS <ruim>'],
@@ -432,6 +432,41 @@ foreach ($catalog['pages'] as $id => $page) {
         $assert(!str_contains($html, '/minha-empresa/contas-fixas/4"') && !str_contains($html, 'name="variable_amount"') && !str_contains($html, 'Nova conta fixa'), 'CN-018: sem manage só consulta');
         continue;
     }
+    if ($id === 'CN-024') {
+        // Nota fiscal do condomínio (ADR 0764): lista, conta dos 80%, certificado sem segredo, notas com tomador mascarado, CSRF e escape.
+        $nfProfile = static fn (array $over = []): array => $over + ['saved' => true, 'condominium_id' => 7, 'situation' => 'regular_opt_in', 'starts_on' => '2027-01-01',
+            'issue_moment' => 'payment', 'city_code' => '3106200', 'operation_code' => '000001', 'cst' => '410', 'class_code' => '410999', 'nbs_code' => null,
+            'dps_series' => '00001', 'next_dps_number' => 3, 'updated_at' => '2026-12-05 10:00:00'];
+        $nfShare = static fn (array $over = []): array => $over + ['from' => '2025-12-01', 'to' => '2026-11-30', 'unit_cents' => 7000000, 'other_cents' => 3000000,
+            'total_cents' => 10000000, 'percent' => 70.0, 'level' => 'below'];
+        $nfCert = ['holder_name' => 'CONDOMINIO <b>BELAS ARTES</b>', 'holder_document' => '12.345.678/0001-95', 'issuer_name' => 'AC Teste', 'serial_hint' => '…ABCD1234',
+            'valid_from' => '2026-01-10', 'expires_on' => '2027-01-10', 'days_left' => 36, 'state' => 'valid', 'updated_at' => '2026-12-05 10:00:00'];
+        $nfDocs = [['id' => 11, 'unit_label' => 'Apto 101', 'environment' => 'restricted', 'amount_cents' => 115000, 'paid_on' => '2026-12-04', 'status' => 'issued',
+            'status_label' => 'Emitida', 'dps' => '00001-1', 'access_key' => str_repeat('3', 50), 'nfse_number' => '77', 'message' => null, 'taker_name' => 'Maria <i>Teste</i>',
+            'taker_document' => '***.456.789-**', 'issued_at' => '2026-12-04 10:00:00', 'emailed' => true],
+            ['id' => 12, 'unit_label' => 'Apto 102', 'environment' => 'restricted', 'amount_cents' => 98000, 'paid_on' => '2026-12-04', 'status' => 'blocked',
+            'status_label' => 'Falta dado', 'dps' => null, 'access_key' => null, 'nfse_number' => null, 'message' => 'Tomador sem CPF.', 'taker_name' => null,
+            'taker_document' => null, 'issued_at' => null, 'emailed' => false]];
+        $nfCondo = ['id' => 7, 'name' => 'Residencial <b>Belas Artes</b>', 'profile' => $nfProfile(), 'share' => $nfShare(), 'certificate' => $nfCert, 'documents' => $nfDocs,
+            'counts' => ['waiting' => 0, 'pending' => 0, 'blocked' => 1, 'issued' => 1, 'rejected' => 0, 'failed' => 0, 'cancelled' => 0]];
+        $nfData = static fn (array $over = []): array => $over + ['nfse' => ['enabled' => true, 'environment' => 'restricted', 'condominium' => $nfCondo, 'list' => []],
+            'nfseError' => null, 'canManage' => true, 'flash' => null];
+        $html = $render('pages/condominiums/nfse', $layoutData->invoke($panel, $user, 'CN-024', $nfData()));
+        $common($html, $id, 'Nota fiscal');
+        $save('cn-024', $html);
+        $assert(str_contains($html, 'produção restrita') && str_contains($html, 'Abaixo de 80%') && str_contains($html, 'Certificado válido até') && str_contains($html, '10/01/2027')
+            && !str_contains($html, '<b>BELAS') && !str_contains($html, '<i>Teste') && str_contains($html, '***.456.789-**') && !str_contains($html, 'name="password" value'), 'CN-024: 80%, certificado, tomador mascarado e escape');
+        $assert(str_contains($html, '/notas/11/xml') && str_contains($html, '/notas/12/emitir') && str_contains($html, 'type="file"') && str_contains($html, 'enctype="multipart/form-data"')
+            && substr_count($html, "name='csrf'") >= substr_count($html, '<form method="post"') && !str_contains($html, 'Exportar'), 'CN-024: ações, envio do certificado com CSRF e sem exportar');
+        $html = $render('pages/condominiums/nfse', $layoutData->invoke($panel, $user, 'CN-024', $nfData(['canManage' => false])));
+        $assert(!str_contains($html, '/notas/12/emitir') && !str_contains($html, 'type="file"'), 'CN-024: sem manage só consulta');
+        $html = $render('pages/condominiums/nfse', $layoutData->invoke($panel, $user, 'CN-024', $nfData(['nfse' => ['enabled' => false, 'environment' => 'restricted', 'condominium' => null,
+            'list' => [['id' => 7, 'name' => 'Residencial <b>Belas Artes</b>', 'profile' => $nfProfile(), 'share' => $nfShare(['percent' => 82.0, 'level' => 'near']), 'certificate' => null]]]])));
+        $assert(str_contains($html, 'Notas fiscais desligadas') && str_contains($html, '?condominio=7') && str_contains($html, 'Perto de 80%') && !str_contains($html, '<b>Belas'), 'CN-024: lista e chave desligada');
+        $html = $render('pages/condominiums/nfse', $layoutData->invoke($panel, $user, 'CN-024', $nfData(['nfse' => null])));
+        $assert(str_contains($html, 'Nota fiscal indisponível'), 'CN-024: sem banco');
+        continue;
+    }
     if ($id === 'CN-008') {
         // Honorários (ADR 0402): total mensal, contrato, pedido da nota só com a chave ligada, escape e CSRF.
         $contract = static fn (array $over = []): array => $over + ['id' => 3, 'condominium_id' => 7, 'monthly_fee_cents' => 250000, 'start_date' => '2026-01-01', 'end_date' => null,
@@ -478,6 +513,44 @@ foreach ($catalog['pages'] as $id => $page) {
         $assert(!str_contains($html, 'id="au-team"'), 'CN-019: equipe só com erp.users.view');
         $html = $render('pages/reports/app-usage', $layoutData->invoke($panel, $user, 'CN-019', $usageData(['usage' => null, 'usageError' => 'Condomínio não encontrado no seu escopo.'])));
         $assert(str_contains($html, 'Condomínio não encontrado'), 'CN-019: fora do escopo');
+        continue;
+    }
+    if ($id === 'CN-025') {
+        // Prévia da cobrança do mês (ADR 0786): colunas, falta emitir, sem cobrança, variação, detalhe com links e escape.
+        $item = static fn (array $over = []): array => $over + ['unit_id' => 1, 'source' => 'issued', 'column' => 'Taxa <condominial>', 'description' => 'Taxa 2026-12 — <b>101</b>',
+            'amount_cents' => 50000, 'due_on' => '2026-12-10', 'paid' => false, 'entry_id' => 9];
+        $assembled = \Source\Services\Erp\MonthlyBillingPreview::assemble([1 => ['label' => 'A-101', 'active' => true], 2 => ['label' => 'A-102', 'active' => true]],
+            [$item(), $item(['source' => 'reading', 'column' => 'Água', 'kind' => 'agua', 'amount_cents' => 4000, 'description' => 'Água 2026-12', 'due_on' => null, 'entry_id' => null])], [1 => 40000]);
+        $pvData = static fn (array $over = []): array => $over + ['previewReady' => true, 'previewContext' => 7, 'previewError' => null, 'previewCompetence' => '2026-12', 'previewUnit' => 1,
+            'preview' => ['condominium_id' => 7, 'competence' => '2026-12', 'previous_competence' => '2026-11'] + $assembled];
+        $html = $render('pages/finance/billing-preview', $layoutData->invoke($panel, $user, 'CN-025', $pvData()));
+        $common($html, $id, 'Prévia da cobrança do mês');
+        $save('cn-025', $html);
+        $assert(str_contains($html, 'Taxa &lt;condominial&gt;') && !str_contains($html, '<b>101</b>') && str_contains($html, 'R$ 540,00') && str_contains($html, 'Sem cobrança')
+            && str_contains($html, '+35%') && str_contains($html, 'Faturar em Leituras') && str_contains($html, 'tipo=agua') && str_contains($html, 'id="bp-detail"')
+            && str_contains($html, 'unidade=2') && str_contains($html, 'data-erp-print'), 'CN-025: colunas, total, sem cobrança, variação, detalhe com link e escape');
+        $html = $render('pages/finance/billing-preview', $layoutData->invoke($panel, $user, 'CN-025', $pvData(['previewContext' => null, 'preview' => null])));
+        $assert(str_contains($html, 'Escolha um condomínio'), 'CN-025: pede o condomínio da barra');
+        $html = $render('pages/finance/billing-preview', $layoutData->invoke($panel, $user, 'CN-025', $pvData()));
+        $assert(str_contains($html, 'Confira antes de gerar os boletos') && str_contains($html, '1 unidade(s) sem cobrança') && str_contains($html, 'Emitir em Faturas'), 'CN-025: aviso do que conferir antes dos boletos');
+        $okPreview = \Source\Services\Erp\MonthlyBillingPreview::assemble([1 => ['label' => 'A-101', 'active' => true]], [$item()], [1 => 50000]);
+        $html = $render('pages/finance/billing-preview', $layoutData->invoke($panel, $user, 'CN-025', $pvData(['preview' => ['condominium_id' => 7, 'competence' => '2026-12', 'previous_competence' => '2026-11'] + $okPreview])));
+        $assert(str_contains($html, 'Tudo conferido.') && str_contains($html, '/cobranca/boletos'), 'CN-025: tudo certo leva para gerar os boletos');
+        $dupPreview = \Source\Services\Erp\MonthlyBillingPreview::assemble([1 => ['label' => 'A-101', 'active' => true]], [$item(), $item(['source' => 'draft', 'entry_id' => null])], []);
+        $html = $render('pages/finance/billing-preview', $layoutData->invoke($panel, $user, 'CN-025', $pvData(['preview' => ['condominium_id' => 7, 'competence' => '2026-12', 'previous_competence' => '2026-11'] + $dupPreview])));
+        $assert(str_contains($html, 'Em dobro?') && str_contains($html, 'possível cobrança em dobro'), 'CN-025: possível cobrança em dobro na unidade');
+        $html = $render('pages/finance/billing-preview', $layoutData->invoke($panel, $user, 'CN-025', $pvData()));
+        $assert(!str_contains($html, 'data-erp-billing-issue') && !str_contains($html, 'Emitir boletos'), 'CN-025: sem erp.bank_charges.manage, sem emissão em lote');
+        $issuePreview = \Source\Services\Erp\MonthlyBillingPreview::assemble([1 => ['label' => 'A-101', 'active' => true], 2 => ['label' => 'A-102', 'active' => true]],
+            [$item(), $item(['unit_id' => 2, 'source' => 'draft', 'entry_id' => null])], []);
+        $html = $render('pages/finance/billing-preview', $layoutData->invoke($panel, $user, 'CN-025', $pvData(['previewCanIssue' => true,
+            'preview' => ['condominium_id' => 7, 'competence' => '2026-12', 'previous_competence' => '2026-11'] + $issuePreview])));
+        $assert(str_contains($html, 'data-erp-billing-issue data-api=') && str_contains($html, '/api/v1/bank-charges/units') && (bool)preg_match('~name=[\x27"]csrf[\x27"]~', $html)
+            && str_contains($html, 'data-billing-issue-all') && str_contains($html, 'id="billing-issue"') && substr_count($html, 'data-billing-issue-unit') === 2
+            && (bool)preg_match('~value="2" data-billing-issue-unit disabled~', $html) && !preg_match('~value="1" data-billing-issue-unit disabled~', $html),
+            'CN-025: marcar unidades e emitir os boletos de uma vez; unidade com algo a emitir não marca (ADR 0792)');
+        $html = $render('pages/finance/billing-preview', $layoutData->invoke($panel, $user, 'CN-025', $pvData(['previewUnit' => null])));
+        $assert(!str_contains($html, 'id="bp-detail"'), 'CN-025: detalhe só com ?unidade');
         continue;
     }
     if ($id === 'CN-014') {
@@ -707,6 +780,9 @@ preg_match_all('~\sid="([^"]+)"~', $html, $ids);
 $assert(array_keys(array_filter(array_count_values($ids[1]), static fn (int $n): bool => $n > 1)) === [], 'AP-032: sem ids duplicados');
 $html = $invoicePage([$invoiceRow()], false);
 $assert(str_contains($html, 'data-invoice-open=') && !str_contains($html, 'data-invoice-issue=') && !str_contains($html, 'data-invoice-cancel=') && !str_contains($html, 'id="invoice-prepare"'), 'AP-032: sem erp.invoices.manage só consulta');
+$html = $render('pages/finance/invoices', $layoutData->invoke($panel, $user, 'AP-032', ['invoices' => ['data' => [], 'total' => 0, 'page' => 1, 'per_page' => 25, 'pages' => 0], 'canManageInvoices' => true,
+    'unbilledReadings' => [['competence' => '2026-11', 'kind' => 'agua', 'label' => 'Água', 'units' => 3, 'amount_cents' => 12345]]]));
+$assert(str_contains($html, 'Água de 11/2026 ainda não cobrada') && str_contains($html, 'R$ 123,45') && str_contains($html, 'competencia=2026-11&amp;tipo=agua'), 'AP-032: aviso da água não cobrada com link para as Leituras (ADR 0786)');
 $html = $invoicePage([], true, 'empty');
 $assert(str_contains($html, 'Nenhuma fatura encontrada') && str_contains($html, 'Preparar fatura'), 'AP-032: lista vazia orienta a preparar');
 
@@ -1013,11 +1089,11 @@ $_GET['imprimir'] = '1';
 $html = $agreementPage('AP-104', 'pages/reports/chart', $chData('AP-104', $chCharts['AP-104']));
 $save('report-mode-ap-104', $html);
 $assert(str_contains($html, ' erp-report-mode">') && !str_contains($html, '<aside class="erp-sidebar"') && !str_contains($html, 'class="erp-navbar"') && substr_count($html, '<main') === 1, 'relatório: sem menu e sem barra superior, um <main>');
-$assert(str_contains($html, 'class="erp-report-band"') && str_contains($html, '<h1>Gráfico de consumo (unidade)</h1>') && str_contains($html, 'data-erp-report-params') && str_contains($html, 'Emitido em') && str_contains($html, 'class="erp-report-foot"'), 'relatório: faixa, título, parâmetros, emissão e rodapé');
+$assert(str_contains($html, 'class="erp-report-letterhead"') && str_contains($html, 'CNPJ 43.346.552/0001-69') && !str_contains($html, 'erp-report-mark') && str_contains($html, '<h1>Gráfico de consumo (unidade)</h1>') && str_contains($html, 'data-erp-report-params') && str_contains($html, 'Emitido em') && str_contains($html, 'class="erp-report-foot"') && str_contains($html, 'sac@connectcondominios.com.br'), 'relatório: papel timbrado (ADR 0754), título, parâmetros, emissão e rodapé com contatos');
 $assert(str_contains($html, 'data-erp-report-print') && str_contains($html, 'data-erp-report-close') && !str_contains($html, 'class="erp-page-head"') && !str_contains($html, 'erp-page-intro'), 'relatório: barra de imprimir, sem cabeçalho de tela e sem Sobre esta tela');
 $assert(substr_count($html, 'erp-vchart-card') === 2 && str_contains($html, '12,500') && str_contains($html, 'name="unidade"'), 'relatório: mesmo conteúdo da tela (filtros escondidos pelo CSS, lidos pelo erp.js)');
 unset($_GET['imprimir']);
-$assert(str_contains($css, '.erp-report-sheet .erp-filters') && str_contains($css, '@page { size: A4;') && str_contains($css, 'border-bottom: 4px solid var(--erp-accent)'), 'css: folha A4, faixa dourada e filtros fora do relatório');
+$assert(str_contains($css, '.erp-report-sheet .erp-filters') && str_contains($css, '@page { size: A4;') && str_contains($css, 'border-bottom: 1px solid #c5a131; }') && !str_contains($css, 'erp-report-band'), 'css: folha A4, fio dourado fino do papel timbrado e filtros fora do relatório');
 $assert(!preg_match('~onclick="window\.print\(\)"~', implode('', array_map('file_get_contents', array_filter(glob($theme . 'pages/*/*.php'), static fn (string $f): bool => !preg_match('~-document\.php$|/public/~', $f))))), 'relatório: nenhum Imprimir de tela do ERP chama window.print direto');
 $html = $agreementPage('AP-107', 'pages/reports/chart', $chData('AP-107', $chCharts['AP-107']));
 $assert(substr_count($html, 'erp-vchart-card') === 2 && str_contains($html, 'Inadimplência (%)') && str_contains($html, '10,00%') && str_contains($html, '<span class="erp-muted">—</span>'), 'AP-107: taxa em painel próprio, sem total');
@@ -1159,6 +1235,14 @@ $assert(str_contains($html, 'data-erp-communication') && str_contains($html, 'da
     && str_contains($html, 'Apto &lt;101&gt;') && str_contains($html, 'Todas as unidades ativas (2)') && str_contains($html, 'type="datetime-local"') && str_contains($html, 'Obra na &lt;garagem&gt;')
     && str_contains($html, '>Enviado</span>') && str_contains($html, '>Agendado</span>') && str_contains($html, '>Cancelado</span>') && substr_count($html, 'data-cancel-open') === 1
     && str_contains($html, '/api/v1/announcements/32/cancel') && str_contains($html, 'id="shortcut-cancel"') && (bool)preg_match('~name=[\x27"]csrf[\x27"]~', $html), 'AP-111: enviar, lista com situação e cancelar só o que não saiu');
+// Enviar para (ADR 0775): botão Escolher / Todos os condomínios e campo de tags sobre as caixas (que seguem sem JavaScript).
+$manyCondos = [['id' => 1, 'name' => 'Residencial Aurora', 'status' => 'active'], ['id' => 2, 'name' => 'Edifício <Savassi>', 'status' => 'active'], ['id' => 3, 'name' => 'Lafayette', 'status' => 'active']];
+$html = $agreementPage('AP-111', 'pages/communication/announcements', $commData(['commCondominiums' => $manyCondos]), 'many');
+$assert(str_contains($html, 'data-comm-target') && str_contains($html, 'name="comm_target" value="pick" checked') && str_contains($html, 'Todos os condomínios (3)')
+    && str_contains($html, 'data-erp-tags ') && str_contains($html, 'name="condominium_ids" value="1" checked') && str_contains($html, 'Edifício &lt;Savassi&gt;')
+    && str_contains($html, 'data-comm-all hidden') && str_contains($html, 'Vai para todos os 3 condomínios') && !str_contains($html, 'data-comm-many'), 'AP-111: Enviar para com tags e Todos os condomínios (ADR 0775)');
+$html = $agreementPage('AP-111', 'pages/communication/announcements', $commData(['commCondominiums' => [$manyCondos[0]]]));
+$assert(!str_contains($html, 'data-comm-target') && str_contains($html, 'erp-comm-condo'), 'AP-111: com um condomínio só, sem a escolha');
 $html = $agreementPage('AP-111', 'pages/communication/announcements', $commData(['commContext' => null, 'commUnits' => []]));
 $assert(!str_contains($html, 'data-announce-form') && str_contains($html, 'Escolha um condomínio na barra superior para enviar') && str_contains($html, '<th scope="col">Condomínio</th>'), 'AP-111: em todos os condomínios pede a escolha');
 $html = $agreementPage('AP-111', 'pages/communication/announcements', $commData(['commCanManage' => false]));
@@ -1298,23 +1382,34 @@ $html = $agreementPage('AP-042', 'pages/operational/meter-readings', $mrPage(), 
 $common($html, 'AP-042', 'Leituras');
 $assert(str_contains($html, 'data-erp-meter-readings data-api="https://' . $smokeHost . '/api/v1/meter-readings"') && (bool)preg_match('~name=[\x27"]csrf[\x27"]~', $html) && str_contains($html, 'data-competence="2026-11" data-kind="agua"')
     && substr_count($html, 'name="reading"') === 3 && str_contains($html, 'Apto &lt;102&gt;') && str_contains($html, 'A-&lt;2&gt;') && str_contains($html, '12,500 m³') && str_contains($html, 'R$ 87,50')
-    && str_contains($html, 'Cobrada') && str_contains($html, 'Sem tarifa') && str_contains($html, '1 leitura(s) sem tarifa vigente') && str_contains($html, 'Faturar 1 unidade(s)') && str_contains($html, 'Escolha um condomínio na barra superior para faturar'), 'AP-042: folha com leituras, cobrada travada, sem tarifa e faturar');
+    && str_contains($html, 'Cobrada') && str_contains($html, 'Sem tarifa') && str_contains($html, '1 leitura(s) sem tarifa vigente') && str_contains($html, 'Faturar 2 unidade(s)') && str_contains($html, 'Escolha um condomínio na barra superior para faturar'), 'AP-042: folha com leituras, cobrada travada, sem tarifa e faturar (a sem tarifa entra pela divisão da conta, ADR 0787)');
+$assert(substr_count($html, 'erp-meter-kind erp-meter-kind--agua') === 4, 'AP-042: gota da água na frente de cada unidade');
+foreach (['gas' => 'erp-meter-kind--gas', 'energia' => 'erp-meter-kind--energia'] as $mrKind => $mrClass) {
+    $mrHtml = $agreementPage('AP-042', 'pages/operational/meter-readings', $mrPage(['meterKind' => $mrKind]), 'manage');
+    $assert(substr_count($mrHtml, $mrClass) === 4 && !str_contains($mrHtml, 'erp-meter-kind--agua'), "AP-042: ícone do {$mrKind} na frente de cada unidade");
+}
 $html = $agreementPage('AP-042', 'pages/operational/meter-readings', $mrPage(['canManageReadings' => false]));
 $assert(!str_contains($html, 'name="reading"') && !str_contains($html, 'data-meter-bill') && !str_contains($html, 'Salvar leituras') && str_contains($html, '112,500'), 'AP-042: sem erp.meter_readings.manage só consulta');
 $html = $agreementPage('AP-042', 'pages/operational/meter-readings', $mrPage(['meterSheet' => [], 'meterKind' => 'energia']));
 $assert(str_contains($html, 'Nenhum relógio de energia ativo') && str_contains($html, '0,000 kWh'), 'AP-042: sem relógios do tipo');
 $assert(Source\Controllers\Erp\Connect\Panel::ownTemplate('AP-042', ['meterSheet' => null]) === null && Source\Controllers\Erp\Connect\Panel::ownTemplate('AP-042', ['meterSheet' => []]) === 'pages/operational/meter-readings', 'AP-042: sem permissão segue a demonstração');
 
-// Disco Virtual (AP-122, ADR 0047 e 0049) com dados reais.
+// Disco Virtual (AP-122, ADR 0047, 0049 e 0782) com dados reais.
 $diskRow = static fn (array $over = []): array => $over + ['id' => 7, 'condominium_id' => 1, 'condominium_name' => 'Residencial Aurora', 'folder' => 'atas', 'folder_label' => 'Atas',
-    'title' => 'Ata <AGO> 2026', 'original_name' => 'ata-ago.pdf', 'mime' => 'application/pdf', 'size_bytes' => 1572864, 'sha256' => str_repeat('a', 64), 'uploaded_at' => '2026-11-09 10:00:00'];
-$diskData = static fn (array $over = []): array => $over + ['diskFiles' => ['data' => [$diskRow(), $diskRow(['id' => 8, 'folder' => 'plantas', 'folder_label' => 'Plantas', 'title' => 'Planta', 'original_name' => 'planta.png', 'mime' => 'image/png', 'size_bytes' => 900])], 'total' => 2, 'page' => 1, 'per_page' => 50, 'pages' => 1],
-    'diskFolder' => null, 'diskQuery' => '', 'diskCondominiums' => [['id' => 1, 'name' => 'Residencial Aurora'], ['id' => 2, 'name' => 'Vila <Sol>']], 'canManageFiles' => true];
+    'title' => 'Ata <AGO> 2026', 'original_name' => 'ata-ago.pdf', 'mime' => 'application/pdf', 'size_bytes' => 1572864, 'sha256' => str_repeat('a', 64), 'uploaded_at' => '2026-11-09 10:00:00',
+    'shared_with_residents' => true, 'visible_to' => ['sindico', 'owner']];
+$diskData = static fn (array $over = []): array => $over + ['diskFiles' => ['data' => [$diskRow(), $diskRow(['id' => 8, 'folder' => 'plantas', 'folder_label' => 'Plantas', 'title' => 'Planta', 'original_name' => 'planta.png', 'mime' => 'image/png', 'size_bytes' => 900, 'shared_with_residents' => false, 'visible_to' => []])], 'total' => 2, 'page' => 1, 'per_page' => 50, 'pages' => 1],
+    'diskFolder' => null, 'diskQuery' => '', 'diskCondominiums' => [['id' => 1, 'name' => 'Residencial Aurora'], ['id' => 2, 'name' => 'Vila <Sol>']], 'canManageFiles' => true,
+    'diskSummary' => ['folders' => ['atas' => ['label' => 'Atas', 'count' => 1, 'bytes' => 1572864], 'plantas' => ['label' => 'Plantas', 'count' => 1, 'bytes' => 900]], 'count' => 2, 'bytes' => 1573764]];
 $html = $agreementPage('AP-122', 'pages/documents/virtual-disk', $diskData(), 'manage');
 $common($html, 'AP-122', 'Disco Virtual');
 $assert(str_contains($html, 'data-erp-virtual-disk data-api="https://' . $smokeHost . '/api/v1/documents"') && (bool)preg_match('~name=[\x27"]csrf[\x27"]~', $html) && str_contains($html, 'data-disk-upload')
     && str_contains($html, 'Vila &lt;Sol&gt;') && str_contains($html, 'Ata &lt;AGO&gt; 2026') && str_contains($html, '1,5 MB') && str_contains($html, '900 B') && str_contains($html, '/api/v1/documents/7/download')
     && substr_count($html, 'data-disk-delete="') === 2 && str_contains($html, '<th>Pasta</th>') && str_contains($html, 'aria-current="page"'), 'AP-122: enviar, lista com baixar e excluir');
+$assert(str_contains($html, 'data-disk-upload-open') && str_contains($html, 'id="disk-upload"') && str_contains($html, 'id="disk-audience"') && substr_count($html, 'role="switch" name="visible_to"') === 10
+    && str_contains($html, '>Síndico</span><span class="erp-disk-tag">Proprietários<') && str_contains($html, 'Só a equipe') && str_contains($html, 'data-visible="sindico,owner"')
+    && str_contains($html, 'aria-label="Baixar: Ata &lt;AGO&gt; 2026"') && str_contains($html, 'aria-label="Quem vê no app: Planta"') && str_contains($html, 'Prestação de contas')
+    && !str_contains($html, '>Notas fiscais<') && str_contains($html, '1 item · 1,5 MB') && str_contains($html, '2 itens'), 'AP-122: janela Enviar, chavinhas de quem vê, cartões das pastas e ações só com ícone (ADR 0782)');
 $html = $agreementPage('AP-122', 'pages/documents/virtual-disk', $diskData(['canManageFiles' => false, 'diskFolder' => 'atas', 'diskQuery' => 'ata']));
 $assert(!str_contains($html, 'data-disk-upload') && !str_contains($html, 'data-disk-delete') && str_contains($html, '/api/v1/documents/7/download') && !str_contains($html, '<th>Pasta</th>') && str_contains($html, 'com "ata"') && str_contains($html, 'name="pasta" value="atas"'), 'AP-122: sem erp.documents.manage só consulta e baixa');
 $html = $agreementPage('AP-122', 'pages/documents/virtual-disk', $diskData(['diskFiles' => ['data' => [], 'total' => 0, 'page' => 1, 'per_page' => 50, 'pages' => 0]]));
@@ -1430,7 +1525,7 @@ $rsData = static function (string $id, array $rows, array $over = []) use ($RS):
         'report' => ['rows' => $rows, 'totals' => ['amount_cents' => -123456]], 'reportRows' => $rows, 'reportCsv' => $RS::csvUrl($id, $filters, 1), 'reportNeedsCondo' => false,
         'reportOptions' => ['bank_account' => [['id' => 3, 'label' => 'Corrente <Itaú>']], 'unit' => [['id' => 5, 'label' => 'Apto 101']]]];
 };
-$assert(count($RS::PAGES) === 37, 'relatórios: 37 páginas na tela única');
+$assert(count($RS::PAGES) === 41, 'relatórios: 41 páginas na tela única (ADR 0751: CN-020 a CN-022; ADR 0755: CN-023)');
 foreach ($RS::PAGES as $rsPage => $rsDef) {
     $assert(isset($catalog['pages'][$rsPage]), "{$rsPage}: está no catálogo");
     $assert(Source\Controllers\Erp\Connect\Panel::ownTemplate($rsPage, ['reportReady' => false]) === null && Source\Controllers\Erp\Connect\Panel::ownTemplate($rsPage, ['reportReady' => true]) === 'pages/reports/report', "{$rsPage}: tela própria só com dados");
@@ -1463,6 +1558,23 @@ $f = $RS::filters('AP-068', ['de' => '2026-13', 'ate' => '2026-05', 'natureza' =
 $assert($f['de'] === '2026-01' && $f['ate'] === '2026-05' && $f['natureza'] === '' && $f['situacao'] === 'overdue', 'relatórios: filtros inválidos voltam ao padrão');
 $assert($RS::csvUrl('AP-063', $RS::filters('AP-063', [], '2026-01-15'), 4) === '/api/v1/reports/apportionment?format=csv&condominium_id=4&view=compare&competence=2026-01&compare_with=2025-12', 'relatórios: CSV do rateio comparativo');
 $assert($RS::csvUrl('AP-089', $RS::filters('AP-089', [], '2026-11-10'), null) === '/api/v1/reports/condominiums?format=csv', 'relatórios: CSV sem filtros');
+// Relatórios que faltavam (ADR 0751): protocolo com assunto e espaços para assinar; unidades com filtro de vazias.
+$protF = $RS::filters('CN-021', ['assunto' => 'Convite da <b>assembleia</b>', 'protocolo' => 'tenant'], '2026-11-10');
+$html = $agreementPage('CN-021', 'pages/reports/report', $rsData('CN-021', [$rsSample($RS::PAGES['CN-021']['columns'])], ['reportFilters' => $protF, 'reportCsv' => $RS::csvUrl('CN-021', $protF, 1)]));
+$assert(str_contains($html, 'name="assunto"') && str_contains($html, 'Assunto: Convite da assembleia') && str_contains($html, '____/____/______')
+    && str_contains($html, '<option value="tenant" selected>Só inquilinos</option>') && str_contains($html, 'relationship=tenant'), 'CN-021: assunto, quem assina e espaços em branco');
+$html = $agreementPage('CN-021', 'pages/reports/report', $rsData('CN-021', [], ['reportNeedsCondo' => true]));
+$assert(str_contains($html, 'Escolha um condomínio'), 'CN-021: pede o condomínio');
+// Comparativo mês a mês (ADR 0755): uma coluna por mês da faixa, Total e Média; título do bloco sem valores.
+$cmpCols = $RS::monthlyColumns(['2026-01', '2026-02', '2026-03']);
+$cmpRows = Source\Services\Erp\ManagementReports::monthlyRows(['2026-01', '2026-02', '2026-03'], [['code' => '2.10', 'name' => 'Copasa <água>', 'nature' => 'despesa', 'month' => '2026-02', 'cents' => 45000]],
+    ['3' => ['name' => 'Inter conta corrente', 'opening' => [100000, 100000, 55000], 'closing' => [100000, 55000, 55000]]]);
+$html = $agreementPage('CN-023', 'pages/reports/report', $rsData('CN-023', $cmpRows, ['reportPage' => ['columns' => $cmpCols] + $RS::PAGES['CN-023']]));
+$assert(substr_count($html, '<th scope="col"') === 6 && str_contains($html, '<th scope="col" class="is-num">02/26</th>') && str_contains($html, '<th scope="col" class="is-num">Média</th>')
+    && str_contains($html, 'Copasa &lt;água&gt;') && str_contains($html, 'R$ 450,00') && str_contains($html, 'R$ 150,00') && str_contains($html, '(=) Saldo atual') && str_contains($html, 'erp-report-synthetic'),
+    'CN-023: meses da faixa, total, média e blocos');
+$html = $agreementPage('AP-086', 'pages/reports/report', $rsData('AP-086', [$rsSample($RS::PAGES['AP-086']['columns'])], ['reportFilters' => $RS::filters('AP-086', ['inquilino' => 'sem'], '2026-11-10')]));
+$assert(str_contains($html, '<option value="sem" selected>Sem inquilino (vazias)</option>') && str_contains($html, '<th scope="col">Proprietário</th>'), 'AP-086: proprietário, inquilino e salas vazias');
 
 // Configurações com serviço e API (ADR 0144): parâmetros por página, saldo inicial e previsão orçamentária.
 $SS = Source\Controllers\Erp\Connect\SettingsScreens::class;
@@ -1519,12 +1631,21 @@ foreach ($AS::PAGES as $asPage => $asKind) {
 }
 $html = $agreementPage('AP-018', 'pages/assemblies/assembly', $asData('manage'), 'real');
 $common($html, 'AP-018', 'Assembleia Virtual');
-$assert(str_contains($html, 'data-erp-assemblies') && str_contains($html, 'data-assembly-create') && str_contains($html, 'data-agenda-template') && str_contains($html, '/api/v1/assemblies')
+$assert(str_contains($html, 'data-erp-assemblies') && str_contains($html, 'data-assembly-form') && str_contains($html, 'data-agenda-template') && str_contains($html, '/api/v1/assemblies')
     && str_contains($html, 'AGO &lt;2026&gt;') && str_contains($html, '?assembleia=9') && str_contains($html, 'Em andamento') && !str_contains($html, 'Interface proposta'), 'AP-018: lista e nova assembleia');
 $html = $agreementPage('AP-018', 'pages/assemblies/assembly', $asData('manage', ['assemblyContext' => null]));
-$assert(!str_contains($html, 'data-assembly-create') && str_contains($html, 'Escolha um condomínio') && str_contains($html, 'Residencial &lt;Teste&gt;'), 'AP-018: sem condomínio não cria');
+$assert(!str_contains($html, 'data-assembly-form') && str_contains($html, 'Escolha um condomínio') && str_contains($html, 'Residencial &lt;Teste&gt;'), 'AP-018: sem condomínio não cria');
 $html = $agreementPage('AP-018', 'pages/assemblies/assembly', $asData('manage', ['assemblyDetail' => $asDetail(['status' => 'draft'])]));
 $assert(str_contains($html, '/api/v1/assemblies/9/convene') && str_contains($html, 'data-assembly-cancel') && !str_contains($html, '/api/v1/assemblies/9/open'), 'AP-018: rascunho convoca ou cancela');
+// ADR 0780: Editar no rascunho e na convocada (com o aviso do edital retificado), erro ao convocar com Editar, urgência e prazos do condomínio.
+$html = $agreementPage('AP-018', 'pages/assemblies/assembly', $asData('manage', ['assemblyNoticeDays' => ['normal' => 10, 'urgent' => 2], 'assemblyDetail' => $asDetail(['status' => 'draft', 'kind' => 'extraordinaria', 'urgent' => true, 'urgent_reason' => 'Prumada <B> rompida'])]));
+$assert(str_contains($html, '/api/v1/assemblies/9/edit') && str_contains($html, 'data-assembly-edit-box') && str_contains($html, 'data-assembly-action-error') && str_contains($html, 'data-mode="edit"')
+    && str_contains($html, 'Aprovar contas &lt;2025&gt;') && str_contains($html, 'Prumada &lt;B&gt; rompida') && str_contains($html, 'pelo menos 2 dias até a primeira convocação (convocação de urgência)')
+    && str_contains($html, 'value="2026-12-01T19:00"') && !str_contains($html, 'edital retificado'), 'AP-018: rascunho com Editar, urgência e prazo do condomínio');
+$html = $agreementPage('AP-018', 'pages/assemblies/assembly', $asData('manage', ['assemblyDetail' => $asDetail(['status' => 'convened'])]));
+$assert(str_contains($html, '/api/v1/assemblies/9/edit') && str_contains($html, 'edital retificado') && str_contains($html, 'art. 1.354'), 'AP-018: convocada edita com edital retificado');
+$html = $agreementPage('AP-018', 'pages/assemblies/assembly', $asData('manage', ['assemblyDetail' => $asDetail()]), 'open');
+$assert(!str_contains($html, '/api/v1/assemblies/9/edit'), 'AP-018: aberta não edita');
 $html = $agreementPage('AP-018', 'pages/assemblies/assembly', $asData('manage', ['canConvene' => false, 'assemblyDetail' => $asDetail(['status' => 'draft'])]));
 $assert(!str_contains($html, '/convene') && str_contains($html, 'permissão de enviar comunicados'), 'AP-018: convocar exige enviar comunicados');
 $html = $agreementPage('AP-018', 'pages/assemblies/assembly', $asData('manage', ['assemblyDetail' => $asDetail(), 'assemblyUnits' => [['id' => 4, 'label' => 'Apto <101>']], 'assemblyDocuments' => [['id' => 6, 'label' => 'Procuração <A>']]]), 'open');
@@ -1682,10 +1803,11 @@ $assert($PE::situation(['reversal_of_id' => 3, 'status' => 'active'])[0] === 'Es
 $AC = Source\Controllers\Erp\Connect\AccessScreens::class;
 foreach ($AC::PAGES as $acPage => $acKind) {
     $assert(Source\Controllers\Erp\Connect\Panel::ownTemplate($acPage, ['accessReady' => false]) === null && Source\Controllers\Erp\Connect\Panel::ownTemplate($acPage, ['accessReady' => true]) === 'pages/settings/access'
-        && Source\Controllers\Erp\Connect\Panel::pagePermissions()[$acPage] === 'erp.access_admin.view', "{$acPage}: tela própria só com dados");
+        && Source\Controllers\Erp\Connect\Panel::pagePermissions()[$acPage] === ($acPage === 'AP-152' ? 'erp.residents.manage' : 'erp.access_admin.view'), "{$acPage}: tela própria só com dados");
 }
 $acData = static fn (string $kind, array $over = []): array => $over + ['accessReady' => true, 'accessKind' => $kind, 'accessContext' => 1, 'accessError' => null, 'accessNeedsCondo' => false,
-    'canManageAccess' => true, 'agencies' => [], 'scopeCondominiums' => [], 'eligibleUsers' => [], 'invitations' => [], 'invitableResidents' => [], 'portalMatrix' => []];
+    'canManageAccess' => true, 'agencies' => [], 'scopeCondominiums' => [], 'eligibleUsers' => [], 'invitations' => [], 'invitableResidents' => [], 'portalMatrix' => [],
+    'canCreateResident' => false, 'residentUnits' => []];
 $html = $agreementPage('AP-148', 'pages/settings/access', $acData('partners', ['scopeCondominiums' => [1 => 'Alpha <A>', 2 => 'Beta'], 'eligibleUsers' => [['id' => 9, 'label' => 'Caio <C> · c***@x.com']],
     'agencies' => [['id' => 3, 'name' => 'Imob <Sul>', 'document' => '12.***.***/0001-**', 'email' => 'c***@imob.com', 'phone' => '(11) ****-1234', 'status' => 'active',
         'users' => [['user_id' => 7, 'name' => 'Duda <D>', 'email' => 'd***@imob.com', 'condominium_ids' => [1]]]],
@@ -1702,19 +1824,25 @@ $html = $agreementPage('AP-152', 'pages/settings/access', $acData('invitations',
     ['id' => 5, 'name' => 'Eva <E>', 'unit_label' => '101', 'relationship' => 'owner', 'email' => 'e***@x.com', 'has_email' => true],
     ['id' => 6, 'name' => 'Fabio', 'unit_label' => '102', 'relationship' => 'tenant', 'email' => '', 'has_email' => false]],
     'invitations' => [['id' => 11, 'resident_id' => 5, 'name' => 'Eva <E>', 'email' => 'e***@x.com', 'status' => 'pending', 'expires_at' => '2026-11-17 10:00:00', 'accepted_at' => null, 'created_at' => '2026-11-10 10:00:00'],
-        ['id' => 12, 'resident_id' => 7, 'name' => 'Gil', 'email' => 'g***@x.com', 'status' => 'expired', 'expires_at' => '2026-11-01 10:00:00', 'accepted_at' => null, 'created_at' => '2026-10-25 10:00:00']]]), 'real');
+        ['id' => 12, 'resident_id' => 7, 'name' => 'Gil', 'email' => 'g***@x.com', 'status' => 'expired', 'expires_at' => '2026-11-01 10:00:00', 'accepted_at' => null, 'created_at' => '2026-10-25 10:00:00']],
+    'canCreateResident' => true, 'residentUnits' => [['id' => 31, 'condominium_id' => 1, 'label' => 'Bloco <A> - 101']]]), 'real');
 $common($html, 'AP-152', 'Criação de usuários para moradores');
-$assert(str_contains($html, '/api/v1/resident-invitations') && str_contains($html, 'name="resident_ids[]" value="5"') && str_contains($html, 'value="6" disabled') && str_contains($html, 'convite pendente')
+$assert(str_contains($html, '/api/v1/resident-invitations') && str_contains($html, 'name="resident_ids[]" value="5"') && str_contains($html, 'value="6" disabled') && str_contains($html, 'Convite pendente')
+    && str_contains($html, 'data-access-check="all"') && str_contains($html, 'data-access-check="none"') && str_contains($html, 'data-access-check="toggle"') && str_contains($html, 'Marcar todos (1)')
+    && str_contains($html, 'data-erp-modal-open="ac-new-resident"') && str_contains($html, 'id="ac-new-resident"') && str_contains($html, '/api/v1/residents"') && str_contains($html, 'data-remember-new')
+    && str_contains($html, '<option value="31">Bloco &lt;A&gt; - 101</option>') && str_contains($html, '<option value="tenant">Inquilino</option>')
     && str_contains($html, '/api/v1/resident-invitations/11/revoke') && !str_contains($html, '/resident-invitations/12/revoke') && str_contains($html, 'Vencido') && str_contains($html, 'Eva &lt;E&gt;'), 'AP-152: convites e convite em lote');
+$html = $agreementPage('AP-152', 'pages/settings/access', $acData('invitations', ['invitableResidents' => [['id' => 5, 'name' => 'Eva', 'unit_label' => '101', 'relationship' => 'owner', 'email' => 'e***@x.com', 'has_email' => true]]]));
+$assert(str_contains($html, 'data-access-check="all"') && !str_contains($html, 'ac-new-resident') && !str_contains($html, '/api/v1/residents"'), 'AP-152: sem erp.residents.manage não cadastra morador');
 $html = $agreementPage('AP-152', 'pages/settings/access', $acData('invitations', ['accessNeedsCondo' => true, 'accessContext' => null]));
 $assert(str_contains($html, 'Escolha um condomínio') && !str_contains($html, 'data-erp-access'), 'AP-152: pede o condomínio');
 $html = $agreementPage('AP-153', 'pages/settings/access', $acData('portal', ['portalMatrix' => [['feature' => 'boletos', 'label' => 'Boletos e segunda via', 'enabled' => true, 'updated_at' => '2026-11-09 08:00:00'],
     ['feature' => 'documents', 'label' => 'Documentos do condomínio', 'enabled' => false, 'updated_at' => null]]]), 'real');
 $common($html, 'AP-153', 'Permissões de Moradores');
 $assert(str_contains($html, 'data-portal-api') && str_contains($html, '/api/v1/resident-portal-permissions') && str_contains($html, 'data-portal-feature="boletos" checked') && str_contains($html, 'data-portal-feature="documents">')
-    && str_contains($html, 'Ligado') && str_contains($html, 'Desligado'), 'AP-153: matriz do portal');
+    && str_contains($html, 'Ligado') && str_contains($html, 'Desligado') && str_contains($html, 'data-portal-all="1"') && str_contains($html, 'data-portal-all="0"'), 'AP-153: matriz do portal');
 $html = $agreementPage('AP-153', 'pages/settings/access', $acData('portal', ['canManageAccess' => false, 'portalMatrix' => [['feature' => 'boletos', 'label' => 'Boletos', 'enabled' => false, 'updated_at' => null]]]));
-$assert(str_contains($html, 'data-portal-feature="boletos" disabled'), 'AP-153: só leitura sem erp.access_admin.manage');
+$assert(str_contains($html, 'data-portal-feature="boletos" disabled') && !str_contains($html, 'data-portal-all'), 'AP-153: só leitura sem erp.access_admin.manage');
 $assert($AC::condominiumNames([2, 9, 1], [1 => 'A', 2 => 'B']) === ['B', 'A'], 'acessos: nomes dos condomínios');
 
 // Administração, relatórios enviados, usuários e permissões do ERP com dados reais (ADR 0150, sobre o ADR 0168).
@@ -1785,6 +1913,11 @@ foreach ([['suppliers', 'AP-010', '{&quot;legal_name&quot;:&quot;razao_social&qu
 $cnpjHtml = $render('pages/registry/form', $layoutData->invoke($panel, $user, 'AP-010', ['title' => 'Fornecedor', 'definition' => Source\Services\Erp\Registry\Definitions::get('suppliers'), 'recordId' => 3,
     'values' => ['id' => 3], 'errors' => [], 'history' => [], 'condominiums' => [], 'units' => [], 'refs' => [], 'canManage' => false, 'registryAttachment' => null, 'occurrenceTicket' => null, 'recordAction' => null], 'Fornecedor'));
 $assert(!str_contains($cnpjHtml, 'data-erp-cnpj-lookup'), 'AP-010: somente leitura, sem busca do CNPJ');
+$tariffHtml = $render('pages/registry/form', $layoutData->invoke($panel, $user, 'AP-043', ['title' => 'Nova tarifa', 'definition' => Source\Services\Erp\Registry\Definitions::get('tariffs'), 'recordId' => null,
+    'values' => ['condominium_id' => 1, 'kind' => 'gas'], 'errors' => [], 'history' => [], 'condominiums' => [['id' => 1, 'name' => 'Residencial Aurora']], 'units' => [], 'refs' => [], 'canManage' => true,
+    'registryAttachment' => null, 'occurrenceTicket' => null, 'recordAction' => null], 'Nova tarifa'));
+$assert(str_contains($tariffHtml, 'data-erp-kg-converter') && str_contains($tariffHtml, 'id="kg-converter"') && str_contains($tariffHtml, 'data-kg-apply'), 'AP-043: conversor de kg para m³ do gás no formulário de Tarifas (ADR 0787)');
+$assert(str_contains($tariffHtml, 'name="band"'), 'AP-043: faixa pronta (Tarifa fixa, 0 a 5...) no formulário de Tarifas (ADR 0787)');
 
 // Várias unidades num lançamento (ADR 0313): só ao criar, com as unidades do escopo e o modo do valor.
 $entryUnitsForm = static fn (bool $entryUnits, array $values = [], array $errors = []): string => $render('pages/registry/form', $layoutData->invoke($panel, $user, 'AP-023', ['title' => 'Nova', 'definition' => Source\Services\Erp\Registry\Definitions::get('receivables'), 'recordId' => null,
@@ -1907,6 +2040,7 @@ $save('page-ap-020-shortcuts', $html);
 $assert(str_contains($html, 'data-entry-shortcuts') && str_contains($html, '/financeiro/lancar-receita"') && str_contains($html, '/financeiro/lancar-despesa"') && str_contains($html, '/importacoes/lancamentos-planilha"')
     && str_contains($html, 'situacao=inactive') && str_contains($html, 'data-entry-pick') && str_contains($html, 'value="31" data-entry-pick') && str_contains($html, 'id="entry-copy-dialog"') && str_contains($html, '/api/v1/entries/copy')
     && str_contains($html, '/api/v1/entries/cancel') && str_contains($html, 'Marcar o lançamento Copasa &lt;água&gt;'), 'AP-020: atalhos, marcação, copiar e excluir (ADR 0313)');
+$assert(preg_match("~data-entry-shortcuts[^>]*>\\s*<input type='hidden' name='csrf' value='[0-9a-f]{64}'/>~", $html) === 1, 'AP-020: barra de atalhos leva o token CSRF que copiar e excluir mandam no cabeçalho (ADR 0784)');
 $html = $entryList(['filters' => ['condominium_id' => null, 'include_standard' => true, 'status' => null, 'filter' => null, 'q' => null, 'page' => 1, 'per_page' => 50]]);
 $assert(str_contains($html, 'data-entry-shortcuts') && !str_contains($html, 'data-entry-pick') && !str_contains($html, 'entry-copy-dialog') && str_contains($html, 'escolha um condomínio na barra superior'), 'AP-020: sem condomínio, atalhos sem marcação');
 $assert(!str_contains($entryList(['canManage' => false]), 'data-entry-shortcuts'), 'AP-020: só consulta, sem atalhos');

@@ -29,7 +29,7 @@ $this->insert('components/layout/page-head', [
 <?php endif; ?>
 
 <div class="erp-grid erp-grid--main">
-    <form class="erp-card erp-form" method="post" action="<?= $action ?>" data-erp-validate novalidate aria-labelledby="reg-form-title">
+    <form class="erp-card erp-form" method="post" action="<?= $action ?>"<?= ($entryFiles ?? null) !== null ? ' enctype="multipart/form-data"' : '' ?> data-erp-validate novalidate aria-labelledby="reg-form-title">
         <?= csrf_input() ?>
         <?php if (is_string($values['_return'] ?? null) && $values['_return'] !== ''): // volta para o checklist de chegada (ADR 0724) ?>
             <input type="hidden" name="_return" value="<?= $this->e($values['_return']) ?>">
@@ -43,8 +43,15 @@ $this->insert('components/layout/page-head', [
                     'attachment' => (($registryAttachment ?? null)['field'] ?? null) === $name ? $registryAttachment : null,
                 ]);
             } ?>
+            <?php if ($definition['slug'] === 'tariffs' && !$readonly) {
+                $this->insert('components/forms/gas-kg-converter');   // ADR 0787: preço do GLP por kg → valor por m³
+            } ?>
             <?php if (($entryUnits ?? false) === true) {
                 $this->insert('components/forms/entry-units', ['units' => $units ?? [], 'values' => $values, 'error' => $errors['extra_unit_ids'] ?? null]);
+            } ?>
+            <?php if (($entryFiles ?? null) !== null) {
+                // ADR 0749: conta ou nota fiscal e comprovante já no lançamento novo.
+                $this->insert('components/forms/entry-files', ['files' => $entryFiles, 'hadErrors' => $errors !== []]);
             } ?>
             <?php $this->insert('components/forms/registry-field', [
                 'field' => ['name' => 'status', 'label' => 'Situação', 'type' => 'select', 'required' => true, 'span' => 4, 'options' => $definition['status'], 'hint' => null],

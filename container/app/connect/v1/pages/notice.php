@@ -9,8 +9,8 @@ $modes = ['presencial' => 'presencial', 'virtual' => 'virtual', 'hibrida' => 'pr
 ?>
 <article class="doc">
     <div class="doc-head">
-        <img src="<?= $this->e(site_logo_url()) ?>" alt="Connect Condomínios">
-        <small><?= $this->e($link['condominium_name']) ?></small>
+        <img src="<?= \Source\Support\Letterhead::logo() ?>" alt="Connect Condomínios">
+        <small><strong><?= $this->e(\Source\Support\Letterhead::company()['name']) ?></strong>CNPJ <?= $this->e(\Source\Support\Letterhead::company()['document']) ?><br><?= $this->e($link['condominium_name']) ?></small>
     </div>
     <h1>Edital de convocação</h1>
     <p class="doc-muted">Assembleia geral <?= $kinds[$a['kind']] ?? $this->e($a['kind']) ?> · <?= $modes[$a['mode']] ?? $this->e($a['mode']) ?></p>
@@ -29,4 +29,5 @@ $modes = ['presencial' => 'presencial', 'virtual' => 'virtual', 'hibrida' => 'pr
     </ol>
     <p class="doc-muted">A unidade com conta vencida em aberto pode participar, mas não vota (Código Civil, art. 1.335, III). Quem for representar outra pessoa deve apresentar a procuração no início.</p>
     <div class="doc-sign"><hr>Administração do condomínio</div>
+    <footer class="doc-foot"><?php foreach (\Source\Support\Letterhead::footerLines() as $line): ?><span><?= $this->e($line) ?></span><?php endforeach; ?></footer>
 </article>

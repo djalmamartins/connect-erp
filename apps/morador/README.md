@@ -43,3 +43,11 @@ npm run typecheck   # TypeScript estrito
 - Avisos por push (boleto, encomenda, comunicado).
 - Foto na ocorrência, quando o envio pelo Disco Virtual com antivírus estiver pronto.
 - Portão, interfone, câmeras e Pix.
+
+## No simulador do Mac (sem Expo Go)
+
+`bash tools/apps/simulador.sh morador` abre este app no Simulador do iPhone (precisa do Xcode; `--android` usa o emulador do Android Studio). `bash tools/apps/simulador.sh todos` instala os seis apps. Detalhes no ADR 0763.
+
+## Todos os apps no Expo Go de uma vez
+
+`bash tools/apps/expo-go-todos.sh` liga os seis apps (ou só os escolhidos, por exemplo `bash tools/apps/expo-go-todos.sh sac ponto`) e abre uma página com o QR de cada um; no celular, a página tem o botão Abrir no Expo Go para trocar de app. Detalhes no ADR 0789.

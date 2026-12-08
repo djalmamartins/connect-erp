@@ -7,7 +7,7 @@ rota: /configuracoes/alertas
 menu: Configurações > Aplicativo e notificações > Alertas
 icone: options-outline
 situacao: funciona
-palavras: alertas, configurações, AP-159
+palavras: alertas, configurações, dia da leitura, dia dos boletos, adiantamento, Meu Dia, AP-159
 rascunho: nao
 manual: sim
 ---
@@ -34,6 +34,9 @@ legenda: Tela Alertas
 - **Alertar unidade em atraso há mais de (dias)**: número inteiro, de 1 a 365. Padrão do sistema: 30. Cada condomínio pode ter o seu.
 - **Alertar contrato e seguro que vencem em (dias)**: número inteiro, de 1 a 365. Padrão do sistema: 30. Cada condomínio pode ter o seu.
 - **Alertar conta bancária com saldo abaixo de**: valor em reais. Padrão do sistema: R$ 0,00. Cada condomínio pode ter o seu.
+- **Meu Dia: dia de fazer as leituras de água e gás**: de 1 a 28. Padrão do sistema: 28. Cada condomínio pode ter o seu.
+- **Meu Dia: dia de começar a gerar os boletos do mês seguinte**: de 1 a 28. Padrão do sistema: 28. Cada condomínio pode ter o seu.
+- **Meu Dia: dia do adiantamento dos funcionários (0 = sem adiantamento)**: de 0 a 28. Padrão do sistema: 0. Cada condomínio pode ter o seu.
 
 ## Onde o alerta aparece
 
@@ -42,6 +45,8 @@ Os três valores valem nos alertas do [[Dashboard]], cada condomínio com o seu:
 - **Unidades em atraso há mais de N dias**: conta as unidades com conta vencida há mais dias que o limite. Só aparece para quem vê o financeiro.
 - **Seguros e contratos a renovar**: entram os que vencem dentro do prazo escolhido.
 - **Contas bancárias com saldo abaixo do mínimo**: com o padrão de R$ 0,00, alerta só a conta com saldo negativo. Só aparece para quem vê o financeiro.
+
+Os três dias do **Meu Dia** marcam quando as rotinas automáticas aparecem no [[Meu Dia]] de cada papel: a leitura para o operacional, os boletos e o adiantamento para o financeiro. O prazo de **contrato e seguro** também vale para o aviso de renovação no Meu Dia do gerente.
 
 ## Como alterar
 

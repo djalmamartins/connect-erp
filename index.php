@@ -22,6 +22,12 @@ $session = new Session();
 // Cabeçalhos de segurança de toda resposta (ADR 0355): sem moldura de outro site, nosniff, HSTS fora do lab.
 \Source\Support\SecurityHeaders::send(is_local_host());
 
+// Robôs (ADR 0799): scanner, robô de IA, sondagem de endereços e excesso de pedidos param aqui, antes das rotas.
+if (!\Source\Support\BotGuard::handle()) {
+    ob_end_flush();
+    return;
+}
+
 // Connect Talk (ADR 0620): as telas do Talk saíram do ERP; o Talk roda no Raspberry Pi e usa só a API /talk/...
 // Envio acima do post_max_size (ADR 0363): o PHP descarta o corpo inteiro; avisa o limite em vez de "sessão expirada".
 \Source\Support\OversizedPost::handle();
@@ -64,6 +70,7 @@ $route->delete("/team/app-sessions/current", "TeamApp:destroy");
 // consulta de cada título no banco antes de mudar qualquer estado.
 $route->post("/webhooks/bank/{adapter}/{secret}", "BankWebhook:receive");
 // Connect Talk, o atendimento por WhatsApp (ADR 0308): só o token de integração (Bearer ctk_...), sem sessão nem CSRF.
+$route->post("/talk/residents", "Talk:registerResident", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/people", "Talk:people", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->post("/talk/tickets", "Talk:open", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/tickets", "Talk:feed", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
@@ -72,9 +79,12 @@ $route->post("/talk/tickets/{id}/messages", "Talk:message", null, \Source\Suppor
 $route->post("/talk/tickets/{id}/transfer", "Talk:transfer", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->post("/talk/tickets/{id}/close", "Talk:close", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/charges", "Talk:charges", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
+$route->get("/talk/charges/{id}/pdf", "Talk:chargePdf", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/me", "Talk:me", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 // Login único (ADR 0359): o Talk troca o código do ERP pelo funcionário com talk.access e revalida de tempos em tempos.
 $route->post("/talk/staff/login", "Talk:staffLogin", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
+$route->post("/talk/staff/password-login", "Talk:staffPasswordLogin", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
+$route->post("/talk/staff/handoff", "Talk:staffHandoff", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/staff", "Talk:staffList", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/staff/{id}", "Talk:staffStatus", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/condominiums", "Talk:condominiums", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
@@ -163,12 +173,15 @@ $route->post("/invoices/{id}/cancel", "Invoices:cancel", null, \Source\Support\M
 $route->post("/invoices/{id}/bank-charges", "Banking:issueInvoice", null, \Source\Support\Middleware\ApiAuthenticated::class);
 // Boletos, remessas, retorno e fila de divergências (ADR 0035 e 0156): sandbox interno ou Inter (sandbox do banco).
 $route->get("/bank-charges", "Banking:index", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/bank-charges/issuable", "Banking:issuable", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/bank-charges/units", "Banking:issueUnits", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/bank-charges", "Banking:store", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/bank-charges/{id}", "Banking:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/bank-charges/{id}/refresh", "Banking:refresh", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/bank-charges/{id}/cancel", "Banking:cancel", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/bank-charges/{id}/pdf", "Banking:pdf", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/bank-charges/{id}/letter", "Banking:letter", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/bank-charges/{id}/pix", "Banking:pix", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/bank-charges/{id}/simulate-payment", "Banking:simulatePayment", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/bank-remittances", "Banking:remittances", null, \Source\Support\Middleware\ApiAuthenticated::class);
 // Credencial do banco pela tela Integrações (ADR 0158): pacote do banco, teste e cofre; só sandbox.
@@ -194,6 +207,8 @@ $route->get("/reports/cash-forecast", "CashForecast:show", null, \Source\Support
 $route->get("/reports/expense-review", "ExpenseReview:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/reports/supplier-spend", "SupplierSpend:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/reports/billing-check", "BillingCheck:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
+// Prévia da cobrança do mês por unidade (CN-025, ADR 0786): faturas, leituras e extras, antes e depois de emitir.
+$route->get("/reports/monthly-billing-preview", "MonthlyBillingPreview:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/reports/collection-progress", "CollectionProgress:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/reports/supplier-health", "SupplierHealth:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/reports/expense-benchmark", "ExpenseBenchmark:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
@@ -287,6 +302,7 @@ $route->get("/reports/receipts", "CollectionReports:receipts", null, \Source\Sup
 $route->get("/reports/consumption", "ManagementReports:consumption", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/reports/cost-centers", "ManagementReports:costCenters", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/reports/comparison", "ManagementReports:comparison", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/reports/monthly-comparison", "ManagementReports:monthlyComparison", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/reports/financial-statement", "ManagementReports:statement", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/reports/account-statement", "ManagementReports:accountStatement", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/reports/apportionment", "ManagementReports:apportionment", null, \Source\Support\Middleware\ApiAuthenticated::class);
@@ -318,6 +334,9 @@ $route->get("/reports/addresses", "RegistryReports:addresses", null, \Source\Sup
 $route->get("/reports/logs", "RegistryReports:logs", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/reports/access-people", "RegistryReports:accessPeople", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/reports/sent-boletos", "RegistryReports:sentBoletos", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/reports/billing-settings", "RegistryReports:billingSettings", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/reports/protocol", "RegistryReports:protocol", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/reports/overdue-notices", "RegistryReports:overdueNotices", null, \Source\Support\Middleware\ApiAuthenticated::class);
 // Configurações do ERP (ADR 0085): parâmetros, saldo inicial por centro de custo, previsão orçamentária e frações em lote.
 $route->get("/settings", "ErpSettings:index", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/settings", "ErpSettings:store", null, \Source\Support\Middleware\ApiAuthenticated::class);
@@ -549,6 +568,8 @@ $route->post("/condominiums/{id}/management-fee", "ManagementFees:save", null, \
 $route->get("/condominiums/{id}/nfse-requests", "ManagementFees:requests", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/condominiums/{id}/nfse-requests", "ManagementFees:request", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/nfse-requests/{id}/cancel", "ManagementFees:cancel", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/condominiums/{id}/nfse", "CondominiumNfseApi:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/nfse-documents/{id}/issue", "CondominiumNfseApi:issue", null, \Source\Support\Middleware\ApiAuthenticated::class);
 // Minha empresa: o financeiro da própria Connect (ADR 0703), só para o Administrador global.
 $route->get("/company-finance/summary", "CompanyFinance:summary", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/company-finance/entries", "CompanyFinance:entries", null, \Source\Support\Middleware\ApiAuthenticated::class);
@@ -595,6 +616,7 @@ $route->post("/documents", "VirtualDisk:store", null, \Source\Support\Middleware
 $route->get("/documents/{id}", "VirtualDisk:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/documents/{id}/download", "VirtualDisk:download", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/documents/{id}/share", "VirtualDisk:share", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/documents/{id}/audience", "VirtualDisk:audience", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->delete("/documents/{id}", "VirtualDisk:destroy", null, \Source\Support\Middleware\ApiAuthenticated::class);
 // Anexos dos lançamentos (ADR 0174): nota fiscal, comprovante e recibo, guardados no Disco Virtual.
 $route->get("/entries/{id}/attachments", "EntryAttachments:index", null, \Source\Support\Middleware\ApiAuthenticated::class);
@@ -687,6 +709,8 @@ $route->get("/assemblies/{id}/notice/pdf", "Assemblies:noticePdf", null, \Source
 $route->post("/assemblies/{id}/minutes-notes", "Assemblies:saveMinutesNotes", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/assemblies/{id}/minutes/pdf", "Assemblies:minutesPdf", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/assemblies/{id}/cancel", "Assemblies:cancel", null, \Source\Support\Middleware\ApiAuthenticated::class);
+// Editar a assembleia em rascunho ou convocada, com edital retificado (ADR 0780).
+$route->post("/assemblies/{id}/edit", "Assemblies:update", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/assemblies/{id}/attendance-report", "Assemblies:attendanceReport", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/assemblies/{id}/results", "Assemblies:results", null, \Source\Support\Middleware\ApiAuthenticated::class);
 // Conferência antes da assembleia (ADR 0211), somente leitura.
@@ -707,6 +731,7 @@ $route->get("/resident-welcome/{id}", "ResidentWelcome:show", null, \Source\Supp
 $route->post("/resident-welcome/{id}", "ResidentWelcome:send", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/resident-portal-permissions", "AccessAdmin:portal", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/resident-portal-permissions", "AccessAdmin:setPortal", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/resident-portal-permissions/all", "AccessAdmin:setPortalAll", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/communication-addresses", "Announcements:addresses", null, \Source\Support\Middleware\ApiAuthenticated::class);
 // Cobrança e multas (ADR 0080): multas pendentes, atendimento de cobrança e casos judiciais (só acompanhamento).
 $route->get("/pending-fines", "Collections:fines", null, \Source\Support\Middleware\ApiAuthenticated::class);
@@ -760,6 +785,7 @@ $route->get("/my-day/visit/{condominium_id}", "MyDay:visit", null, \Source\Suppo
 $route->post("/my-day/events", "MyDay:store", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/my-day/events/{id}/status", "MyDay:status", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/my-day/events/{id}/move", "MyDay:move", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/my-day/events/{id}/next-business-day", "MyDay:pushForward", null, \Source\Support\Middleware\ApiAuthenticated::class);   // ADR 0771
 // Ficou para trás (ADR 0658): o que não foi feito em dia anterior, levado para hoje até fechar.
 $route->get("/my-day/overdue", "MyDay:overdue", null, \Source\Support\Middleware\ApiAuthenticated::class);
 // Quem aparece em "Para quem" no app Meu Dia (ADR 0659): só para quem pode ver o dia da equipe (erp.myday.team).
@@ -771,6 +797,8 @@ $route->get("/my-day/visit-cycle", "MyDay:visitCycle", null, \Source\Support\Mid
 // Contas da semana no Meu Dia (ADR 0706): Paguei e a conferência do débito automático.
 $route->post("/my-day/bills/{id}/pay", "MyDay:payBill", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/my-day/bills/{id}/debit", "MyDay:debitBill", null, \Source\Support\Middleware\ApiAuthenticated::class);
+// Rotinas automáticas do Meu Dia por papel (ADR 0758): Feito e desfazer das que o sistema não vê sozinho.
+$route->post("/my-day/routines/check", "MyDay:checkRoutine", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/my-day/visit-cycle/schedule", "MyDay:scheduleVisits", null, \Source\Support\Middleware\ApiAuthenticated::class);
 // Propostas do site (CN-011, ADR 0644): as mesmas do Studio > Gestão > Propostas; só com proposals.manage.
 $route->get("/proposals", "Proposals:index", null, \Source\Support\Middleware\ApiAuthenticated::class);
@@ -851,6 +879,10 @@ $route->get("/resident/assemblies/{id}", "ResidentApp:assembly", null, \Source\S
 $route->get("/resident/documents", "ResidentApp:documents", null, \Source\Support\Middleware\ResidentApiAuthenticated::class);
 $route->get("/resident/documents/{id}/file", "ResidentApp:documentFile", null, \Source\Support\Middleware\ResidentApiAuthenticated::class);
 $route->get("/resident/pets-vehicles", "ResidentApp:petsVehicles", null, \Source\Support\Middleware\ResidentApiAuthenticated::class);
+$route->post("/resident/vehicles", "ResidentApp:addVehicle", null, \Source\Support\Middleware\ResidentApiAuthenticated::class);
+$route->post("/resident/vehicles/{id}/remove", "ResidentApp:removeVehicle", null, \Source\Support\Middleware\ResidentApiAuthenticated::class);
+$route->post("/resident/pets", "ResidentApp:addPet", null, \Source\Support\Middleware\ResidentApiAuthenticated::class);
+$route->post("/resident/pets/{id}/remove", "ResidentApp:removePet", null, \Source\Support\Middleware\ResidentApiAuthenticated::class);
 $route->get("/resident/2fa", "ResidentApp:twoFactor", null, \Source\Support\Middleware\ResidentApiAuthenticated::class);
 $route->post("/resident/2fa/confirm", "ResidentApp:twoFactorConfirm", null, \Source\Support\Middleware\ResidentApiAuthenticated::class);
 $route->post("/resident/2fa/disable", "ResidentApp:twoFactorDisable", null, \Source\Support\Middleware\ResidentApiAuthenticated::class);
@@ -889,6 +921,8 @@ $route->post("/verificar", "DocumentVerify:verify");
 $route->get("/prestacao/{token}", "AccountabilityLinkPublic:show");
 $route->get("/prestacao/{token}/documento/{attachment}", "AccountabilityLinkPublic:file");
 $route->get("/prestacao/{token}/pdf", "AccountabilityLinkPublic:pdf");
+// PDF da 2ª via que o Talk manda no WhatsApp (ADR 0757): sem login, link assinado de 7 dias, conferido de novo no download.
+$route->get("/boleto/{token}", "TalkBoletoPublic:pdf");
 $route->namespace(null);
 
 $moduleRole = Access::role(Auth::user());
@@ -957,6 +991,19 @@ if (erp_host()) {
         require $helpDeskRoutes;
     }
 } else {
+
+/**
+ * Convite do morador no host do site (ADR 0773): o e-mail da fila, enviado pelo scheduler, leva para
+ * www.<domínio>/convite (CONF_URL_SSL, ADR 0767). Antes só o ERP, o app e o Studio tinham a rota e o
+ * link dava 404. Fica fora do CONF_ACCESS_SITE: o convite precisa abrir mesmo com o site desligado.
+ */
+$route->namespace("Source\\Controllers\\Web\\Connect");
+$route->group(null);
+$route->get("/convite/{token}", "ResidentInvite:open");
+$route->post("/convite/abrir", "ResidentInvite:claim");
+$route->get("/convite", "ResidentInvite:form");
+$route->post("/convite", "ResidentInvite:accept");
+$route->namespace(null);
 
 /**
  * WEB ROUTES

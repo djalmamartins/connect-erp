@@ -43,7 +43,7 @@ $who = count($names) > 1 ? implode(', ', array_slice($names, 0, -1)) . ' e ' . e
         <section class="view" data-view="create" hidden>
             <button class="back" type="button">← Voltar</button><div data-feedback></div>
             <form id="ticket-create" action="<?= url('/suporte/widget/abrir') ?>" enctype="multipart/form-data">
-                <input type="hidden" name="widget_token" value="<?= htmlspecialchars($widgetToken) ?>"><label class="honeypot">Site<input name="website" tabindex="-1" autocomplete="off"></label>
+                <input type="hidden" name="widget_token" value="<?= htmlspecialchars($widgetToken) ?>"><label class="honeypot">Site<input name="website" tabindex="-1" autocomplete="off"></label><?= human_check_fields('widget') ?>
                 <label class="field"><span>Nome</span><input name="name" autocomplete="name" maxlength="160" required></label>
                 <label class="field"><span>E-mail</span><input name="email" type="email" autocomplete="email" maxlength="190" required></label>
                 <label class="field"><span>Assunto</span><input name="subject" maxlength="180" minlength="4" required></label>

@@ -122,7 +122,7 @@ final class AccountabilityDocumentTest extends TestCase
         $html = $service->html($doc);
         foreach (['PRESTAÇÃO DE CONTAS', 'TERMO DE ABERTURA', 'Condomínio do Bloco 10', '08.922.856/0001-26', 'PARECER SOBRE PRESTAÇÃO DE CONTAS', 'Síndico(a): Ana Síndica',
             'Conselheiro(a): Bruno Conselheiro', 'Relatório demonstrativo financeiro de contas de 01/10/2026 até 31/10/2026', 'Total Grupo', '2.008,22', 'RESUMO DAS CONTAS',
-            'Banco conta corrente', 'Relatório de lançamentos de 01/10/2026 até 31/10/2026', 'Sobras de Rateio (R$)', 'Fundo de Reserva (R$)', '500,00', 'conta-copasa.png', 'CNPJ: 43.346.552/0001-69'] as $needle) {
+            'Banco conta corrente', 'Relatório de lançamentos de 01/10/2026 até 31/10/2026', 'Sobras de Rateio</th>', 'Fundo de Reserva</th>', 'R$ 2.008,22', '500,00', 'conta-copasa.png', 'CNPJ 43.346.552/0001-69', 'class="lh-top"'] as $needle) {
             self::assertStringContainsString($needle, $html, $needle);
         }
         self::assertStringNotContainsString('Cemig de novembro', $html);
@@ -131,7 +131,7 @@ final class AccountabilityDocumentTest extends TestCase
         self::assertStringContainsString('data:image/', $service->html($pdfDoc, true), 'Comprovante dentro do PDF.');
         $merged = $service->mergeable($pdfDoc);
         self::assertSame('merge', $merged['expenses'][0]['annexes'][0]['placement'], 'PDF legível entra no documento.');
-        self::assertStringContainsString('em PDF, nas páginas a seguir', $service->html($merged, true));
+        self::assertStringContainsString('nas páginas a seguir', $service->html($merged, true));
         $out = $service->pdf($pdfDoc);
         self::assertStringStartsWith('%PDF-', $out);
         $without = $service->pdf(['expenses' => array_map(static fn (array $l): array => ['annexes' => []] + $l, $pdfDoc['expenses'])] + $pdfDoc);
@@ -148,6 +148,72 @@ final class AccountabilityDocumentTest extends TestCase
         $outsider = $this->createUser(['level' => 2]);
         $this->expectException(CondominiumAccessDenied::class);
         $service->months((new User())->findById($outsider), $this->alpha, '2026-11');
+    }
+
+    /** ADR 0749: conta da Copasa em PDF moderno e comprovante em foto, anexados ao lançar; saem nessa ordem depois da folha. */
+    public function testCopasaBillThenBankProofAttachedOnCreate(): void
+    {
+        $account = (int)$this->pdo->query("SELECT id FROM erp_chart_accounts WHERE code = '2.01'")->fetchColumn();
+        $copasa = $this->entry('despesa', $account, '187,40', '2026-10-10', 'Copasa outubro');
+        $attachments = new EntryAttachments($this->pdo, null, new VirtualDisk($this->pdo, null, $this->root, true));
+        $bill = (string)tempnam(sys_get_temp_dir(), 'pdf');
+        copy(dirname(__DIR__) . '/Fixtures/conta-pdf15-object-streams.pdf', $bill);
+        $photo = (string)tempnam(sys_get_temp_dir(), 'png');
+        $image = imagecreatetruecolor(60, 90);
+        imagepng($image, $photo);
+        $files = ['attach_proof' => ['name' => 'pix-inter.png', 'tmp_name' => $photo, 'error' => UPLOAD_ERR_OK, 'size' => (int)filesize($photo)],
+            'attach_doc' => ['name' => 'conta-copasa.pdf', 'tmp_name' => $bill, 'error' => UPLOAD_ERR_OK, 'size' => (int)filesize($bill)]];
+        $result = \Source\Controllers\Erp\Connect\EntryAttachmentScreens::attachOnCreate($this->admin, [$copasa], $files, ['attach_doc_kind' => 'conta'], $attachments);
+        self::assertSame(['attached' => 2, 'problems' => []], $result);
+        self::assertSame(['conta', 'comprovante'], array_column($attachments->list($this->admin, $copasa), 'kind'));
+
+        $theme = dirname(__DIR__, 3) . '/container/erp/connect/v1';
+        $service = new AccountabilityDocument($this->pdo, null, $theme, new CashBookDocument($attachments, $theme));
+        $doc = $service->build($this->admin, $this->alpha, '2026-10', false, true);
+        $annexes = $doc['expenses'][0]['annexes'];
+        self::assertSame(['conta', 'comprovante'], array_column($annexes, 'kind'), 'A conta e logo em seguida o comprovante.');
+        self::assertSame(['package', 'embed'], array_column($annexes, 'placement'));
+        if (\Source\Services\Erp\PdfAnnexPages::binary('qpdf') === null && \Source\Services\Erp\PdfAnnexPages::binary('gs') === null) {
+            self::markTestSkipped('Sem qpdf nem Ghostscript: a conta em PDF moderno fica citada (o Docker do lab tem os dois).');
+        }
+        $merged = $service->mergeable($doc);
+        self::assertSame(['merge', 'merge'], array_column($merged['expenses'][0]['annexes'], 'placement'), 'A foto do comprovante vira página depois da conta.');
+        $pages = static fn (string $pdf): int => (new \setasign\Fpdi\Fpdi())->setSourceFile(\setasign\Fpdi\PdfParser\StreamReader::createByString($pdf));
+        $without = $service->pdf(['expenses' => array_map(static fn (array $l): array => ['annexes' => []] + $l, $doc['expenses'])] + $doc);
+        self::assertSame($pages($without) + 2, $pages($service->pdf($doc)), 'Página da conta e página do comprovante.');
+    }
+
+    /** ADR 0756: extrato bancário do mês no fim, do banco quando importado; senão os movimentos lançados. */
+    public function testBankStatementOfTheMonthAtTheEnd(): void
+    {
+        $account = (int)$this->pdo->query("SELECT id FROM erp_chart_accounts WHERE code = '2.01'")->fetchColumn();
+        $copasa = $this->entry('despesa', $account, '187,40', '2026-10-10', 'Copasa outubro');
+        $theme = dirname(__DIR__, 3) . '/container/erp/connect/v1';
+        $service = new AccountabilityDocument($this->pdo, null, $theme);
+
+        $ledger = $service->build($this->admin, $this->alpha, '2026-10')['bank_statements'];
+        self::assertCount(1, $ledger);
+        self::assertSame(['ledger', 'Banco 077 · Agência 0001 · Conta 1234-5', 100000, 81260], [$ledger[0]['source'], $ledger[0]['number'], $ledger[0]['opening_cents'], $ledger[0]['closing_cents']]);
+        self::assertSame(['Copasa outubro'], array_column($ledger[0]['rows'], 'description'));
+
+        $this->pdo->prepare("INSERT INTO erp_imports (condominium_id, kind, bank_account_id, original_name, sha256, storage_path, size_bytes, status) VALUES (?, 'ofx', ?, 'inter-outubro.ofx', ?, 'x.ofx', 10, 'applied')")
+            ->execute([$this->alpha, $this->bank, str_repeat('a', 64)]);
+        $import = (int)$this->pdo->lastInsertId();
+        $line = $this->pdo->prepare("INSERT INTO erp_bank_statement_lines (condominium_id, bank_account_id, import_id, fitid, kind, posted_on, amount_cents, memo, status, entry_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+        $line->execute([$this->alpha, $this->bank, $import, 'f1', 'debit', '2026-10-10', -18740, 'PAGAMENTO COPASA MG', 'matched', $copasa]);
+        $line->execute([$this->alpha, $this->bank, $import, 'f2', 'debit', '2026-10-31', -1250, 'TARIFA PACOTE', 'unmatched', null]);
+        $line->execute([$this->alpha, $this->bank, $import, 'f3', 'credit', '2026-11-02', 5000, 'PIX NOVEMBRO', 'unmatched', null]);
+
+        $doc = $service->build($this->admin, $this->alpha, '2026-10');
+        $bank = $doc['bank_statements'][0];
+        self::assertSame(['bank', ['PAGAMENTO COPASA MG', 'TARIFA PACOTE'], [81260, 80010], -1250], [$bank['source'], array_column($bank['rows'], 'description'), array_column($bank['rows'], 'balance_cents'), $bank['difference_cents']],
+            'Só o mês; a tarifa não lançada aparece como diferença com o livro.');
+        $html = $service->html($doc);
+        foreach (['Extrato bancário de 01/10/2026 até 31/10/2026', 'PAGAMENTO COPASA MG', 'Saldo anterior', 'Saldo final', 'confira a conciliação'] as $needle) {
+            self::assertStringContainsString($needle, $html, $needle);
+        }
+        self::assertStringNotContainsString('PIX NOVEMBRO', $html);
+        self::assertStringStartsWith('%PDF-', $service->pdf($service->build($this->admin, $this->alpha, '2026-10', false, true)));
     }
 
     private function entry(string $nature, int $account, string $amount, string $paidOn, string $description, ?int $unit = null): int

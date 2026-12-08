@@ -26,6 +26,7 @@ $periodText = match (true) {
     $has('until') => 'até ' . Screens::brDate($f['limite']),
     $has('as_of') => 'em ' . Screens::brDate($f['referencia']),
     $has('year') => 'ano ' . $f['ano'],
+    $has('subject') => $f['assunto'] !== '' ? 'Assunto: ' . $f['assunto'] : 'lista para assinatura',
     default => 'situação de hoje',
 };
 $select = function (string $name, array $options, $current, string $label): string {
@@ -66,6 +67,7 @@ $this->insert('components/layout/page-head', [
             'year' => $input('ano', 'number', 'Ano', $f['ano']),
             'account_code' => '<div class="erp-field erp-field--compact"><label for="rp-codigo">Conta do plano (código)</label><input class="erp-input" type="text" id="rp-codigo" name="codigo" value="' . $this->e($f['codigo']) . '" placeholder="Todas" inputmode="decimal" pattern="\d+(\.\d+)*"></div>',
             'bank_account' => $select('conta', array_column($reportOptions['bank_account'], 'label', 'id'), $f['conta'], 'Conta bancária'),
+            'subject' => '<div class="erp-field erp-field--compact"><label for="rp-assunto">Assunto (sai no título)</label><input class="erp-input" type="text" id="rp-assunto" name="assunto" maxlength="120" value="' . $this->e($f['assunto']) . '" placeholder="Ex.: entrega do convite da assembleia"></div>',
             'unit' => $select('unidade', ($currentPageId === 'AP-065' ? [] : ['' => 'Todas']) + array_column($reportOptions['unit'], 'label', 'id'), $f['unidade'], 'Unidade'),
             default => isset(Screens::SELECTS[$filter]) ? $select($filter, Screens::SELECTS[$filter][2], $f[$filter], Screens::SELECTS[$filter][0]) : '',
         } ?>

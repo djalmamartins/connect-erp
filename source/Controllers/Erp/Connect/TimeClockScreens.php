@@ -141,7 +141,7 @@ final class TimeClockScreens extends Controller
     {
         $this->post($data, function (TimeClock $service, User $user) use ($data): string {
             $service->saveOffice($user, ['id' => $data['id'] ?? null, 'name' => $data['nome'] ?? '', 'latitude' => $data['latitude'] ?? null,
-                'longitude' => $data['longitude'] ?? null, 'radius_m' => $data['raio'] ?? 80, 'active' => isset($data['ativo'])]);
+                'longitude' => $data['longitude'] ?? null, 'radius_m' => $data['raio'] ?? TimeClockRules::DEFAULT_RADIUS_M, 'active' => isset($data['ativo'])]);
             return 'Escritório salvo.';
         }, '?quem=equipe');
     }

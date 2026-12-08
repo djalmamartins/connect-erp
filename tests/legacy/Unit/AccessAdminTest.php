@@ -58,8 +58,21 @@ final class AccessAdminTest extends TestCase
             }
         }
         $pdo = new PDO('sqlite::memory:');
-        self::assertFalse(ResidentPortalPermissions::enabled($pdo, 1, 'boletos'), 'Sem tabela ou sem linha: desligado.');
+        self::assertFalse(ResidentPortalPermissions::enabled($pdo, 1, 'boletos'), 'Sem tabela (erro de leitura): desligado.');
         self::assertFalse(ResidentPortalPermissions::enabled($pdo, 1, 'financeiro'), 'Função desconhecida: desligado.');
         self::assertFalse(ResidentPortalPermissions::enabled($pdo, 0, 'boletos'));
+    }
+
+    /** ADR 0769: função que ninguém mexeu começa ligada; a linha gravada manda; erro e função desconhecida seguem desligados. */
+    public function testPortalStartsOnUntilTurnedOff(): void
+    {
+        self::assertTrue(ResidentPortalPermissions::DEFAULT_ENABLED);
+        $pdo = new PDO('sqlite::memory:');
+        $pdo->exec('CREATE TABLE erp_resident_portal_permissions (condominium_id INTEGER, feature TEXT, enabled INTEGER, updated_at TEXT, updated_by INTEGER)');
+        self::assertTrue(ResidentPortalPermissions::enabled($pdo, 1, 'boletos'), 'Sem linha: ligado.');
+        $pdo->exec("INSERT INTO erp_resident_portal_permissions (condominium_id, feature, enabled) VALUES (1, 'boletos', 0)");
+        self::assertFalse(ResidentPortalPermissions::enabled($pdo, 1, 'boletos'), 'Desligado pela equipe: desligado.');
+        self::assertTrue(ResidentPortalPermissions::enabled($pdo, 1, 'reservations'));
+        self::assertFalse(ResidentPortalPermissions::enabled($pdo, 1, 'financeiro'), 'Função desconhecida: desligado.');
     }
 }

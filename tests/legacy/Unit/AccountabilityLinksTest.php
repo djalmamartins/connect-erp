@@ -62,13 +62,13 @@ final class AccountabilityLinksTest extends TestCase
         self::assertCount(1, $water['groups'], 'Copasa e copasa são o mesmo fornecedor.');
         self::assertSame([35000, 2], [$water['groups'][0]['total_cents'], count($water['groups'][0]['items'])]);
         $first = $water['groups'][0]['items'][0];
-        self::assertSame(['comprovante', 'conta', 'nota_fiscal', 'outro'], array_column($first['documents'], 'kind'), 'Pagamento, conta, nota fiscal e depois o resto.');
-        self::assertSame([10, 9, 7, 8], array_column($first['documents'], 'id'));
+        self::assertSame(['nota_fiscal', 'conta', 'comprovante', 'outro'], array_column($first['documents'], 'kind'), 'Documento e logo depois o comprovante (ADR 0749), depois o resto.');
+        self::assertSame([7, 9, 10, 8], array_column($first['documents'], 'id'));
         self::assertTrue($first['proof']);
         self::assertFalse($water['groups'][0]['items'][1]['proof']);
         self::assertSame([4, 2], [$group['documents'], $group['missing_proof']]);
         self::assertArrayNotHasKey('path', $first['documents'][0]);
-        self::assertSame([10, 9, 7, 8], Links::documentIds(['kind' => 'monthly', 'book' => $group]));
+        self::assertSame([7, 9, 10, 8], Links::documentIds(['kind' => 'monthly', 'book' => $group]));
     }
 
     public function testAnnualSummaryAndPeriods(): void
@@ -84,7 +84,7 @@ final class AccountabilityLinksTest extends TestCase
         self::assertSame(['receita|1.01', 'receita|1.09', 'despesa|2.01', 'despesa|2.02'], array_map(static fn (array $c): string => $c['nature'] . '|' . $c['code'], $year['categories']));
         self::assertSame([240000, 6], [$year['categories'][0]['total_cents'], $year['categories'][0]['entries']]);
         self::assertSame([8, 4], [$year['documents'], $year['missing_proof']]);
-        self::assertSame([10, 9, 7, 8], Links::documentIds(['kind' => 'annual', 'book' => $year]));
+        self::assertSame([7, 9, 10, 8], Links::documentIds(['kind' => 'annual', 'book' => $year]));
 
         self::assertSame('2026-10', Links::period('monthly', '2026-10'));
         self::assertSame('2026', Links::period('annual', 2026));

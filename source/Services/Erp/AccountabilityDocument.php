@@ -24,7 +24,11 @@ use Source\Services\CondominiumScope;
  * 4. demonstrativo: receitas e despesas pagas no mês por grupo (conta-pai do plano) e conta, com cada pagamento,
  *    o total do grupo e o total geral; resumo (receitas, despesas e resultado) e resumo das contas bancárias;
  * 5. relatório de lançamentos: as despesas pagas no mês e, para cada uma, a linha do lançamento seguida dos
- *    comprovantes (imagem dentro do PDF; anexo em PDF citado, porque o dompdf não junta PDFs).
+ *    anexos na ordem nota fiscal, conta, comprovante, recibo e outros (ADR 0749): foto dentro da folha e PDF nas
+ *    páginas logo depois; foto que vem depois de um PDF também vira página, para a ordem não inverter.
+ *
+ * 6. extrato bancário do mês (ADR 0756): para cada conta, as linhas do extrato do banco importadas (API do Inter ou
+ *    OFX) com o saldo corrido; sem extrato importado, os movimentos lançados na conta, com o aviso.
  *
  * "Ocultar unidade" (item 19) tira a unidade das receitas. O documento não altera nada: só lê.
  */
@@ -36,6 +40,8 @@ final class AccountabilityDocument
     public const RESERVE_CODE = '8.2';
     public const SURPLUS_CODE = '9.1';
     public const COUNCIL_ROLES = ['fiscal', 'consultivo', 'subsindico'];
+    /** Linhas de extrato bancário no documento do mês (todas as contas juntas). */
+    public const MAX_STATEMENT_LINES = 3000;
 
     private PDO $pdo;
     private CondominiumScope $scope;
@@ -189,12 +195,83 @@ final class AccountabilityDocument
             'closed' => $book['closed'], 'hide_unit' => $hideUnit, 'board' => $board,
             'demonstrative' => self::demonstrative($book['lines'], $groupNames, $hideUnit),
             'banks' => $book['banks'],
+            // ADR 0756: extrato bancário do mês de cada conta, no fim do documento.
+            'bank_statements' => $this->bankStatements($user, $condominiumId, $book['banks'], $book['from'], $book['to']),
             'expenses' => $expenses,
             'expense_total_cents' => array_sum(array_column($expenses, 'amount_cents')),
             'surplus_total_cents' => array_sum(array_column($expenses, 'surplus_cents')),
             'reserve_total_cents' => array_sum(array_column($expenses, 'reserve_cents')),
             'missing_proof' => count($book['missing_proof']),
         ];
+    }
+
+    /**
+     * Extrato de cada conta bancária do mês (ADR 0756). As linhas vêm de erp_bank_statement_lines (importadas pela API
+     * do banco ou por OFX, todas, inclusive as ignoradas na conciliação, porque estão no extrato do banco); sem linha
+     * importada no mês, entram os movimentos lançados na conta (AP-056), com o aviso de que o extrato não foi importado.
+     * @param list<array> $banks resumo das contas do livro (id, name, opening_cents, closing_cents)
+     * @return list<array>
+     */
+    private function bankStatements(User $user, int $condominiumId, array $banks, string $from, string $to): array
+    {
+        if ($banks === []) {
+            return [];
+        }
+        $ids = array_values(array_unique(array_map(static fn (array $b): int => (int)$b['id'], $banks)));
+        $marks = implode(',', array_fill(0, count($ids), '?'));
+        $info = $this->pdo->prepare("SELECT id, bank_code, branch, account_number FROM erp_bank_accounts WHERE condominium_id = ? AND id IN ({$marks})");
+        $info->execute(array_merge([$condominiumId], $ids));
+        $accounts = [];
+        foreach ($info->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $accounts[(int)$row['id']] = $row;
+        }
+        $stmt = $this->pdo->prepare("SELECT bank_account_id, posted_on, memo, amount_cents FROM erp_bank_statement_lines
+            WHERE condominium_id = ? AND bank_account_id IN ({$marks}) AND posted_on BETWEEN ? AND ? ORDER BY posted_on, id LIMIT " . (self::MAX_STATEMENT_LINES + 1));
+        $stmt->execute(array_merge([$condominiumId], $ids, [$from, $to]));
+        $lines = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $lines[(int)$row['bank_account_id']][] = ['on_date' => (string)$row['posted_on'], 'description' => (string)($row['memo'] ?? ''), 'amount_cents' => (int)$row['amount_cents']];
+        }
+        $reports = new ManagementReports($this->pdo, $this->scope);
+        $out = [];
+        foreach ($banks as $bank) {
+            $id = (int)$bank['id'];
+            $ledger = [];
+            if (($lines[$id] ?? []) === []) {
+                try {
+                    $ledger = $reports->accountStatement($user, $id, $from, $to)['rows'];
+                } catch (\Throwable) {
+                    $ledger = [];
+                }
+            }
+            $out[] = self::statement($bank + ['account' => $accounts[$id] ?? []], $lines[$id] ?? [], $ledger);
+        }
+        return $out;
+    }
+
+    /**
+     * Extrato de uma conta (regra pura): com linhas do banco, saldo corrido a partir do saldo anterior do livro e a
+     * diferença entre o saldo final do banco e o do livro; sem elas, os movimentos lançados (source 'ledger').
+     * @param list<array{on_date:string, description:string, amount_cents:int}> $bankLines
+     * @param list<array{on_date:string, description:string, amount_cents:int, balance_cents?:int}> $ledger
+     */
+    public static function statement(array $bank, array $bankLines, array $ledger): array
+    {
+        $opening = (int)($bank['opening_cents'] ?? 0);
+        $source = $bankLines !== [] ? 'bank' : 'ledger';
+        $rows = ManagementReports::runningBalance($opening, $source === 'bank' ? $bankLines : $ledger);
+        $in = array_sum(array_map(static fn (array $r): int => max(0, (int)$r['amount_cents']), $rows));
+        $out = array_sum(array_map(static fn (array $r): int => max(0, -(int)$r['amount_cents']), $rows));
+        $closing = $opening + $in - $out;
+        $account = $bank['account'] ?? [];
+        $number = implode(' · ', array_filter([
+            trim((string)($account['bank_code'] ?? '')) !== '' ? 'Banco ' . trim((string)$account['bank_code']) : '',
+            trim((string)($account['branch'] ?? '')) !== '' ? 'Agência ' . trim((string)$account['branch']) : '',
+            trim((string)($account['account_number'] ?? '')) !== '' ? 'Conta ' . trim((string)$account['account_number']) : '',
+        ]));
+        return ['id' => (int)($bank['id'] ?? 0), 'name' => (string)($bank['name'] ?? ''), 'number' => $number, 'source' => $source,
+            'opening_cents' => $opening, 'in_cents' => $in, 'out_cents' => $out, 'closing_cents' => $closing, 'rows' => $rows,
+            'difference_cents' => $source === 'bank' ? $closing - (int)($bank['closing_cents'] ?? $closing) : 0];
     }
 
     public function html(array $doc, bool $forPdf = false, ?string $back = null): string
@@ -236,7 +313,7 @@ final class AccountabilityDocument
         foreach ($doc['expenses'] as $line) {
             foreach ($line['annexes'] as $annex) {
                 if (($annex['placement'] ?? null) === 'merge' && isset($anchors[(int)$line['seq']])) {
-                    $files[$anchors[(int)$line['seq']]][] = (string)$annex['absolute'];
+                    $files[$anchors[(int)$line['seq']]][] = (string)($annex['merge_path'] ?? $annex['absolute']);
                 }
             }
         }
@@ -245,29 +322,49 @@ final class AccountabilityDocument
         return $files === [] ? $pdf : self::merge($pdf, $files, ListDocument::issuer()['site']);
     }
 
-    /** Marca como 'merge' os comprovantes em PDF que o FPDI consegue ler (os outros continuam 'package', citados). */
+    /**
+     * Marca como 'merge' os anexos que entram como páginas depois da folha da despesa (ADR 0323 e 0749): todo PDF que o
+     * FPDI lê, direto ou pela cópia do PdfAnnexPages ('merge_path'), e toda foto que vem depois de um PDF juntado, para
+     * a ordem do lançamento (a conta e logo em seguida o comprovante) valer também em anexos mistos.
+     */
     public function mergeable(array $doc): array
     {
         foreach ($doc['expenses'] as $i => $line) {
-            foreach ($line['annexes'] as $j => $annex) {
-                if (($annex['placement'] ?? null) === 'package' && (string)($annex['mime'] ?? '') === 'application/pdf' && self::readablePdf((string)($annex['absolute'] ?? ''))) {
-                    $doc['expenses'][$i]['annexes'][$j]['placement'] = 'merge';
-                }
-            }
+            $doc['expenses'][$i]['annexes'] = self::arrange($line['annexes'], [PdfAnnexPages::class, 'readablePdf'], [PdfAnnexPages::class, 'jpeg']);
         }
         return $doc;
     }
 
+    /**
+     * Regra de montagem dos anexos de uma despesa (pura quando as funções são puras): PDF legível vira 'merge'; foto
+     * 'embed' depois do primeiro 'merge' vira 'merge' também (página própria), se o GD conseguir preparar a imagem.
+     * @param list<array> $annexes na ordem do lançamento
+     * @param callable(string):?string $pdf caminho legível do PDF ou null
+     * @param callable(string):?string $image caminho do JPEG da foto ou null
+     * @return list<array>
+     */
+    public static function arrange(array $annexes, callable $pdf, callable $image): array
+    {
+        $merged = false;
+        foreach ($annexes as $j => $annex) {
+            $placement = $annex['placement'] ?? null;
+            $path = (string)($annex['absolute'] ?? '');
+            if ($placement === 'package' && (string)($annex['mime'] ?? '') === 'application/pdf' && ($readable = $pdf($path)) !== null) {
+                $annexes[$j]['placement'] = 'merge';
+                $annexes[$j]['merge_path'] = $readable;
+                $merged = true;
+            } elseif ($placement === 'embed' && $merged && ($jpeg = $image($path)) !== null) {
+                $annexes[$j]['placement'] = 'merge';
+                $annexes[$j]['merge_path'] = $jpeg;
+                $annexes[$j]['merge_image'] = true;
+            }
+        }
+        return $annexes;
+    }
+
     public static function readablePdf(string $path): bool
     {
-        if ($path === '' || !is_file($path)) {
-            return false;
-        }
-        try {
-            return (new Fpdi())->setSourceFile($path) > 0;
-        } catch (\Throwable) {
-            return false;
-        }
+        return PdfAnnexPages::readable($path);
     }
 
     /**
@@ -279,20 +376,9 @@ final class AccountabilityDocument
     {
         $fpdi = new Fpdi();
         $fpdi->SetAutoPageBreak(false);
-        $stamp = static function (Fpdi $fpdi, array $size, bool $annex) use ($site): void {
-            [$w, $h] = [$size['width'], $size['height']];
-            $fpdi->SetTextColor(17, 17, 17);
-            $fpdi->SetFont('Helvetica', '', 8);
-            if ($annex) {
-                // Página do comprovante: faixa branca embaixo para o rodapé não cair em cima do conteúdo.
-                $fpdi->SetFillColor(255, 255, 255);
-                $fpdi->Rect(0, $h - 12, $w, 12, 'F');
-                $fpdi->SetDrawColor(34, 34, 34);
-                $fpdi->Line(10.6, $h - 12.7, $w - 10.6, $h - 12.7);
-                $fpdi->Text(10.6, $h - 8.5, $site);
-            }
-            $number = (string)$fpdi->PageNo();
-            $fpdi->Text($w - 10.6 - $fpdi->GetStringWidth($number), $h - 8.5, $number);
+        // Rodapé do papel timbrado padrão (ADR 0754): número em toda página; no comprovante, o rodapé inteiro.
+        $stamp = static function (Fpdi $fpdi, array $size, bool $annex): void {
+            \Source\Support\Letterhead::stamp($fpdi, $size, $annex);
         };
         $stream = StreamReader::createByString($main);
         $pages = $fpdi->setSourceFile($stream);
@@ -303,6 +389,15 @@ final class AccountabilityDocument
             $fpdi->useTemplate($tpl);
             $stamp($fpdi, $size, false);
             foreach ($after[$p] ?? [] as $file) {
+                $photo = @getimagesize($file);
+                if (is_array($photo) && ($photo[2] ?? 0) === IMAGETYPE_JPEG) {
+                    // Foto depois de um PDF (ADR 0749): página A4 própria, com a foto inteira.
+                    $box = PdfAnnexPages::fit((int)$photo[0], (int)$photo[1]);
+                    $fpdi->AddPage('P', [210, 297]);
+                    $fpdi->Image($file, $box['x'], $box['y'], $box['w'], $box['h'], 'JPG');
+                    $stamp($fpdi, ['width' => 210.0, 'height' => 297.0], true);
+                    continue;
+                }
                 try {
                     $count = $fpdi->setSourceFile($file);
                     for ($q = 1; $q <= $count; $q++) {

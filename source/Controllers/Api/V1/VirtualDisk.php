@@ -80,6 +80,24 @@ final class VirtualDisk
         $this->run(200, fn () => (new Service())->share($user, $this->id($data), $body['shared']));
     }
 
+    /**
+     * POST /documents/{id}/audience {visible_to: ["sindico","conselho","owner","tenant"] | ["all"] | []} — quem vê o
+     * arquivo no aplicativo do morador (ADR 0782). Lista vazia = só a equipe.
+     */
+    public function audience(array $data): void
+    {
+        $user = $this->authorize('manage');
+        if ($user === null) {
+            return;
+        }
+        $body = json_decode((string)file_get_contents('php://input'), true);
+        if (!is_array($body) || !array_key_exists('visible_to', $body) || !is_array($body['visible_to'])) {
+            JsonResponse::send(422, ['error' => ['code' => 'validation_failed', 'message' => 'Informe visible_to como lista (vazia = só a equipe).']]);
+            return;
+        }
+        $this->run(200, fn () => (new Service())->setAudience($user, $this->id($data), $body['visible_to']));
+    }
+
     public function download(array $data): void
     {
         $user = $this->authorize('view');

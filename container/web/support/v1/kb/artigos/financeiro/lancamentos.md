@@ -103,7 +103,9 @@ Com um condomínio escolhido na barra superior, cada linha ganha uma caixa de ma
 
 ## Pesquisar e filtrar
 
-Use os filtros no alto da lista: **Pesquisar**, **Condomínio**, **Natureza** e **Situação**.
+Use os filtros no alto da lista: **Pesquisar**, **Condomínio**, **Natureza**, **Pagamento**, **Vencimento de / até** e **Situação**.
+
+Em **Pagamento**, escolha **Pagas** para ver só as contas que já tiveram baixa (pagas ou recebidas) ou **Em aberto** para as que faltam. Exemplo: Natureza **Despesa**, Pagamento **Pagas** e Vencimento de 01/11 até 30/11 mostram as despesas que venciam em novembro e já foram pagas.
 Depois clique em {{Filtrar}}. Para voltar à lista completa, limpe os filtros.
 
 ## O que a lista mostra

@@ -56,6 +56,11 @@ export type DayEvent = {
   /** Tarefa que se repete (ADR 0689): a regra e o rótulo ("Todo dia 28 do mês"). */
   recurrence_id?: number | null;
   repeat_label?: string | null;
+  /** Fim de semana e feriado (ADR 0771): dia original, "Era sáb 12/12", e para onde vai o "Passar para segunda". */
+  shifted_from?: string | null;
+  shift_label?: string | null;
+  can_push_forward?: boolean;
+  push_to?: string | null;
 };
 
 /** O que se escolhe numa tarefa nova (ADR 0701). */
@@ -139,12 +144,14 @@ export type Deadline = { id: number; title: string; date: string; days: number; 
 
 export type StripDay = { date: string; weekday: string; day: number; count: number; today: boolean; selected: boolean; overdue?: number };
 
-export type OverdueKind = 'event' | 'ticket' | 'visit' | 'deadline' | 'bill';
+export type OverdueKind = 'event' | 'ticket' | 'visit' | 'deadline' | 'bill' | 'maintenance' | 'routine';
 
 /** Conta a pagar no Meu Dia de quem cuida do financeiro do condomínio (ADR 0706). */
 export type Bill = {
   /** Negativo nas contas da própria Connect (source company, ADR 0707) e nas contas fixas previstas (source forecast, ADR 0746). */
   id: number;
+  /** Vencimento gravado, quando cai no fim de semana ou feriado e a conta aparece no dia útil (ADR 0771). */
+  shifted_from?: string | null;
   source?: 'condominium' | 'company' | 'forecast';
   link?: string;
   amount_pending?: boolean;
@@ -169,6 +176,53 @@ export type Bill = {
   status: 'open' | 'due_today' | 'overdue' | 'debit_failed' | 'paid';
 };
 
+/** Manutenção agendada de um condomínio, para toda a equipe (ADR 0750). */
+export type Maintenance = {
+  id: number;
+  condominium_id: number;
+  condominium: string;
+  service: string;
+  supplier: string | null;
+  planned_on: string;
+  /** Data marcada no fim de semana ou feriado; planned_on é o dia útil anterior (ADR 0771). */
+  shift_label?: string | null;
+  frequency: string;
+  frequency_label: string;
+  status: 'active' | 'running' | 'done';
+  status_label: string;
+  done: boolean;
+  overdue: boolean;
+  days_late: number;
+  link: string;
+};
+
+/** Rotina automática do Meu Dia por papel (ADR 0758): o sistema monta sozinho e tira quando o trabalho é feito. */
+export type Routine = {
+  key: string;
+  routine: string;
+  area: 'financial' | 'operational' | 'attendance' | 'administrative' | 'system';
+  area_label: string;
+  title: string;
+  detail: string;
+  condominium_id: number | null;
+  condominium: string | null;
+  period: string;
+  starts_on: string;
+  due_on: string;
+  count: number;
+  manual: boolean;
+  done: boolean;
+  overdue: boolean;
+  days_late: number;
+  /** own = da pessoa (tem o Feito); follow = acompanhar; late = acompanhar só porque ficou para trás. */
+  mode: 'own' | 'follow' | 'late';
+  can_check: boolean;
+  link: string;
+};
+
+/** O que ficou para trás de uma pessoa da equipe, para o Gerente e o Administrador global (ADR 0758). */
+export type TeamLate = { person_id: number; name: string; count: number; oldest: string; items: OverdueItem[] };
+
 export type WeekBills = { count: number; open: number; total_cents: number; open_cents: number; automatic: number; failed: number };
 
 /** Tarefa que ficou para trás e foi levada para hoje até fechar (ADR 0658). */
@@ -183,11 +237,20 @@ export type OverdueItem = {
   ticket_id?: number | null;
   protocol?: string | null;
   status?: string;
+  /** Só nas rotinas (kind routine, ADR 0758): o id é 0, a chave é key. */
+  key?: string;
+  routine?: string;
+  period?: string;
+  area_label?: string;
+  detail?: string;
+  can_check?: boolean;
   /** Só nas contas (kind bill, ADR 0706). */
   amount_cents?: number;
   payment_label?: string | null;
   automatic?: boolean;
   bank_account_id?: number | null;
+  /** Quem está com o item (ADR 0772): a pessoa do Meu Dia; na manutenção, quem agendou ("Agendou") ou a Equipe. */
+  responsible?: { id: number | null; name: string; role: string; initials: string; photo: string | null } | null;
 };
 
 export type Day = {
@@ -206,6 +269,9 @@ export type Day = {
     week_visits: number;
     week_condominiums: number;
     week_bills?: WeekBills;
+    week_maintenances?: { count: number; open: number; overdue: number };
+    routines?: { count: number; open: number; overdue: number; follow: number };
+    week_routines?: { count: number; open: number; overdue: number; follow: number };
   };
   week: StripDay[];
   strip: StripDay[];
@@ -223,6 +289,14 @@ export type Day = {
   /** Contas a pagar da semana e do dia (ADR 0706). */
   bills?: Bill[];
   day_bills?: Bill[];
+  /** Manutenções agendadas da semana e do dia (ADR 0750). */
+  maintenances?: Maintenance[];
+  day_maintenances?: Maintenance[];
+  /** Rotinas automáticas por papel da semana e do dia (ADR 0758). */
+  routines?: Routine[];
+  day_routines?: Routine[];
+  /** Só Gerente e Administrador global, no dia de hoje (ADR 0758). */
+  team_late?: TeamLate[];
 };
 
 /** Painel da visita (GET /my-day/visit/{condominium_id}): o que acompanhar no prédio antes de entrar. */
@@ -304,6 +378,11 @@ export type NewTask = {
 /** Foto do item; api_path é o GET /inspections/{id}/photos/{photo} (ADR 0674), que aceita o token do app. */
 export type InspectionPhoto = { id: number; url: string; api_path?: string; created_at: string };
 
+/** Cabeçalho do envio guardado no celular (ADR 0791). */
+function idem(key?: string): Record<string, string> {
+  return key ? { 'Idempotency-Key': key } : {};
+}
+
 export function teamApi(client: ApiClient) {
   return {
     async login(login: string, password: string, deviceName: string): Promise<LoginResult> {
@@ -331,21 +410,25 @@ export function teamApi(client: ApiClient) {
       client.put<Inspection>(`/inspections/${id}/items/${itemId}`, { result, note }),
     board: (id: number, itemId: number, input: InspectionBoardInput) =>
       client.put<Inspection>(`/inspections/${id}/items/${itemId}/board`, input),
-    addPhoto: (id: number, itemId: number, file: UploadFile, position?: { latitude: number; longitude: number }) =>
+    /** key = Idempotency-Key (ADR 0791): repetir a mesma chave não grava a foto duas vezes. */
+    addPhoto: (id: number, itemId: number, file: UploadFile, position?: { latitude: number; longitude: number }, key?: string) =>
       client.upload<{ id: number }>(
         `/inspections/${id}/items/${itemId}/photos`,
         position ? { latitude: String(position.latitude), longitude: String(position.longitude) } : {},
         [{ field: 'photo', file }],
+        idem(key),
       ),
     deletePhoto: (id: number, photoId: number) => client.delete<Inspection>(`/inspections/${id}/photos/${photoId}`),
     /** Origem da imagem com o cabeçalho do token, para o <Image> do React Native. */
     photoSource: (path: string) => ({ uri: client.url(path), headers: client.authHeaders() }),
     cancelInspection: (id: number, reason: string) => client.post<Inspection>(`/inspections/${id}/cancel`, { reason }),
-    completeInspection: (id: number, summary: string) => client.post<Inspection>(`/inspections/${id}/complete`, { summary }),
-    createTask: (task: NewTask) => client.post<{ id: number; recurrence_id?: number | null; created?: number }>('/my-day/events', task),
+    completeInspection: (id: number, summary: string, key?: string) => client.post<Inspection>(`/inspections/${id}/complete`, { summary }, {}, idem(key)),
+    createTask: (task: NewTask, key?: string) => client.post<{ id: number; recurrence_id?: number | null; created?: number }>('/my-day/events', task, {}, idem(key)),
     recurrences: (personId?: number | null) => client.get<Recurrence[]>('/my-day/recurrences', { person_id: personId ?? undefined }),
     payBill: (id: number, body: { paid_on?: string; bank_account_id?: number } = {}) => client.post<Bill>(`/my-day/bills/${id}/pay`, body),
     checkDebit: (id: number, ok: boolean, note?: string) => client.post<Bill>(`/my-day/bills/${id}/debit`, { ok, note }),
+    checkRoutine: (body: { routine: string; condominium_id: number; period: string; done?: boolean }) =>
+      client.post<{ routine: string; condominium_id: number; period: string; done: boolean; title: string }>('/my-day/routines/check', body),
     stopRecurrence: (id: number) => client.post<{ id: number; removed: number }>(`/my-day/recurrences/${id}/stop`, {}),
     visitCycle: (period?: string) => client.get<VisitCycle>('/my-day/visit-cycle', { period }),
     scheduleVisits: (body: ScheduleVisits) => client.post<{ created: number; days: string[]; assigned_to: number }>('/my-day/visit-cycle/schedule', body),

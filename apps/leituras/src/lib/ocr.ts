@@ -51,8 +51,12 @@ export function frameOnPhoto(view: { width: number; height: number }, photo: { w
   return { x: x / photo.width, y: y / photo.height, width: w / photo.width, height: h / photo.height };
 }
 
-/** Lê os textos da parte da foto dentro da moldura. [] quando a leitura não está disponível ou falhou. */
-export async function readFrame(uri: string, size: { width: number; height: number }, frame: Frame): Promise<string[]> {
+/**
+ * Lê os textos da parte da foto dentro da moldura. [] quando a leitura não está disponível ou falhou.
+ * wholeIfEmpty: lê a foto inteira se o recorte não achou nada (na foto tirada pelo botão; a leitura ao mirar não,
+ * para não pegar outros números da parede).
+ */
+export async function readFrame(uri: string, size: { width: number; height: number }, frame: Frame, wholeIfEmpty = true): Promise<string[]> {
   const mod = load();
   if (!mod) return [];
   try {
@@ -67,10 +71,40 @@ export async function readFrame(uri: string, size: { width: number; height: numb
     const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.95 });
     const texts = await mod.extractTextFromImage(saved.uri);
     // Lê também a foto inteira se o recorte não achou nada (moldura mal posicionada).
-    return texts.length > 0 ? texts : await mod.extractTextFromImage(uri);
+    return texts.length > 0 || !wholeIfEmpty ? texts : await mod.extractTextFromImage(uri);
   } catch {
     return [];
   }
+}
+
+/** Lado da foto quadrada guardada com a leitura (ADR 0784): só o relógio, pequena para economizar espaço. */
+export const SQUARE_SIDE = 900;
+
+/**
+ * Recorta a foto no quadrado verde da câmera e reduz para SQUARE_SIDE (ADR 0784). A foto inteira de 12 MP vira um
+ * JPEG de ~100 KB só com o relógio. Se o recorte falhar, devolve a foto como veio (o envio ainda reduz).
+ */
+export async function cropToFrame(uri: string, size: { width: number; height: number }, frame: Frame, side = SQUARE_SIDE): Promise<{ uri: string; width: number; height: number; cropped: boolean }> {
+  try {
+    const width = Math.max(1, Math.round(frame.width * size.width));
+    const height = Math.max(1, Math.round(frame.height * size.height));
+    const context = ImageManipulator.manipulate(uri);
+    context.crop({ originX: Math.round(frame.x * size.width), originY: Math.round(frame.y * size.height), width, height });
+    const scale = Math.min(1, side / Math.max(width, height));
+    if (scale < 1) context.resize({ width: Math.round(width * scale), height: Math.round(height * scale) });
+    const image = await context.renderAsync();
+    const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.8 });
+    return { uri: saved.uri, width: saved.width, height: saved.height, cropped: true };
+  } catch {
+    return { uri, width: size.width, height: size.height, cropped: false };
+  }
+}
+
+/** Quadrado do relógio na tela (regra pura): lado = largura da faixa dos números, centrado nela, sem sair da tela. */
+export function squareAround(view: { width: number; height: number }, band: { x: number; y: number; width: number; height: number }): { x: number; y: number; width: number; height: number } {
+  const side = Math.min(band.width, view.width, view.height);
+  const y = Math.min(Math.max(0, band.y + band.height / 2 - side / 2), Math.max(0, view.height - side));
+  return { x: (view.width - side) / 2, y, width: side, height: side };
 }
 
 /** Reduz a foto para o envio; o servidor regrava a imagem e tira o EXIF. */

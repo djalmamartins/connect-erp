@@ -4,7 +4,7 @@ titulo: App do SAC no celular (iPhone e Android)
 resumo: O app Connect SAC leva a fila de chamados para o celular de quem atende. Veja como entrar, o que cada aba mostra, como assumir, responder, deixar nota interna e resolver, e como ele conversa com o app Meu Dia.
 categoria: operacional
 rota: /operacional/chamados
-menu: Agenda > Atendimento > Chamados
+menu: SAC > Atendimento > Chamados
 icone: phone-portrait-outline
 situacao: guia
 relacionados: chamados, chamados-do-whatsapp, ocorrencias
@@ -13,7 +13,7 @@ manual: sim
 rascunho: nao
 ---
 
-O **Connect SAC** é o aplicativo de celular da equipe para atender os chamados do SAC. Ele mostra os mesmos chamados da tela [[Agenda > Atendimento > Chamados]], com as mesmas regras: cada pessoa vê só os condomínios dela, e só quem atende chamados pode responder, assumir e mudar a situação.
+O **Connect SAC** é o aplicativo de celular da equipe para atender os chamados do SAC. Ele mostra os mesmos chamados da tela [[SAC > Atendimento > Chamados]], com as mesmas regras: cada pessoa vê só os condomínios dela, e só quem atende chamados pode responder, assumir e mudar a situação.
 
 ```tela app-sac-fila-erp
 app: sac

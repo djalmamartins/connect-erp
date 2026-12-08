@@ -35,4 +35,9 @@ describe('contas da semana (ADR 0706)', () => {
     expect(billSubtitle(salary, '2026-12-02')).toBe('Edifício Serra do Curral · Conta fixa prevista');
     expect(isForecastBill(bill())).toBe(false);
   });
+  it('conta do fim de semana (ADR 0771): aparece no dia útil com o vencimento original', () => {
+    const sabado = bill({ due_on: '2026-12-14', shifted_from: '2026-12-12' });
+    expect(billSubtitle(sabado, '2026-12-14')).toContain('Vence ');
+    expect(billTone(sabado, '2026-12-14')).toBe('open');
+  });
 });

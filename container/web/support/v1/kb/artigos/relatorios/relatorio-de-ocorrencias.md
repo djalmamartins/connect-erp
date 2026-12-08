@@ -36,7 +36,7 @@ Depois clique em {{Gerar}}. O relatório mostra só o que os filtros pedem, e a 
 
 ## O que o relatório mostra
 
-Colunas: **Condomínio**, **Unidade**, **Assunto**, **Prioridade**, **Data**, **Situação** e **Chamado**.
+Colunas: **Nº** (número da ocorrência), **Condomínio**, **Unidade**, **Assunto**, **Prioridade**, **Data**, **Registrada por** (quem registrou: o morador pelo app, a portaria ou a equipe), **Situação** e **Chamado**.
 Os totais aparecem no rodapé da tabela.
 
 ## Imprimir ou exportar

@@ -30,7 +30,7 @@ legenda: Tela Tarifas
 ## Como cadastrar
 
 1. Clique em {{Nova faixa de tarifa}}, no alto da lista.
-2. Preencha os campos obrigatórios: **Tipo**, **Faixa**, **De (m³ ou kWh)**, **Valor por m³ (ou kWh)**, **Vigência a partir de** e **Situação**. Os outros podem ficar para depois.
+2. Escolha o **Tipo** e a **Faixa** pronta (por exemplo, **Tarifa fixa**, **0 a 5** ou **5 a 10**) e informe só o **Valor** e a **Vigência a partir de**. O sistema preenche o De, o Até e o nome. Em **Outra faixa**, digite o De e o Até.
 3. Clique em {{Salvar}}.
 4. O registro aparece na lista. Se faltar algo, o campo fica marcado em vermelho com a explicação.
 
@@ -40,8 +40,8 @@ condominio: residencial-jardim-das-acacias
 legenda: Formulário: nova faixa de tarifa
 recorte: main form:not([method=get])
 1: main form:not([method=get]) [name="kind"] | Tipo (obrigatório)
-2: main form:not([method=get]) [name="name"] | Faixa (obrigatório)
-3: main form:not([method=get]) [name="from_amount"] | De (m³ ou kWh) (obrigatório)
+2: main form:not([method=get]) [name="band"] | Faixa pronta
+3: main form:not([method=get]) [name="from_amount"] | De (só em Outra faixa)
 4: main form:not([method=get]) [name="price_cents"] | Valor por m³ (ou kWh) (obrigatório)
 5: main form:not([method=get]) [name="valid_from"] | Vigência a partir de (obrigatório)
 6: main form:not([method=get]) button:has-text("Salvar") | Botão {{Salvar}}
@@ -51,13 +51,28 @@ recorte: main form:not([method=get])
 
 - **Condomínio**: Vazio: tarifa padrão da Connect.
 - **Tipo** (obrigatório): Opções: Água, Gás e Energia.
-- **Faixa** (obrigatório): Ex.: Faixa 1.
-- **De (m³ ou kWh)** (obrigatório): Pode ser o "Até" da faixa anterior (10) ou o número seguinte (10,001): os dois cobram igual.
-- **Até**: Vazio = sem limite.
-- **Valor por m³ (ou kWh)** (obrigatório).
+- **Faixa (m³ ou kWh)**: Tarifa fixa (cobrança mínima do mês), 0 a 5, 5 a 10, 10 a 15, 15 a 20, 20 a 30 e de 10 em 10 até 90 a 100, Acima de 100 ou Outra faixa.
+- **Nome**: Vazio: o nome da faixa.
+- **De (m³ ou kWh)**: só em Outra faixa. Pode ser o "Até" da faixa anterior (10) ou o número seguinte (10,001): os dois cobram igual.
+- **Até**: só em Outra faixa. Vazio = sem limite.
+- **Valor** (obrigatório): por m³ (ou kWh); na tarifa fixa, o valor do mês.
 - **Vigência a partir de** (obrigatório).
 - **Observações**.
 - **Situação** (obrigatório): Opções: Ativo e Inativo.
+
+## Tarifa fixa
+
+A **tarifa fixa** é o valor que a unidade paga todo mês, mesmo sem consumo, como a tarifa fixa da conta da Copasa. As faixas de consumo somam por cima.
+
+Exemplo no Residencial Jardim das Acácias, em Belo Horizonte: tarifa fixa de R$ 35,00, **0 a 5** a R$ 4,00 e **5 a 10** a R$ 6,00. Quem gastou 8 m³ paga 35,00 + 5 × 4,00 + 3 × 6,00 = **R$ 73,00**. Quem não gastou nada paga **R$ 35,00**.
+
+A unidade que ficou **sem leitura no mês** também paga a tarifa fixa: a [Prévia da cobrança do mês](artigo:previa-da-cobranca-do-mes) já mostra os R$ 35,00, a tela [Leituras](artigo:leituras) mostra **Sem leitura · tarifa fixa** e o **Faturar** cobra esse valor. O consumo que não foi lido entra na leitura do mês seguinte. Ao dividir a conta do prédio pelo consumo, a tarifa fixa não entra.
+
+## Gás vendido por kg: conversor para m³
+
+O gás de botijão ou cilindro (GLP) costuma vir cobrado por **kg**, mas a tarifa do sistema é por **m³**. Com o **Tipo** em **Gás**, aparece o botão **Conversor de kg para m³**: informe o **Valor por kg** e o **Peso por m³** (o número de kg em 1 m³, que vem na nota ou no contrato da distribuidora) e clique em **Aplicar**. O sistema multiplica os dois e preenche o **Valor**.
+
+Exemplo: R$ 5,75 por kg × 2,50 kg por m³ = R$ 14,375 por m³, que vai como **R$ 14,38**. Gás encanado da Gasmig já vem em m³ e não precisa do conversor.
 
 ## Como as faixas se encadeiam
 

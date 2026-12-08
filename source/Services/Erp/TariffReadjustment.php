@@ -111,7 +111,7 @@ final class TariffReadjustment
         $created = [];
         $this->pdo->beginTransaction();
         try {
-            $stmt = $this->pdo->prepare("SELECT id, kind, name, from_amount, to_amount, price_cents, valid_from, notes FROM erp_tariffs
+            $stmt = $this->pdo->prepare("SELECT id, kind, band, name, from_amount, to_amount, price_cents, valid_from, notes FROM erp_tariffs
                 WHERE condominium_id = ? AND status = 'active' AND deleted_at IS NULL ORDER BY kind, valid_from, from_amount, id FOR UPDATE");
             $stmt->execute([(int)$condominium]);
             $own = [];
@@ -139,7 +139,7 @@ final class TariffReadjustment
                     $before = (int)$band['price_cents'];
                     $after = RecurringReadjustment::readjusted($before, $bp);
                     try {
-                        $saved = $registry->save($user, 'tariffs', ['condominium_id' => (string)$condominium, 'kind' => $kind, 'name' => (string)$band['name'],
+                        $saved = $registry->save($user, 'tariffs', ['condominium_id' => (string)$condominium, 'kind' => $kind, 'band' => $band['band'] ?? null, 'name' => (string)$band['name'],
                             'from_amount' => number_format((float)$band['from_amount'], 3, ',', ''),
                             'to_amount' => $band['to_amount'] === null ? null : number_format((float)$band['to_amount'], 3, ',', ''),
                             'price_cents' => number_format($after / 100, 2, ',', ''), 'valid_from' => $validFrom,

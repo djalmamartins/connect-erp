@@ -14,6 +14,7 @@ use Source\Services\Erp\MyDay;
 use Source\Services\Erp\MyDayBills;
 use Source\Services\Erp\MyDayError;
 use Source\Services\Erp\MyDayRecurrence;
+use Source\Services\Erp\MyDayRoutines;
 use Source\Services\Erp\VisitCycle;
 use Source\Services\Support\SacDesk;
 use Source\Support\Access;
@@ -114,8 +115,31 @@ final class MyDayScreens extends Controller
         (new Session())->unset('erpMyDayLate');
         $this->flash('success', $made['recurrence_id'] !== null
             ? 'Tarefa que se repete criada: ' . $made['created'] . ($made['created'] === 1 ? ' dia já está' : ' dias já estão') . ' na agenda, e os próximos entram sozinhos.'
-            : 'Compromisso marcado.');
+            : (!empty($made['shifted_from'])
+                ? 'Compromisso marcado para ' . \Source\Services\Erp\WeekendShift::label((string)$made['date']) . ': ' . \Source\Services\Erp\WeekendShift::label((string)$made['shifted_from'])
+                    . ' não é dia útil, então fica no dia útil anterior. Se precisar, passe para o próximo dia útil.'
+                : 'Compromisso marcado.'));
         redirect($back);
+    }
+
+    /** POST /meu-dia/compromissos/{id}/proximo-dia-util — passar para a segunda (ADR 0771). */
+    public function pushForward(array $data): void
+    {
+        $user = $this->guardPost();
+        if ($user === null) {
+            return;
+        }
+        $id = (int)(filter_var($data['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0);
+        try {
+            $moved = $this->service->pushForward($user, $id);
+        } catch (MyDayError $error) {
+            $this->flash('danger', $error->errors !== [] ? (string)array_values($error->errors)[0] : $error->getMessage());
+            redirect($this->backUrl($_POST));
+            return;
+        }
+        (new Session())->unset('erpMyDayLate');
+        $this->flash('success', 'Passou para ' . \Source\Services\Erp\WeekendShift::label(substr($moved['starts_at'], 0, 10)) . '.');
+        redirect($this->backUrl($_POST));
     }
 
     /** POST /meu-dia/repeticoes/{id}/parar — parar de repetir (ADR 0689). */
@@ -230,6 +254,26 @@ final class MyDayScreens extends Controller
         }
         (new Session())->unset('erpMyDayLate');
         $this->flash('success', 'Pronto: ' . $bill['description'] . ' paga em ' . date('d/m', (int)strtotime((string)$bill['paid_on'])) . '. A baixa já está em Contas a pagar.');
+        redirect($this->backUrl($_POST));
+    }
+
+    /** POST /meu-dia/rotinas/feito — Feito de uma rotina automática (ADR 0758): routine, condominium_id e period. */
+    public function checkRoutine(): void
+    {
+        $user = $this->guardPost();
+        if ($user === null) {
+            return;
+        }
+        try {
+            $result = (new MyDayRoutines())->check($user, (string)($_POST['routine'] ?? ''), (int)($_POST['condominium_id'] ?? 0), (string)($_POST['period'] ?? ''),
+                ($_POST['done'] ?? '1') !== '0');
+        } catch (MyDayError $error) {
+            $this->flash('danger', $error->getMessage());
+            redirect($this->backUrl($_POST));
+            return;
+        }
+        (new Session())->unset('erpMyDayLate');
+        $this->flash('success', $result['done'] ? 'Feito: ' . $result['title'] . '. Saiu do Meu Dia de quem acompanha também.' : 'Desfeito: ' . $result['title'] . ' voltou para o Meu Dia.');
         redirect($this->backUrl($_POST));
     }
 

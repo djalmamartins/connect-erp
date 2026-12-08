@@ -42,13 +42,13 @@
                 </span>
 
 
-                <strong class="error-code"><?= $error->code; ?></strong>
+                <strong class="error-code"><?= esc($error->code); ?></strong>
 
 
-                <h1><?= $error->title; ?></h1>
+                <h1><?= esc($error->title); ?></h1>
 
 
-                <p class="error-description"><?= $error->message; ?></p>
+                <p class="error-description"><?= esc($error->message); ?></p>
 
 
                 <!-- =========================================
@@ -58,7 +58,7 @@
                 <div class="error-actions">
 
                     <a class="error-button error-button-primary"
-                            title="<?= $error->linkTitle; ?>" href="<?= $error->link; ?>">
+                            title="<?= esc($error->linkTitle); ?>" href="<?= esc($error->link); ?>">
 
                         <!-- ÍCONE HOME -->
 

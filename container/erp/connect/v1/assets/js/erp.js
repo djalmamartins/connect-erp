@@ -13,6 +13,29 @@
   var $$ = function (selector, root) { return Array.prototype.slice.call((root || document).querySelectorAll(selector)); };
   var mobile = window.matchMedia('(max-width: 900px)');
 
+  /* Dica nos botões só de ícone (06/12/2026, ADR 0765) ---------------------
+   * Quem nunca usou o sistema precisa saber o que cada lápis, olho ou lixeira faz: todo botão ou link que só tem
+   * ícone ganha a dica (title) do próprio aria-label, inclusive os que aparecem depois (modais, listas por API). */
+  var hintIconOnly = function (root) {
+    var scope = root && root.querySelectorAll ? root : document;
+    var targets = $$('a, button, summary', scope);
+    if (scope.matches && scope.matches('a, button, summary')) targets.push(scope);
+    targets.forEach(function (el) {
+      if (el.hasAttribute('title') || !el.querySelector('svg')) return;
+      if ((el.textContent || '').trim() !== '') return;
+      var label = el.getAttribute('aria-label');
+      if (label) el.setAttribute('title', label.trim());
+    });
+  };
+  hintIconOnly(document);
+  if ('MutationObserver' in window && document.body) {
+    new MutationObserver(function (changes) {
+      changes.forEach(function (change) {
+        Array.prototype.forEach.call(change.addedNodes, function (node) { if (node.nodeType === 1) hintIconOnly(node); });
+      });
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+
   /* Avisos (ADR 0120) ------------------------------------------------------
    * Cartões no canto superior direito: sucesso, alerta, erro e informação, com título, mensagem e X.
    * No sucesso, a marca da Connect se apaga, vira uma bolinha e desenha o check, uma vez só.
@@ -285,6 +308,26 @@
     window.addEventListener('pagehide', save);
   }
 
+  /* Meu Dia: andar pelos dias (setas e faixa) sem voltar ao topo (pedido do Djalma, 06/12/2026, ADR 0771) */
+  (function keepDayScroll() {
+    var strip = $('.md-week');
+    if (!strip) return;
+    var key = 'erp.myday.scroll';
+    try {
+      var saved = parseInt(window.sessionStorage.getItem(key) || '', 10);
+      window.sessionStorage.removeItem(key);
+      if (!isNaN(saved) && saved > 0) {
+        if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
+        window.scrollTo(0, saved);
+        window.addEventListener('load', function () { window.scrollTo(0, saved); });
+      }
+    } catch (e) { /* modo privado: volta ao topo como antes */ }
+    strip.addEventListener('click', function (event) {
+      if (!event.target.closest || !event.target.closest('a')) return;
+      try { window.sessionStorage.setItem(key, String(Math.round(window.scrollY))); } catch (e) { /* modo privado */ }
+    });
+  })();
+
   /* Sidebar: recolher (desktop) e gaveta (celular) ------------------------- */
   var shell = $('[data-erp-shell]');
   if (shell) {
@@ -369,6 +412,113 @@
       if (event.key === 'Escape' && !navPanel.hidden) { setNavSearch(false); navToggle.focus(); }
     });
   }
+
+  /* Campo de tags para escolher vários itens (ADR 0775) ----------------------
+   * Um <fieldset data-erp-tags> com caixas de marcar vira um campo onde se digita o nome, escolhe na lista
+   * (setas e Enter, ou clique) e o item entra como etiqueta; o × ou o Backspace no campo vazio tira. As caixas
+   * continuam no HTML e são a fonte da verdade (sem JavaScript, elas aparecem e funcionam): o componente só
+   * marca e desmarca e dispara "change". Busca sem acento e sem maiúscula. Feito para condomínios, serve para
+   * qualquer lista de caixas. Atributos: data-erp-tags-placeholder e data-erp-tags-empty. */
+  var tagFold = function (text) { return String(text).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); };
+  var tagEscape = function (text) { return String(text).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  $$('[data-erp-tags]').forEach(function (fieldset, index) {
+    var items = $$('input[type="checkbox"]', fieldset).map(function (box) {
+      var label = box.closest('label');
+      var name = (label ? label.textContent : box.value).trim();
+      return { box: box, name: name, key: tagFold(name) };
+    });
+    if (items.length === 0) return;
+    var base = 'erp-tags-' + index;
+    var legend = $('legend', fieldset);
+    var wrap = document.createElement('div');
+    wrap.className = 'erp-tags';
+    wrap.innerHTML = '<ul class="erp-tags__chips" aria-label="Escolhidos"></ul><input type="text" class="erp-tags__input" role="combobox" autocomplete="off" aria-autocomplete="list" aria-expanded="false">'
+      + '<ul class="erp-tags__list" role="listbox" hidden></ul>';
+    var chips = $('.erp-tags__chips', wrap);
+    var input = $('.erp-tags__input', wrap);
+    var list = $('.erp-tags__list', wrap);
+    list.id = base + '-list';
+    input.id = base + '-input';
+    input.setAttribute('aria-controls', list.id);
+    input.placeholder = fieldset.getAttribute('data-erp-tags-placeholder') || 'Digite para procurar…';
+    if (legend) { legend.id = legend.id || base + '-legend'; input.setAttribute('aria-labelledby', legend.id); }
+    fieldset.appendChild(wrap);
+    fieldset.classList.add('erp-tags-on');
+    var shown = [];
+    var active = 0;
+
+    var close = function () { list.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
+    var setActive = function (i) {
+      active = Math.max(0, Math.min(i, shown.length - 1));
+      $$('[role="option"]', list).forEach(function (li, j) { li.classList.toggle('is-active', j === active); li.setAttribute('aria-selected', j === active ? 'true' : 'false'); });
+      var current = shown[active];
+      if (current) { input.setAttribute('aria-activedescendant', base + '-opt-' + active); var node = $('#' + base + '-opt-' + active); if (node) node.scrollIntoView({ block: 'nearest' }); }
+    };
+    var open = function () {
+      var term = tagFold(input.value.trim());
+      shown = items.filter(function (it) { return !it.box.checked && !it.box.disabled && (term === '' || it.key.indexOf(term) !== -1); });
+      list.innerHTML = '';
+      if (shown.length === 0) {
+        if (term === '') { close(); return; }
+        list.innerHTML = '<li class="erp-tags__empty">' + tagEscape(fieldset.getAttribute('data-erp-tags-empty') || 'Nada encontrado.') + '</li>';
+      }
+      shown.forEach(function (it, j) {
+        var li = document.createElement('li');
+        li.id = base + '-opt-' + j;
+        li.setAttribute('role', 'option');
+        var at = term === '' ? -1 : it.key.indexOf(term);
+        li.innerHTML = at < 0 ? tagEscape(it.name)
+          : tagEscape(it.name.slice(0, at)) + '<mark>' + tagEscape(it.name.slice(at, at + term.length)) + '</mark>' + tagEscape(it.name.slice(at + term.length));
+        li.addEventListener('mousedown', function (event) { event.preventDefault(); choose(it); });
+        list.appendChild(li);
+      });
+      list.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+      setActive(0);
+    };
+    var render = function () {
+      chips.innerHTML = '';
+      items.filter(function (it) { return it.box.checked; }).forEach(function (it) {
+        var li = document.createElement('li');
+        li.className = 'erp-chip';
+        li.appendChild(document.createTextNode(it.name));
+        if (!it.box.disabled) {
+          var remove = document.createElement('button');
+          remove.type = 'button';
+          remove.setAttribute('aria-label', 'Tirar ' + it.name);
+          remove.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+          remove.addEventListener('click', function () { toggle(it, false); input.focus(); });
+          li.appendChild(remove);
+        }
+        chips.appendChild(li);
+      });
+      chips.hidden = chips.children.length === 0;
+    };
+    var toggle = function (it, on) {
+      it.box.checked = on;
+      it.box.dispatchEvent(new Event('change', { bubbles: true }));
+      render();
+    };
+    var choose = function (it) { toggle(it, true); input.value = ''; open(); };
+
+    input.addEventListener('input', open);
+    input.addEventListener('focus', open);
+    input.addEventListener('blur', close);
+    input.addEventListener('keydown', function (event) {
+      if (event.key === 'ArrowDown') { event.preventDefault(); if (list.hidden) open(); else setActive(active + 1); }
+      else if (event.key === 'ArrowUp') { event.preventDefault(); setActive(active - 1); }
+      else if (event.key === 'Enter') { if (!list.hidden && shown[active]) { event.preventDefault(); choose(shown[active]); } else if (input.value.trim() !== '') { event.preventDefault(); } }
+      else if (event.key === 'Escape') { if (!list.hidden) { event.preventDefault(); close(); } }
+      else if (event.key === 'Backspace' && input.value === '') {
+        var last = items.filter(function (it) { return it.box.checked && !it.box.disabled; }).pop();
+        if (last) toggle(last, false);
+      }
+    });
+    wrap.addEventListener('mousedown', function (event) { if (event.target === wrap || event.target === chips) { event.preventDefault(); input.focus(); } });
+    items.forEach(function (it) { it.box.addEventListener('change', render); });
+    fieldset._erpTags = { refresh: render, focus: function () { input.focus(); } };
+    render();
+  });
 
   /* Seletor de condomínio (ADR 0741): o <select> nativo continua no HTML (sem JavaScript, o botão Trocar
      envia). Com JavaScript vira um botão que abre uma lista com campo de busca: filtra pelo nome enquanto
@@ -574,6 +724,37 @@
     dialog.addEventListener('click', function (event) { if (event.target === dialog) dialog.close(); });
     dialog.addEventListener('close', function () { if (dialog._erpTrigger) dialog._erpTrigger.focus(); });
     $$('[data-erp-modal-close]', dialog).forEach(function (b) { b.addEventListener('click', function () { dialog.close(); }); });
+  });
+
+  /* Conversor de kg para m³ do gás em Tarifas (ADR 0787): valor por kg × peso por m³ → campo Valor. */
+  $$('[data-erp-kg-converter]').forEach(function (box) {
+    var form = box.closest('form');
+    var kindField = form && form.querySelector('[name="kind"]');
+    var price = form && form.querySelector('[name="price_cents"]');
+    var num = function (el) { var t = (el.value || '').trim().replace(/\./g, '').replace(',', '.'); var n = parseFloat(t); return isFinite(n) && n > 0 ? n : null; };
+    var result = $('[data-kg-result]', box);
+    var calc = function () {
+      var a = num($('[data-kg-price]', box)), b = num($('[data-kg-weight]', box));
+      var v = a !== null && b !== null ? a * b : null;
+      result.value = v === null ? '' : 'R$ ' + v.toFixed(5).replace(/0+$/, '').replace(/\.$/, '').replace('.', ',');
+      return v;
+    };
+    var sync = function () { box.hidden = !kindField || kindField.value !== 'gas'; };
+    if (kindField) kindField.addEventListener('change', sync);
+    sync();
+    $$('[data-kg-price], [data-kg-weight]', box).forEach(function (el) {
+      el.addEventListener('input', calc);
+      el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('[data-kg-apply]', box).click(); } });
+    });
+    $('[data-kg-apply]', box).addEventListener('click', function () {
+      var v = calc();
+      if (v === null) { $('[data-kg-price]', box).focus(); return; }
+      if (price) {
+        price.value = (Math.round(v * 100) / 100).toFixed(2).replace('.', ',');
+        price.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      $('#kg-converter', box).close();
+    });
   });
 
   /* Abas ------------------------------------------------------------------- */
@@ -1191,6 +1372,66 @@
     });
   });
 
+  /* CN-025 (ADR 0792): marcar as unidades conferidas na Prévia e emitir os boletos de uma vez, um por unidade. */
+  $$('[data-erp-billing-issue]').forEach(function (root) {
+    var call = apiClient(root);
+    var dialog = $('#billing-issue', root);
+    var form = dialog && $('[data-billing-issue-form]', dialog);
+    var open = $('[data-billing-issue-open]', root);
+    var all = $('[data-billing-issue-all]', root);
+    if (!form || !open) return;
+    var accounts = $('[data-billing-issue-accounts]', form);
+    var progress = $('[data-billing-issue-progress]', form);
+    var boxes = $$('[data-billing-issue-unit]', root).filter(function (b) { return !b.disabled; });
+    var chosen = function () { return boxes.filter(function (b) { return b.checked; }).map(function (b) { return parseInt(b.value, 10); }); };
+    var sync = function () {
+      var n = chosen().length;
+      $('[data-billing-issue-count]', open).textContent = String(n);
+      open.disabled = n === 0;
+      if (all) { all.checked = n > 0 && n === boxes.length; all.indeterminate = n > 0 && n < boxes.length; all.disabled = boxes.length === 0; }
+    };
+    boxes.forEach(function (b) { b.addEventListener('change', sync); });
+    if (all) all.addEventListener('change', function () { boxes.forEach(function (b) { b.checked = all.checked; }); sync(); });
+    sync();
+    open.addEventListener('click', function () {
+      progress.innerHTML = '';
+      $('[data-billing-issue-label]', form).textContent = chosen().length + ' unidade(s) marcada(s).';
+      loadBankAccounts(call, root.getAttribute('data-accounts-api'), parseInt(root.getAttribute('data-condominium') || '0', 10), accounts);
+      openDialog(dialog);
+    });
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+      var button = $('[type="submit"]', form);
+      var units = chosen();
+      var totals = { registered: 0, pending: 0, rejected: 0 };
+      var refused = [];
+      var skipped = 0;
+      busy(button, true);
+      var show = function (remaining, done) {
+        progress.innerHTML = '<p><strong>' + totals.registered + '</strong> registrado(s) · ' + totals.pending + ' aguardando banco · ' + totals.rejected + ' recusado(s)' +
+          (done ? '' : ' · faltam ' + remaining + '…') + (done && skipped ? ' · ' + skipped + ' com boleto recusado antes (emita pela tela Boletos)' : '') + '</p>' +
+          (refused.length ? '<ul class="erp-muted">' + refused.map(function (r) { return '<li>' + esc(r.unit_label) + ': ' + esc(r.error || 'recusado') + '</li>'; }).join('') + '</ul>' : '');
+      };
+      var step = function () {
+        call('POST', root.getAttribute('data-api'), { condominium_id: parseInt(root.getAttribute('data-condominium'), 10), competence: root.getAttribute('data-competence'),
+          unit_ids: units, bank_account_id: parseInt(accounts.value, 10), limit: 20 })
+          .then(function (json) {
+            var d = json.data || {};
+            ['registered', 'pending', 'rejected'].forEach(function (k) { totals[k] += (d.counts && d.counts[k]) || 0; });
+            (d.processed || []).forEach(function (r) { if (r.status === 'rejected') refused.push(r); });
+            skipped = d.skipped_rejected || 0;
+            if ((d.processed || []).length && d.remaining > 0) { show(d.remaining, false); step(); return; }
+            show(0, true);
+            busy(button, false);
+            toast(totals.registered + totals.pending ? 'Boletos emitidos: ' + (totals.registered + totals.pending) + '.' : 'As unidades marcadas já têm boleto.', totals.rejected ? 'warning' : 'success');
+          })
+          .catch(function (error) { busy(button, false); show(0, true); toast(error.message, 'danger'); });
+      };
+      step();
+    });
+  });
+
   /* AP-032: faturas da cobrança pela API /api/v1/invoices (ADR 0033) ------------------ */
   $$('[data-erp-invoices]').forEach(function (root) {
     var api = root.getAttribute('data-api');
@@ -1428,12 +1669,30 @@
             .then(function () { window.location.href = button.getAttribute('data-href'); });
           return;
         }
-        var field = document.createElement('label');
-        field.className = 'erp-field';
-        field.innerHTML = '<span class="erp-field__label">Data do pagamento</span>';
+        var field = document.createElement('div');
+        var dateLabel = document.createElement('label');
+        dateLabel.className = 'erp-field';
+        dateLabel.innerHTML = '<span class="erp-field__label">Data do pagamento</span>';
         var date = document.createElement('input');
         date.type = 'date'; date.className = 'erp-input'; date.value = today(); date.max = today(); date.required = true;
-        field.appendChild(date);
+        dateLabel.appendChild(date);
+        field.appendChild(dateLabel);
+        /* ADR 0749: comprovante do banco junto com a baixa (opcional); sai na prestação de contas logo depois da conta. */
+        var proof = null;
+        if (root.getAttribute('data-attach-api')) {
+          var proofLabel = document.createElement('label');
+          proofLabel.className = 'erp-field';
+          proofLabel.innerHTML = '<span class="erp-field__label">Comprovante de pagamento (opcional)</span>';
+          proof = document.createElement('input');
+          proof.type = 'file'; proof.className = 'erp-input'; proof.accept = '.pdf,.jpg,.jpeg,.png,.webp';
+          proof.setAttribute('data-cx-upload', 'off');
+          proofLabel.appendChild(proof);
+          var proofHint = document.createElement('span');
+          proofHint.className = 'erp-field__hint';
+          proofHint.textContent = 'PDF ou foto, até 20 MB. Sai na prestação de contas logo depois da conta.';
+          proofLabel.appendChild(proofHint);
+          field.appendChild(proofLabel);
+        }
         ErpUI.confirm({ title: 'Dar baixa em ' + (button.getAttribute('data-label') || 'esta conta') + '?', tone: 'primary', field: field, focus: date,
           message: button.getAttribute('data-amount') + ', na conta bancária do lançamento. A conta sai desta lista e vai para os pagos.',
           undo: true, undoText: 'Na ficha do lançamento há o botão Estornar a baixa.', confirmLabel: 'Dar baixa' }).then(function (yes) {
@@ -1441,7 +1700,18 @@
           busy(button, true);
           call('POST', root.getAttribute('data-settle-api'), { condominium_id: parseInt(button.getAttribute('data-condominium'), 10), bank_account_id: account,
             paid_on: date.value || today(), entry_ids: [parseInt(button.getAttribute('data-entry-settle'), 10)] })
-            .then(function () { toast('Baixa feita.', 'success'); reload(); })
+            .then(function () {
+              var file = proof && proof.files && proof.files[0];
+              if (!file) { toast('Baixa feita.', 'success'); reload(); return; }
+              if (file.size < 1 || file.size > 20971520) { toast('Baixa feita, mas o comprovante está vazio ou passa de 20 MB. Anexe na ficha.', 'warning'); reload(); return; }
+              var body = new FormData();
+              body.append('kind', 'comprovante');
+              body.append('file', file);
+              var token = (($('[name="csrf"]', root) || {}).value || '');
+              return sendMultipart(root.getAttribute('data-attach-api').replace('__ID__', button.getAttribute('data-entry-settle')), token, body)
+                .then(function () { toast('Baixa feita e comprovante anexado.', 'success'); reload(); })
+                .catch(function (error) { toast('Baixa feita, mas o comprovante não foi anexado: ' + error.message + ' Anexe na ficha.', 'warning'); reload(); });
+            })
             .catch(function (error) { busy(button, false); toast(firstProblem(error), 'danger'); });
         });
       });
@@ -1482,6 +1752,43 @@
         else ErpUI.copy(label, line);
       });
     });
+
+    /* Pix no balcão (ADR 0768): abre o QR Code e o copia e cola do boleto, gerados no servidor. */
+    var pixDialog = $('[data-charge-pix-dialog]', root);
+    if (pixDialog) {
+      var pixCode = $('[data-pix-code]', pixDialog);
+      var pixQr = $('[data-pix-qr]', pixDialog);
+      var pixText = function (selector, text) { $(selector, pixDialog).textContent = text; };
+      var money = function (cents) { return (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); };
+      var day = function (iso) { var p = String(iso || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; };
+      var pixMessage = function (text) { pixQr.textContent = ''; var p = document.createElement('p'); p.className = 'erp-muted'; p.textContent = text; pixQr.appendChild(p); };
+      $('[data-pix-copy]', pixDialog).addEventListener('click', function () {
+        var code = pixCode.value;
+        if (!code) return;
+        var done = function () { toast('Copiado: o Pix copia e cola.', 'success', { quiet: true }); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, function () { ErpUI.copy('o Pix copia e cola', code); });
+        else ErpUI.copy('o Pix copia e cola', code);
+      });
+      $$('[data-charge-pix]', root).forEach(function (button) {
+        button.addEventListener('click', function () {
+          pixCode.value = '';
+          pixMessage('Carregando o QR Code…');
+          pixText('[data-pix-who]', ''); pixText('[data-pix-amount]', ''); pixText('[data-pix-due]', '');
+          $('[data-pix-test]', pixDialog).hidden = true;
+          pixDialog._erpTrigger = button;
+          openDialog(pixDialog);
+          call('GET', api + '/' + button.getAttribute('data-charge-pix') + '/pix').then(function (json) {
+            var d = json.data || {};
+            pixCode.value = d.pix_copy_paste || '';
+            if (d.qr_svg) pixQr.innerHTML = d.qr_svg; else pixMessage('Não deu para desenhar o QR Code aqui. Use o copia e cola.');
+            pixText('[data-pix-who]', [d.payer_name, d.unit_label ? 'Unidade ' + d.unit_label : '', 'Boleto ' + (d.our_number || '')].filter(Boolean).join(' · '));
+            pixText('[data-pix-amount]', money(d.amount_cents || 0));
+            pixText('[data-pix-due]', d.due_on ? 'vence em ' + day(d.due_on) : '');
+            $('[data-pix-test]', pixDialog).hidden = !d.test;
+          }).catch(function (error) { pixMessage(error.message); });
+        });
+      });
+    }
 
     /* Consultar no banco: o título pendente pode ter sido registrado (ou recusado). */
     $$('[data-charge-refresh]', root).forEach(function (button) {
@@ -1550,18 +1857,16 @@
       entries.innerHTML = '<option value="">' + (id ? 'Carregando…' : 'Escolha o condomínio') + '</option>';
       if (!id) return;
       var q = search.value.trim();
-      // Teste do manual 10.10: cada conta mostra a unidade primeiro, para achar a certa sem abrir o lançamento.
-      var units = root.getAttribute('data-units-api') ? call('GET', root.getAttribute('data-units-api') + '?condominium_id=' + id + '&per_page=500').catch(function () { return { data: [] }; }) : Promise.resolve({ data: [] });
-      Promise.all([call('GET', root.getAttribute('data-entries-api') + '?type=receita&status=active&condominium_id=' + id + (q ? '&q=' + encodeURIComponent(q) : '')), units])
-        .then(function (both) {
-          var json = both[0];
-          var labels = {};
-          (both[1].data || []).forEach(function (unit) { labels[unit.id] = unit.label; });
-          var list = (json.data || []).filter(function (entry) { return !entry.paid_on; });
+      // Teste do manual 10.10: a unidade primeiro. ADR 0792: a conta da fatura já vem com a água, o gás e o rateio
+      // somados (um boleto só por unidade); o que vai junto não aparece sozinho.
+      call('GET', root.getAttribute('data-issuable-api') + '?condominium_id=' + id + (q ? '&q=' + encodeURIComponent(q) : ''))
+        .then(function (json) {
+          var list = json.data || [];
           entries.innerHTML = '<option value="">' + (list.length ? 'Escolha' : 'Nenhuma conta a receber em aberto') + '</option>' + list.map(function (entry) {
             var due = entry.due_on ? entry.due_on.slice(8, 10) + '/' + entry.due_on.slice(5, 7) + '/' + entry.due_on.slice(0, 4) : '';
-            var unit = entry.unit_id && labels[entry.unit_id] ? 'Unidade ' + labels[entry.unit_id] + ' · ' : '';
-            return '<option value="' + entry.id + '">' + esc(unit + entry.description + ' · vence ' + due + ' · ' + brl(entry.amount_cents || 0)) + '</option>';
+            var unit = entry.unit_label ? 'Unidade ' + entry.unit_label + ' · ' : '';
+            var extra = (entry.bundled || []).length ? ' + ' + entry.bundled.map(function (b) { return (b.description || '').split(' ')[0]; }).join(' + ') : '';
+            return '<option value="' + entry.id + '">' + esc(unit + entry.description + extra + ' · vence ' + due + ' · ' + brl(entry.amount_cents || 0)) + '</option>';
           }).join('');
         })
         .catch(function (error) { entries.innerHTML = '<option value="">Contas a receber indisponíveis</option>'; toast(error.message, 'danger'); });
@@ -2163,10 +2468,35 @@
         .then(function () { toast(message, 'success'); reload(); })
         .catch(function (error) { busy(button, false); if (!formError(form, error.message)) toast(error.message, 'danger'); });
     };
+    /* Erro ao convocar (ADR 0780): o erro aparece no cartão, com o botão Editar ali mesmo. */
+    var editBox = $('[data-assembly-edit-box]', root);
+    var actionError = $('[data-assembly-action-error]', root);
+    var openEdit = function () {
+      if (!editBox) return;
+      editBox.open = true;
+      editBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      var first = $('[name="first_call_at"]', editBox);
+      if (first) first.focus();
+    };
+    $$('[data-assembly-edit-open]', root).forEach(function (button) { button.addEventListener('click', openEdit); });
     $$('[data-assembly-action]', root).forEach(function (button) {
       button.addEventListener('click', function () {
         askFrom(button, 'data-confirm').then(function (yes) {
-          if (yes) post(button.getAttribute('data-api'), {}, button.getAttribute('data-done') || 'Feito.', button, null);
+          if (!yes) return;
+          if (actionError) actionError.hidden = true;
+          busy(button, true);
+          call('POST', button.getAttribute('data-api'), {})
+            .then(function () { toast(button.getAttribute('data-done') || 'Feito.', 'success'); reload(); })
+            .catch(function (error) {
+              busy(button, false);
+              if (actionError && editBox) {
+                $('[data-assembly-action-message]', actionError).textContent = error.message;
+                actionError.hidden = false;
+                actionError.focus();
+              } else {
+                toast(error.message, 'danger');
+              }
+            });
         });
       });
     });
@@ -2187,8 +2517,10 @@
       if (!formValid(cancel)) return;
       post(cancel.getAttribute('data-api'), { reason: $('[name="reason"]', cancel).value.trim() }, 'Assembleia cancelada.', $('[type="submit"]', cancel), cancel);
     });
-    var create = $('[data-assembly-create]', root);
-    if (create) {
+    /* Nova assembleia e Editar (ADR 0780): o mesmo formulário; a edição chega com a pauta em data-items. */
+    $$('[data-assembly-form]', root).forEach(function (create) {
+      var editing = create.getAttribute('data-mode') === 'edit';
+      var prefix = editing ? 'as-edit-item-' : 'as-item-';
       var list = $('[data-agenda-list]', create);
       var template = $('[data-agenda-template]', create);
       var add = $('[data-agenda-add]', create);
@@ -2197,7 +2529,7 @@
         var items = $$('[data-agenda-item]', list);
         items.forEach(function (item, i) {
           $$('input, select', item).forEach(function (field) {
-            var id = 'as-item-' + (i + 1) + '-' + field.name;
+            var id = prefix + (i + 1) + '-' + field.name;
             var box = field.closest('.erp-field');
             var label = box && $('label', box);
             field.id = id;
@@ -2209,15 +2541,38 @@
         });
         add.disabled = items.length >= max;
       };
-      var addItem = function () {
+      var addItem = function (values) {
         list.appendChild(template.content.cloneNode(true));
         var item = list.lastElementChild;
+        if (values) {
+          $('[name="item_title"]', item).value = values.title || '';
+          $('[name="item_description"]', item).value = values.description || '';
+          $('[name="vote_basis"]', item).value = values.vote_basis || 'fraction';
+          $('[name="quorum"]', item).value = values.quorum || 'simple';
+        }
         $('[data-agenda-remove]', item).addEventListener('click', function () { list.removeChild(item); renumber(); });
         renumber();
         return item;
       };
-      addItem();
+      var saved = [];
+      try { saved = JSON.parse(create.getAttribute('data-items') || '[]') || []; } catch (e) { saved = []; }
+      if (saved.length) saved.forEach(function (values) { addItem(values); }); else addItem();
       add.addEventListener('click', function () { $('[name="item_title"]', addItem()).focus(); });
+      // ADR 0780: segunda chamada 15 minutos depois na virtual, 30 na presencial e na híbrida; urgência com o motivo.
+      var modeField = $('[name="mode"]', create);
+      var secondHint = $('[data-second-hint]', create);
+      var syncSecondHint = function () {
+        if (secondHint) secondHint.textContent = 'Opcional. Pelo menos ' + (modeField.value === 'virtual' ? '15' : '30') + ' minutos depois da primeira.';
+      };
+      modeField.addEventListener('change', syncSecondHint);
+      syncSecondHint();
+      var urgentToggle = $('[data-urgent-toggle]', create);
+      var urgentBox = $('[data-urgent-box]', create);
+      if (urgentToggle && urgentBox) urgentToggle.addEventListener('change', function () {
+        urgentBox.hidden = !urgentToggle.checked;
+        $('textarea', urgentBox).required = urgentToggle.checked;
+        if (urgentToggle.checked) $('[name="kind"]', create).value = 'extraordinaria';
+      });
       create.addEventListener('submit', function (event) {
         event.preventDefault();
         if (!formValid(create)) return;
@@ -2228,18 +2583,26 @@
         });
         var second = $('[name="second_call_at"]', create).value;
         var button = $('[type="submit"]', create);
-        busy(button, true);
-        call('POST', root.getAttribute('data-api'), { condominium_id: condo, kind: $('[name="kind"]', create).value, mode: $('[name="mode"]', create).value,
+        var body = { kind: $('[name="kind"]', create).value, mode: modeField.value,
           title: $('[name="title"]', create).value.trim(), location: $('[name="location"]', create).value.trim(),
-          first_call_at: $('[name="first_call_at"]', create).value, second_call_at: second === '' ? null : second, items: items })
+          first_call_at: $('[name="first_call_at"]', create).value, second_call_at: second === '' ? null : second,
+          urgent: !!(urgentToggle && urgentToggle.checked), urgent_reason: urgentToggle && urgentToggle.checked ? $('[name="urgent_reason"]', create).value.trim() : null, items: items };
+        if (!editing) body.condominium_id = condo;
+        busy(button, true);
+        call('POST', create.getAttribute('data-api'), body)
           .then(function (result) {
+            var data = (result && result.data) || {};
+            if (editing) {
+              toast(data.rectified ? 'Mudanças salvas e edital retificado publicado.' : data.notice_stale ? 'Mudanças salvas. O edital foi ajustado à mão: confira o texto.' : 'Mudanças salvas.', 'success');
+              reload();
+              return;
+            }
             toast('Rascunho criado.', 'success');
-            var id = result && result.data && result.data.id;
-            window.setTimeout(function () { window.location.href = window.location.pathname + (id ? '?assembleia=' + id : ''); }, 700);
+            window.setTimeout(function () { window.location.href = window.location.pathname + (data.id ? '?assembleia=' + data.id : ''); }, 700);
           })
           .catch(function (error) { busy(button, false); if (!formError(create, error.message)) toast(error.message, 'danger'); });
       });
-    }
+    });
     var checkin = $('[data-assembly-checkin]', root);
     if (checkin) {
       var proxy = $('[data-assembly-proxy]', checkin);
@@ -2315,8 +2678,29 @@
     $$('[data-access-form]', root).forEach(function (form) {
       var counter = $('[data-access-count]', form);
       var boxes = $$('input[type="checkbox"][name$="[]"]', form);
-      var count = function () { if (counter) counter.textContent = '(' + boxes.filter(function (b) { return b.checked; }).length + ' marcados)'; };
+      var toggleAll = $('[data-access-check="toggle"]', form);
+      var usable = boxes.filter(function (b) { return !b.disabled; });
+      var count = function () {
+        var marked = boxes.filter(function (b) { return b.checked; }).length;
+        if (counter) counter.textContent = '(' + marked + ' marcados)';
+        if (toggleAll) { toggleAll.checked = usable.length > 0 && marked === usable.length; toggleAll.indeterminate = marked > 0 && marked < usable.length; }
+      };
       boxes.forEach(function (b) { b.addEventListener('change', count); });
+      /* Marcar / desmarcar todos de uma vez (ADR 0769): só as caixas liberadas (morador sem e-mail fica de fora). */
+      var setAll = function (on) { usable.forEach(function (b) { b.checked = on; }); count(); };
+      $$('[data-access-check]', form).forEach(function (control) {
+        var mode = control.getAttribute('data-access-check');
+        if (mode === 'toggle') control.addEventListener('change', function () { setAll(control.checked); });
+        else control.addEventListener('click', function () { setAll(mode === 'all'); });
+      });
+      /* Morador cadastrado pela modal "Novo morador" volta marcado depois do recarregamento (ADR 0769). */
+      try {
+        var fresh = window.sessionStorage && sessionStorage.getItem('erp-access-new-resident');
+        if (fresh && usable.length) {
+          usable.forEach(function (b) { if (b.value === fresh) { b.checked = true; var row = b.closest('tr'); if (row && row.scrollIntoView) row.scrollIntoView({ block: 'nearest' }); } });
+          sessionStorage.removeItem('erp-access-new-resident');
+        }
+      } catch (e) { /* sem sessionStorage: só não marca */ }
       count(); // já começa certo quando a tela vem com caixas marcadas (ex.: condomínio da barra superior)
       form.addEventListener('submit', function (event) {
         event.preventDefault();
@@ -2342,11 +2726,26 @@
         call('POST', form.getAttribute('data-api'), body)
           .then(function (result) {
             var skipped = result && result.data && result.data.skipped;
+            if (form.hasAttribute('data-remember-new') && result && result.data && result.data.id) {
+              try { sessionStorage.setItem('erp-access-new-resident', String(result.data.id)); } catch (e) { /* segue sem marcar */ }
+            }
             toast(form.getAttribute('data-done') || 'Salvo.', 'success');
             if (skipped && skipped.length) toast(skipped.length + ' morador(es) ficaram de fora (sem e-mail, não encontrado ou limite do dia).', 'warning');
             reload();
           })
-          .catch(function (error) { busy(button, false); if (!formError(form, error.message)) toast(error.message, 'danger'); });
+          .catch(function (error) {
+            busy(button, false);
+            var message = error.message;
+            /* Erro de campo do cadastro (422 com fields): diz qual campo, com o rótulo da tela. */
+            if (error.fields && typeof error.fields === 'object') {
+              message = Object.keys(error.fields).map(function (name) {
+                var field = $('[name="' + name + '"]', form);
+                var label = field && field.id ? $('label[for="' + field.id + '"]', form) : null;
+                return (label ? label.textContent.trim() : name) + ': ' + error.fields[name];
+              }).join(' · ') || message;
+            }
+            if (!formError(form, message)) toast(message, 'danger');
+          });
       });
     });
     /* Permissões do ERP (ADR 0150): caixa do papel e exceção do usuário gravam na hora e voltam se a API recusar. */
@@ -2374,6 +2773,20 @@
       });
     });
     var portal = $('[data-portal-api]', root);
+    /* Ligar todas / Desligar todas (ADR 0769): uma chamada, depois a tela recarrega com a matriz nova. */
+    if (portal) $$('[data-portal-all]', portal).forEach(function (button) {
+      button.addEventListener('click', function () {
+        var on = button.getAttribute('data-portal-all') === '1';
+        var go = button.hasAttribute('data-confirm') ? askFrom(button, 'data-confirm') : Promise.resolve(true);
+        go.then(function (yes) {
+          if (!yes) return;
+          busy(button, true);
+          call('POST', portal.getAttribute('data-portal-api') + '/all', { condominium_id: condo, enabled: on })
+            .then(function () { toast(on ? 'Todas as funções ligadas no portal.' : 'Todas as funções desligadas no portal.', 'success'); reload(); })
+            .catch(function (error) { busy(button, false); toast(error.message, 'danger'); });
+        });
+      });
+    });
     if (portal) $$('[data-portal-feature]', portal).forEach(function (input) {
       input.addEventListener('change', function () {
         var on = input.checked;
@@ -2545,6 +2958,38 @@
     if (reportParams) {
       if (document.readyState === 'complete') { readReportParams(); } else { window.addEventListener('load', readReportParams); }
     }
+    /* ADR 0768: na folha de impressão/PDF tudo fica à esquerda; só dinheiro ("R$ ...") vai à direita, com o cabeçalho
+       da coluna junto. Marca as células com .is-money (o CSS da .erp-report-sheet alinha); a tela não muda. */
+    var reportMoney = /^[−-]?\s*R\$\s/;
+    $$('.erp-report-sheet table').forEach(function (table) {
+      var columns = {};
+      Array.prototype.forEach.call(table.querySelectorAll('tbody tr, tfoot tr'), function (row) {
+        var col = 0;
+        Array.prototype.forEach.call(row.cells, function (cell) {
+          var span = cell.colSpan || 1;
+          var text = cell.textContent.replace(/\s+/g, ' ').trim();
+          if (span === 1 && text !== '' && text !== '—') {
+            var money = reportMoney.test(text);
+            if (money) { cell.classList.add('is-money'); }
+            if (!columns[col]) { columns[col] = { money: 0, other: 0 }; }
+            columns[col][money ? 'money' : 'other'] += 1;
+          }
+          col += span;
+        });
+      });
+      /* Cabeçalho da coluna de dinheiro à direita, e o "—" (sem valor) nela também, para a coluna ficar reta. */
+      Array.prototype.forEach.call(table.querySelectorAll('thead tr, tbody tr, tfoot tr'), function (row) {
+        var col = 0;
+        var head = row.parentNode && row.parentNode.tagName === 'THEAD';
+        Array.prototype.forEach.call(row.cells, function (cell) {
+          var span = cell.colSpan || 1;
+          var info = columns[col];
+          var empty = cell.textContent.trim() === '—';
+          if (span === 1 && info && info.money > 0 && info.other === 0 && (head || empty)) { cell.classList.add('is-money'); }
+          col += span;
+        });
+      });
+    });
   }
   $$('[data-erp-unit-documents]').forEach(function (root) {
     var api = root.getAttribute('data-api');
@@ -2557,7 +3002,15 @@
       event.preventDefault();
       if (!form.reportValidity()) return;
       var body = { kind: root.getAttribute('data-kind'), unit_id: parseInt($('[name="unit_id"]', form).value, 10), as_of: $('[name="as_of"]', form).value };
-      var until = $('[name="until_competence"]', form);
+      // ADR 0779: Quitação de Inquilino = declaração do inquilino; a unidade vem do inquilino escolhido.
+      var tenantOf = $('[name="quittance_of"]:checked', form);
+      if (tenantOf && tenantOf.value === 'tenant') {
+        var picked = $('[name="tenant_id"]', form).selectedOptions[0];
+        body = { kind: 'tenant_quittance', tenant_id: parseInt(picked.value, 10), unit_id: parseInt(picked.getAttribute('data-unit'), 10), as_of: body.as_of };
+        var since = $('[name="since"]', form).value;
+        if (since) body.since = since;
+      }
+      var until = body.kind === 'tenant_quittance' ? null : $('[name="until_competence"]', form);
       var purpose = $('[name="purpose"]', form);
       if (until) body.until_competence = until.value;
       if (purpose) body.purpose = purpose.value.replace(/\s+/g, ' ').trim();
@@ -2573,6 +3026,27 @@
         .then(function (json) { toast(body.entry_ids ? 'Recibo emitido.' : 'Documento emitido.', 'success'); open(json.data.kind, json.data.id); })
         .catch(function (error) { busy(button, false); if (!formError(form, error.message)) toast(error.message, 'danger'); });
     });
+    var quittanceOf = form && $('[data-quittance-of]', form);
+    if (quittanceOf) {
+      var tenantSelect = $('[name="tenant_id"]', form);
+      var sinceInput = $('[name="since"]', form);
+      var syncOf = function () {
+        var tenant = ($('[name="quittance_of"]:checked', form) || {}).value === 'tenant';
+        $$('[data-quittance-tenant]', form).forEach(function (el) { el.hidden = !tenant; });
+        $$('[data-quittance-unit]', form).forEach(function (el) { el.hidden = tenant; });
+        tenantSelect.required = tenant;
+        $('[name="unit_id"]', form).required = !tenant;
+        var month = $('[name="until_competence"]', form);
+        if (month) month.required = !tenant;
+      };
+      $$('[name="quittance_of"]', form).forEach(function (radio) { radio.addEventListener('change', syncOf); });
+      tenantSelect.addEventListener('change', function () {
+        var picked = tenantSelect.selectedOptions[0];
+        sinceInput.value = picked ? (picked.getAttribute('data-since') || '') : '';
+        sinceInput.min = sinceInput.value;
+      });
+      syncOf();
+    }
     if (form && form.hasAttribute('data-receipt-form')) {
       var boxes = $$('[name="entry_ids"]', form);
       var all = $('[data-receipt-all]', form);
@@ -2702,11 +3176,20 @@
         return page < pages && page < 20 ? loadChart(page + 1, acc) : acc;
       });
     };
+    /* ADR 0787: no boleto da fatura, o vencimento é o da fatura. */
+    var bundle = billForm && $('[data-meter-bundle]', billForm);
+    var syncDue = function () {
+      var option = bundle && bundle.options[bundle.selectedIndex];
+      var dueField = billForm && $('[name="due_on"]', billForm);
+      if (option && option.getAttribute('data-due') && dueField) dueField.value = option.getAttribute('data-due');
+    };
+    if (bundle) bundle.addEventListener('change', syncDue);
     if (billButton && billForm) billButton.addEventListener('click', function () {
       if (changed().length) { toast('Salve as leituras alteradas antes de faturar.', 'warning'); return; }
       billForm.reset();
       var due = new Date(); due.setDate(due.getDate() + 10);
       $('[name="due_on"]', billForm).value = due.toISOString().slice(0, 10);
+      syncDue();
       openDialog(billDialog);
       chart.innerHTML = '<option value="">Carregando…</option>';
       loadChart(1, []).then(function (list) {
@@ -2719,7 +3202,9 @@
       if (!billForm.reportValidity()) return;
       var button = $('[type="submit"]', billForm);
       busy(button, true);
-      call('POST', api + '/bill', { condominium_id: condo, competence: competence, kind: kind, chart_account_id: parseInt(chart.value, 10), due_on: $('[name="due_on"]', billForm).value })
+      var split = $('[data-meter-split]', billForm);
+      call('POST', api + '/bill', { condominium_id: condo, competence: competence, kind: kind, chart_account_id: parseInt(chart.value, 10), due_on: $('[name="due_on"]', billForm).value,
+        bundle_invoice_type_id: bundle ? bundle.value : '0', split_total_cents: split && split.value.trim() ? split.value.trim() : null })
         .then(function (json) {
           var d = json.data || {};
           billDialog.close();
@@ -2730,13 +3215,34 @@
     });
   });
 
-  /* AP-122: Disco Virtual pela API /api/v1/documents (ADR 0047 e 0049): envio multipart com progresso. */
+  /* AP-122: Disco Virtual pela API /api/v1/documents (ADR 0047, 0049 e 0782): envio multipart com progresso numa
+     janela, quem vê no app com chavinhas ("Todos os moradores" desliga as outras) e ações só com ícone. */
   $$('[data-erp-virtual-disk]').forEach(function (root) {
     var api = root.getAttribute('data-api');
     var call = apiClient(root);
     var csrf = function () { return (($('[name="csrf"]', root) || {}).value || ''); };
+    var picked = function (scope) { return $$('[name="visible_to"]:checked', scope).map(function (box) { return box.value; }); };
+    /* "Todos os moradores" vale por todos: ligado, as outras chaves ficam desligadas e travadas. */
+    var linkAll = function (scope) {
+      var all = $('[data-disk-audience-all]', scope);
+      if (!all) return function () {};
+      var sync = function () {
+        $$('[name="visible_to"]', scope).forEach(function (box) {
+          if (box === all) return;
+          if (all.checked) box.checked = false;
+          box.disabled = all.checked;
+        });
+      };
+      all.addEventListener('change', sync);
+      return sync;
+    };
+    var uploadDialog = $('#disk-upload', root);
     var form = $('[data-disk-upload]', root);
+    var opener = $('[data-disk-upload-open]', root);
+    if (opener && uploadDialog) opener.addEventListener('click', function () { openDialog(uploadDialog); });
     if (form) {
+      var syncUpload = linkAll(form);
+      syncUpload();
       var input = $('[name="file"]', form);
       /* Área de arrastar, lista e progresso: componente padrão de envio (ADR 0628). */
       var chosen = function () { return window.ConnectUpload ? window.ConnectUpload.files(input)[0] : (input.files || [])[0]; };
@@ -2752,6 +3258,7 @@
         body.append('condominium_id', condo.value);
         body.append('folder', $('[name="folder"]', form).value);
         body.append('title', $('[name="title"]', form).value.replace(/\s+/g, ' ').trim());
+        body.append('visible_to', picked(form).join(','));
         body.append('file', file);
         var button = $('[type="submit"]', form);
         var upload = window.ConnectUpload;
@@ -2763,15 +3270,29 @@
           .catch(function (error) { busy(button, false); if (upload) { upload.fail(input, file, error.message, retry); } toast(error.message, 'danger'); });
       });
     }
-    /* Mostrar ou esconder no aplicativo do morador (ADR 0302). */
-    $$('[data-disk-share]', root).forEach(function (button) {
+    /* Quem vê no app (ADR 0782): a janela abre com as chaves do arquivo. */
+    var whoDialog = $('#disk-audience', root);
+    var whoForm = whoDialog && $('[data-disk-audience-form]', whoDialog);
+    var syncWho = whoForm ? linkAll(whoForm) : function () {};
+    $$('[data-disk-audience]', root).forEach(function (button) {
       button.addEventListener('click', function () {
-        var shared = button.getAttribute('data-shared') !== '1';
-        busy(button, true);
-        call('POST', api + '/' + button.getAttribute('data-disk-share') + '/share', { shared: shared })
-          .then(function () { toast(shared ? 'Arquivo visível aos moradores.' : 'Arquivo escondido dos moradores.', 'success'); reload(); })
-          .catch(function (error) { busy(button, false); toast(error.message, 'danger'); });
+        if (!whoForm) return;
+        var current = (button.getAttribute('data-visible') || '').split(',');
+        $$('[name="visible_to"]', whoForm).forEach(function (box) { box.disabled = false; box.checked = current.indexOf(box.value) !== -1; });
+        syncWho();
+        whoForm.setAttribute('data-id', button.getAttribute('data-disk-audience'));
+        $('[data-disk-audience-label]', whoDialog).textContent = button.getAttribute('data-label');
+        openDialog(whoDialog);
       });
+    });
+    if (whoForm) whoForm.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var button = $('[type="submit"]', whoForm);
+      var chosenWho = picked(whoForm);
+      busy(button, true);
+      call('POST', api + '/' + whoForm.getAttribute('data-id') + '/audience', { visible_to: chosenWho })
+        .then(function () { whoDialog.close(); toast(chosenWho.length ? 'Quem vê no app foi salvo.' : 'Arquivo só para a equipe.', 'success'); reload(); })
+        .catch(function (error) { busy(button, false); toast(error.message, 'danger'); });
     });
     var dialog = $('#disk-delete', root);
     var deleteForm = dialog && $('[data-disk-delete-form]', dialog);
@@ -3622,50 +4143,65 @@
       var boxes = $$('[name="unit_ids"]', announceForm);
       var unitsCount = $('[data-comm-units-count]', announceForm);
       var audienceBox = $('[data-comm-audience]', announceForm);
-      var many = $('[data-comm-many]', announceForm);
+      // Enviar para (ADR 0775): "Escolher condomínios" (campo de tags) ou "Todos os condomínios" (o servidor resolve pelo escopo).
+      var target = $('[data-comm-target]', announceForm);
       var condosBox = $('[data-comm-condos]', announceForm);
+      var allBox = $('[data-comm-all]', announceForm);
+      var targetHint = $('[data-comm-target-hint]', announceForm);
       var condoBoxes = $$('[name="condominium_ids"]', announceForm);
       var condosCount = $('[data-comm-condos-count]', announceForm);
+      var context = parseInt(announceForm.getAttribute('data-condominium'), 10);
+      var toAll = function () { var r = $('[name="comm_target"]:checked', announceForm); return !!r && r.value === 'all'; };
+      var pickedCondos = function () { return condoBoxes.filter(function (b) { return b.checked; }).map(function (b) { return parseInt(b.value, 10); }); };
+      // Escolher unidades só vale com um condomínio só, o da barra (as unidades da lista são dele).
+      var onlyContext = function () { if (!target) return true; var p = pickedCondos(); return !toAll() && p.length === 1 && p[0] === context; };
       var recount = function () { unitsCount.textContent = '(' + boxes.filter(function (b) { return b.checked; }).length + ' de ' + boxes.length + ')'; };
-      var recountCondos = function () { if (condosCount) condosCount.textContent = '(' + condoBoxes.filter(function (b) { return b.checked; }).length + ' de ' + condoBoxes.length + ')'; };
+      var syncTarget = function () {
+        if (!target) return;
+        var all = toAll();
+        var n = pickedCondos().length;
+        condosBox.hidden = all;
+        allBox.hidden = !all;
+        if (targetHint) targetHint.hidden = all;
+        if (condosCount) condosCount.textContent = !all && n > 1 ? '(' + n + ' condomínios)' : '';
+        var single = onlyContext();
+        audienceBox.hidden = !single;
+        if (!single) { $('[name="audience"][value="all"]', announceForm).checked = true; unitsBox.hidden = true; }
+      };
       boxes.forEach(function (b) { b.addEventListener('change', recount); });
-      condoBoxes.forEach(function (b) { b.addEventListener('change', recountCondos); });
-      recountCondos();
+      condoBoxes.forEach(function (b) { b.addEventListener('change', syncTarget); });
+      $$('[name="comm_target"]', announceForm).forEach(function (r) { r.addEventListener('change', syncTarget); });
+      syncTarget();
       $$('[name="audience"]', announceForm).forEach(function (radio) {
         radio.addEventListener('change', function () { unitsBox.hidden = $('[name="audience"]:checked', announceForm).value !== 'units'; });
-      });
-      if (many) many.addEventListener('change', function () {
-        condosBox.hidden = !many.checked;
-        // Vários condomínios: sempre todas as unidades de cada um.
-        audienceBox.hidden = many.checked;
-        if (many.checked) { $('[name="audience"][value="all"]', announceForm).checked = true; unitsBox.hidden = true; }
       });
       announceForm.addEventListener('submit', function (event) {
         event.preventDefault();
         if (!formValid(announceForm)) return;
-        var multi = many && many.checked;
-        var condos = multi ? checkedValues(announceForm, 'condominium_ids').map(function (v) { return parseInt(v, 10); }) : [parseInt(announceForm.getAttribute('data-condominium'), 10)];
-        if (condos.length === 0) { formError(announceForm, 'Escolha ao menos um condomínio.', condoBoxes[0]); return; }
-        var audience = multi ? 'all' : $('[name="audience"]:checked', announceForm).value;
+        var all = target ? toAll() : false;
+        var condos = all ? [] : (target ? pickedCondos() : [context]);
+        if (!all && condos.length === 0) { formError(announceForm, 'Escolha ao menos um condomínio.', condoBoxes[0]); if (condosBox._erpTags) condosBox._erpTags.focus(); return; }
+        var audience = onlyContext() ? $('[name="audience"]:checked', announceForm).value : 'all';
         var units = boxes.filter(function (b) { return b.checked; }).map(function (b) { return parseInt(b.value, 10); });
         if (audience === 'units' && units.length === 0) { formError(announceForm, 'Escolha ao menos uma unidade.', boxes[0]); return; }
         var problem = filesProblem(announceForm);
         if (problem) { formError(announceForm, problem, $('[name="files"]', announceForm)); return; }
         var body = commonFields(announceForm);
-        body.condominium_ids = condos;
+        if (all) body.all_condominiums = true; else body.condominium_ids = condos;
         body.audience = audience;
         body.unit_ids = audience === 'units' ? units : null;
         body.send_at = sendAt(announceForm);
         var emailBox = $('[name="send_email"]', announceForm);
         body.send_email = !!(emailBox && emailBox.checked);
         var when = body.send_at ? 'publicado em ' + stamp(body.send_at) : 'publicado agora';
-        var where = condos.length > 1 ? condos.length + ' condomínios' : (audience === 'units' ? units.length : boxes.length) + ' unidade(s)';
+        var where = all ? 'todos os ' + condoBoxes.length + ' condomínios do seu acesso' : condos.length > 1 ? condos.length + ' condomínios' : (audience === 'units' ? units.length : boxes.length) + ' unidade(s)';
         ErpUI.confirm({ title: 'Publicar o comunicado "' + body.subject + '"?', tone: 'primary', message: 'Vai para ' + where + ', ' + when + '. Aparece no app e no portal' + (body.send_email ? ' e também vai por e-mail para quem aceita comunicado.' : '; não vai por e-mail.'), undo: true, undoText: 'Depois dá para editar o texto ou cancelar o que ainda não saiu.', confirmLabel: body.send_at ? 'Agendar comunicado' : 'Publicar agora' }).then(function (yes) {
           if (!yes) return;
           post(announceForm, announceForm.getAttribute('data-api'), body, function (data) {
             var ids = data.batch ? data.batch.map(function (b) { return b.id; }) : [data.id];
             uploadAll(announceForm, ids).then(function () {
-              toast(condos.length > 1 ? 'Comunicado publicado em ' + condos.length + ' condomínios.' : sentMessage(data, 'Comunicado'), 'success');
+              var skipped = data.skipped && data.skipped.length ? ' Ficaram de fora, sem unidade ativa: ' + data.skipped.join(', ') + '.' : '';
+              toast((ids.length > 1 ? 'Comunicado publicado em ' + ids.length + ' condomínios.' : sentMessage(data, 'Comunicado')) + skipped, skipped ? 'warning' : 'success');
               window.setTimeout(function () { window.location.href = route + '?comunicado=' + encodeURIComponent(data.id); }, 600);
             }).catch(function (error) {
               toast('O comunicado foi salvo, mas um anexo não subiu: ' + error.message + ' Abra o comunicado e envie de novo em Editar.', 'danger');

@@ -50,7 +50,7 @@ legenda: Livro caixa do mês
 
 Todo mês a prestação de contas precisa chegar aos moradores até o **5º dia útil**. Para isso, o livro caixa tem um link público, com a marca da Connect, que qualquer morador abre no celular ou no computador, sem senha.
 
-- O link mostra as contas pagas e recebidas no mês **por categoria e por fornecedor**. Em cada pagamento vêm, em sequência, o **comprovante**, a **conta ou fatura** e a **nota fiscal** anexados ao lançamento. Exemplo: Água e esgoto › Copasa › pagamento de 12/10, com o comprovante, a conta da Copasa e a nota fiscal.
+- O link mostra as contas pagas e recebidas no mês **por categoria e por fornecedor**. Em cada pagamento vêm, em sequência, a **nota fiscal**, a **conta ou fatura** e logo depois o **comprovante** anexados ao lançamento. Exemplo: Água e esgoto › Copasa › pagamento de 12/10, com a conta da Copasa e em seguida o comprovante do banco.
 - Os recebimentos das unidades aparecem só somados ("Recebido de 42 unidades"), sem mostrar quem pagou.
 - **Ao fechar o mês**, o sistema gera o link sozinho e manda um e-mail para as pessoas de cada unidade do condomínio (só do condomínio do link) que aceitam comunicados.
 - **Ao fechar dezembro**, sai também o **livro anual**: o resumo do ano por categoria e cada mês com os seus documentos.

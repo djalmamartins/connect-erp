@@ -100,7 +100,7 @@ $contact = \Source\Services\Help\SupportContact::data();
         <div class="hc-feedback<?= $sent ? ' is-success' : '' ?>" data-hc-feedback role="status" aria-live="polite"><?= $sent ? 'Recebemos a sua mensagem. O protocolo é ' . htmlspecialchars($sent) . ' e a resposta chega no seu e-mail.' : '' ?></div>
         <form class="hc-form" action="<?= url('/suporte/mensagem') ?>" method="post" data-hc-message novalidate>
             <input type="hidden" name="widget_token" value="<?= htmlspecialchars($formToken) ?>">
-            <label class="hc-honeypot" aria-hidden="true">Site<input name="website" tabindex="-1" autocomplete="off"></label>
+            <label class="hc-honeypot" aria-hidden="true">Site<input name="website" tabindex="-1" autocomplete="off"></label><?= human_check_fields('support') ?>
             <div class="hc-form__row">
                 <label><span>Qual o seu nome?</span><input name="name" autocomplete="name" maxlength="160" placeholder="Nome" required></label>
                 <label><span>Qual o seu telefone?</span><input name="phone" type="tel" autocomplete="tel" maxlength="30" placeholder="(00) 00000-0000" data-hc-phone></label>

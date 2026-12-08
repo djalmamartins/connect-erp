@@ -99,6 +99,10 @@ class Web extends Controller
             echo json_encode(['message' => $this->message->error('Sessão expirada. Atualize a página e tente novamente.')->render()]);
             return;
         }
+        if (($robot = human_check($data, 'proposal')) !== null) {
+            echo json_encode(['message' => $this->message->warning($robot)->render()]);
+            return;
+        }
         if (request_limit('public_proposal', 4, 3600)) {
             echo json_encode(['message' => $this->message->warning('Você já enviou algumas solicitações. Aguarde antes de tentar novamente.')->render()]);
             return;
@@ -372,7 +376,7 @@ class Web extends Controller
             redirect("/");
         }
 
-        $data = filter_var_array($data, FILTER_SANITIZE_FULL_SPECIAL_CHARS);
+        $data = \Source\Support\TextEntities::cleanArray($data ?? []);
 
         if (!empty($data['csrf'])) {
             if (!csrf_verify($data)) {
@@ -383,6 +387,12 @@ class Web extends Controller
 
             if (empty($data["email"])) {
                 $json['message'] = $this->message->info("Informe seu e-mail para continuar")->render();
+                echo json_encode($json);
+                return;
+            }
+
+            if (($robot = human_check($data, "forget")) !== null) {
+                $json['message'] = $this->message->warning($robot)->render();
                 echo json_encode($json);
                 return;
             }
@@ -541,7 +551,7 @@ class Web extends Controller
     {
         $error = new \stdClass();
 
-        $data = filter_var_array($data, FILTER_SANITIZE_FULL_SPECIAL_CHARS);
+        $data = \Source\Support\TextEntities::cleanArray($data ?? []);
         $requestedError = (string)($data['errcode'] ?? '404');
         $httpStatus = in_array((int)$requestedError, [403, 404, 500, 503], true) ? (int)$requestedError : (in_array($requestedError, ['problemas', 'manutencao', 'indisponivel'], true) ? 503 : 404);
         http_response_code($httpStatus);

@@ -26,6 +26,13 @@ use Source\Support\Audit;
  * - consent_letter (Carta de Anuência): só sem conta vencida em aberto; registra a finalidade.
  * - receipt (Recibo, AP-040, ADR 0057): de contas a receber já pagas da unidade, escolhidas uma a uma;
  *   cada conta só tem um recibo válido (cancelar o recibo libera a conta para outro).
+ * - tenant_quittance (Declaração de Quitação do Inquilino, ADR 0779): o inquilino pagou todas as contas que eram dele
+ *   (pagador gravado ou, sem pagador, unidade com o inquilino como responsável pela cobrança, a regra do ADR 0683) com
+ *   vencimento no período da locação. Com alguma vencida em aberto, recusa. NÃO é certidão da unidade: não olha as
+ *   contas do proprietário e diz isso no texto, então não contraria o ADR 0638.
+ *
+ * A certidão de débitos grava também o condomínio (CNPJ e endereço) e os proprietários da unidade na data (nome e
+ * CPF/CNPJ), para o texto do Termo de nada consta (ADR 0779).
  *
  * A situação apurada é a da data de referência: conta paga depois dela conta como em aberto, e só entram
  * as contas do condomínio da unidade (ADR 0105).
@@ -41,8 +48,13 @@ final class UnitDocuments
         'quittance' => 'Comprovante de Quitação',
         'consent_letter' => 'Carta de Anuência',
     ];
-    /** Todos os tipos emitidos aqui: os documentos de AP-123 a AP-130 (KINDS) e o recibo (AP-040, ADR 0057), que tem página própria. */
-    public const ALL_KINDS = self::KINDS + ['receipt' => 'Recibo'];
+    /**
+     * Todos os tipos emitidos aqui: os documentos de AP-123 a AP-130 (KINDS), o recibo (AP-040, ADR 0057), que tem página
+     * própria, e a declaração de quitação do inquilino (ADR 0779), emitida na tela do comprovante de quitação.
+     */
+    public const ALL_KINDS = self::KINDS + ['receipt' => 'Recibo', 'tenant_quittance' => 'Declaração de Quitação do Inquilino'];
+    /** Tipos que aparecem juntos na lista de cada tela (a do comprovante de quitação mostra também a do inquilino). */
+    public const PAGE_KINDS = ['quittance' => ['quittance', 'tenant_quittance']];
 
     private PDO $pdo;
     private CondominiumScope $scope;
@@ -141,6 +153,9 @@ final class UnitDocuments
         if ($kind === 'receipt') {
             return $this->receipt($user, $unit, $asOf, $input['entry_ids'] ?? null);
         }
+        if ($kind === 'tenant_quittance') {
+            return $this->tenantQuittance($user, $unit, $asOf, $input);
+        }
 
         if ($kind === 'quittance') {
             $until = is_string($input['until_competence'] ?? null) ? $input['until_competence'] : '';
@@ -219,6 +234,11 @@ final class UnitDocuments
         $payload = ['overdue' => $overdue, 'upcoming' => $upcoming, 'overdue_cents' => $parts['overdue_cents'], 'charges_cents' => $charges,
             'upcoming_cents' => $parts['upcoming_cents'], 'rule' => $rule,
             'missing_index' => array_values(array_unique(array_merge([], ...array_map(static fn (array $o): array => $o['missing_index'], $overdue))))];
+        if ($kind === 'debt_certificate') {
+            // ADR 0779: Termo de nada consta com o condomínio e os proprietários da unidade na data.
+            $payload['condominium'] = $this->condominium((int)$unit['condominium_id']);
+            $payload['owners'] = $this->owners((int)$unit['id'], (int)$unit['condominium_id'], $asOf);
+        }
         $document = $this->store($user, $unit, $kind, $asOf, $reference, $hasDebts ? 'debts' : 'clear', $parts['overdue_cents'] + $charges, $payload);
         if ($kind === 'debt_certificate') {
             try {
@@ -301,6 +321,173 @@ final class UnitDocuments
         return $document;
     }
 
+    /**
+     * Declaração de quitação do inquilino (ADR 0779). O inquilino precisa ser vínculo "inquilino" desta unidade. O
+     * período vai do início (o "desde" informado, nunca antes do início da locação no cadastro) até o fim da locação ou a
+     * data de referência. Contas do inquilino: as da regra do ADR 0683 (ResidentPortal::payerFilter). Recusa com
+     * alguma vencida em aberto na data ou sem nenhuma paga no período.
+     */
+    private function tenantQuittance(User $user, array $unit, string $asOf, array $input): array
+    {
+        $tenantId = (int)filter_var($input['tenant_id'] ?? 0, FILTER_VALIDATE_INT);
+        $stmt = $this->pdo->prepare("SELECT id, name, document, starts_on, ends_on FROM erp_residents
+            WHERE id = :id AND unit_id = :u AND condominium_id = :c AND relationship = 'tenant' AND deleted_at IS NULL");
+        $stmt->execute(['id' => $tenantId, 'u' => $unit['id'], 'c' => $unit['condominium_id']]);
+        $tenant = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($tenant)) {
+            throw new InvalidArgumentException('Escolha um inquilino cadastrado nesta unidade.');
+        }
+        [$since, $until] = self::tenantPeriod($tenant['starts_on'] ?? null, $tenant['ends_on'] ?? null, $asOf, $input['since'] ?? null);
+        [$filter, $params] = \Source\Services\Resident\ResidentPortal::payerFilter(['relationship' => 'tenant', 'resident_id' => (int)$tenant['id']]);
+        $rows = $this->pdo->prepare("SELECT e.id, e.description, e.competence, e.due_on, e.paid_on, e.amount_cents FROM erp_entries e
+            WHERE e.unit_id = :u AND e.condominium_id = :c AND e.nature = 'receita' AND e.status = 'active' AND e.deleted_at IS NULL
+                AND e.due_on >= :since AND e.due_on <= :until{$filter}
+            ORDER BY e.due_on, e.id");
+        $rows->execute(['u' => $unit['id'], 'c' => $unit['condominium_id'], 'since' => $since, 'until' => $until] + $params);
+        $split = self::tenantEntries($rows->fetchAll(PDO::FETCH_ASSOC), $asOf);
+        if ($split['overdue'] !== []) {
+            Audit::record('refuse', 'erp_unit_documents', null, null, ['kind' => 'tenant_quittance', 'unit_id' => (int)$unit['id'], 'tenant_id' => (int)$tenant['id'],
+                'as_of' => $asOf, 'reason' => 'overdue_debts', 'overdue_count' => count($split['overdue']), 'overdue_cents' => $split['overdue_cents'], 'by' => (int)$user->id]);
+            throw new DomainException(sprintf('O inquilino tem %d conta(s) vencida(s) em aberto (%s). A declaração de quitação não é emitida enquanto houver conta dele em aberto.',
+                count($split['overdue']), 'R$ ' . number_format($split['overdue_cents'] / 100, 2, ',', '.')));
+        }
+        if ($split['paid'] === []) {
+            throw new DomainException('Não há contas pagas pelo inquilino nesse período. Confira se as contas estão em nome dele (pagador) ou se a unidade tem o inquilino como responsável pela cobrança.');
+        }
+        $payload = ['tenant' => ['name' => (string)$tenant['name'], 'document' => self::formatDocument($tenant['document'] ?? null)],
+            'since' => $since, 'until' => $until, 'entries' => $split['paid'], 'paid_entries' => count($split['paid']), 'paid_cents' => $split['paid_cents'],
+            'condominium' => $this->condominium((int)$unit['condominium_id'])];
+        $reference = mb_substr('Inquilino: ' . (string)$tenant['name'], 0, 40);
+        return $this->store($user, $unit, 'tenant_quittance', $asOf, $reference, 'clear', $split['paid_cents'], $payload);
+    }
+
+    /**
+     * Período da declaração do inquilino (regra pura): [início, fim]. Início = o "desde" informado (AAAA-MM-DD) ou o
+     * início da locação no cadastro; nunca antes do início do cadastro. Fim = o fim da locação, se já passou, senão a data
+     * de referência.
+     *
+     * @return array{0:string, 1:string}
+     */
+    public static function tenantPeriod(?string $startsOn, ?string $endsOn, string $asOf, mixed $since = null): array
+    {
+        $valid = static function (mixed $v): ?string {
+            if (!is_string($v) || $v === '') {
+                return null;
+            }
+            $d = \DateTimeImmutable::createFromFormat('!Y-m-d', $v);
+            return $d !== false && $d->format('Y-m-d') === $v ? $v : null;
+        };
+        $start = $valid($since) ?? $valid($startsOn);
+        if ($start === null) {
+            throw new InvalidArgumentException('Informe desde quando o inquilino está na unidade (início da locação no cadastro ou o campo Desde).');
+        }
+        $registered = $valid($startsOn);
+        if ($registered !== null && $start < $registered) {
+            throw new InvalidArgumentException('O início não pode ser antes do início da locação no cadastro (' . date('d/m/Y', (int)strtotime($registered)) . ').');
+        }
+        $end = $valid($endsOn);
+        $until = $end !== null && $end < $asOf ? $end : $asOf;
+        if ($start > $until) {
+            throw new InvalidArgumentException('O início da locação é depois do fim do período (' . date('d/m/Y', (int)strtotime($until)) . ').');
+        }
+        return [$start, $until];
+    }
+
+    /**
+     * Contas do inquilino no período (regra pura): pagas até a data (entram na declaração) e vencidas em aberto (barram).
+     * Conta que vence na própria data e ainda não foi paga não é atraso e fica de fora.
+     *
+     * @param list<array{id:int|string, description:string, competence:string, due_on:string, paid_on:?string, amount_cents:int|string}> $rows
+     * @return array{paid:list<array>, paid_cents:int, overdue:list<array>, overdue_cents:int}
+     */
+    public static function tenantEntries(array $rows, string $asOf): array
+    {
+        $out = ['paid' => [], 'paid_cents' => 0, 'overdue' => [], 'overdue_cents' => 0];
+        foreach ($rows as $r) {
+            $paid = $r['paid_on'] !== null && (string)$r['paid_on'] <= $asOf;
+            $item = ['entry_id' => (int)$r['id'], 'description' => (string)$r['description'], 'competence' => (string)$r['competence'],
+                'due_on' => (string)$r['due_on'], 'paid_on' => $paid ? (string)$r['paid_on'] : null, 'amount_cents' => (int)$r['amount_cents']];
+            if ($paid) {
+                $out['paid'][] = $item;
+                $out['paid_cents'] += $item['amount_cents'];
+            } elseif ((string)$r['due_on'] < $asOf) {
+                $out['overdue'][] = $item;
+                $out['overdue_cents'] += $item['amount_cents'];
+            }
+        }
+        return $out;
+    }
+
+    /** CPF (11 dígitos) ou CNPJ (14) com pontuação; outro valor sai como veio, vazio = null (regra pura). */
+    public static function formatDocument(?string $document): ?string
+    {
+        $digits = (string)preg_replace('/\D+/', '', (string)$document);
+        if ($digits === '') {
+            return null;
+        }
+        if (strlen($digits) === 11) {
+            return (string)preg_replace('/^(\d{3})(\d{3})(\d{3})(\d{2})$/', '$1.$2.$3-$4', $digits);
+        }
+        if (strlen($digits) === 14) {
+            return (string)preg_replace('/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/', '$1.$2.$3/$4-$5', $digits);
+        }
+        return trim((string)$document);
+    }
+
+    /** Endereço do condomínio no formato do Termo de nada consta (regra pura): "RUA X, 162, BAIRRO, 36401-205, Cidade - UF". */
+    public static function condominiumAddress(array $c): string
+    {
+        $zip = preg_replace('/\D+/', '', (string)($c['zip_code'] ?? ''));
+        $street = trim((string)($c['street'] ?? ''));
+        $parts = array_filter([
+            $street !== '' ? trim($street . (trim((string)($c['number'] ?? '')) !== '' ? ', ' . trim((string)$c['number']) : '')) : '',
+            trim((string)($c['complement'] ?? '')), trim((string)($c['district'] ?? '')),
+            strlen((string)$zip) === 8 ? substr((string)$zip, 0, 5) . '-' . substr((string)$zip, 5) : '',
+            trim(trim((string)($c['city'] ?? '')) . (trim((string)($c['state'] ?? '')) !== '' ? ' - ' . strtoupper(trim((string)$c['state'])) : ''), ' -'),
+        ], static fn (string $p): bool => $p !== '');
+        return implode(', ', $parts);
+    }
+
+    /** Nome, CNPJ, endereço e cidade do condomínio para o texto dos documentos (ADR 0779). */
+    private function condominium(int $condominiumId): array
+    {
+        $stmt = $this->pdo->prepare('SELECT name, document, street, number, complement, district, city, state, zip_code FROM condominiums WHERE id = :id');
+        $stmt->execute(['id' => $condominiumId]);
+        $c = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
+        return ['name' => (string)($c['name'] ?? ''), 'document' => self::formatDocument($c['document'] ?? null),
+            'address' => self::condominiumAddress($c), 'city' => trim((string)($c['city'] ?? '')), 'district' => trim((string)($c['district'] ?? ''))];
+    }
+
+    /**
+     * Inquilinos do condomínio para o seletor da declaração (ADR 0779): vínculos "inquilino" com unidade, atuais e
+     * antigos (a imobiliária costuma pedir na saída), dentro do escopo. Fora do escopo = lista vazia.
+     *
+     * @return list<array{id:int, name:string, unit_id:int, unit_label:string, starts_on:?string, ends_on:?string, active:bool}>
+     */
+    public function tenants(User $user, int $condominiumId): array
+    {
+        if (!$this->scope->canAccess($user, $condominiumId)) {
+            return [];
+        }
+        $stmt = $this->pdo->prepare("SELECT r.id, r.name, r.unit_id, u.label AS unit_label, r.starts_on, r.ends_on, r.status FROM erp_residents r
+            JOIN erp_units u ON u.id = r.unit_id AND u.deleted_at IS NULL
+            WHERE r.condominium_id = :c AND r.relationship = 'tenant' AND r.deleted_at IS NULL ORDER BY u.label, r.status, r.name");
+        $stmt->execute(['c' => $condominiumId]);
+        return array_map(static fn (array $r): array => ['id' => (int)$r['id'], 'name' => (string)$r['name'], 'unit_id' => (int)$r['unit_id'],
+            'unit_label' => (string)$r['unit_label'], 'starts_on' => $r['starts_on'], 'ends_on' => $r['ends_on'], 'active' => $r['status'] === 'active'],
+            $stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    /** Proprietários da unidade na data (vínculo ativo, dentro do início e do fim), com o CPF/CNPJ formatado. */
+    private function owners(int $unitId, int $condominiumId, string $asOf): array
+    {
+        $stmt = $this->pdo->prepare("SELECT name, document FROM erp_residents WHERE unit_id = :u AND condominium_id = :c AND relationship = 'owner'
+            AND status = 'active' AND deleted_at IS NULL AND (starts_on IS NULL OR starts_on <= :d) AND (ends_on IS NULL OR ends_on >= :d2) ORDER BY id");
+        $stmt->execute(['u' => $unitId, 'c' => $condominiumId, 'd' => $asOf, 'd2' => $asOf]);
+        return array_map(static fn (array $r): array => ['name' => (string)$r['name'], 'document' => self::formatDocument($r['document'] ?? null)],
+            $stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
+
     public function cancel(User $user, int $documentId, string $reason): array
     {
         $document = $this->row($user, $documentId);
@@ -335,8 +522,11 @@ final class UnitDocuments
         $where = 'd.condominium_id IN (' . implode(',', $ids) . ')';
         $params = [];
         if (is_string($filters['kind'] ?? null) && isset(self::ALL_KINDS[$filters['kind']])) {
-            $where .= ' AND d.kind = :k';
-            $params['k'] = $filters['kind'];
+            $kinds = self::PAGE_KINDS[$filters['kind']] ?? [$filters['kind']];
+            $where .= ' AND d.kind IN (' . implode(',', array_map(static fn (int $i): string => ':k' . $i, array_keys($kinds))) . ')';
+            foreach ($kinds as $i => $k) {
+                $params['k' . $i] = $k;
+            }
         }
         $unit = filter_var($filters['unit_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if ($unit !== false && $unit !== null) {

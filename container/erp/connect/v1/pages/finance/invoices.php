@@ -8,7 +8,7 @@
  * em lotes; exige erp.bank_charges.manage).
  * Formas de rateio (ADR 0640): valor fixo, por unidade, fração ideal, percentual definido, vagas e personalizado; participam todas
  * as unidades (menos as isentas), só alguns blocos ou só as unidades escolhidas.
- * @var array $currentPage @var array $invoices @var bool $canManageInvoices @var bool $canManageCharges @var list<array> $condoOptions
+ * @var array $currentPage @var array $invoices @var bool $canManageInvoices @var bool $canManageCharges @var list<array> $condoOptions @var list<array> $unbilledReadings
  */
 $this->layout('default');
 $route = erp_url($currentPage['route']);
@@ -51,6 +51,13 @@ $this->insert('components/layout/page-head', [
         <?php if ($filters['competencia'] !== '' || $filters['situacao'] !== ''): ?><div class="erp-field erp-field--actions"><a class="erp-btn erp-btn--ghost" href="<?= $this->e($route) ?>">Limpar</a></div><?php endif; ?>
     </form>
 
+    <?php foreach ($unbilledReadings ?? [] as $pending): ?>
+        <div class="erp-alert erp-alert--warning" role="status"><?= $icon('alert') ?><div>
+            <strong><?= $this->e($pending['label']) ?> de <?= $this->e($month($pending['competence'])) ?> ainda não cobrada:</strong>
+            <?= (int)$pending['units'] ?> unidade(s), <?= $pending['amount_cents'] > 0 ? $this->e($brl($pending['amount_cents'])) : 'valor a definir (sem tarifa: divida a conta do prédio ao faturar)' ?>. <?= $this->e($pending['label']) ?> não entra por fatura: cada leitura vai no boleto da fatura da própria unidade pelo botão Faturar da tela Leituras. Fature antes de gerar os boletos.
+            <a href="<?= $this->e(erp_url('/operacional/leituras') . '?' . http_build_query(['competencia' => $pending['competence'], 'tipo' => $pending['kind']])) ?>">Abrir Leituras de <?= $this->e($month($pending['competence'])) ?></a>
+        </div></div>
+    <?php endforeach; ?>
     <section class="erp-card" aria-labelledby="inv-list">
         <div class="erp-card__head"><div><h2 id="inv-list">Faturas</h2><p><?= (int)($invoices['total'] ?? 0) ?> fatura(s)<?= $context === null ? ' em todos os condomínios do seu escopo' : '' ?></p></div></div>
         <?php if ($rows === []): ?>

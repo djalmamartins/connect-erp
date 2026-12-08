@@ -15,7 +15,8 @@ final class SecurityHeadersTest extends TestCase
         $prod = SecurityHeaders::headers(false);
         self::assertSame('nosniff', $prod['X-Content-Type-Options']);
         self::assertSame('SAMEORIGIN', $prod['X-Frame-Options']);
-        self::assertSame("frame-ancestors 'self'; object-src 'none'; base-uri 'self'", $prod['Content-Security-Policy'], 'sem host, sem form-action');
+        self::assertStringStartsWith("frame-ancestors 'self'; object-src 'none'; base-uri 'self'; script-src 'self' 'unsafe-inline'", $prod['Content-Security-Policy']);
+        self::assertStringNotContainsString('form-action', $prod['Content-Security-Policy'], 'sem host, sem form-action');
         self::assertSame('strict-origin-when-cross-origin', $prod['Referrer-Policy']);
         self::assertStringContainsString('camera=(self)', $prod['Permissions-Policy'], 'a vistoria usa a câmera');
         self::assertSame('max-age=31536000', $prod['Strict-Transport-Security']);
@@ -54,14 +55,28 @@ final class SecurityHeadersTest extends TestCase
         foreach (['User-agent: *', 'Disallow: /api/', 'Disallow: /app/', 'Disallow: /ops/'] as $line) {
             self::assertStringContainsString($line, $robots);
         }
-        self::assertDoesNotMatchRegularExpression('~^Disallow: /\s*$~m', $robots, 'o site e a Central de Ajuda continuam indexados');
+        $everyone = substr($robots, (int)strpos($robots, 'User-agent: *'));
+        self::assertDoesNotMatchRegularExpression('~^Disallow: /\s*$~m', $everyone, 'o site e a Central de Ajuda continuam indexados');
+        // ADR 0799: robôs que treinam IA não leem nada; o Googlebot comum continua no grupo de todos.
+        $training = substr($robots, 0, (int)strpos($robots, 'User-agent: *'));
+        foreach (['GPTBot', 'ClaudeBot', 'CCBot', 'Google-Extended', 'Bytespider'] as $bot) {
+            self::assertStringContainsString('User-agent: ' . $bot . "\n", $training);
+        }
+        self::assertMatchesRegularExpression('~^Disallow: /\s*$~m', $training);
+        self::assertStringNotContainsString('User-agent: Googlebot', $robots);
     }
 
-    public function testCspLimitsPluginsBaseAndFormsToOurDomainWithoutTouchingScripts(): void
+    public function testCspLimitsPluginsBaseFormsAndScriptOriginsToOurDomain(): void
     {
         $csp = SecurityHeaders::headers(false, 'erp.connectcondominios.com.br', '/')['Content-Security-Policy'];
-        self::assertSame("frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self' connectcondominios.com.br *.connectcondominios.com.br", $csp);
-        self::assertStringNotContainsString('script-src', $csp, 'scripts ficam para depois do piloto (ADR 0387)');
+        self::assertSame("frame-ancestors 'self'; object-src 'none'; base-uri 'self'; script-src 'self' connectcondominios.com.br *.connectcondominios.com.br 'unsafe-inline' 'unsafe-eval' blob: "
+            . implode(' ', SecurityHeaders::SCRIPT_HOSTS) . "; worker-src 'self' blob:; form-action 'self' connectcondominios.com.br *.connectcondominios.com.br", $csp);
+        // ADR 0799: script de outro site fica de fora; só a lista fechada (ícones, Turnstile e o que o banner de cookies libera).
+        foreach (SecurityHeaders::SCRIPT_HOSTS as $origin) {
+            self::assertMatchesRegularExpression('~^https://[a-z0-9.-]+$~', $origin, 'origem exata, sem curinga');
+        }
+        self::assertStringNotContainsString(' * ', $csp . ' ');
+        self::assertStringNotContainsString('https:;', $csp);
         self::assertStringNotContainsString('default-src', $csp);
         foreach (['www.connectcondominios.com.br' => 'connectcondominios.com.br', 'connectcondominios.com.br' => 'connectcondominios.com.br',
             'APP.Connect.Lab:8443' => 'connect.lab', 'studio.connect.lab' => 'connect.lab', 'connect.lab' => 'connect.lab',

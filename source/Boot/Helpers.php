@@ -119,6 +119,20 @@ function is_passwd(string $password): bool
  * ##################
  */
 
+if (!function_exists('esc')) {
+    /**
+     * Texto do banco na tela (ADR 0799): escapa < > " ' & sem escapar de novo o que já foi gravado como entidade
+     * (TextEntities grava "&amp;" e "&lt;"; com double_encode o nome "A &amp; B" apareceria assim na tela).
+     */
+    function esc(mixed $value): string
+    {
+        if ($value === null || is_array($value) || is_object($value) && !method_exists($value, '__toString')) {
+            return '';
+        }
+        return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8', false);
+    }
+}
+
 /**
  * @param string $string
  * @return string
@@ -704,14 +718,36 @@ function passwd_rehash(string $hash): bool
  * @return string
  */
 /**
+ * Campos da prova de pessoa (armadilha, tempo mínimo e Turnstile quando configurado; ADR 0799).
+ * Vai dentro do <form>, ao lado do csrf_input().
+ */
+function human_check_fields(string $form): string
+{
+    return (new \Source\Support\HumanCheck())->fields($form);
+}
+
+/**
+ * Confere a prova de pessoa do formulário. null = passou; texto = mensagem para mostrar (ADR 0799).
+ * @param array<string, mixed>|null $data
+ */
+function human_check(?array $data, string $form): ?string
+{
+    if (PHP_SAPI === 'cli') {
+        return null;
+    }
+    return (new \Source\Support\HumanCheck())->verify($data ?? [], $form, \Source\Support\ClientIp::resolve());
+}
+
+/**
  * Limpa os campos do formulário como antes (FILTER_SANITIZE_FULL_SPECIAL_CHARS), menos a senha: "a&b" virava
  * "a&amp;b" e a senha criada fora desse caminho (criar-admin, convite, app, API) não entrava no ERP/Studio
- * (revisão de 23/11, ADR 0648).
+ * (revisão de 23/11, ADR 0648). Desde a ADR 0779 escapa só & < > " ': o acento fica letra ("Marília",
+ * não "Mar&iacute;lia").
  */
 function sanitize_keep_password(?array $data): array
 {
     $data = $data ?? [];
-    $clean = filter_var_array($data, FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?: [];
+    $clean = \Source\Support\TextEntities::cleanArray($data);
     foreach (['password', 'password_re'] as $field) {
         if (array_key_exists($field, $data)) {
             $clean[$field] = is_string($data[$field]) ? $data[$field] : '';
@@ -734,10 +770,10 @@ function csrf_input(): string
 function csrf_verify($request): bool
 {
     $session = new \Source\Core\Session();
-    if (empty($session->csrf_token) || empty($request['csrf']) || $request['csrf'] != $session->csrf_token) {
-        return false;
-    }
-    return true;
+    // Comparação em tempo constante e só com texto (um array no campo não passa).
+    $token = $request['csrf'] ?? null;
+    $expected = $session->csrf_token;
+    return is_string($token) && $token !== '' && is_string($expected) && $expected !== '' && hash_equals($expected, $token);
 }
 
 /**

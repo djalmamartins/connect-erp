@@ -61,6 +61,7 @@
 .md-allday { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .md-allday__item { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; border-radius: var(--erp-radius-md); background: var(--erp-surface-muted); }
 .md-allday__item--visit { background: var(--erp-accent-soft); }
+.md-allday__item--maintenance { background: var(--erp-warning-soft); }
 
 .md-timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .md-event { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: var(--erp-space-3); align-items: center; padding: 10px 12px; border: 1px solid var(--erp-border); border-left: 4px solid var(--erp-info); border-radius: var(--erp-radius-md); background: var(--erp-surface); }
@@ -162,3 +163,33 @@
 .md-bill__amount { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .md-bill__actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
 .md-bill__actions form { margin: 0; }
+
+/* Rotinas automáticas por papel (ADR 0758): as da pessoa, as que ela acompanha e o que ficou para trás na equipe. */
+.md-routines, .md-team-late { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--erp-border); border-left: 4px solid var(--erp-brand, #1f4d3a); border-radius: var(--erp-radius-md); background: var(--erp-surface); }
+.md-routines h3, .md-team-late h3 { margin: 0; display: flex; gap: 8px; align-items: center; font-size: 15px; }
+.md-routines h4 { margin: 4px 0 0; font-size: 13px; }
+.md-routines > p { margin: 0; font-size: 13px; color: var(--erp-muted); }
+.md-routine-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.md-routine { display: flex; justify-content: space-between; gap: var(--erp-space-3); align-items: center; padding: 8px 10px; border-radius: var(--erp-radius-sm, 6px); background: var(--erp-surface-muted); }
+.md-routine.is-late { background: var(--erp-danger-soft, #fdecec); }
+.md-routine.is-done { opacity: .7; }
+.md-routine__body { display: grid; gap: 2px; min-width: 0; }
+.md-routine__body small { color: var(--erp-muted); }
+.md-routine__tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.md-team-late { border-left-color: var(--erp-danger); }
+.md-team-late__list, .md-team-late__list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.md-team-late__list > li { display: grid; gap: 4px; padding: 8px 10px; border-radius: var(--erp-radius-sm, 6px); background: var(--erp-surface-muted); }
+.md-team-late__head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.md-team-late__head small { color: var(--erp-muted); }
+
+/* Quem está com o item do que ficou para trás (ADR 0772, desenho B): foto à direita, nome e botões na linha tracejada. */
+.md-late-list > li.has-owner { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: start; }
+.md-late-list > li.md-bill.has-owner .md-bill__amount { grid-column: 2; grid-row: 1; }
+.md-late-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; margin-top: 4px; padding-top: 8px; border-top: 1px dashed var(--erp-border); }
+.md-late-foot .md-event__actions { margin-left: auto; }
+.md-owner { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: 12.5px; color: var(--erp-muted); }
+.md-owner strong { color: var(--erp-text); font-weight: 600; }
+.md-owner--top { grid-column: 2; grid-row: 1; }
+.md-owner__avatar { width: 32px; height: 32px; font-size: 12px; box-shadow: 0 0 0 2px var(--erp-surface), 0 0 0 3px var(--erp-border); }
+.md-owner__avatar--sm { width: 22px; height: 22px; font-size: 9.5px; box-shadow: none; }
+

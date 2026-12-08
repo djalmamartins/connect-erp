@@ -29,6 +29,9 @@ use Source\Support\Audit;
  * - Débito automático: "Caiu, conferido" baixa na data do vencimento na conta bancária da conta; "Não caiu" registra
  *   quem, quando e por quê, avisa os gerentes do condomínio no sininho e a conta continua em aberto e em vermelho.
  * Pagar e conferir exigem erp.entries.manage e o condomínio no escopo; nada aqui muda valor, conta ou vencimento.
+ * - Fim de semana e feriado (ADR 0771): a conta que vence no sábado, domingo ou feriado aparece no próximo dia útil (a
+ *   guia de imposto, no anterior), com due_on = dia de pagar e shifted_from = vencimento gravado. Só fica atrasada
+ *   depois desse dia.
  * - Contas da Connect (ADR 0707): quem cuida de Minha empresa (erp.company_finance.manage e acesso a todos os
  *   condomínios) também vê as saídas da própria Connect (company_entries, ADR 0703) no dia do vencimento, com
  *   source "company" e id negativo, para não se confundir com as contas dos prédios. A baixa delas é em Minha empresa.
@@ -150,9 +153,16 @@ final class MyDayBills
               AND e.due_on BETWEEN :from AND :to
             ORDER BY e.due_on, c.name, e.description, e.id
             LIMIT " . self::LIMIT);
-        $stmt->execute(['from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d')]);
-        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
-        return array_merge(array_map(fn (array $row): array => $this->present($row, $today), $rows), $forecasts);
+        $stmt->execute(self::window($from, $to));
+        $shift = new WeekendShift($this->pdo);
+        $out = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+            $row = self::shifted($row, 'due_on', $shift->local((int)$row['condominium_id']));
+            if (self::within($row['due_on'], $from, $to)) {
+                $out[] = $this->present($row, $today) + WeekendShift::marks($row['original_due_on'], $row['due_on']);
+            }
+        }
+        return array_merge($out, $forecasts);
     }
 
     /**
@@ -183,10 +193,12 @@ final class MyDayBills
             }
             $missing = $generator->missing($ids, $competences);
         }
+        $shift = new WeekendShift($this->pdo);
         $out = [];
         foreach ($missing as $m) {
-            if ($m['due_on'] >= $from->format('Y-m-d') && $m['due_on'] <= $to->format('Y-m-d')) {
-                $out[] = self::presentForecast($m['template'], $m['competence'], $m['due_on'], $today);
+            $due = WeekendShift::billDay($m['due_on'], ($m['template']['payment_method'] ?? null) !== null ? (string)$m['template']['payment_method'] : null, $shift->local((int)$m['template']['condominium_id']));
+            if (self::within($due, $from, $to)) {
+                $out[] = self::presentForecast($m['template'], $m['competence'], $due, $today) + WeekendShift::marks($m['due_on'], $due);
             }
         }
         return $out;
@@ -239,6 +251,33 @@ final class MyDayBills
         ];
     }
 
+    /** Busca com folga de WeekendShift::MAX_DAYS dias dos dois lados: a conta do sábado aparece na segunda (ADR 0771). */
+    private static function window(DateTimeImmutable $from, DateTimeImmutable $to): array
+    {
+        $pad = WeekendShift::MAX_DAYS;
+        return ['from' => $from->modify("-{$pad} days")->format('Y-m-d'), 'to' => $to->modify("+{$pad} days")->format('Y-m-d')];
+    }
+
+    private static function within(string $date, DateTimeImmutable $from, DateTimeImmutable $to): bool
+    {
+        return $date >= $from->format('Y-m-d') && $date <= $to->format('Y-m-d');
+    }
+
+    /**
+     * Fim de semana e feriado (ADR 0771), regra pura: a conta aparece no dia em que é paga — no próximo dia útil, ou no
+     * anterior se for guia de imposto. original_due_on guarda o vencimento gravado, que nada aqui muda.
+     *
+     * @param array<string, mixed> $row @param list<string> $local feriados locais
+     * @return array<string, mixed>
+     */
+    public static function shifted(array $row, string $field, array $local = []): array
+    {
+        $original = (string)$row[$field];
+        $row['original_due_on'] = $original;
+        $row[$field] = WeekendShift::billDay($original, $row['payment_method'] !== null ? (string)$row['payment_method'] : null, $local);
+        return $row;
+    }
+
     /**
      * Saídas da Connect (company_entries) em aberto ou pagas com vencimento no intervalo. Gera antes, sem duplicar,
      * as contas fixas dos meses do intervalo (o mesmo que o painel de Minha empresa faz ao abrir).
@@ -257,8 +296,15 @@ final class MyDayBills
         $stmt = $this->pdo->prepare("SELECT id, competence, description, amount_cents, due_date, paid_on, payment_method, bill_id
             FROM company_entries WHERE direction = 'out' AND status IN ('open', 'paid') AND due_date BETWEEN :from AND :to
             ORDER BY due_date, description, id LIMIT " . self::LIMIT);
-        $stmt->execute(['from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d')]);
-        return array_map(static fn (array $row): array => self::presentCompany($row, $today), $stmt->fetchAll(PDO::FETCH_ASSOC) ?: []);
+        $stmt->execute(self::window($from, $to));
+        $out = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+            $row = self::shifted($row, 'due_date');   // a Connect fica em BH: feriados nacionais e dias sem banco
+            if (self::within($row['due_date'], $from, $to)) {
+                $out[] = self::presentCompany($row, $today) + WeekendShift::marks($row['original_due_on'], $row['due_date']);
+            }
+        }
+        return $out;
     }
 
     /**

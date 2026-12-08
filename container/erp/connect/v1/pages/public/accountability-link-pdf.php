@@ -68,13 +68,11 @@ $renderMonth = function (array $month) use ($brl, $date, $docUrl): void { ?>
     <meta charset="utf-8">
     <title><?= $this->e($title . ' · ' . ($condo['name'] ?? '')) ?></title>
     <style>
-        @page { margin: 14mm 12mm 18mm; }
+        @page { margin: 14mm 12mm <?= \Source\Support\Letterhead::BOTTOM_MARGIN_PX ?>px; }
         body { margin: 0; font-family: "DejaVu Sans", Arial, sans-serif; color: #121a31; font-size: 8.5pt; line-height: 1.4; }
         a { color: #066f3e; text-decoration: none; }
-        .top { width: 100%; border-collapse: collapse; background: #0d2e27; border-bottom: 4px solid #c5a131; }
-        .top td { padding: 12px 14px; color: #fff; vertical-align: middle; }
-        .top img { height: 40px; }
-        .top .tag { text-align: right; color: #f0d98a; font-size: 8pt; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; }
+        <?= \Source\Support\Letterhead::css() ?>
+        .tag { margin: 6px 0 0; color: #8a6d1c; font-size: 8pt; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; }
         h1 { margin: 14px 0 2px; font-size: 16pt; color: #0d2e27; }
         h2 { margin: 18px 0 6px; font-size: 13pt; color: #0d2e27; border-bottom: 2px solid #c5a131; padding-bottom: 3px; }
         .meta { margin: 1px 0; color: #65746d; }
@@ -103,10 +101,8 @@ $renderMonth = function (array $month) use ($brl, $date, $docUrl): void { ?>
     </style>
 </head>
 <body>
-<table class="top"><tr>
-    <td><?php if ($logo !== ''): ?><img src="<?= $logo ?>" alt="<?= $this->e($siteName) ?>"><?php else: ?><strong><?= $this->e($siteName) ?></strong><?php endif; ?></td>
-    <td class="tag">Prestação de contas</td>
-</tr></table>
+<?= \Source\Support\Letterhead::head() ?>
+<p class="tag">Prestação de contas</p>
 <h1><?= $this->e($title) ?></h1>
 <p class="meta"><strong><?= $this->e((string)($condo['name'] ?? '')) ?></strong><?php if (!empty($condo['legal_name'])): ?> · <?= $this->e((string)$condo['legal_name']) ?><?php endif; ?><?php if (!empty($condo['document'])): ?> · CNPJ <?= $this->e((string)$condo['document']) ?><?php endif; ?></p>
 <?php if (!empty($condo['address'])): ?><p class="meta"><?= $this->e((string)$condo['address']) ?></p><?php endif; ?>

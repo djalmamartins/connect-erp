@@ -7,7 +7,8 @@
  * @var array $doc AccountabilityDocument::build() @var bool $forPdf @var ?string $back @var array $issuer
  * @var string $logo @var string $today @var string $longToday @var callable $imageSrc
  */
-$num = static fn (int $cents): string => ($cents < 0 ? '-' : '') . number_format(abs($cents) / 100, 2, ',', '.');
+// ADR 0768: dinheiro sempre com "R$ " e à direita (classe .n); o resto à esquerda.
+$num = static fn (int $cents): string => \Source\Support\Erp\ReportMoney::brl($cents);
 $date = static fn (?string $d): string => is_string($d) && preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $d, $m) ? "{$m[3]}/{$m[2]}/{$m[1]}" : '';
 $condo = $doc['condominium'];
 $demo = $doc['demonstrative'];
@@ -15,8 +16,8 @@ $range = $date($doc['from']) . ' até ' . $date($doc['to']);
 $council = $doc['board']['council'];
 $head = function (string $title, ?string $subtitle = null, bool $first = false) use ($issuer, $logo, $today, $condo): string {
     $e = fn (string $t): string => $this->e($t);
-    return '<div class="sheet' . ($first ? '' : ' sheet--break') . '"><table class="issuer"><tr><td class="issuer__logo">' . ($logo !== '' ? '<img src="' . $logo . '" alt="Connect">' : '')
-        . '</td><td class="issuer__data"><strong>' . $e($issuer['name']) . '</strong><br>CNPJ: ' . $e($issuer['document']) . '<br>' . $e($issuer['address']) . '</td></tr></table>'
+    // Papel timbrado padrão (ADR 0754): logo, razão social e CNPJ; endereço e contatos no rodapé.
+    return '<div class="sheet' . ($first ? '' : ' sheet--break') . '">' . \Source\Support\Letterhead::head()
         . '<p class="today">' . $e($today) . '</p><p class="condo">' . $e((string)$condo['label']) . '</p>'
         . ($subtitle !== null ? '<p class="subtitle">' . $e($subtitle) . '</p>' : '') . '<h2 class="title">' . $e($title) . '</h2>';
 };
@@ -30,16 +31,12 @@ $head = function (string $title, ?string $subtitle = null, bool $first = false) 
     <title>Prestação de contas · <?= $this->e((string)$condo['name']) ?> · <?= $this->e($doc['period']) ?></title>
     <style>
         /* A4 retrato ("de comprido", ADR 0652): o dompdf usa setPaper; o size vale para o Imprimir do navegador. */
-        @page { size: A4 portrait; margin: 26px 28px 40px; }
+        @page { size: A4 portrait; margin: 26px 28px <?= \Source\Support\Letterhead::BOTTOM_MARGIN_PX ?>px; }
         * { box-sizing: border-box; }
         body { margin: 0; font-family: "DejaVu Sans", Arial, sans-serif; color: #1f2a24; font-size: 8.5pt; line-height: 1.4; background: <?= $forPdf ? '#fff' : '#eef2f0' ?>; }
         .sheet { background: #fff; <?= $forPdf ? '' : 'max-width: 794px; margin: 16px auto; padding: 28px; border: 1px solid #dfe5e2;' ?> }
         .sheet--break { page-break-before: always; }
-        .issuer { width: 100%; border-collapse: collapse; }
-        .issuer td { vertical-align: top; padding: 0; }
-        .issuer__logo img { height: 36px; }
-        .issuer__data { text-align: right; font-size: 8pt; line-height: 1.5; }
-        .issuer__data strong { font-size: 9.5pt; }
+        <?= \Source\Support\Letterhead::css() ?>
         .today { text-align: right; margin: 8px 0 2px; }
         .condo { text-align: center; font-weight: bold; font-size: 9.5pt; margin: 2px 0; }
         .subtitle { text-align: center; margin: 2px 0; }
@@ -58,6 +55,8 @@ $head = function (string $title, ?string $subtitle = null, bool $first = false) 
         .grid thead th { border-bottom: 1px solid #9aa59f; font-weight: bold; }
         .grid td { border-bottom: 1px solid #edf0ee; }
         .grid .n { text-align: right; white-space: nowrap; }
+        .statement { margin-bottom: 18px; page-break-inside: auto; }
+        .statement__name { margin: 0 0 4px; font-size: 9.5pt; }
         .grid .sec td { font-weight: bold; background: #f3f6f5; }
         .grid .grp td { font-weight: bold; padding-left: 14px; }
         .grid .acc td { padding-left: 26px; }
@@ -69,7 +68,6 @@ $head = function (string $title, ?string $subtitle = null, bool $first = false) 
         .grid .tot--all td { background: #c9e1d3; border-top: 1px solid #0b3d2e; }
         .grid .grp td { background: #fafcfb; }
         .grid--lines th, .grid--lines td { padding: 4px 4px; font-size: 7.8pt; }
-        .grid .tot td:first-child { padding-left: 14px; }
         .note { color: #5d6b63; font-size: 7.5pt; margin-top: 6px; }
         .centered { text-align: center; font-weight: bold; margin: 18px 0 6px; }
         .proof { text-align: center; margin: 10px 0; page-break-inside: avoid; }
@@ -153,7 +151,7 @@ $head = function (string $title, ?string $subtitle = null, bool $first = false) 
                 <?php endforeach; ?>
                 <tr class="tot"><td colspan="2">Total Grupo</td><td class="n"><?= $num($group['total_cents']) ?></td></tr>
             <?php endforeach; ?>
-            <tr class="tot tot--all"><td colspan="2" style="padding-left:6px">Total Geral</td><td class="n"><?= $num($section['total_cents']) ?></td></tr>
+            <tr class="tot tot--all"><td colspan="2">Total Geral</td><td class="n"><?= $num($section['total_cents']) ?></td></tr>
         <?php endforeach; ?>
         </tbody>
     </table>
@@ -183,7 +181,7 @@ $head = function (string $title, ?string $subtitle = null, bool $first = false) 
 
 <?= $head('Relatório de lançamentos de ' . $range) ?>
     <table class="grid grid--lines">
-        <thead><tr><th>Data</th><th>Tipo</th><th>Lançamento</th><th class="n">Valor (R$)</th><th class="n">Sobras de Rateio (R$)</th><th class="n">Fundo de Reserva (R$)</th></tr></thead>
+        <thead><tr><th>Data</th><th>Tipo</th><th>Lançamento</th><th class="n">Valor</th><th class="n">Sobras de Rateio</th><th class="n">Fundo de Reserva</th></tr></thead>
         <tbody>
         <?php foreach ($doc['expenses'] as $k => $line): ?>
             <tr<?= $k % 2 === 1 ? ' class="z"' : '' ?>><td class="nw"><?= $date($line['paid_on']) ?></td><td>Despesa</td><td><?= $this->e((string)$line['description']) ?></td><td class="n"><?= $num((int)$line['amount_cents']) ?></td>
@@ -209,7 +207,7 @@ $head = function (string $title, ?string $subtitle = null, bool $first = false) 
                 <img src="<?= $src ?>" alt="<?= $this->e((string)$annex['original_name']) ?>">
                 <p><?= $this->e((string)$annex['kind_label']) ?> · <?= $this->e((string)$annex['original_name']) ?></p>
             <?php elseif ($forPdf): ?>
-                <p><?= $this->e((string)$annex['kind_label']) ?> · <?= $this->e((string)$annex['original_name']) ?>: <?= $placement === 'blocked' ? 'bloqueado pelo antivírus' : ($placement === 'missing' ? 'arquivo não encontrado' : ($placement === 'merge' ? 'em PDF, nas páginas a seguir' : 'em PDF, no pacote do livro caixa')) ?>.</p>
+                <p><?= $this->e((string)$annex['kind_label']) ?> · <?= $this->e((string)$annex['original_name']) ?>: <?= $placement === 'blocked' ? 'bloqueado pelo antivírus' : ($placement === 'missing' ? 'arquivo não encontrado' : ($placement === 'merge' ? 'nas páginas a seguir' : 'em PDF, no pacote do livro caixa')) ?>.</p>
             <?php else: ?>
                 <p><a href="<?= $this->e(erp_url('/financeiro/lancamentos/' . (int)$line['entry_id'] . '/anexos/' . (int)$annex['id'])) ?>" target="_blank" rel="noopener"><?= $this->e((string)$annex['kind_label']) ?> · <?= $this->e((string)$annex['original_name']) ?></a></p>
             <?php endif; ?>
@@ -219,5 +217,34 @@ $head = function (string $title, ?string $subtitle = null, bool $first = false) 
     <?php if ($forPdf): ?><div data-annex-anchor="<?= (int)$line['seq'] ?>" style="height:1px"></div><?php endif; ?>
 </div>
 <?php endforeach; ?>
+
+<?php // ADR 0756: extrato bancário do mês no fim (pedido do Djalma, 04/12/2026), uma tabela por conta. ?>
+<?php if (($doc['bank_statements'] ?? []) !== []): ?>
+<?= $head('Extrato bancário de ' . $range) ?>
+    <?php foreach ($doc['bank_statements'] as $statement): ?>
+        <div class="statement">
+            <p class="statement__name"><strong><?= $this->e((string)$statement['name']) ?></strong><?= $statement['number'] !== '' ? ' · ' . $this->e((string)$statement['number']) : '' ?></p>
+            <?php if ($statement['source'] === 'ledger'): ?>
+                <p class="note">Extrato do banco não importado para este mês: abaixo, os movimentos lançados nesta conta.</p>
+            <?php endif; ?>
+            <table class="grid grid--lines">
+                <thead><tr><th>Data</th><th>Histórico</th><th class="n">Crédito</th><th class="n">Débito</th><th class="n">Saldo</th></tr></thead>
+                <tbody>
+                    <tr><td></td><td>Saldo anterior</td><td class="n"></td><td class="n"></td><td class="n"><?= $num((int)$statement['opening_cents']) ?></td></tr>
+                    <?php foreach ($statement['rows'] as $k => $row): $amount = (int)$row['amount_cents']; ?>
+                        <tr<?= $k % 2 === 0 ? ' class="z"' : '' ?>><td class="nw"><?= $date((string)$row['on_date']) ?></td><td><?= $this->e((string)$row['description']) ?></td>
+                            <td class="n"><?= $amount > 0 ? $num($amount) : '' ?></td><td class="n"><?= $amount < 0 ? $num(-$amount) : '' ?></td><td class="n"><?= $num((int)$row['balance_cents']) ?></td></tr>
+                    <?php endforeach; ?>
+                    <?php if ($statement['rows'] === []): ?><tr><td colspan="5" class="note">Sem movimento no mês.</td></tr><?php endif; ?>
+                    <tr class="tot tot--all"><td colspan="2">Saldo final</td><td class="n"><?= $num((int)$statement['in_cents']) ?></td><td class="n"><?= $num((int)$statement['out_cents']) ?></td><td class="n"><?= $num((int)$statement['closing_cents']) ?></td></tr>
+                </tbody>
+            </table>
+            <?php if ((int)$statement['difference_cents'] !== 0): ?>
+                <p class="note">Diferença de <?= $num((int)$statement['difference_cents']) ?> entre o saldo final do extrato e o saldo do livro caixa: confira a conciliação desta conta.</p>
+            <?php endif; ?>
+        </div>
+    <?php endforeach; ?>
+</div>
+<?php endif; ?>
 </body>
 </html>

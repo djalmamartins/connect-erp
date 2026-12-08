@@ -35,6 +35,13 @@ use Source\Support\Audit;
  * - Visitas da quinzena (ADR 0689): o tipo Visita, marcado à mão ou em lote pelo VisitCycle.
  * - Contas da semana (ADR 0706): contas a pagar dos condomínios de que a pessoa cuida do financeiro, no dia do
  *   vencimento (MyDayBills); a vencida e não paga entra no que ficou para trás.
+ * - Manutenções agendadas (ADR 0750): as do cadastro de Manutenções, para toda a equipe, no dia da data prevista
+ *   (MyDayMaintenances); a que passou da data sem conclusão entra no que ficou para trás de todos.
+ * - Rotinas automáticas por papel (ADR 0758): folha, prestação de contas, boletos e leituras do dia 28, conferir as
+ *   baixas, marcos de atraso, reservas, encomendas, visitantes, convites, seguro, contratos, mandato e o sistema, cada
+ *   papel com a sua parte (MyDayRoutines). A rotina da pessoa que passou do prazo entra no que ficou para trás dela; as
+ *   que ela só acompanha aparecem marcadas "Acompanhar". Gerente e Administrador global veem também o que ficou para
+ *   trás de cada pessoa da equipe (team_late).
  *
  * Cada pessoa vê o próprio dia; ver o de outra pessoa ou marcar compromisso para ela exige erp.myday.team.
  * Nada aqui muda chamado, vistoria ou checklist: cada linha leva à tela que resolve.
@@ -52,6 +59,8 @@ final class MyDay
     /** Quem atende chamados do SAC vê os que estão sem responsável (ADR 0631/0658). */
     public const SUPPORT = 'support.manage';
     private const UNASSIGNED_LIMIT = 50;
+    /** Quantos itens de cada pessoa aparecem no "ficou para trás da equipe" (ADR 0758). */
+    public const TEAM_LATE_ITEMS = 5;
 
     private PDO $pdo;
     private CondominiumScope $scope;
@@ -126,20 +135,30 @@ final class MyDay
         $billService = new MyDayBills($this->pdo, $this->scope);
         $allBills = $billService->between($owner, min($weekStart, $stripStart), max($weekEnd, $stripEnd), $today);
         $overdue = $this->withBills($overdue, $billService->overdue($owner, $today));
+        $maintenanceService = new MyDayMaintenances($this->pdo, $this->scope);
+        $allMaintenances = $maintenanceService->between($owner, min($weekStart, $stripStart), max($weekEnd, $stripEnd), $today);
+        $overdue = $this->withMaintenances($overdue, $maintenanceService->overdue($owner, $today));
+        $routineService = new MyDayRoutines($this->pdo, $this->scope);
+        $allRoutines = $routineService->between($owner, $today, max($weekEnd, $stripEnd, $today));
+        $overdue = $this->withRoutines($overdue, array_values(array_filter($allRoutines, static fn(array $r): bool => $r['overdue'] && $r['mode'] === 'own')));
+        $overdue = $this->withResponsible($overdue, $owner);
 
         $dayKey = $date->format('Y-m-d');
+        $dayRoutines = array_values(array_filter($allRoutines, static fn(array $r): bool => MyDayRoutines::showsOn($r, $dayKey, $today->format('Y-m-d'))));
         $dayEvents = array_values(array_filter($events, static fn(array $e): bool => substr($e['starts_at'], 0, 10) === $dayKey));
         $dayVisits = array_values(array_filter($visits, static fn(array $v): bool => $v['due_on'] === $dayKey || ($dayKey === $today->format('Y-m-d') && $v['overdue'])));
         $dayDeadlines = array_values(array_filter($tickets, static fn(array $t): bool => $t['due_on'] === $dayKey && in_array($t['status'], self::OPEN, true)));
 
         $lateByDay = array_count_values(array_column($overdue, 'due_on'));
-        $dayInfo = static function (DateTimeImmutable $d) use ($allEvents, $visits, $tickets, $today, $dayKey, $lateByDay, $overdue, $allBills): array {
+        $dayInfo = static function (DateTimeImmutable $d) use ($allEvents, $visits, $tickets, $today, $dayKey, $lateByDay, $overdue, $allBills, $allMaintenances, $allRoutines): array {
             $key = $d->format('Y-m-d');
             $isToday = $key === $today->format('Y-m-d');
             $count = count(array_filter($allEvents, static fn(array $e): bool => substr($e['starts_at'], 0, 10) === $key && $e['status'] !== 'cancelled'))
                 + count(array_filter($visits, static fn(array $v): bool => $v['due_on'] === $key))
                 + count(array_filter($tickets, static fn(array $t): bool => $t['due_on'] === $key && in_array($t['status'], self::OPEN, true)))
-                + count(array_filter($allBills, static fn(array $b): bool => $b['due_on'] === $key && $b['paid_on'] === null));
+                + count(array_filter($allBills, static fn(array $b): bool => $b['due_on'] === $key && $b['paid_on'] === null))
+                + count(array_filter($allMaintenances, static fn(array $m): bool => $m['planned_on'] === $key && !$m['done']))
+                + count(array_filter($allRoutines, static fn(array $r): bool => $r['due_on'] === $key && !$r['done'] && $r['mode'] === 'own'));
             return ['date' => $key, 'weekday' => self::weekday($d), 'day' => (int)$d->format('j'), 'count' => $count,
                 'today' => $isToday, 'selected' => $key === $dayKey,
                 // Vermelho no círculo: o que daquele dia ficou para trás; hoje mostra quantos foram levados para ele.
@@ -155,6 +174,8 @@ final class MyDay
         $scheduled = array_filter($dayEvents, static fn(array $e): bool => $e['status'] !== 'cancelled');
         $minutes = array_sum(array_map(static fn(array $e): int => $e['minutes'], $scheduled));
         $weekBills = array_values(array_filter($allBills, static fn(array $b): bool => $b['due_on'] >= $weekStart->format('Y-m-d') && $b['due_on'] <= $weekEnd->format('Y-m-d')));
+        $weekRoutines = array_values(array_filter($allRoutines, static fn(array $r): bool => $r['due_on'] >= $weekStart->format('Y-m-d') && $r['due_on'] <= $weekEnd->format('Y-m-d')));
+        $weekMaintenances = array_values(array_filter($allMaintenances, static fn(array $m): bool => $m['planned_on'] >= $weekStart->format('Y-m-d') && $m['planned_on'] <= $weekEnd->format('Y-m-d')));
         $weekVisits = array_values(array_filter($visits, static fn(array $v): bool => $v['due_on'] >= $weekStart->format('Y-m-d') && $v['due_on'] <= $weekEnd->format('Y-m-d') || $v['overdue']));
 
         return [
@@ -173,6 +194,9 @@ final class MyDay
                 'week_visits' => count($weekVisits),
                 'week_condominiums' => count(array_unique(array_column($weekVisits, 'condominium_id'))),
                 'week_bills' => MyDayBills::summary($weekBills),
+                'week_maintenances' => MyDayMaintenances::summary($weekMaintenances),
+                'routines' => MyDayRoutines::summary($dayRoutines),
+                'week_routines' => MyDayRoutines::summary($weekRoutines),
             ],
             'week' => $week,
             'strip' => $strip,
@@ -182,6 +206,11 @@ final class MyDay
             'day_deadlines' => $dayDeadlines,
             'day_bills' => array_values(array_filter($allBills, static fn(array $b): bool => $b['due_on'] === $dayKey)),
             'bills' => $weekBills,
+            'day_maintenances' => array_values(array_filter($allMaintenances, static fn(array $m): bool => $m['planned_on'] === $dayKey)),
+            'maintenances' => $weekMaintenances,
+            'day_routines' => $dayRoutines,
+            'routines' => $weekRoutines,
+            'team_late' => $dayKey === $today->format('Y-m-d') ? $this->teamLate($owner, $today) : [],
             'to_schedule' => $toSchedule,
             'waiting' => $waiting,
             'visits' => $visits,
@@ -204,7 +233,79 @@ final class MyDay
         $items = $this->overdueItems($userId, $today, $this->tickets($userId, $today),
             $this->visits($userId, $today, $today), $this->deadlines($userId, $today));
         $items = $this->withBills($items, (new MyDayBills($this->pdo, $this->scope))->overdue($owner, $today));
+        $items = $this->withMaintenances($items, (new MyDayMaintenances($this->pdo, $this->scope))->overdue($owner, $today));
+        $items = $this->withRoutines($items, (new MyDayRoutines($this->pdo, $this->scope))->overdue($owner, $today));
+        $items = $this->withResponsible($items, $owner);
         return ['count' => count($items), 'oldest' => $items[0]['due_on'] ?? null, 'items' => $items];
+    }
+
+    /**
+     * Quem está com cada item do que ficou para trás (ADR 0772): a própria pessoa do Meu Dia (o item está na lista dela
+     * porque é dela), menos a manutenção, que é da equipe toda e mostra quem agendou. responsible.photo é a miniatura
+     * da foto do perfil (Avatar) ou null (o ERP e o app mostram as iniciais).
+     *
+     * @param list<array<string, mixed>> $items
+     * @return list<array<string, mixed>>
+     */
+    private function withResponsible(array $items, User $owner): array
+    {
+        $ownerId = (int)$owner->id;
+        $ownerName = self::name($owner);
+        $ids = [$ownerId];
+        foreach ($items as $i) {
+            if (($i['kind'] ?? '') === 'maintenance' && !empty($i['responsible_id'])) {
+                $ids[] = (int)$i['responsible_id'];
+            }
+        }
+        \Source\Support\Avatar::preload($ids);
+        foreach ($items as $k => $i) {
+            $maintenance = ($i['kind'] ?? '') === 'maintenance';
+            $id = $maintenance ? (!empty($i['responsible_id']) ? (int)$i['responsible_id'] : null) : $ownerId;
+            $name = $maintenance ? ($id !== null ? (string)($i['responsible_name'] ?? ('#' . $id)) : 'Equipe') : $ownerName;
+            $items[$k]['responsible'] = ['id' => $id, 'name' => $name, 'role' => $maintenance ? 'Agendou' : 'Responsável',
+                'initials' => \Source\Support\Avatar::initials($name), 'photo' => \Source\Support\Avatar::url($id)];
+            unset($items[$k]['responsible_id'], $items[$k]['responsible_name']);
+        }
+        return $items;
+    }
+
+    /**
+     * O que ficou para trás de cada pessoa da equipe (ADR 0758), para quem tem o Administrativo como área dele (Gerente e
+     * Administrador global): "sempre que ficar uma tarefa para trás, o gerente tem que ver que não foi feito".
+     * Só pessoas com algo atrasado, da mais atrasada para a menos; até TEAM_LATE_ITEMS itens de cada uma.
+     *
+     * @return list<array{person_id:int, name:string, count:int, oldest:?string, items:list<array<string, mixed>>}>
+     */
+    public function teamLate(User $viewer, ?DateTimeImmutable $today = null): array
+    {
+        $today = ($today ?? new DateTimeImmutable('today'))->setTime(0, 0);
+        $routines = new MyDayRoutines($this->pdo, $this->scope);
+        if (!in_array('administrative', $routines->areasOf($viewer)['own'], true)) {
+            return [];
+        }
+        $allowed = array_flip($this->scope->allowedIds($viewer));
+        $global = $this->scope->hasGlobalAccess($viewer);
+        $out = [];
+        foreach ($this->team() as $member) {
+            if ($member['id'] === (int)$viewer->id) {
+                continue;
+            }
+            $person = (new User())->findById($member['id']);
+            if ($person === null || !Access::can('erp.access', $person)) {
+                continue;
+            }
+            // Só o que é de condomínio do acesso de quem vê (sem condomínio: tarefa interna, entra).
+            $items = array_values(array_filter($this->overdue($person, $today)['items'],
+                static fn(array $i): bool => $global || ($i['condominium_id'] ?? null) === null || isset($allowed[(int)$i['condominium_id']])));
+            if ($items === []) {
+                continue;
+            }
+            $out[] = ['person_id' => $member['id'], 'name' => $member['name'], 'count' => count($items), 'oldest' => $items[0]['due_on'],
+                'initials' => \Source\Support\Avatar::initials($member['name']), 'photo' => \Source\Support\Avatar::url($member['id']),
+                'items' => array_slice($items, 0, self::TEAM_LATE_ITEMS)];
+        }
+        usort($out, static fn(array $a, array $b): int => [$a['oldest'], -$a['count'], $a['name']] <=> [$b['oldest'], -$b['count'], $b['name']]);
+        return $out;
     }
 
     /**
@@ -278,7 +379,7 @@ final class MyDay
      * Com repetição, id é a primeira ocorrência e recurrence_id a regra.
      *
      * @param array<string, mixed> $input
-     * @return array{id:int, recurrence_id:?int, created:int}
+     * @return array{id:int, recurrence_id:?int, created:int, date?:string, shifted_from?:?string}
      * @throws MyDayError
      */
     public function create(User $viewer, array $input, ?DateTimeImmutable $today = null): array
@@ -350,15 +451,23 @@ final class MyDay
             ], $rule, $today);
             return ['id' => (int)$made['first_event_id'], 'recurrence_id' => $made['recurrence_id'], 'created' => $made['created']];
         }
-        $this->pdo->prepare('INSERT INTO studio_calendar_events (title, description, starts_at, ends_at, type, status, assigned_to, condominium_id, ticket_id, created_by)
-            VALUES (?, ?, ?, ?, ?, \'scheduled\', ?, ?, ?, ?)')->execute([
+        // Fim de semana e feriado (ADR 0771): resolve no dia útil anterior e guarda o dia original.
+        $original = $day;
+        $before = WeekendShift::taskDay($day, (new WeekendShift($this->pdo))->local($condominiumId));
+        if ($before >= $today->format('Y-m-d')) {   // a sexta que já passou não serve: fica no dia escolhido
+            $day = $before;
+        }
+        $stored = WeekendShift::stored($this->pdo);
+        $this->pdo->prepare('INSERT INTO studio_calendar_events (title, description, starts_at, ends_at, type, status, assigned_to, condominium_id, ticket_id, '
+            . ($stored ? 'shifted_from, ' : '') . 'created_by)
+            VALUES (?, ?, ?, ?, ?, \'scheduled\', ?, ?, ?, ' . ($stored ? '?, ' : '') . '?)')->execute(array_merge([
             $title, $text('description', 2000) ?: null, "{$day} {$start}:00", $end !== null ? "{$day} {$end}:00" : null, $type,
-            $assignee, $condominiumId, $ticketId, (int)$viewer->id,
-        ]);
+            $assignee, $condominiumId, $ticketId], $stored ? [$original !== $day ? $original : null] : [], [(int)$viewer->id,
+        ]));
         $id = (int)$this->pdo->lastInsertId();
         Audit::record('create', 'studio_calendar_events', $id, null, ['title' => $title, 'starts_at' => "{$day} {$start}:00",
-            'assigned_to' => $assignee, 'condominium_id' => $condominiumId, 'ticket_id' => $ticketId]);
-        return ['id' => $id, 'recurrence_id' => null, 'created' => 1];
+            'assigned_to' => $assignee, 'condominium_id' => $condominiumId, 'ticket_id' => $ticketId, 'shifted_from' => $original !== $day ? $original : null]);
+        return ['id' => $id, 'recurrence_id' => null, 'created' => 1, 'date' => $day, 'shifted_from' => $original !== $day ? $original : null];
     }
 
     /**
@@ -437,6 +546,31 @@ final class MyDay
         return ['starts_at' => $startsAt, 'ends_at' => $endsAt];
     }
 
+    /**
+     * Passar para o próximo dia útil (ADR 0771): a tarefa que caía no sábado, domingo ou feriado e foi para o dia útil
+     * anterior vai para o primeiro dia útil depois do dia original (a segunda), no mesmo horário. Mesmas regras do moveEvent.
+     *
+     * @return array{starts_at: string, ends_at: ?string}
+     * @throws MyDayError
+     */
+    public function pushForward(User $viewer, int $eventId): array
+    {
+        $stmt = $this->pdo->prepare('SELECT id, starts_at, ends_at, ' . (WeekendShift::stored($this->pdo) ? 'shifted_from' : 'NULL AS shifted_from') . ', condominium_id, assigned_to, created_by FROM studio_calendar_events WHERE id = ?');
+        $stmt->execute([$eventId]);
+        $event = $stmt->fetch(PDO::FETCH_ASSOC);
+        $mine = is_array($event) && in_array((int)$viewer->id, [(int)$event['assigned_to'], (int)$event['created_by']], true);
+        if (!is_array($event) || (!$mine && !$this->canSeeTeam($viewer))) {
+            throw new MyDayError('event', 'Compromisso não encontrado.', 404);
+        }
+        if ($event['shifted_from'] === null) {
+            throw MyDayError::invalid(['date' => 'Este compromisso não caía no fim de semana nem em feriado. Use Adiar para mudar o dia.']);
+        }
+        $local = (new WeekendShift($this->pdo))->local($event['condominium_id'] !== null ? (int)$event['condominium_id'] : null);
+        $date = WeekendShift::nextBusinessDay((string)$event['shifted_from'], $local);
+        $end = $event['ends_at'] !== null ? date('H:i', (int)strtotime((string)$event['ends_at'])) : '';
+        return $this->moveEvent($viewer, $eventId, ['date' => $date, 'start' => date('H:i', (int)strtotime((string)$event['starts_at'])), 'end' => $end]);
+    }
+
     /* ---------------------------------------------------------------- consultas */
 
     /** @return list<array<string, mixed>> */
@@ -444,7 +578,7 @@ final class MyDay
     {
         $todayKey = $today->format('Y-m-d');
         $stmt = $this->pdo->prepare("SELECT e.id, e.title, e.description, e.starts_at, e.ends_at, e.type, e.status, e.condominium_id, e.ticket_id,
-                e.recurrence_id, c.name AS condominium, t.protocol, t.status AS ticket_status
+                e.recurrence_id, " . (WeekendShift::stored($this->pdo) ? 'e.shifted_from' : 'NULL AS shifted_from') . ", c.name AS condominium, t.protocol, t.status AS ticket_status
             FROM studio_calendar_events e
             LEFT JOIN condominiums c ON c.id = e.condominium_id
             LEFT JOIN studio_support_tickets t ON t.id = e.ticket_id
@@ -454,7 +588,8 @@ final class MyDay
         $stmt->execute(['user' => $userId, 'creator' => $userId, 'from' => $from->format('Y-m-d 00:00:00'), 'to' => $to->modify('+1 day')->format('Y-m-d 00:00:00')]);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
         $labels = (new MyDayRecurrence($this->pdo))->labels(array_column($rows, 'recurrence_id'));
-        return array_map(static function (array $e) use ($todayKey, $labels): array {
+        $shift = new WeekendShift($this->pdo);
+        return array_map(static function (array $e) use ($todayKey, $labels, $shift): array {
             $start = strtotime((string)$e['starts_at']);
             $end = $e['ends_at'] !== null ? strtotime((string)$e['ends_at']) : null;
             return [
@@ -467,6 +602,10 @@ final class MyDay
                 'ticket_id' => $e['ticket_id'] !== null ? (int)$e['ticket_id'] : null, 'protocol' => $e['protocol'] !== null ? (string)$e['protocol'] : null,
                 'recurrence_id' => $e['recurrence_id'] !== null ? (int)$e['recurrence_id'] : null,
                 'repeat_label' => $e['recurrence_id'] !== null ? ($labels[(int)$e['recurrence_id']] ?? null) : null,
+                // Fim de semana e feriado (ADR 0771): "Era sáb 12/12"; can_push_forward = pode passar para o próximo dia útil.
+                ...WeekendShift::marks($e['shifted_from'] !== null ? (string)$e['shifted_from'] : null, substr((string)$e['starts_at'], 0, 10)),
+                'can_push_forward' => $e['shifted_from'] !== null && $e['status'] === 'scheduled' && substr((string)$e['starts_at'], 0, 10) <= (string)$e['shifted_from'],
+                'push_to' => $e['shifted_from'] !== null ? WeekendShift::nextBusinessDay((string)$e['shifted_from'], $shift->local($e['condominium_id'] !== null ? (int)$e['condominium_id'] : null)) : null,
                 // Ficou para trás (ADR 0658): dia passou, não foi concluído nem cancelado e o chamado dele não foi resolvido.
                 'overdue' => $e['status'] === 'scheduled' && substr((string)$e['starts_at'], 0, 10) < $todayKey
                     && !in_array((string)($e['ticket_status'] ?? ''), self::CLOSED, true),
@@ -553,6 +692,48 @@ final class MyDay
                 'amount_pending' => $b['amount_pending']];
         }
         usort($items, static fn(array $a, array $b): int => [$a['due_on'], (string)$a['time'], $a['kind'], $a['id']] <=> [$b['due_on'], (string)$b['time'], $b['kind'], $b['id']]);
+        return $items;
+    }
+
+    /**
+     * Junta as manutenções que passaram da data sem conclusão (ADR 0750) ao que ficou para trás, na mesma ordem.
+     *
+     * @param list<array<string, mixed>> $items @param list<array<string, mixed>> $maintenances
+     * @return list<array<string, mixed>>
+     */
+    private function withMaintenances(array $items, array $maintenances): array
+    {
+        if ($maintenances === []) {
+            return $items;
+        }
+        foreach ($maintenances as $m) {
+            $items[] = ['kind' => 'maintenance', 'id' => $m['id'], 'title' => $m['service'], 'due_on' => $m['planned_on'], 'days_late' => max(1, $m['days_late']),
+                'time' => null, 'condominium_id' => $m['condominium_id'], 'condominium' => $m['condominium'], 'ticket_id' => null, 'protocol' => null,
+                'status' => $m['status'], 'supplier' => $m['supplier'], 'frequency_label' => $m['frequency_label'], 'link' => $m['link'],
+                'responsible_id' => $m['responsible_id'] ?? null, 'responsible_name' => $m['responsible_name'] ?? null];
+        }
+        usort($items, static fn(array $a, array $b): int => [$a['due_on'], (string)$a['time'], $a['kind'], $a['id']] <=> [$b['due_on'], (string)$b['time'], $b['kind'], $b['id']]);
+        return $items;
+    }
+
+    /**
+     * Junta as rotinas da própria pessoa que passaram do prazo (ADR 0758) ao que ficou para trás, na mesma ordem.
+     *
+     * @param list<array<string, mixed>> $items @param list<array<string, mixed>> $routines
+     * @return list<array<string, mixed>>
+     */
+    private function withRoutines(array $items, array $routines): array
+    {
+        if ($routines === []) {
+            return $items;
+        }
+        foreach ($routines as $r) {
+            $items[] = ['kind' => 'routine', 'id' => 0, 'title' => $r['title'], 'due_on' => $r['due_on'], 'days_late' => max(1, $r['days_late']),
+                'time' => null, 'condominium_id' => $r['condominium_id'], 'condominium' => $r['condominium'], 'ticket_id' => null, 'protocol' => null,
+                'status' => 'open', 'key' => $r['key'], 'routine' => $r['routine'], 'period' => $r['period'], 'area' => $r['area'],
+                'area_label' => $r['area_label'], 'detail' => $r['detail'], 'can_check' => $r['can_check'], 'link' => $r['link']];
+        }
+        usort($items, static fn(array $a, array $b): int => [$a['due_on'], (string)$a['time'], $a['kind'], $a['id'], $a['key'] ?? ''] <=> [$b['due_on'], (string)$b['time'], $b['kind'], $b['id'], $b['key'] ?? '']);
         return $items;
     }
 

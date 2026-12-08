@@ -6,11 +6,11 @@ interno** (decisão do Djalma, 28/11/2026): o registro no INPI e a assinatura IC
 
 ## Como funciona
 
-1. O gestor gera um código de 6 números em **Agenda > Equipe > Ponto dos funcionários** no ERP (vale 24 horas, uma vez).
+1. O gestor gera um código de 6 números em **SAC > Equipe > Ponto dos funcionários** no ERP (vale 24 horas, uma vez).
 2. No app, a pessoa digita o CPF e o código. O celular recebe um token (o banco guarda só o sha256). Um celular por
    pessoa: ativar outro desliga o anterior.
 3. **Bater o ponto**: o celular pede Face ID, digital ou a senha do aparelho (a biometria não sai do celular), lê o
-   GPS e manda. O servidor aceita só no local de trabalho (raio do prédio + folga de até 30 m) e recusa local falso
+   GPS e manda. O servidor aceita só no local de trabalho (30 m do prédio ou do escritório + folga de até 30 m pela precisão do GPS, ADR 0798) e recusa local falso
    (`mocked` do Android), GPS com precisão pior que 100 m e marcação longe. Recusa vira tentativa (90 dias).
 4. **QR code da portaria**: quando o GPS falha dentro do prédio. Só vale a até 300 m do prédio.
 5. **Sem internet**: a marcação fica no celular com a hora do aparelho e vai sozinha depois (até 7 dias). O
@@ -38,3 +38,11 @@ O prédio precisa ter o ponto no mapa (o mesmo da vistoria) para aceitar marcaç
 npm test        # regras do local, da fila sem internet e das horas
 npm run typecheck
 ```
+
+## No simulador do Mac (sem Expo Go)
+
+`bash tools/apps/simulador.sh ponto` abre este app no Simulador do iPhone (precisa do Xcode; `--android` usa o emulador do Android Studio). `bash tools/apps/simulador.sh todos` instala os seis apps. Detalhes no ADR 0763.
+
+## Todos os apps no Expo Go de uma vez
+
+`bash tools/apps/expo-go-todos.sh` liga os seis apps (ou só os escolhidos, por exemplo `bash tools/apps/expo-go-todos.sh sac ponto`) e abre uma página com o QR de cada um; no celular, a página tem o botão Abrir no Expo Go para trocar de app. Detalhes no ADR 0789.

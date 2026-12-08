@@ -20,7 +20,7 @@ Toda página ou funcionalidade nova do ERP entra na base de conhecimento **no me
 3. Declare os prints com blocos `tela` (abaixo) e gere: `bash tools/help/prints.sh --only <slug>` no Mac, ou
    `node tools/help/shots.mjs --only <slug>` com um servidor local apontando para um banco `*_test`.
 4. `php tools/help.php check` (sem `--sem-prints`) precisa passar. Confira os JPEGs antes do commit.
-5. Depois do merge, `php tools/help.php sync` publica no banco (o `tools/testar-main.sh` já faz isso).
+5. Depois do merge, `docker compose exec -T app php tools/help.php sync` publica no banco (no Mac, o PHP fora do container não acha o banco `db`; o `tools/testar-main.sh` já faz isso).
 
 ## Reescrever o passo a passo a partir das telas
 

@@ -146,6 +146,8 @@ final class Definitions
                     'apportion_percent' => ['label' => 'Percentual definido no rateio (%)', 'type' => 'decimal', 'scale' => 4, 'min' => 0, 'max_value' => 100, 'span' => 3,
                         'hint' => 'Só para a fatura rateada pelo percentual definido; os das unidades somam 100%'],
                     'cib' => ['label' => 'Código CIB', 'type' => 'cib', 'span' => 3, 'search' => true, 'hint' => 'Cadastro Imobiliário Brasileiro (CPF do imóvel): 7 caracteres e o dígito'],
+                    // Inscrição do IPTU (ADR 0764): vai na nota fiscal do condomínio, no grupo do imóvel, junto com o CIB.
+                    'iptu_registration' => ['label' => 'Inscrição do IPTU', 'type' => 'text', 'max' => 30, 'span' => 3, 'search' => true, 'hint' => 'Inscrição imobiliária da prefeitura (no carnê do IPTU)'],
                     // Revisão de 15/11 (ADR 0310): marca da equipe; 'shown' troca o Sim/Não por Vazia/Ocupada na lista.
                     'is_vacant' => ['label' => 'Unidade vazia', 'type' => 'bool', 'span' => 6, 'list' => true, 'list_label' => 'Ocupação', 'shown' => ['Ocupada', 'Vazia'],
                         'hint' => 'Marque quando ninguém mora na unidade (sem proprietário residente nem inquilino).'],
@@ -652,6 +654,8 @@ final class Definitions
                 'requires' => [['field' => 'bank_account_id', 'when' => 'paid_on', 'message' => 'Informe a conta bancária do pagamento.']],
                 // Filtro de datas (teste do manual, 01/12/2026): vencimento de/até na lista.
                 'date_filter' => ['field' => 'due_on', 'label' => 'Vencimento'],
+                // Situação do pagamento (pedido do Djalma, 04/12/2026, ADR 0753): ?pagamento=pagas|em-aberto.
+                'flag_filter' => ['field' => 'paid_on', 'param' => 'pagamento', 'label' => 'Pagamento', 'options' => ['pagas' => ['Pagas', 'filled'], 'em-aberto' => ['Em aberto', 'empty']]],
                 // Competência fechada no fechamento mensal trava criação, alteração e exclusão (ADR 0031).
                 'closing_lock' => 'competence',
                 'origin_lock' => self::INVOICE_LOCK,
@@ -886,7 +890,10 @@ final class Definitions
                 'initial_reading' => ['label' => 'Leitura inicial', 'type' => 'decimal', 'scale' => 3, 'min' => 0, 'max_value' => 999999999.999, 'span' => 4, 'hint' => 'Vazio = 0'],
                 'notes' => $notesField,
             ],
-            'unique' => [['fields' => ['condominium_id', 'kind', 'number'], 'message' => 'Já existe um relógio deste tipo com este número no condomínio.']],
+            'unique' => [['fields' => ['condominium_id', 'kind', 'number'], 'message' => 'Já existe um relógio deste tipo com este número no condomínio.'],
+                // ADR 0792 (Djalma: "não pode cobrar dobrado"): um relógio ativo por unidade e tipo. Troca = inativar o antigo.
+                ['fields' => ['unit_id', 'kind'], 'where' => "status = 'active'",
+                    'message' => 'Esta unidade já tem um relógio ativo deste tipo. Para trocar o relógio, inative o antigo antes (assim a unidade não é cobrada duas vezes).']],
             'title' => 'number',
             'order' => 'number',
         ];
@@ -894,17 +901,21 @@ final class Definitions
             'page' => 'AP-043', 'table' => 'erp_tariffs', 'route' => '/operacional/tarifas',
             'api' => 'tariffs', 'permission' => 'erp.tariffs', 'label' => 'Tarifas',
             'entity' => 'faixa de tarifa', 'gender' => 'a', 'scope' => 'optional', 'group' => 'operacional',
-            'lead' => 'Faixas progressivas por tipo e vigência. Sem condomínio, vale o padrão da Connect; a tarifa do condomínio substitui o padrão. '
-                . 'A faixa seguinte pode começar no número em que a anterior termina (0 a 10, 10 a 20) ou logo depois (10,001 ou 10,01): '
-                . 'os dois jeitos cobram todo o consumo, sem sobra entre as faixas.',
+            'lead' => 'Tarifa fixa e faixas progressivas por tipo e vigência, como na conta da Copasa: escolha a faixa pronta (0 a 5, 5 a 10...) e informe só o valor. '
+                . 'A tarifa fixa é cobrada todo mês, mesmo sem consumo, e as faixas somam por cima. Sem condomínio, vale o padrão da Connect; a tarifa do condomínio substitui o padrão.',
+            // Faixa pronta (ADR 0787): preenche De, Até e o nome antes de validar.
+            'prepare' => [\Source\Services\Erp\MeterReadings::class, 'applyBand'],
             'fields' => [
                 'condominium_id' => ['label' => 'Condomínio', 'type' => 'condominium', 'span' => 6, 'list' => true, 'hint' => 'Vazio: tarifa padrão da Connect'],
                 'kind' => ['label' => 'Tipo', 'type' => 'select', 'required' => true, 'span' => 3, 'list' => true, 'filter' => true, 'options' => $meterKinds],
-                'name' => ['label' => 'Faixa', 'type' => 'text', 'required' => true, 'max' => 80, 'span' => 3, 'list' => true, 'search' => true, 'hint' => 'Ex.: Faixa 1'],
-                'from_amount' => ['label' => 'De (m³ ou kWh)', 'type' => 'decimal', 'scale' => 3, 'min' => 0, 'max_value' => 999999999.999, 'required' => true, 'span' => 3, 'list' => true,
-                    'hint' => 'Pode ser o "Até" da faixa anterior (10) ou o número seguinte (10,001): os dois cobram igual'],
-                'to_amount' => ['label' => 'Até', 'type' => 'decimal', 'scale' => 3, 'min' => 0, 'max_value' => 999999999.999, 'span' => 3, 'list' => true, 'not_below' => 'from_amount', 'hint' => 'Vazio = sem limite'],
-                'price_cents' => ['label' => 'Valor por m³ (ou kWh)', 'type' => 'money', 'required' => true, 'positive' => true, 'span' => 3, 'list' => true],
+                'band' => ['label' => 'Faixa (m³ ou kWh)', 'type' => 'select', 'span' => 3, 'list' => true, 'filter' => true,
+                    'options' => array_map(static fn (array $b): string => $b[0], \Source\Services\Erp\MeterReadings::bandPresets()),
+                    'hint' => 'Marque a faixa e informe só o valor. "Outra": digite De e Até'],
+                'name' => ['label' => 'Nome', 'type' => 'text', 'max' => 80, 'span' => 3, 'list' => true, 'search' => true, 'hint' => 'Vazio: o nome da faixa'],
+                'from_amount' => ['label' => 'De (m³ ou kWh)', 'type' => 'decimal', 'scale' => 3, 'min' => 0, 'max_value' => 999999999.999, 'span' => 3, 'list' => true,
+                    'hint' => 'Só em "Outra". Pode ser o "Até" da faixa anterior (10) ou o número seguinte (10,001): os dois cobram igual'],
+                'to_amount' => ['label' => 'Até', 'type' => 'decimal', 'scale' => 3, 'min' => 0, 'max_value' => 999999999.999, 'span' => 3, 'list' => true, 'not_below' => 'from_amount', 'hint' => 'Só em "Outra". Vazio = sem limite'],
+                'price_cents' => ['label' => 'Valor por m³ (ou kWh); na tarifa fixa, o valor do mês', 'type' => 'money', 'required' => true, 'positive' => true, 'span' => 3, 'list' => true],
                 'valid_from' => ['label' => 'Vigência a partir de', 'type' => 'date', 'required' => true, 'span' => 3, 'list' => true],
                 'notes' => $notesField,
             ],

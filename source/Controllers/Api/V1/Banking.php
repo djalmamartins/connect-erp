@@ -25,6 +25,7 @@ use Source\Support\Access;
  *  POST /api/v1/bank-charges/{id}/cancel                          cancela
  *  GET  /api/v1/bank-charges/{id}/pdf                             PDF do boleto (Inter, ADR 0156)
  *  GET  /api/v1/bank-charges/{id}/letter                          Carta de cobrança impressa em PDF (ADR 0320)
+ *  GET  /api/v1/bank-charges/{id}/pix                             Pix copia e cola + QR Code (SVG) para o balcão (ADR 0766)
  *  POST /api/v1/bank-charges/{id}/simulate-payment {method}       só sandbox do Inter: simula o pagamento e consulta
  *  POST /api/v1/invoices/{id}/bank-charges {bank_account_id, limit} boletos de toda a fatura, em lotes (remaining)
  *  GET  /api/v1/bank-remittances?condominium_id=&from=&to=&status=&page=  remessas: lotes por conta e dia (AP-037)
@@ -44,11 +45,42 @@ final class Banking
         }
     }
 
+    /** Contas para "Emitir boleto" (ADR 0792): a da fatura já com a soma da água, do gás e do rateio, sem as que vão junto. */
+    public function issuable(): void
+    {
+        $user = $this->authorize('view');
+        if ($user !== null) {
+            $this->run(200, fn () => (new BankCharges())->issuable($user, (int)$this->int($_GET['condominium_id'] ?? null), (string)($_GET['q'] ?? '')));
+        }
+    }
+
+    /** Boletos das unidades marcadas na Prévia da cobrança (ADR 0792). Corpo {condominium_id, competence, unit_ids[], bank_account_id, limit}. */
+    public function issueUnits(): void
+    {
+        [$user, $body] = $this->write();
+        if ($user !== null) {
+            $limit = (int)($this->int($body['limit'] ?? null) ?? 20);
+            $this->run(200, fn () => (new BankCharges())->issueForUnits($user, (int)$this->int($body['condominium_id'] ?? null), (string)($body['competence'] ?? ''),
+                is_array($body['unit_ids'] ?? null) ? $body['unit_ids'] : [], (int)$this->int($body['bank_account_id'] ?? null), $limit, static function (): void {
+                    usleep(300000);
+                }));
+        }
+    }
+
     public function show(array $data): void
     {
         $user = $this->authorize('view');
         if ($user !== null) {
             $this->run(200, fn () => (new BankCharges())->find($user, (int)$this->int($data['id'] ?? null)));
+        }
+    }
+
+    /** Pix do boleto registrado para pagar no balcão (ADR 0766): copia e cola e QR Code em SVG. */
+    public function pix(array $data): void
+    {
+        $user = $this->authorize('view');
+        if ($user !== null) {
+            $this->run(200, fn () => (new BankCharges())->pix($user, (int)$this->int($data['id'] ?? null)));
         }
     }
 

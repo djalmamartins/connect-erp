@@ -42,7 +42,7 @@ Financeiro sumia do prédio assim que alguém virava responsável. Além disso, 
 - O Financeiro passa a ver contas de prédios que têm responsável; o Meu Dia dele fica maior, mas nenhuma conta fica sem
   dono. A tela do checklist diz quem recebe.
 - Abrir o Meu Dia pode gerar as contas do mês (mesmo efeito da rotina diária, idempotente).
-- Só a migration da versão (ERP 1.9.5 em Studio > Versões); nenhuma tabela muda.
+- Nenhuma tabela muda. A versão entra na ERP 1.10.0 (ADR 0804), sem migration própria.
 
 ## Testes
 

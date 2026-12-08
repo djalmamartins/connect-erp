@@ -21,7 +21,7 @@ app: portaria
 rota: /
 etapa: quem
 legenda: Quem está no turno?
-1: text=Geraldo >> nth=0 | Toque no seu nome
+1: text=Geraldo >> nth=0 | Toque no seu nome (cada porteiro tem as iniciais numa cor)
 2: text=Atualizar a lista | Porteiro novo não aparece? Atualize
 ```
 
@@ -31,11 +31,12 @@ rota: /
 etapa: pin
 legenda: PIN do porteiro
 1: text=Digite o seu PIN de 4 números | Digite os 4 números
-2: text=Não sou eu | Volta para a lista de nomes
+2: text=Não sou Geraldo | Volta para a lista de nomes
 ```
 
 1. Toque no seu nome.
-2. Digite o PIN. O app entra sozinho quando o quarto número é digitado.
+2. Digite o PIN no teclado redondo. Cada número acende um ponto dourado, e o app entra sozinho quando o quarto número é digitado.
+3. Tocou no nome errado? Toque em **Não sou** e o seu nome aparece de novo na lista.
 
 >! Errou o PIN **5 vezes**? O porteiro fica travado por **15 minutos**. Para destravar antes, peça à Connect para trocar o PIN.
 

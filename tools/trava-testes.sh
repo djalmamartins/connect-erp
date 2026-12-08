@@ -1,5 +1,5 @@
 # Connect ERP — trava para não rodar dois scripts de teste/atualização ao mesmo tempo no Mac.
-# Usado (com `source`) pelo tools/testar-main.sh e pelo tools/lab-atualizar.sh.
+# Usado (com `source`) pelo tools/testar-main.sh, pelo tools/lab-atualizar.sh e pelo tools/help/prints.sh.
 #
 # 16/11/2026: um lab-atualizar.sh rodou junto com o testar-main.sh. O segundo script chama o
 # limpar-banco-teste.sh, que encerra os PHPs de teste (composer test:*) e as conexões do movesos_test

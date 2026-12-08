@@ -6,6 +6,7 @@
  * @var array<string, mixed> $bill MyDayBills::present() (ou item kind=bill do que ficou para trás)
  * @var string $base @var callable $back campos ocultos (CSRF e volta) @var string $today AAAA-MM-DD
  * @var bool $late item do que ficou para trás
+ * @var ?array $responsible quem está com a conta no que ficou para trás (ADR 0772): vai na linha tracejada de baixo
  */
 $late ??= false;
 $money = static fn (int $cents): string => 'R$ ' . number_format($cents / 100, 2, ',', '.');
@@ -18,13 +19,15 @@ $company = ($bill['source'] ?? 'condominium') === 'company';
 $pending = !empty($bill['amount_pending']);
 $forecast = ($bill['source'] ?? 'condominium') === 'forecast';
 ?>
-<li class="md-bill<?= $paid ? ' is-paid' : '' ?><?= $late || !empty($bill['overdue']) ? ' is-late' : '' ?><?= !empty($bill['automatic']) ? ' is-auto' : '' ?>">
+<?php $responsible ??= null; ?>
+<li class="md-bill<?= $responsible !== null ? ' has-owner' : '' ?><?= $paid ? ' is-paid' : '' ?><?= $late || !empty($bill['overdue']) ? ' is-late' : '' ?><?= !empty($bill['automatic']) ? ' is-auto' : '' ?>">
     <div class="md-bill__body">
         <strong><?= $this->e($title) ?></strong>
         <small>
             <?= $this->e((string)$bill['condominium']) ?>
             <?php if (!empty($bill['payment_label'])): ?> · <?= $this->e((string)$bill['payment_label']) ?><?php endif; ?>
             <?php if ($late): ?> · venceu em <?= $this->e(date('d/m', (int)strtotime($due))) ?><?php endif; ?>
+            <?php if (!empty($bill['shifted_from'])): ?> · <span class="erp-badge erp-badge--warning" title="Vencimento no fim de semana ou feriado: paga no dia útil seguinte (guia de imposto, no anterior)">Vence <?= $this->e(\Source\Services\Erp\WeekendShift::label((string)$bill['shifted_from'])) ?></span><?php endif; ?>
         </small>
         <span class="md-bill__tags">
             <?php if ($forecast): ?><span class="erp-badge">Conta fixa prevista</span><?php endif; ?>
@@ -36,6 +39,7 @@ $forecast = ($bill['source'] ?? 'condominium') === 'forecast';
         </span>
     </div>
     <strong class="md-bill__amount"><?= $pending ? '—' : $money((int)$bill['amount_cents']) ?></strong>
+    <?php if ($responsible !== null): ?><div class="md-late-foot"><?php $this->insert('pages/my-day/partials/owner', ['responsible' => $responsible, 'place' => 'foot']); ?><?php endif; ?>
     <?php if ($forecast): ?>
         <div class="md-event__actions md-bill__actions">
             <a class="erp-btn erp-btn--sm erp-btn--ghost" href="<?= erp_url((string)$bill['link']) ?>">Ver conta fixa</a>
@@ -55,4 +59,5 @@ $forecast = ($bill['source'] ?? 'condominium') === 'forecast';
             <a class="erp-btn erp-btn--sm erp-btn--ghost" href="<?= erp_url('/financeiro/contas-a-pagar/' . (int)$bill['id']) . ($hasBank || !empty($bill['automatic']) ? '' : '#f-paid_on') ?>"><?= $hasBank || !empty($bill['automatic']) ? 'Abrir' : 'Dar baixa' ?></a>
         </div>
     <?php endif; ?>
+    <?php if ($responsible !== null): ?></div><?php endif; ?>
 </li>

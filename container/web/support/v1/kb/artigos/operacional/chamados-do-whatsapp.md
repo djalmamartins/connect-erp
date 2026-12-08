@@ -4,11 +4,11 @@ titulo: Chamados que chegam pelo WhatsApp (Connect Talk)
 resumo: Toda conversa atendida no Connect Talk vira um chamado do SAC, com o nome, o condomínio e a unidade do morador puxados do cadastro do ERP. Veja como reconhecer esses chamados, quando o Talk manda a 2ª via do boleto e como ligar o Talk ao ERP.
 categoria: operacional
 rota: /operacional/chamados
-menu: Agenda > Atendimento > Chamados
+menu: SAC > Atendimento > Chamados
 icone: chatbubbles-outline
 situacao: guia
 relacionados: chamados, proprietarios-e-inquilinos, usuarios-do-sistema
-palavras: whatsapp, talk, connect talk, chamado, protocolo, help desk, sac, integração, token, morador, telefone, boleto, segunda via, 2ª via, pix, acompanhar, link, jack, status
+palavras: whatsapp, talk, connect talk, chamado, protocolo, help desk, sac, integração, token, morador, telefone, boleto, segunda via, 2ª via, pdf do boleto, pix, acompanhar, link, jack, status
 manual: sim
 rascunho: nao
 ---
@@ -40,11 +40,15 @@ O Talk procura o telefone em [[Cadastros > Proprietários e inquilinos]]. Só en
 
 ## 2ª via do boleto pelo WhatsApp
 
-Quando o morador pede o boleto, o Talk consulta o ERP e manda a **linha digitável** e o **Pix copia e cola** na conversa. Para proteger o morador, o ERP só responde quando tudo confere:
+Na conversa, o atendente clica em **Enviar 2ª via do boleto**. O Talk consulta o ERP, mostra os boletos em aberto (quando há mais de um, o atendente escolhe qual) e manda na conversa a **linha digitável**, o **Pix copia e cola** e o **PDF do boleto**. Para proteger o morador, o ERP só responde quando tudo confere:
 
 - o telefone que escreveu é o mesmo do cadastro em [[Cadastros > Proprietários e inquilinos]] (com ou sem 55 e nono dígito);
 - o cadastro está ativo, ligado a uma unidade, e o vínculo é **proprietário** ou **responsável financeiro**. Inquilino e morador não recebem; quando o inquilino é quem paga, cadastre-o também como responsável financeiro;
 - o boleto está **registrado no banco** e ainda não foi pago, com vencimento de até 60 dias atrás. Vão no máximo 3, do mais antigo para o mais novo, com o link da página do boleto no aplicativo do morador.
+
+O PDF só sai de um boleto que está nessa mesma lista, para o mesmo telefone. Ele vem do banco do condomínio (Inter, Cora ou Sicoob); quando o banco não fornece o PDF, o ERP manda a **carta de cobrança**, com a ficha do boleto, o código de barras e o QR do Pix.
+
+A mensagem também leva um **link para baixar o boleto** que abre sem entrar no aplicativo. O link vale por 7 dias e para de abrir quando o boleto é pago.
 
 Se algo não confere, o ERP responde que não encontrou, sem dizer o motivo, e o Talk passa a conversa para o **Financeiro**. Boletos vencidos há mais de 60 dias também vão para o Financeiro.
 
@@ -64,7 +68,7 @@ Ele só responde quando quem escreve está no telefone do cadastro do morador. O
 
 O chamado só chega ao SAC quando o atendente do Talk clica em **Abrir chamado** e preenche o título, a descrição e o
 setor que vai cuidar. Conversa comum, que termina no próprio WhatsApp, fica só no Talk. Cada conversa vira no máximo
-**um** chamado, mesmo que o Talk tente de novo por falha de rede. Em [[Agenda > Atendimento > Chamados]] ele aparece com:
+**um** chamado, mesmo que o Talk tente de novo por falha de rede. Em [[SAC > Atendimento > Chamados]] ele aparece com:
 
 - origem **WhatsApp (Connect Talk)** (use o filtro de origem para ver só esses);
 - o nome do cadastro do ERP, o condomínio, a unidade e o telefone de quem escreveu;

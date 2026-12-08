@@ -537,6 +537,12 @@ components:
         status: { type: string, enum: [active, running, done], description: 'active = aberta; segue a situação do chamado (ADR 0305)' }
         has_ticket: { type: boolean }
         protocol: { type: string, nullable: true, description: Protocolo do chamado da ocorrência no Help Desk (ADR 0305) }
+    ResidentVehicle:
+      type: object
+      properties: { id: { type: integer }, plate: { type: string }, kind: { type: string }, kind_label: { type: string }, model: { type: [string, 'null'] }, color: { type: [string, 'null'] }, parking_spot: { type: [string, 'null'] } }
+    ResidentPet:
+      type: object
+      properties: { id: { type: integer }, name: { type: string }, species: { type: string }, species_label: { type: string }, size: { type: [string, 'null'] }, breed: { type: [string, 'null'] }, vaccinated: { type: boolean } }
     ResidentHouseholdMember:
       type: object
       description: Pessoa ligada à unidade (etapa 4 de 15/11)
@@ -932,6 +938,8 @@ paths:
       summary: Abre chamado recebido por telefone, WhatsApp ou presencial (app do SAC, ADR 0661)
       description: Só para quem atende (support.manage). Origem helpdesk, canal gravado nas tags como canal:<valor>. Telefone ou e-mail de quem pediu. Protocolo SAC na resposta.
       security: [{ teamApp: [] }, { session: [] }]
+      parameters:
+        - { name: Idempotency-Key, in: header, required: false, description: 'UUID do envio guardado no celular sem internet (ADR 0791). Repetir a mesma chave devolve a primeira resposta sem gravar de novo (cabeçalho Idempotent-Replayed: true); 409 in_progress enquanto a primeira está gravando.', schema: { type: string, pattern: '^[A-Za-z0-9-]{8,64}$' } }
       requestBody:
         required: true
         content:
@@ -1069,6 +1077,7 @@ paths:
       security: [{ teamApp: [] }, { session: [], csrf: [] }]
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+        - { name: Idempotency-Key, in: header, required: false, description: 'UUID do envio guardado no celular sem internet (ADR 0791). Repetir a mesma chave devolve a primeira resposta sem gravar de novo (cabeçalho Idempotent-Replayed: true); 409 in_progress enquanto a primeira está gravando.', schema: { type: string, pattern: '^[A-Za-z0-9-]{8,64}$' } }
       requestBody:
         required: true
         content:
@@ -1215,7 +1224,7 @@ paths:
               required: [token, app]
               properties:
                 token: { type: string }
-                app: { type: string, enum: [sac, meu-dia] }
+                app: { type: string, enum: [sac, meu-dia, leituras] }
                 platform: { type: string, enum: [ios, android] }
       responses:
         '201': { description: Gravado, content: { application/json: { schema: { type: object, properties: { data: { type: object, properties: { ok: { const: true } } } } } } } }
@@ -1230,7 +1239,7 @@ paths:
       security: [{ teamApp: [] }, { session: [], csrf: [] }]
       parameters:
         - { name: token, in: query, required: false, schema: { type: string } }
-        - { name: app, in: query, required: false, schema: { type: string, enum: [sac, meu-dia] } }
+        - { name: app, in: query, required: false, schema: { type: string, enum: [sac, meu-dia, leituras] } }
       responses:
         '200': { description: Apagado, content: { application/json: { schema: { type: object, properties: { data: { type: object, properties: { ok: { const: true } } } } } } } }
         '401': { $ref: '#/components/responses/Unauthenticated' }
@@ -1927,6 +1936,32 @@ paths:
         '419': { $ref: '#/components/responses/CsrfInvalid' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
 
+  /bank-charges/issuable:
+    get:
+      operationId: listIssuableEntries
+      summary: Contas a receber em aberto e sem boleto para "Emitir boleto", uma por unidade com a soma do que vai junto (ADR 0792)
+      security: [{ session: [] }]
+      parameters:
+        - { name: condominium_id, in: query, required: true, schema: { type: integer } }
+        - { name: q, in: query, schema: { type: string }, description: 'Descrição, competência ou unidade' }
+      responses:
+        '200': { description: '{ data: [{ id, unit_id, unit_label, description, competence, due_on, amount_cents (com as acompanhantes), bundled[{ id, description, amount_cents }] }] }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { description: 'Condomínio fora do escopo' }
+  /bank-charges/units:
+    post:
+      operationId: issueBankChargesForUnits
+      summary: Boletos das unidades marcadas na Prévia da cobrança, um por unidade, em lotes (erp.bank_charges.manage, ADR 0792)
+      security: [{ session: [], csrf: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [condominium_id, competence, unit_ids, bank_account_id], properties: { condominium_id: { type: integer }, competence: { type: string, pattern: '^\\d{4}-\\d{2}$' }, unit_ids: { type: array, items: { type: integer } }, bank_account_id: { type: integer }, limit: { type: integer, default: 20, maximum: 50 } } } } }
+      responses:
+        '200': { description: '{ data: { processed[{ entry_id, unit_label, charge_id, our_number, amount_cents, status, status_label, error }], counts{ registered, pending, rejected }, remaining, skipped_rejected } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { description: 'Competência inválida, nenhuma unidade ou conta bancária de outro condomínio' }
   /bank-charges:
     get:
       operationId: listBankCharges
@@ -2041,6 +2076,39 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { description: 'Boleto ainda não registrado no banco (sem linha digitável)' }
+  /bank-charges/{id}/pix:
+    get:
+      operationId: getBankChargePix
+      summary: Pix do boleto para pagar no balcão, com QR Code em SVG (ADR 0766; erp.bank_charges.view)
+      description: >-
+        Devolve o Pix copia e cola que o banco gerou para o boleto (boleto híbrido) e o QR Code desenhado no
+        servidor. Só boleto registrado. No sandbox interno o código é de teste e não pode ser pago (test = true).
+      security: [{ session: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200':
+          description: Pix do boleto
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id: { type: integer }
+                      our_number: { type: string }
+                      amount_cents: { type: integer }
+                      due_on: { type: string, format: date }
+                      pix_copy_paste: { type: string }
+                      qr_svg: { type: string, nullable: true, description: 'SVG inline; null se o gerador de QR não estiver instalado' }
+                      test: { type: boolean }
+                      unit_label: { type: string, nullable: true }
+                      payer_name: { type: string, nullable: true }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'Boleto não registrado ou sem Pix devolvido pelo banco' }
   /webhooks/bank/{adapter}/{secret}:
     post:
       operationId: receiveBankWebhook
@@ -2398,6 +2466,20 @@ paths:
         - { name: tolerance, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 20 } }
       responses:
         '200': { description: '{ data: { competence, previous_competence, tolerance_percent, active_units, billed_units, total_cents, previous_total_cents, without_unit_cents, summary, missing, duplicates, variations, inactive_units, without_unit (cada um { total, truncated, items[] }), warnings[] } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /reports/monthly-billing-preview:
+    get:
+      operationId: monthlyBillingPreview
+      summary: Prévia da cobrança do mês por unidade, com uma coluna por fatura, água, gás, energia e demais receitas, o emitido, o que falta emitir (fatura em preparação e leitura não cobrada) e o mês anterior (erp.entries.view, CN-025, ADR 0786)
+      security: [{ session: [] }]
+      parameters:
+        - { name: condominium_id, in: query, required: true, schema: { type: integer, minimum: 1 } }
+        - { name: competence, in: query, required: true, schema: { type: string, pattern: '^\d{4}-\d{2}$' } }
+      responses:
+        '200': { description: '{ data: { condominium_id, competence, previous_competence, columns[{ name, total_cents }], summary{ units, without_charge, with_pending, big_changes, duplicates, total_cents, issued_cents, pending_cents, previous_total_cents }, units[{ unit_id, unit_label, active, cells{ coluna: cents }, total_cents, issued_cents, pending_cents, previous_cents, variation_percent, big_change, duplicates[coluna], items[{ source (issued|draft|reading), column, description, amount_cents, due_on, paid, entry_id }] }] } }' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -4659,6 +4741,32 @@ paths:
         '409': { description: 'Nota já emitida ou pedido mudou de situação' }
         '419': { $ref: '#/components/responses/CsrfInvalid' }
         '422': { description: 'Motivo inválido' }
+  /condominiums/{id}/nfse:
+    get:
+      operationId: condominiumNfse
+      summary: Nota fiscal do condomínio (NFS-e Nacional) com situação fiscal, taxas na receita dos últimos 12 meses, certificado A1 (só metadados) e notas com tomador mascarado (erp.access e erp.nfse.view, ADR 0764)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: '{ data: { enabled, environment, condominium_id, profile, share{fees_cents,total_cents,percent,level}, certificate{holder_name,document,expires_on,state}|null, documents[], counts } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /nfse-documents/{id}/issue:
+    post:
+      operationId: issueNfseDocument
+      summary: Põe a nota (esperando, recusada, sem resposta ou com dado faltando) de novo na fila e já tenta emitir (erp.access, erp.nfse.view e erp.nfse.manage, ADR 0764)
+      security: [{ session: [], csrf: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: '{ data: { status, message } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'Notas desligadas ou a nota não pode ser enviada de novo' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
   /company-finance/summary:
     get:
       operationId: companyFinanceSummary
@@ -5753,6 +5861,23 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+  /reports/monthly-comparison:
+    get:
+      operationId: reportMonthlyComparison
+      summary: Comparativo mês a mês pelo caixa (CN-023, ADR 0755) — saldo anterior por conta bancária, receitas e despesas por conta do plano com total e média, saldo atual; até 12 meses (erp.entries.view, erp.chart.view e erp.bank_accounts.view)
+      security: [{ session: [] }]
+      parameters:
+        - { name: condominium_id, in: query, schema: { type: integer } }
+        - { name: from, in: query, required: true, schema: { type: string, pattern: '^\d{4}-\d{2}$' } }
+        - { name: to, in: query, required: true, schema: { type: string, pattern: '^\d{4}-\d{2}$' } }
+        - { name: format, in: query, schema: { type: string, enum: [json, csv, pdf, xlsx] }, description: "Download (ADR 0314): csv, pdf no padrão do modelo 3 ou xlsx" }
+        - { name: title, in: query, schema: { type: string, maxLength: 120 }, description: "Título no PDF e no Excel (texto simples)" }
+      responses:
+        '200': { description: '{ data: { from, to, months[], rows[{ section, code, name, analytic, months_cents[], total_cents, average_cents }] } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
   /reports/financial-statement:
     get:
       operationId: reportFinancialStatement
@@ -6046,10 +6171,11 @@ paths:
   /reports/units:
     get:
       operationId: reportUnits
-      summary: Relatório de unidades (AP-086), com fração, pessoas, relógios e contas vencidas (erp.units.view)
+      summary: Relatório de unidades (AP-086), com bloco, fração, proprietário e inquilino (nomes só com erp.residents.view), pessoas, relógios e contas vencidas (erp.units.view)
       security: [{ session: [] }]
       parameters:
         - { name: condominium_id, in: query, schema: { type: integer } }
+        - { name: tenant, in: query, schema: { type: string, enum: [sem, com] }, description: "sem = só unidades sem inquilino (salas e lojas vazias); com = só as alugadas (ADR 0751)" }
         - { name: format, in: query, schema: { type: string, enum: [json, csv, pdf, xlsx] }, description: "Download (ADR 0314): csv, pdf no padrão do modelo 3 ou xlsx" }
         - { name: title, in: query, schema: { type: string, maxLength: 120 }, description: "Título no PDF e no Excel (texto simples)" }
         - { name: hide_unit, in: query, schema: { type: integer, enum: [1] }, description: "Download sem a coluna Unidade (ADR 0314, Ocultar unidade)" }
@@ -6260,6 +6386,50 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+  /reports/billing-settings:
+    get:
+      operationId: reportBillingSettings
+      summary: Configurações de cobrança dos condomínios (CN-020), dia de vencimento, multa, juros, correção e quebra de acordo de cada condomínio do escopo (erp.condominiums.view e erp.settings.view, ADR 0751)
+      security: [{ session: [] }]
+      parameters:
+        - { name: format, in: query, schema: { type: string, enum: [json, csv, pdf, xlsx] }, description: "Download (ADR 0314)" }
+        - { name: title, in: query, schema: { type: string, maxLength: 120 } }
+      responses:
+        '200': { description: '{ data: { rows[], totals{condominiums, own_rule}, note } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /reports/protocol:
+    get:
+      operationId: reportProtocol
+      summary: Lista de protocolo para assinatura (CN-021), pessoas ativas por unidade com o documento mascarado e espaços para assinatura e data (erp.residents.view, ADR 0751)
+      security: [{ session: [] }]
+      parameters:
+        - { name: condominium_id, in: query, required: true, schema: { type: integer } }
+        - { name: relationship, in: query, schema: { type: string, enum: [owner_tenant, owner, tenant, resident, financial] } }
+        - { name: format, in: query, schema: { type: string, enum: [json, csv, pdf, xlsx] }, description: "Download (ADR 0314)" }
+        - { name: title, in: query, schema: { type: string, maxLength: 120 } }
+      responses:
+        '200': { description: '{ data: { rows[], totals{people, units} } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { description: Sem condomínio }
+  /reports/overdue-notices:
+    get:
+      operationId: reportOverdueNotices
+      summary: Avisos de atraso enviados (CN-022), os avisos automáticos de 10, 15, 30, 45 e 60 dias por unidade e conta, com a situação do envio e o e-mail mascarado (erp.notifications.view e erp.entries.view, ADR 0751)
+      security: [{ session: [] }]
+      parameters:
+        - { name: condominium_id, in: query, schema: { type: integer } }
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+        - { name: format, in: query, schema: { type: string, enum: [json, csv, pdf, xlsx] }, description: "Download (ADR 0314)" }
+        - { name: title, in: query, schema: { type: string, maxLength: 120 } }
+      responses:
+        '200': { description: '{ data: { rows[], totals{notices, units, amount_cents} } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /settings:
     get:
       operationId: listErpSettings
@@ -6616,7 +6786,7 @@ paths:
       parameters:
         - { name: condominium_id, in: query, schema: { type: integer }, description: 'Vazio = todos os condomínios do escopo' }
         - { name: unit_id, in: query, schema: { type: integer } }
-        - { name: kind, in: query, schema: { type: string, enum: [debt_certificate, delinquency_declaration, quittance, consent_letter, receipt] } }
+        - { name: kind, in: query, schema: { type: string, enum: [debt_certificate, delinquency_declaration, quittance, consent_letter, receipt, tenant_quittance] }, description: 'quittance lista também tenant_quittance' }
         - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
       responses:
         '200': { description: 'Lista paginada (25 por página), sem o conteúdo' }
@@ -6630,12 +6800,15 @@ paths:
         com débito, 409 debt_open e nada é gerado. delinquency_declaration exige conta
         vencida em aberto. quittance exige until_competence e todas as contas até ela pagas.
         consent_letter exige não haver conta vencida e uma finalidade (purpose). receipt (AP-040, ADR 0057)
-        exige entry_ids de contas a receber pagas da unidade, sem recibo válido. O conteúdo fica
-        gravado com código de verificação.
+        exige entry_ids de contas a receber pagas da unidade, sem recibo válido. tenant_quittance (ADR 0779)
+        exige tenant_id (inquilino da unidade) e, opcional, since (início, não antes do início da locação):
+        declara as contas do inquilino (regra do ADR 0683) pagas no período; com alguma vencida em aberto,
+        422. Não é certidão da unidade. debt_certificate grava os proprietários (nome e CPF/CNPJ) e o
+        condomínio (CNPJ e endereço) para o Termo de nada consta. O conteúdo fica gravado com código de verificação.
       security: [{ session: [], csrf: [] }]
       requestBody:
         required: true
-        content: { application/json: { schema: { type: object, required: [kind, unit_id], properties: { kind: { type: string, enum: [debt_certificate, delinquency_declaration, quittance, consent_letter, receipt] }, unit_id: { type: integer }, as_of: { type: string, format: date, description: 'Padrão hoje; não pode ser futura' }, until_competence: { type: string, example: '2026-10' }, purpose: { type: string, minLength: 5, maxLength: 40 }, entry_ids: { type: array, maxItems: 60, items: { type: integer }, description: 'Recibo: contas pagas cobertas' } } } } }
+        content: { application/json: { schema: { type: object, required: [kind, unit_id], properties: { kind: { type: string, enum: [debt_certificate, delinquency_declaration, quittance, consent_letter, receipt, tenant_quittance] }, unit_id: { type: integer }, tenant_id: { type: integer, description: 'tenant_quittance: vínculo inquilino da unidade' }, since: { type: string, format: date, description: 'tenant_quittance: início do período' }, as_of: { type: string, format: date, description: 'Padrão hoje; não pode ser futura' }, until_competence: { type: string, example: '2026-10' }, purpose: { type: string, minLength: 5, maxLength: 40 }, entry_ids: { type: array, maxItems: 60, items: { type: integer }, description: 'Recibo: contas pagas cobertas' } } } } }
       responses:
         '201': { description: 'Documento com content, verification_code e verification_display' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
@@ -6723,9 +6896,9 @@ paths:
       security: [{ session: [], csrf: [] }]
       requestBody:
         required: true
-        content: { application/json: { schema: { type: object, required: [condominium_id, competence, kind, chart_account_id, due_on], properties: { condominium_id: { type: integer }, competence: { type: string }, kind: { type: string, enum: [agua, gas, energia] }, chart_account_id: { type: integer, description: 'Conta analítica de receita' }, due_on: { type: string, format: date } } } } }
+        content: { application/json: { schema: { type: object, required: [condominium_id, competence, kind, chart_account_id], properties: { condominium_id: { type: integer }, competence: { type: string }, kind: { type: string, enum: [agua, gas, energia] }, chart_account_id: { type: integer, description: 'Conta analítica de receita' }, due_on: { type: string, format: date, description: 'Vazio com fatura: o vencimento da fatura' }, bundle_invoice_type_id: { type: [integer, string, 'null'], description: 'Tipo da fatura em cujo boleto a conta entra (ADR 0787); vazio = a fatura da competência; 0 = boleto separado' }, split_total_cents: { type: [string, integer, 'null'], description: 'Total da conta do prédio (1.234,56 ou centavos) dividido pelo consumo das leituras não cobradas (ADR 0787)' } } } } }
       responses:
-        '200': { description: '{ data: { competence, kind, created: [entry_id], skipped } }' }
+        '200': { description: '{ data: { competence, kind, created: [entry_id], skipped, bundle_invoice_type_id } }' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -6980,9 +7153,9 @@ paths:
     get:
       operationId: listMeterReadingBuildings
       tags: [Leituras]
-      summary: Prédios com relógio, do mais perto para o mais longe (app Leituras, ADR 0695)
+      summary: Prédios do acesso, do mais perto para o mais longe (app Leituras, ADR 0695 e 0783)
       description: >-
-        Condomínios do escopo com relógio ativo. A distância usa a posição do aparelho e o ponto do condomínio da
+        Condomínios ativos do escopo; os sem relógio ativo vêm no fim com meters = 0 (ADR 0783). A distância usa a posição do aparelho e o ponto do condomínio da
         vistoria (condominium_geolocations); sem ponto, vem no fim. here = dentro do raio do ponto (mínimo 300 m).
       security: [{ teamApp: [] }, { session: [] }]
       parameters:
@@ -6990,7 +7163,7 @@ paths:
         - { name: longitude, in: query, schema: { type: number } }
         - { name: competence, in: query, schema: { type: string, example: '2026-11' }, description: 'Padrão: mês atual' }
       responses:
-        '200': { description: '{ data: [{ id, name, address, has_point, distance_m, here, kinds: { agua: { total, done } } }] }' }
+        '200': { description: '{ data: [{ id, name, address, has_point, distance_m, here, kinds: { agua: { total, done } }, meters }] }' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
@@ -7663,11 +7836,11 @@ paths:
       security: [{ session: [] }]
       parameters:
         - { name: condominium_id, in: query, schema: { type: integer }, description: 'Vazio = todos os condomínios do escopo' }
-        - { name: folder, in: query, schema: { type: string, enum: [atas, contratos, plantas, notas_fiscais, comprovantes, documentos, outros] } }
+        - { name: folder, in: query, schema: { type: string, enum: [atas, contratos, plantas, prestacao_contas, notas_fiscais, comprovantes, documentos, comunicados, outros] }, description: 'prestacao_contas reúne também notas_fiscais e comprovantes (ADR 0782)' }
         - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: Título ou nome do arquivo }
         - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
       responses:
-        '200': { description: 'Lista paginada (50 por página): id, folder, title, original_name, mime, size_bytes, sha256, uploaded_at' }
+        '200': { description: 'Lista paginada (50 por página): id, folder, screen_folder, title, original_name, mime, size_bytes, sha256, uploaded_at, visible_to, visible_labels' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
     post:
@@ -7680,7 +7853,7 @@ paths:
       security: [{ session: [], csrf: [] }]
       requestBody:
         required: true
-        content: { multipart/form-data: { schema: { type: object, required: [condominium_id, folder, file], properties: { condominium_id: { type: integer }, folder: { type: string, enum: [atas, contratos, plantas, notas_fiscais, comprovantes, documentos, outros] }, title: { type: string, maxLength: 160 }, file: { type: string, format: binary } } } } }
+        content: { multipart/form-data: { schema: { type: object, required: [condominium_id, folder, file], properties: { condominium_id: { type: integer }, folder: { type: string, enum: [atas, contratos, plantas, prestacao_contas, notas_fiscais, comprovantes, documentos, comunicados, outros] }, title: { type: string, maxLength: 160 }, visible_to: { type: string, description: 'Quem vê no app do morador (ADR 0782), separado por vírgula ou repetido como visible_to[]: all, sindico, conselho, owner, tenant. Vazio = só a equipe' }, file: { type: string, format: binary } } } } }
       responses:
         '201': { description: Arquivo enviado }
         '401': { $ref: '#/components/responses/Unauthenticated' }
@@ -7727,7 +7900,7 @@ paths:
     post:
       operationId: shareVirtualDiskFile
       summary: 'Mostra ou esconde o arquivo no aplicativo do morador (erp.documents.manage, ADR 0302)'
-      description: 'Corpo { shared: true|false }. Só arquivos liberados pelo antivírus podem ser baixados pelo morador. Auditado.'
+      description: 'Corpo { shared: true|false }. true = todos os moradores, false = só a equipe (ADR 0782; para escolher o público use /documents/{id}/audience). Só arquivos liberados pelo antivírus podem ser baixados pelo morador. Auditado.'
       security: [{ session: [], csrf: [] }]
       parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
       requestBody:
@@ -7740,6 +7913,23 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '419': { $ref: '#/components/responses/CsrfInvalid' }
         '422': { description: shared ausente ou inválido }
+  /documents/{id}/audience:
+    post:
+      operationId: setVirtualDiskFileAudience
+      summary: 'Escolhe quem vê o arquivo no aplicativo do morador (erp.documents.manage, ADR 0782)'
+      description: 'Corpo { visible_to: [...] } com all (todos os moradores), sindico (síndico e subsíndico), conselho (conselheiros e suplentes), owner (proprietários) e tenant (inquilinos). Lista vazia = só a equipe. all vale por todos. Síndico e conselho pelo cadastro Síndico e conselho, com mandato em dia. Auditado.'
+      security: [{ session: [], csrf: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [visible_to], properties: { visible_to: { type: array, items: { type: string, enum: [all, sindico, conselho, owner, tenant] } } } } } }
+      responses:
+        '200': { description: '{ data: arquivo com visible_to (lista; [] = só a equipe), visible_labels e shared_with_residents }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { description: visible_to ausente, não é lista ou tem público desconhecido }
   /entries/{id}/attachments:
     get:
       operationId: listEntryAttachments
@@ -8468,7 +8658,7 @@ paths:
       security: [{ session: [], csrf: [] }]
       requestBody:
         required: true
-        content: { application/json: { schema: { type: object, required: [subject, body], properties: { condominium_id: { type: integer }, condominium_ids: { type: array, maxItems: 50, items: { type: integer }, description: 'Vários condomínios (ADR 0735); tudo ou nada, mesmo batch_key' }, subject: { type: string, minLength: 5, maxLength: 120 }, body: { type: string, minLength: 10, maxLength: 5000, description: 'HTML do editor (lista curta) ou texto' }, audience: { type: string, enum: [all, units], default: all }, unit_ids: { type: array, items: { type: integer } }, send_at: { type: string, example: '2026-11-20 08:00' }, groups: { type: array, items: { type: string, enum: [owner, tenant, resident, financial, board] }, description: 'Vazio = todos' }, visible_until: { type: string, format: date, description: 'Fica no app até (remoção automática)' }, print_attachments_only: { type: boolean }, send_email: { type: boolean, default: false, description: 'Também por e-mail (ADR 0736), com o link de descadastro' } } } } }
+        content: { application/json: { schema: { type: object, required: [subject, body], properties: { condominium_id: { type: integer }, condominium_ids: { type: array, maxItems: 50, items: { type: integer }, description: 'Vários condomínios (ADR 0735); tudo ou nada, mesmo batch_key' }, all_condominiums: { type: boolean, default: false, description: 'Todos os condomínios ativos do escopo (ADR 0775), sem o teto de 50, sempre todas as unidades; os sem unidade ativa ficam de fora e voltam em skipped[]' }, subject: { type: string, minLength: 5, maxLength: 120 }, body: { type: string, minLength: 10, maxLength: 5000, description: 'HTML do editor (lista curta) ou texto' }, audience: { type: string, enum: [all, units], default: all }, unit_ids: { type: array, items: { type: integer } }, send_at: { type: string, example: '2026-11-20 08:00' }, groups: { type: array, items: { type: string, enum: [owner, tenant, resident, financial, board] }, description: 'Vazio = todos' }, visible_until: { type: string, format: date, description: 'Fica no app até (remoção automática)' }, print_attachments_only: { type: boolean }, send_email: { type: boolean, default: false, description: 'Também por e-mail (ADR 0736), com o link de descadastro' } } } } }
       responses:
         '201': { description: Comunicado criado }
         '401': { $ref: '#/components/responses/Unauthenticated' }
@@ -8611,7 +8801,7 @@ paths:
       security: [{ session: [], csrf: [] }]
       requestBody:
         required: true
-        content: { application/json: { schema: { type: object, required: [condominium_id, kind, mode, title, location, first_call_at, items], properties: { condominium_id: { type: integer }, kind: { type: string, enum: [ordinaria, extraordinaria] }, mode: { type: string, enum: [presencial, virtual, hibrida] }, title: { type: string, minLength: 5, maxLength: 160 }, location: { type: string, minLength: 3, maxLength: 255 }, first_call_at: { type: string, description: 'AAAA-MM-DD HH:MM' }, second_call_at: { type: string, description: 'AAAA-MM-DD HH:MM, 30 minutos depois da primeira ou mais' }, items: { type: array, minItems: 1, maxItems: 20, items: { type: object, required: [title, vote_basis, quorum], properties: { title: { type: string }, description: { type: string }, vote_basis: { type: string, enum: [fraction, unit] }, quorum: { type: string, enum: [simple, absolute, two_thirds, unanimity] } } } } } } } }
+        content: { application/json: { schema: { type: object, required: [condominium_id, kind, mode, title, location, first_call_at, items], properties: { condominium_id: { type: integer }, kind: { type: string, enum: [ordinaria, extraordinaria] }, mode: { type: string, enum: [presencial, virtual, hibrida] }, title: { type: string, minLength: 5, maxLength: 160 }, location: { type: string, minLength: 3, maxLength: 255 }, first_call_at: { type: string, description: 'AAAA-MM-DD HH:MM' }, second_call_at: { type: string, description: 'AAAA-MM-DD HH:MM; 30 minutos depois da primeira ou mais (15 na virtual, ADR 0780)' }, urgent: { type: boolean, description: 'Convocação de urgência, só extraordinária: prazo curto do condomínio (ADR 0780)' }, urgent_reason: { type: string, minLength: 10, maxLength: 500, description: 'Obrigatório com urgent; sai no edital' }, items: { type: array, minItems: 1, maxItems: 20, items: { type: object, required: [title, vote_basis, quorum], properties: { title: { type: string }, description: { type: string }, vote_basis: { type: string, enum: [fraction, unit] }, quorum: { type: string, enum: [simple, absolute, two_thirds, unanimity] } } } } } } } }
       responses:
         '201': { description: Assembleia em rascunho }
         '401': { $ref: '#/components/responses/Unauthenticated' }
@@ -8633,7 +8823,7 @@ paths:
   /assemblies/{id}/convene:
     post:
       operationId: conveneAssembly
-      summary: Publica o edital pela outbox, com 8 dias de antecedência ou mais (erp.assemblies.manage e erp.announcements.manage)
+      summary: Publica o edital pela outbox, com a antecedência do condomínio (padrão 8 dias; urgência, padrão 1 dia; ADR 0780) (erp.assemblies.manage e erp.announcements.manage)
       security: [{ session: [], csrf: [] }]
       parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
       responses:
@@ -8641,7 +8831,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '409': { description: Não é rascunho, ou antecedência menor que 8 dias }
+        '409': { description: Não é rascunho, ou antecedência menor que a do condomínio }
         '419': { $ref: '#/components/responses/CsrfInvalid' }
   /assemblies/{id}/open:
     post:
@@ -8796,6 +8986,23 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { description: Não aberta, ou item ainda não apurado }
         '419': { $ref: '#/components/responses/CsrfInvalid' }
+  /assemblies/{id}/edit:
+    post:
+      operationId: updateAssembly
+      summary: Edita o rascunho ou a convocada (erp.assemblies.manage). Na convocada, mudar tipo, formato, local, data, urgência ou pauta cancela o edital anterior e publica o edital retificado, com o prazo contado de hoje (também erp.announcements.manage; ADR 0780)
+      security: [{ session: [], csrf: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [kind, mode, title, location, first_call_at, items], properties: { kind: { type: string, enum: [ordinaria, extraordinaria] }, mode: { type: string, enum: [presencial, virtual, hibrida] }, title: { type: string, minLength: 5, maxLength: 160 }, location: { type: string, minLength: 3, maxLength: 255 }, first_call_at: { type: string, description: 'AAAA-MM-DD HH:MM' }, second_call_at: { type: string, description: 'AAAA-MM-DD HH:MM; 30 minutos depois da primeira ou mais (15 na virtual, ADR 0780)' }, urgent: { type: boolean, description: 'Convocação de urgência, só extraordinária: prazo curto do condomínio (ADR 0780)' }, urgent_reason: { type: string, minLength: 10, maxLength: 500, description: 'Obrigatório com urgent; sai no edital' }, items: { type: array, minItems: 1, maxItems: 20, items: { type: object, required: [title, vote_basis, quorum], properties: { title: { type: string }, description: { type: string }, vote_basis: { type: string, enum: [fraction, unit] }, quorum: { type: string, enum: [simple, absolute, two_thirds, unanimity] } } } } } } } }
+      responses:
+        '200': { description: 'Assembleia, com changes[] (o que mudou no edital), rectified e notice_stale (rascunho com edital ajustado à mão)' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Aberta, encerrada ou cancelada; ou novo edital com antecedência menor que a do condomínio }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
   /assemblies/{id}/cancel:
     post:
       operationId: cancelAssembly
@@ -8976,7 +9183,7 @@ paths:
   /resident-invitations:
     get:
       operationId: listResidentInvitations
-      summary: Convites do condomínio, sem token e com e-mail mascarado (AP-152, erp.access_admin.view e erp.residents.view)
+      summary: Convites do condomínio, sem token e com e-mail mascarado (AP-152, erp.residents.view e erp.residents.manage, ADR 0769)
       security: [{ session: [] }]
       parameters: [{ name: condominium_id, in: query, required: true, schema: { type: integer } }]
       responses:
@@ -8987,7 +9194,7 @@ paths:
         '422': { $ref: '#/components/responses/ValidationFailed' }
     post:
       operationId: inviteResidents
-      summary: Convida moradores pela outbox; token de uso único, 7 dias (erp.access_admin.manage e erp.residents.view)
+      summary: Convida moradores pela outbox; token de uso único, 7 dias (erp.residents.view e erp.residents.manage, ADR 0769)
       security: [{ session: [], csrf: [] }]
       requestBody:
         required: true
@@ -9031,7 +9238,7 @@ paths:
   /resident-invitations/{id}/revoke:
     post:
       operationId: revokeResidentInvitation
-      summary: Revoga o convite pendente (erp.access_admin.manage)
+      summary: Revoga o convite pendente (erp.residents.manage, ADR 0769)
       security: [{ session: [], csrf: [] }]
       parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
       responses:
@@ -9044,7 +9251,7 @@ paths:
   /resident-portal-permissions:
     get:
       operationId: residentPortalMatrix
-      summary: Matriz do portal do morador do condomínio; tudo começa desligado (AP-153, erp.access_admin.view)
+      summary: Matriz do portal do morador do condomínio; tudo começa ligado (ADR 0769) (AP-153, erp.access_admin.view)
       security: [{ session: [] }]
       parameters: [{ name: condominium_id, in: query, required: true, schema: { type: integer } }]
       responses:
@@ -9062,6 +9269,21 @@ paths:
         content: { application/json: { schema: { type: object, required: [condominium_id, feature, enabled], properties: { condominium_id: { type: integer }, feature: { type: string, enum: [boletos, reservations, occurrences, announcements, documents, accountability, deliveries, visitors, assemblies, household] }, enabled: { type: boolean } } } } }
       responses:
         '200': { description: Matriz atualizada }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /resident-portal-permissions/all:
+    post:
+      operationId: setAllResidentPortalPermissions
+      summary: Liga ou desliga todas as funções do portal no condomínio de uma vez, com auditoria do que mudou (ADR 0769, erp.access_admin.manage)
+      security: [{ session: [], csrf: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [condominium_id, enabled], properties: { condominium_id: { type: integer }, enabled: { type: boolean } } } } }
+      responses:
+        '200': { description: '{ data[{ feature, label, enabled, updated_at }] }' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -9234,7 +9456,7 @@ paths:
         - { name: date, in: query, schema: { type: string, format: date } }
         - { name: person_id, in: query, schema: { type: integer } }
       responses:
-        '200': { description: 'O dia (summary, week, strip, events, to_schedule, waiting, visits, deadlines, overdue, unassigned). ADR 0658: overdue é a lista do que ficou para trás (mesmo formato de MyDayOverdueItem), levada para hoje até fechar; cada evento tem overdue (bool); cada dia de week/strip tem overdue (int) e carried (int, só hoje); summary ganha overdue_oldest e unassigned; unassigned são os chamados do SAC sem responsável, só para quem tem support.manage. ADR 0706: bills (contas da semana, MyDayBill), day_bills (as do dia), summary.week_bills (count, open, total_cents, open_cents, automatic, failed); conta vencida e não paga entra em overdue com kind bill, amount_cents, payment_method, payment_label, automatic e bank_account_id.' }
+        '200': { description: 'O dia (summary, week, strip, events, to_schedule, waiting, visits, deadlines, overdue, unassigned). ADR 0658: overdue é a lista do que ficou para trás (mesmo formato de MyDayOverdueItem), levada para hoje até fechar; cada evento tem overdue (bool); cada dia de week/strip tem overdue (int) e carried (int, só hoje); summary ganha overdue_oldest e unassigned; unassigned são os chamados do SAC sem responsável, só para quem tem support.manage. ADR 0706: bills (contas da semana, MyDayBill), day_bills (as do dia), summary.week_bills (count, open, total_cents, open_cents, automatic, failed); conta vencida e não paga entra em overdue com kind bill, amount_cents, payment_method, payment_label, automatic e bank_account_id. ADR 0750: maintenances (manutenções agendadas da semana dos condomínios do acesso, para toda a equipe: id, condominium_id, condominium, service, supplier, planned_on, frequency, frequency_label, status, status_label, done, overdue, days_late, link), day_maintenances (as do dia), summary.week_maintenances (count, open, overdue); manutenção agendada ou em execução com a data passada entra em overdue com kind maintenance, supplier, frequency_label e link. ADR 0758: routines (rotinas automáticas da semana por papel: key, routine, area, area_label, title, detail, condominium_id, condominium, period, starts_on, due_on, count, manual, done, overdue, days_late, mode own|follow|late, can_check, link), day_routines (as do dia; no dia de hoje também as que a pessoa acompanha e ficaram para trás), summary.routines e summary.week_routines (count, open, overdue, follow); a rotina da pessoa que passou do prazo entra em overdue com kind routine, key, routine, period, area, area_label, detail, can_check e link; team_late (só Gerente e Administrador global, no dia de hoje): person_id, name, count, oldest e até 5 items de cada pessoa da equipe com algo atrasado.' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -9260,6 +9482,8 @@ paths:
       tags: [MyDay]
       summary: Marca um compromisso na agenda (para outra pessoa, exige erp.myday.team)
       security: [{ session: [], csrf: [] }]
+      parameters:
+        - { name: Idempotency-Key, in: header, required: false, description: 'UUID do envio guardado no celular sem internet (ADR 0791). Repetir a mesma chave devolve a primeira resposta sem gravar de novo (cabeçalho Idempotent-Replayed: true); 409 in_progress enquanto a primeira está gravando.', schema: { type: string, pattern: '^[A-Za-z0-9-]{8,64}$' } }
       requestBody:
         required: true
         content:
@@ -9361,6 +9585,34 @@ paths:
         '419': { $ref: '#/components/responses/CsrfInvalid' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
 
+  /my-day/events/{id}/next-business-day:
+    post:
+      operationId: pushMyDayEventForward
+      tags: [MyDay]
+      summary: Passa para o próximo dia útil o compromisso que caía no fim de semana ou feriado (ADR 0771)
+      description: Só para compromisso com shifted_from (foi levado para o dia útil anterior). Vai para o primeiro dia útil depois do dia original (a segunda), no mesmo horário. Mesmas regras de /move.
+      security: [{ session: [], csrf: [] }, { teamApp: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Novo horário
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id: { type: integer }
+                      starts_at: { type: string }
+                      ends_at: { type: string, nullable: true }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
   /my-day/overdue:
     get:
       operationId: getMyDayOverdue
@@ -9391,7 +9643,7 @@ paths:
                           title: MyDayOverdueItem
                           required: [kind, id, title, due_on, days_late, status]
                           properties:
-                            kind: { type: string, enum: [event, ticket, visit, deadline], description: 'event = compromisso/tarefa (id do compromisso; conclua em POST /my-day/events/{id}/status); ticket = chamado do SAC (id do chamado); visit = plano de vistoria (id do plano); deadline = item do checklist de chegada' }
+                            kind: { type: string, enum: [event, ticket, visit, deadline, bill, maintenance, routine], description: 'event = compromisso/tarefa (id do compromisso; conclua em POST /my-day/events/{id}/status); ticket = chamado do SAC (id do chamado); visit = plano de vistoria (id do plano); deadline = item do checklist de chegada; bill = conta a pagar (ADR 0706); maintenance = manutenção agendada que passou da data (ADR 0750, id da manutenção; conclua em Manutenções); routine = rotina automática que passou do prazo (ADR 0758, id 0: use key, routine e period; Feito em POST /my-day/routines/check quando can_check)' }
                             id: { type: integer }
                             title: { type: string }
                             due_on: { type: string, format: date, description: Dia original }
@@ -9620,6 +9872,47 @@ paths:
         '409': { description: Conta já paga }
         '419': { $ref: '#/components/responses/CsrfInvalid' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /my-day/routines/check:
+    post:
+      operationId: checkMyDayRoutine
+      tags: [MyDay]
+      summary: Feito ou desfazer de uma rotina automática do Meu Dia (ADR 0758)
+      description: Só as rotinas que o sistema não vê sozinho (folha, conferir as baixas, marcos de atraso; boletos e leituras também fecham sozinhos). Só quem tem a área da rotina como dele (Financeiro, Operador, Atendente, Auxiliar administrativo ou o Administrativo do Gerente) e o condomínio no acesso. done=false desfaz. routine, condominium_id e period vêm em day_routines e em overdue (kind routine).
+      security: [{ session: [], csrf: [] }, { teamApp: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [routine, condominium_id, period]
+              properties:
+                routine: { type: string, enum: [payroll_salary, payroll_taxes, payroll_advance, settlements, delinquency, invoices, readings] }
+                condominium_id: { type: integer }
+                period: { type: string, description: 'AAAA-MM (rotina do mês) ou AAAA-MM-DD (marco de atraso do dia)' }
+                done: { type: boolean, default: true }
+      responses:
+        '200':
+          description: Marcação gravada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      routine: { type: string }
+                      condominium_id: { type: integer }
+                      period: { type: string }
+                      done: { type: boolean }
+                      title: { type: string }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { description: A rotina é de outra área }
+        '404': { description: Condomínio fora do acesso }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { description: Rotina que sai sozinha ou período inválido }
 
   /my-day/team:
     get:
@@ -9945,6 +10238,7 @@ paths:
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
         - { name: item, in: path, required: true, schema: { type: integer } }
+        - { name: Idempotency-Key, in: header, required: false, description: 'UUID do envio guardado no celular sem internet (ADR 0791). Repetir a mesma chave devolve a primeira resposta sem gravar de novo (cabeçalho Idempotent-Replayed: true); 409 in_progress enquanto a primeira está gravando.', schema: { type: string, pattern: '^[A-Za-z0-9-]{8,64}$' } }
       requestBody:
         required: true
         content:
@@ -10026,6 +10320,7 @@ paths:
       security: [{ session: [], csrf: [] }]
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: Idempotency-Key, in: header, required: false, description: 'UUID do envio guardado no celular sem internet (ADR 0791). Repetir a mesma chave devolve a primeira resposta sem gravar de novo (cabeçalho Idempotent-Replayed: true); 409 in_progress enquanto a primeira está gravando.', schema: { type: string, pattern: '^[A-Za-z0-9-]{8,64}$' } }
       requestBody:
         content:
           application/json:
@@ -10251,9 +10546,33 @@ paths:
                         digitable_line: { type: [string, 'null'] }
                         pix_copy_paste: { type: [string, 'null'] }
                         portal_url: { type: string, description: Página do boleto no aplicativo do morador (exige login) }
+                        pdf_available: { type: boolean, description: 'GET /talk/charges/{id}/pdf disponível: há linha digitável (PDF do banco ou a carta de cobrança do ERP; ADR 0757)' }
+                        download_url: { type: [string, 'null'], description: 'Link do PDF que abre sem login (/boleto/{token}): assinado, válido por 7 dias, cai se o token do Talk for revogado ou o boleto for pago (ADR 0757)' }
         '401': { description: Token ausente ou inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '404': { description: Morador não encontrado ou telefone não confere, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '422': { description: Sem morador ou telefone, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /talk/charges/{id}/pdf:
+    get:
+      operationId: talkChargePdf
+      tags: [Talk]
+      summary: PDF da 2ª via de um boleto do morador (ADR 0757, charges.read)
+      description: >-
+        Mesmas regras de GET /talk/charges: só sai o PDF de um boleto que essa lista devolveria agora ao mesmo morador e
+        telefone; qualquer outra situação é 404 sem dizer o motivo. O arquivo vem do banco, pelo mesmo caminho do
+        aplicativo do morador; se o banco não fornece PDF (sandbox), o ERP gera a carta de cobrança com a ficha do
+        boleto. A consulta vai para a auditoria (canal talk).
+      security: [{ talkIntegration: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+        - { name: resident_id, in: query, required: true, schema: { type: integer, minimum: 1 } }
+        - { name: phone, in: query, required: true, schema: { type: string, maxLength: 30 }, description: Telefone com DDD, com ou sem 55 }
+      responses:
+        '200': { description: PDF do boleto, content: { application/pdf: { schema: { type: string, format: binary } } } }
+        '401': { description: Token ausente ou inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: Boleto, morador ou telefone não conferem, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '409': { description: Não foi possível gerar o PDF deste boleto (pdf_unavailable), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429': { description: Muitas consultas de boleto, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '502': { description: O banco não devolveu o PDF agora, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '429': { description: Muitas consultas, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /talk/me:
     get:
@@ -10298,11 +10617,68 @@ paths:
         required: true
         content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string, pattern: '^[a-f0-9]{64}$' } } } } }
       responses:
-        '200': { description: Funcionário, content: { application/json: { schema: { type: object, properties: { data: { type: object, required: [id, name, email], properties: { id: { type: integer }, name: { type: string }, email: { type: string, description: minúsculas }, admin: { type: boolean, description: 'developer ou super_admin: entra no Talk como supervisor (ADR 0739)' }, environments: { type: array, description: 'Ambientes que a pessoa abre, cada um pela sua permissão (ADR 0739)', items: { type: object, properties: { key: { type: string }, label: { type: string }, description: { type: string } } } } } } } } } } }
+        '200': { description: Funcionário, content: { application/json: { schema: { type: object, properties: { data: { type: object, required: [id, name, email], properties: { id: { type: integer }, name: { type: string }, email: { type: string, description: minúsculas }, admin: { type: boolean, description: 'developer ou super_admin: entra no Talk como supervisor (ADR 0739)' }, environments: { type: array, description: 'Ambientes que a pessoa abre, cada um pela sua permissão (ADR 0739)', items: { type: object, properties: { key: { type: string }, label: { type: string }, description: { type: string } } } }, photo: { type: [string, 'null'] }, session_key: { type: [string, 'null'], description: 'Chave de sessão (12 h) para POST /talk/staff/handoff (ADR 0759); null se a migração não rodou' } } } } } } } }
         '401': { description: Token ausente ou inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '403': { description: Token sem o escopo staff.login (insufficient_scope), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '404': { description: Código inválido, vencido, já usado, de outro ambiente ou de quem não tem talk.access, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '429': { description: Muitas tentativas (30 por minuto por IP), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /talk/residents:
+    post:
+      operationId: talkRegisterResident
+      tags: [Talk]
+      summary: Cadastra o contato do WhatsApp como proprietário, inquilino ou morador, em nome do atendente (ADR 0760, people.write)
+      description: >-
+        session_key (do login do Talk, ADR 0759) diz quem cadastra. Valem as permissões dele (erp.access, erp.residents.view e
+        erp.residents.manage), o escopo de condomínio dele e as validações e a auditoria da tela Proprietários e inquilinos.
+        O telefone entra marcado "É WhatsApp". A resposta tem o formato de GET /talk/people.
+      security: [{ talkIntegration: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [session_key, condominium_id, relationship, name, phone], properties: { session_key: { type: string }, condominium_id: { type: integer }, unit_id: { type: [integer, 'null'] }, unit_label: { type: [string, 'null'] }, relationship: { type: string, enum: [owner, tenant, resident] }, name: { type: string }, document: { type: [string, 'null'] }, email: { type: [string, 'null'] }, phone: { type: string } } } } }
+      responses:
+        '201': { description: Pessoa cadastrada, content: { application/json: { schema: { type: object, properties: { data: { type: object, properties: { id: { type: integer }, name: { type: string }, relationship: { type: string }, email: { type: [string, 'null'] }, condominium: { type: object }, unit: { type: [object, 'null'] } } } } } } } }
+        '401': { description: Token ausente ou inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Token sem people.write, chave de sessão vencida ou atendente sem permissão de cadastro, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { description: Dados inválidos (mesmas regras da tela), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /talk/staff/password-login:
+    post:
+      operationId: talkStaffPasswordLogin
+      tags: [Talk]
+      summary: Login na tela do Talk com e-mail/CPF e senha do ERP (ADR 0761, staff.login)
+      description: >-
+        Mesmas regras do login do ERP: limite de tentativas por conta e pelo IP de quem digitou (ip, mandado pelo Talk),
+        mensagem genérica, 2FA (otp com o código do autenticador ou de recuperação; sem ele, 428) e talk.access. Quem precisa
+        configurar o 2FA configura no ERP (403). A resposta é a mesma de /talk/staff/login, com session_key.
+      security: [{ talkIntegration: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [login, password], properties: { login: { type: string, description: e-mail ou CPF }, password: { type: string }, otp: { type: [string, 'null'] }, ip: { type: [string, 'null'] } } } } }
+      responses:
+        '200': { description: Funcionário (igual a /talk/staff/login), content: { application/json: { schema: { type: object } } } }
+        '401': { description: Credenciais inválidas ou sem talk.access (invalid_credentials), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Token sem staff.login, ou 2FA obrigatório ainda não configurado, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '428': { description: Falta o código do 2FA (otp_required), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429': { description: Muitas tentativas, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /talk/staff/handoff:
+    post:
+      operationId: talkStaffHandoff
+      tags: [Talk]
+      summary: Troca de ambiente a partir do Talk (ADR 0759, staff.login)
+      description: >-
+        Com a session_key do login do Talk, o ERP emite o mesmo código de uso único (60 s) do alternador do ERP para o
+        ambiente pedido e devolve o endereço /ambiente/entrar do ambiente no host certo. erp_web_url é o endereço do ERP
+        que o navegador usa (erp.<domínio> ou host único; nunca host interno). O ambiente confere a permissão de novo.
+        Chave vencida ou errada, ambiente sem permissão, talk ou endereço inválido = 404.
+      security: [{ talkIntegration: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [session_key, environment, erp_web_url], properties: { session_key: { type: string, pattern: '^[a-f0-9]{64}$' }, environment: { type: string, example: erp }, erp_web_url: { type: string, example: 'https://erp.connectcondominios.com.br' } } } } }
+      responses:
+        '200': { description: Endereço para o navegador, content: { application/json: { schema: { type: object, properties: { data: { type: object, required: [url], properties: { url: { type: string } } } } } } } }
+        '401': { description: Token ausente ou inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Token sem o escopo staff.login, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: Troca recusada, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429': { description: Muitas trocas (60 por minuto por IP), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /talk/staff:
     get:
       operationId: talkStaffList
@@ -11549,9 +11925,73 @@ paths:
               schema:
                 type: object
                 properties:
-                  data: { type: object, properties: { pets: { type: array, items: { type: object, properties: { name: { type: string }, species: { type: string }, size: { type: [string, 'null'] }, breed: { type: [string, 'null'] }, vaccinated: { type: boolean } } } }, vehicles: { type: array, items: { type: object, properties: { plate: { type: string }, kind: { type: string }, model: { type: [string, 'null'] }, color: { type: [string, 'null'] }, parking_spot: { type: [string, 'null'] } } } } } }
+                  data: { type: object, properties: { pets: { type: array, items: { $ref: '#/components/schemas/ResidentPet' } }, vehicles: { type: array, items: { $ref: '#/components/schemas/ResidentVehicle' } }, can_manage: { type: boolean, description: 'Proprietário, inquilino e morador cadastram e tiram (ADR 0777); responsável financeiro só vê' } } }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { description: 'not_resident ou feature_disabled', content: { application/json: { schema: { $ref: '#/components/schemas/ResidentError' } } } }
+  /resident/vehicles:
+    post:
+      operationId: addResidentVehicle
+      tags: [Morador]
+      summary: 'Cadastrar veículo na unidade'
+      description: 'ADR 0777. Mesmo cadastro do ERP (Veículos); condomínio e unidade vêm do vínculo; a vaga fica com a administração. Auditado.'
+      security: [{ session: [] }, { residentApp: [] }]
+      parameters:
+        - { name: resident_id, in: query, required: false, description: 'Vínculo (quem tem mais de uma unidade); padrão = o da sessão ou o primeiro', schema: { type: integer } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [plate, kind], properties: { plate: { type: string, example: ABC1D23 }, kind: { type: string, enum: [carro, moto, utilitario, outro] }, model: { type: string, maxLength: 80 }, color: { type: string, maxLength: 30 } } } } }
+      responses:
+        '201': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/ResidentVehicle' } } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { description: 'not_resident ou not_allowed (responsável financeiro só vê)', content: { application/json: { schema: { $ref: '#/components/schemas/ResidentError' } } } }
+        '422': { description: 'validation_failed (fields: placa inválida, placa já cadastrada no condomínio, nome, espécie)', content: { application/json: { schema: { $ref: '#/components/schemas/ResidentError' } } } }
+  /resident/vehicles/{id}/remove:
+    post:
+      operationId: removeResidentVehicle
+      tags: [Morador]
+      summary: 'Tirar o veículo da unidade'
+      description: 'ADR 0777. Exclusão lógica, só da própria unidade. Auditado.'
+      security: [{ session: [] }, { residentApp: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: resident_id, in: query, required: false, description: 'Vínculo (quem tem mais de uma unidade); padrão = o da sessão ou o primeiro', schema: { type: integer } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/ResidentVehicle' } } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { description: 'not_resident ou not_allowed (responsável financeiro só vê)', content: { application/json: { schema: { $ref: '#/components/schemas/ResidentError' } } } }
+        '404': { description: 'not_found (outra unidade ou já retirado)', content: { application/json: { schema: { $ref: '#/components/schemas/ResidentError' } } } }
+  /resident/pets:
+    post:
+      operationId: addResidentPet
+      tags: [Morador]
+      summary: 'Cadastrar pet na unidade'
+      description: 'ADR 0777. Mesmo cadastro do ERP (Animais de estimação); condomínio e unidade vêm do vínculo. Auditado.'
+      security: [{ session: [] }, { residentApp: [] }]
+      parameters:
+        - { name: resident_id, in: query, required: false, description: 'Vínculo (quem tem mais de uma unidade); padrão = o da sessão ou o primeiro', schema: { type: integer } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [name, species], properties: { name: { type: string, maxLength: 80 }, species: { type: string, enum: [cao, gato, ave, outro] }, size: { type: string, enum: [pequeno, medio, grande] }, breed: { type: string, maxLength: 80 }, vaccinated: { type: boolean } } } } }
+      responses:
+        '201': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/ResidentPet' } } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { description: 'not_resident ou not_allowed (responsável financeiro só vê)', content: { application/json: { schema: { $ref: '#/components/schemas/ResidentError' } } } }
+        '422': { description: 'validation_failed (fields: placa inválida, placa já cadastrada no condomínio, nome, espécie)', content: { application/json: { schema: { $ref: '#/components/schemas/ResidentError' } } } }
+  /resident/pets/{id}/remove:
+    post:
+      operationId: removeResidentPet
+      tags: [Morador]
+      summary: 'Tirar o pet da unidade'
+      description: 'ADR 0777. Exclusão lógica, só da própria unidade. Auditado.'
+      security: [{ session: [] }, { residentApp: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: resident_id, in: query, required: false, description: 'Vínculo (quem tem mais de uma unidade); padrão = o da sessão ou o primeiro', schema: { type: integer } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/ResidentPet' } } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { description: 'not_resident ou not_allowed (responsável financeiro só vê)', content: { application/json: { schema: { $ref: '#/components/schemas/ResidentError' } } } }
+        '404': { description: 'not_found (outra unidade ou já retirado)', content: { application/json: { schema: { $ref: '#/components/schemas/ResidentError' } } } }
   /resident/entries/{id}:
     get:
       operationId: getResidentEntry
