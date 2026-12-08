@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Connect ERP — passa o lab do Connect para o SSD (ADR 0806). Rode DE DENTRO do clone novo no SSD:
+# Connect ERP — passa o lab do Connect para o SSD (ADR 0807). Rode DE DENTRO do clone novo no SSD:
 #
 #   git clone https://github.com/djalmamartins/connect-erp.git /Volumes/SSD/Development/Projects/connect
 #   cd /Volumes/SSD/Development/Projects/connect
@@ -62,7 +62,7 @@ if env_has COMPOSE_FILE; then
   echo "COMPOSE_FILE já existe: $(env_get COMPOSE_FILE)"
   case "$(env_get COMPOSE_FILE)" in *compose.lab.yaml*) ;; *) stop "o COMPOSE_FILE do .env não tem compose.lab.yaml; ajuste para $files." ;; esac
 else
-  printf '\n# LAB no SSD (ADR 0806): app na lab-network atrás do lab-nginx.\nCOMPOSE_FILE=%s\n' "$files" >>.env
+  printf '\n# LAB no SSD (ADR 0807): app na lab-network atrás do lab-nginx.\nCOMPOSE_FILE=%s\n' "$files" >>.env
   echo "COMPOSE_FILE=$files"
 fi
 subnet=$(docker network inspect lab-network --format '{{range .IPAM.Config}}{{.Subnet}} {{end}}' | awk '{print $1}')

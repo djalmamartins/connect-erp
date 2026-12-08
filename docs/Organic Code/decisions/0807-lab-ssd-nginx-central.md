@@ -1,4 +1,4 @@
-# ADR 0806 — Connect no LAB do Mac mini (SSD externo, lab-network e lab-nginx)
+# ADR 0807 — Connect no LAB do Mac mini (SSD externo, lab-network e lab-nginx)
 
 - Status: Aceito
 - Data: 08/12/2026

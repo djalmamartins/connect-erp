@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Connect ERP — liga *.connect.lab no proxy central do LAB (lab-nginx), ADR 0806.
+# Connect ERP — liga *.connect.lab no proxy central do LAB (lab-nginx), ADR 0807.
 #
 #   bash tools/lab/ssd-aplicar-nginx.sh             # aplica docker/lab-nginx/connect.conf
 #   bash tools/lab/ssd-aplicar-nginx.sh --desfazer  # tira o connect.conf (guarda uma cópia) e recarrega

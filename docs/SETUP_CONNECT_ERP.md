@@ -21,7 +21,7 @@ permissões e logs não estavam presentes na base disponível. Eles não foram
 recriados; a importação/compatibilidade permanece pendente antes dos módulos de
 negócio. O bootstrap HTTP atual é uma fundação mínima e temporária.
 
-## LAB do Mac mini no SSD (ADR 0806)
+## LAB do Mac mini no SSD (ADR 0807)
 
 Desde 08/12/2026 o lab oficial é o Mac mini com o SSD externo. O Connect fica em
 `/Volumes/SSD/Development/Projects/connect` e o HTTPS de `*.connect.lab` é do proxy central `lab-nginx`

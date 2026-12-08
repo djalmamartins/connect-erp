@@ -1,4 +1,4 @@
-# LAB do Mac mini no SSD externo (ADR 0806). Junta-se ao compose.yaml só quando o .env da pasta tem:
+# LAB do Mac mini no SSD externo (ADR 0807). Junta-se ao compose.yaml só quando o .env da pasta tem:
 #
 #   COMPOSE_FILE=compose.yaml:compose.lab.yaml
 #

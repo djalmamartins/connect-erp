@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Connect ERP — auditoria do LAB do Mac mini (§13 da especificação da infraestrutura, ADR 0806). Só lê, não muda nada.
+# Connect ERP — auditoria do LAB do Mac mini (§13 da especificação da infraestrutura, ADR 0807). Só lê, não muda nada.
 #
 #   bash tools/lab/ssd-auditar.sh                 # mostra na tela
 #   bash tools/lab/ssd-auditar.sh > auditoria.txt # para mandar ao Claude
