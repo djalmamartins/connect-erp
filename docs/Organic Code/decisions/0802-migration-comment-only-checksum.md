@@ -30,7 +30,7 @@
 - `MigrationChecksumsAcceptedTest` confere que cada entrada aponta para uma migration existente e nunca repete a
   soma atual. O caminho no banco não foi testado aqui (sem MariaDB); a lógica é uma comparação e um UPDATE.
 
-## Ajuste de 08/12/2026 (ERP 1.9.67)
+## Ajuste de 08/12/2026 (ERP 1.9.68)
 
 Logo depois, o lab parou de novo com "Migration alterada depois de aplicada: 20261206_2330_meter_app_all_buildings.sql".
 CONFIRMADO no Git: o Djalma aplicou a migration pelo branch aberto do app Leituras e, antes do merge, ela mudou
