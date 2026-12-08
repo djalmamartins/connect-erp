@@ -63,6 +63,8 @@ final class NotificationDispatcher
         'charge.overdue' => ['template' => 'charge-overdue', 'subject' => 'Boleto do condomínio em atraso', 'audience' => 'billing'],
         // Nota fiscal da taxa (ADR 0764): só para quem pagou (o tomador da nota), uma vez por nota.
         'nfse.issued' => ['template' => 'nfse-issued', 'subject' => 'Nota fiscal da taxa do condomínio', 'audience' => 'resident'],
+        // ADR 0801: boleto do mês disponível, gravado quando o Talk pega a unidade no envio "Enviar aos moradores" (soma ao "vence hoje").
+        'charge.ready' => ['template' => 'charge-ready', 'subject' => 'Seu boleto do condomínio já está disponível', 'audience' => 'billing'],
     ];
 
     private PDO $pdo;

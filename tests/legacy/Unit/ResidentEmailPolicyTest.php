@@ -22,8 +22,8 @@ final class ResidentEmailPolicyTest extends TestCase
 
     public function testOnlyTheFourOutboxEmailsAndTheMarkedAnnouncementAreAllowed(): void
     {
-        // Os quatro da fila (ADR 0601), o comunicado que a equipe marcou "também por e-mail" (ADR 0736) e a nota fiscal da taxa (ADR 0764).
-        self::assertSame(['charge.due_today', 'charge.overdue', 'accountability.published', 'resident.invitation', 'announcement.email', 'nfse.issued'], Policy::ALLOWED);
+        // Os quatro da fila (ADR 0601), o comunicado que a equipe marcou "também por e-mail" (ADR 0736), a nota fiscal da taxa (ADR 0764) e o boleto pronto (ADR 0801).
+        self::assertSame(['charge.due_today', 'charge.overdue', 'accountability.published', 'resident.invitation', 'announcement.email', 'nfse.issued', 'charge.ready'], Policy::ALLOWED);
         foreach (['waitlist.called', 'invoice.issued', 'bank_charge.issued', 'agreement.created', 'agreement.breached', 'reservation.approved',
             'announcement.published', 'collection.reminder'] as $event) {
             self::assertFalse(Policy::allows($event), $event);
@@ -90,6 +90,13 @@ final class ResidentEmailPolicyTest extends TestCase
         $many = $mail->render('charge-overdue', ['items' => '2', 'lines' => "Taxa A · R$ 1,00\nTaxa B · R$ 2,00"] + $vars);
         self::assertStringContainsString('2 boletos em atraso', $many);
         self::assertStringContainsString('Taxa B', $many);
+        // Boleto pronto (ADR 0801): soma ao "vence hoje", com a competência e a linha digitável.
+        $ready = $mail->render('charge-ready', NotificationDispatcher::formatPayload(['competence' => '2026-12']) + $vars);
+        self::assertStringContainsString('já está disponível', $ready);
+        self::assertStringContainsString('12/2026', $ready);
+        self::assertStringContainsString('0019 1234', $ready);
+        self::assertStringContainsString('Taxa &lt;b&gt;11&lt;/b&gt;', $ready);
+        self::assertStringNotContainsString('vence hoje', $ready);
     }
 
     public function testWiring(): void

@@ -8,7 +8,7 @@ menu: Financeiro > Contas e pagamentos > Prévia da cobrança do mês
 icone: list-outline
 relacionados: faturas, leituras, contas-a-receber, boletos, cobrancas-extras
 situacao: funciona
-palavras: quanto a unidade paga, valor do condomínio, cota, rateio, taxa condominial, fundo de reserva, água, gás, prévia, conferir antes de emitir, boleto do mês, CN-025
+palavras: enviar boleto, enviar aos moradores, whatsapp, e-mail do boleto, connect talk, quanto a unidade paga, valor do condomínio, cota, rateio, taxa condominial, fundo de reserva, água, gás, prévia, conferir antes de emitir, boleto do mês, CN-025
 manual: sim
 rascunho: nao
 ---
@@ -78,6 +78,22 @@ Depois de conferir, marque as unidades na primeira coluna da tabela (a caixa do 
 - Só dá para marcar a unidade com tudo emitido. Se ainda falta emitir a fatura ou faturar a leitura, a caixa fica desligada: passe o mouse para ver o motivo.
 - Unidade que já tem boleto não ganha outro.
 - Boleto recusado pelo banco não é refeito aqui: corrija o cadastro e emita pela tela [Boletos](artigo:boletos).
+
+## Enviar os boletos aos moradores
+
+Depois de emitir, o quadro **Enviar aos moradores**, no fim da tela, manda os boletos registrados do mês por **e-mail** e pelo **WhatsApp** do Connect Talk, juntos para cada unidade. O quadro mostra antes quantos boletos estão prontos e quantas unidades têm e-mail, WhatsApp ou nenhum dos dois. Clique em {{Enviar aos moradores}} e confirme.
+
+O envio é **aos poucos**, para o número do WhatsApp não ser bloqueado: por padrão, 2 unidades a cada 60 segundos, das 8h às 20h. Um condomínio de 100 unidades leva cerca de 50 minutos. O ritmo fica em [[Configurações > Acesso > Administrativo]], no grupo **Connect Talk**, e vale para todos os condomínios juntos.
+
+- **WhatsApp**: vai para quem paga a unidade (o inquilino, quando a unidade diz que ele paga; senão o responsável financeiro ou o proprietário), só se o telefone estiver marcado **É WhatsApp** no cadastro. A mensagem traz valor, vencimento, Pix copia e cola, linha digitável e o PDF do boleto.
+- **E-mail**: vai para quem autorizou receber a cobrança por e-mail. Ele soma ao e-mail do dia do vencimento: o morador recebe o boleto quando fica pronto e é lembrado de novo no dia.
+- Quem responde **SAIR** no WhatsApp deixa de receber a cobrança por lá.
+
+A tabela do envio mostra, para cada unidade, a situação do e-mail e do WhatsApp (**Na fila**, **Enviando**, **Enviado**, **Entregue**, **Lido**, **Falhou**, **Sem WhatsApp**) e atualiza sozinha. Você pode {{Pausar}}, {{Retomar}} ou {{Cancelar o que falta}}; o que já saiu não volta. Em uma unidade com falha, clique em {{Reenviar}}.
+
+>! Se o Talk não confirmar o WhatsApp em 15 minutos, a unidade fica como **Falhou**. O sistema nunca reenvia sozinho, para o morador não receber duas vezes: confira no Talk antes de clicar em {{Reenviar}}.
+
+> Boleto pago ou cancelado antes da vez sai da fila sem ser enviado. Boleto emitido depois do envio entra num envio novo: clique de novo em {{Enviar aos moradores}}.
 
 ## Imprimir
 

@@ -71,6 +71,11 @@ final class ErpSettings
         'params.fraction_tolerance' => ['page' => 'AP-166', 'group' => 'Parâmetros', 'label' => 'Tolerância da soma das frações ideais', 'type' => 'decimal', 'default' => '0.0001', 'scope' => 'global', 'min' => 0, 'max' => 0.01],
         // ADR 0643: onde está o Connect Talk (Raspberry Pi). Vazio = TALK_URL do .env, ou talk.<domínio>.
         'talk.url' => ['page' => 'AP-147', 'group' => 'Connect Talk', 'label' => 'Endereço do Connect Talk', 'type' => 'url', 'default' => '', 'scope' => 'global', 'max' => 200],
+        // ADR 0801: ritmo do envio dos boletos pelo Talk (WhatsApp e e-mail juntos), somando todos os condomínios.
+        'talk.dispatch_batch' => ['page' => 'AP-147', 'group' => 'Connect Talk', 'label' => 'Envio dos boletos: unidades por vez', 'type' => 'int', 'default' => 2, 'scope' => 'global', 'min' => 1, 'max' => 10],
+        'talk.dispatch_every_seconds' => ['page' => 'AP-147', 'group' => 'Connect Talk', 'label' => 'Envio dos boletos: de quantos em quantos segundos', 'type' => 'int', 'default' => 60, 'scope' => 'global', 'min' => 30, 'max' => 900],
+        'talk.dispatch_from_hour' => ['page' => 'AP-147', 'group' => 'Connect Talk', 'label' => 'Envio dos boletos: começa às (hora)', 'type' => 'int', 'default' => 8, 'scope' => 'global', 'min' => 0, 'max' => 23],
+        'talk.dispatch_to_hour' => ['page' => 'AP-147', 'group' => 'Connect Talk', 'label' => 'Envio dos boletos: para às (hora)', 'type' => 'int', 'default' => 20, 'scope' => 'global', 'min' => 1, 'max' => 24],
         'params.report_max_rows' => ['page' => 'AP-166', 'group' => 'Parâmetros', 'label' => 'Máximo de linhas por relatório', 'type' => 'int', 'default' => 5000, 'scope' => 'global', 'min' => 100, 'max' => 20000],
     ];
 
