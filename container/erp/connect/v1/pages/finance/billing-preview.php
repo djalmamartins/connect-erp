@@ -126,5 +126,5 @@ $this->insert('components/layout/page-head', [
 </dialog>
 <?php endif; ?>
 </div>
-<p class="erp-muted" style="margin-top:12px">De onde vem: contas a receber da competência (faturas emitidas, leituras cobradas, cobranças extras, multas e acordos), faturas em preparação e leituras com valor ainda não cobradas. Nada aqui gera cobrança: para emitir, use Faturas e Leituras.</p>
+<p class="erp-muted" style="margin-top:12px">De onde vem: contas a receber da competência (faturas emitidas, leituras cobradas, cobranças extras, multas e acordos), faturas em preparação e leituras com valor ainda não cobradas (tarifa fixa mais o consumo; o relógio sem leitura no mês entra só com a tarifa fixa). Nada aqui gera cobrança: para emitir, use Faturas e Leituras.</p>
 <?php endif; ?>

@@ -14,10 +14,10 @@ rascunho: nao
 
 ## Chegou uma encomenda
 
-1. Toque em {{Chegou encomenda}} (no Início ou na aba **Encomendas**).
+1. Toque em {{Chegou encomenda}} no Início, ou em **Chegou** no alto da aba **Encomendas**.
 2. Procure a unidade.
-3. Preencha **Para quem** (o nome na etiqueta), escolha a **transportadora** (Correios, Mercado Livre, Amazon ou outra) e, se quiser, o **código de rastreio** e uma observação ("caixa grande", "geladeira").
-4. Toque em {{Registrar encomenda}}.
+3. Em **Para quem?**, toque no morador (os nomes da unidade aparecem em botões) ou em **Outro nome** para escrever o nome da etiqueta. Escolha a **transportadora** nos quadrados (Correios, Mercado Livre, Amazon ou outra) e, se quiser, o **código de rastreio** e uma observação ("caixa grande", "geladeira").
+4. Toque no botão do pé da tela, **Registrar encomenda para** (o nome).
 
 O morador recebe o aviso no app, em **Unidade > Correspondências**.
 
@@ -26,15 +26,16 @@ O morador recebe o aviso no app, em **Unidade > Correspondências**.
 ```tela app-portaria-encomendas
 app: portaria
 rota: /encomendas
-antes: clicar text=Bloco A · Apto 104 · Lúcia Andrade
-legenda: Encomendas esperando retirada
-1: text=Chegou encomenda | Registrar uma nova
-2: text=Esperando retirada | Filtro: as que ainda estão na portaria
-3: input >> nth=0 | Quem está levando
-4: text=Registrar retirada | Confirma a entrega
+antes: clicar [aria-label="Bloco A · Apto 104, Lúcia Andrade"]
+legenda: Retirada de uma encomenda
+1: text=Quem está levando? | O próprio destinatário ou outra pessoa
+2: text=Lúcia Andrade (destinatário) | Já vem marcado
+3: text=Registrar retirada | Confirma a entrega
 ```
 
-1. Na aba **Encomendas**, deixe **Esperando retirada** marcado.
-2. Toque na encomenda, digite **quem está levando** e toque em {{Registrar retirada}}.
+1. Na aba **Encomendas**, deixe **Esperando** marcado (o número ao lado diz quantas estão na portaria).
+2. Toque na encomenda. Sobe uma folha com a unidade, a transportadora e há quantos dias ela chegou.
+3. Em **Quem está levando?**, o destinatário já vem marcado. Se for outra pessoa, toque em **Outra pessoa** e escreva o nome.
+4. Toque em {{Registrar retirada}}.
 
-> Encomendas paradas há **5 dias ou mais** ficam em destaque, para lembrar o morador.
+> Encomendas paradas há **5 dias ou mais** ficam num grupo amarelo no alto da lista, para lembrar o morador.

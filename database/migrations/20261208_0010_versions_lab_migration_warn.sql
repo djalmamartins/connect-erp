@@ -1,5 +1,5 @@
 -- ADR 0802 (ajuste): no lab, migration alterada depois de aplicada só avisa. ERP 1.9.67; a versão não passa da 1.9.
--- (1.9.66 fica para o branch aberto do PR #941.) Idempotente; versões manuais do Studio ficam.
+-- (1.9.66 já está na main.) Idempotente; versões manuais do Studio ficam.
 INSERT INTO movesos_versions (product,version,name,notes,status,created_by,published_at) VALUES
 ('erp','1.9.67','Lab não para por migration alterada','Por que subiu: Correção de erro achado pelo Djalma.
 

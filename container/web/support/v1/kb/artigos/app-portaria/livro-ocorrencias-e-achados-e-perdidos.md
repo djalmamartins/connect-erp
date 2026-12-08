@@ -20,12 +20,14 @@ O livro guarda os recados de um turno para o outro: portão com defeito, recado 
 app: portaria
 rota: /turno
 legenda: Aba Turno com o livro da portaria
-1: textarea >> nth=0 | O que o próximo turno precisa saber
-2: text="Anotar" | Grava o recado
-3: text=Livro dos últimos 3 dias | Recados dos turnos anteriores
+1: text=Passar o turno | Fecha o seu turno
+2: textarea >> nth=0 | O que o próximo turno precisa saber
+3: [aria-label="Anotar"] | Grava o recado
 ```
 
-Escreva o recado e toque em {{Anotar}}. O recado fica com o seu nome e a hora. O livro é apagado sozinho depois de 1 ano.
+No alto, o cartão vinho mostra quem está no turno, desde que horas e a barra do tempo até o turno fechar sozinho.
+
+Escreva o recado e toque no botão de enviar (**Anotar**). O recado fica com o seu nome e a hora, numa linha do tempo com os recados dos últimos 3 dias. O livro é apagado sozinho depois de 1 ano.
 
 ## Ocorrência
 
@@ -33,13 +35,14 @@ Escreva o recado e toque em {{Anotar}}. O recado fica com o seu nome e a hora. O
 app: portaria
 rota: /ocorrencia
 legenda: Registrar ocorrência
-1: input >> nth=0 | Assunto
-2: textarea >> nth=0 | Hora, lugar e quem estava
-3: text=Registrar e abrir chamado | Envia para a administração
+1: text=Barulho | Assuntos prontos
+2: input >> nth=0 | Assunto
+3: textarea >> nth=0 | Hora, lugar e quem estava
+4: text=Registrar e abrir chamado | Envia para a administração
 ```
 
-1. Toque em {{Registrar ocorrência}} no Início.
-2. Escreva o **assunto** e **o que aconteceu**, escolha a **urgência**.
+1. Toque em **Ocorrência** no Início.
+2. Toque num assunto pronto (Barulho, Garagem e portão, Vazamento, Elevador ou Outro) ou escreva o seu. Conte **o que aconteceu** e escolha a **urgência** (Baixa, Média ou Alta).
 3. Toque em {{Registrar e abrir chamado}}. A ocorrência vira chamado **OCO** no SAC da Connect, na hora.
 
 >! Não escreva dados de saúde nem documentos de pessoas: o chamado é lido pela administração.
@@ -56,4 +59,5 @@ legenda: Achados e perdidos
 ```
 
 1. Toque em **Achados e perdidos**, descreva o objeto e onde foi achado, e toque em {{Guardar na portaria}}.
-2. Quando o dono aparecer, toque no objeto e registre **para quem foi devolvido**.
+2. A lista **Na portaria** mostra o que está guardado; **Devolvidos**, o que já foi entregue.
+3. Quando o dono aparecer, toque em **Devolver** no objeto e escreva **para quem foi devolvido**.
