@@ -66,6 +66,8 @@ A **tarifa fixa** é o valor que a unidade paga todo mês, mesmo sem consumo, co
 
 Exemplo no Residencial Jardim das Acácias, em Belo Horizonte: tarifa fixa de R$ 35,00, **0 a 5** a R$ 4,00 e **5 a 10** a R$ 6,00. Quem gastou 8 m³ paga 35,00 + 5 × 4,00 + 3 × 6,00 = **R$ 73,00**. Quem não gastou nada paga **R$ 35,00**.
 
+A unidade que ficou **sem leitura no mês** também paga a tarifa fixa: a [Prévia da cobrança do mês](artigo:previa-da-cobranca-do-mes) já mostra os R$ 35,00, a tela [Leituras](artigo:leituras) mostra **Sem leitura · tarifa fixa** e o **Faturar** cobra esse valor. O consumo que não foi lido entra na leitura do mês seguinte. Ao dividir a conta do prédio pelo consumo, a tarifa fixa não entra.
+
 ## Gás vendido por kg: conversor para m³
 
 O gás de botijão ou cilindro (GLP) costuma vir cobrado por **kg**, mas a tarifa do sistema é por **m³**. Com o **Tipo** em **Gás**, aparece o botão **Conversor de kg para m³**: informe o **Valor por kg** e o **Peso por m³** (o número de kg em 1 m³, que vem na nota ou no contrato da distribuidora) e clique em **Aplicar**. O sistema multiplica os dois e preenche o **Valor**.

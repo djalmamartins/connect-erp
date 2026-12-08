@@ -123,7 +123,7 @@ final class AppLogger
             $eventType = self::cleanText((string)($context['event_type'] ?? 'application_event'), 100);
             $code = self::cleanText((string)($context['code'] ?? ''), 100) ?: null;
             unset($context['file'], $context['line'], $context['exception_class'], $context['trace'], $context['event_type'], $context['code']);
-            $url = self::cleanText((string)(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/'), 500);
+            $url = self::cleanText(self::maskSecrets((string)(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/')), 500);
             $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'CLI'));
             $fingerprint = hash('sha256', implode('|', [$level, $channel, $eventType, $exceptionClass, $code, $cleanMessage, $file, $line, $method, $url]));
             $userId = isset($context['users_id']) ? (int)$context['users_id'] : (isset($_SESSION['authUser']) ? (int)$_SESSION['authUser'] : null);
@@ -169,6 +169,15 @@ final class AppLogger
             self::$writing = false;
         }
         return self::$lastIncident;
+    }
+
+    /**
+     * O endereço do webhook do banco leva o segredo no caminho (/api/v1/webhooks/bank/{adapter}/{secret}).
+     * O log guarda o caminho sem ele, para quem lê Studio › Logs não conseguir chamar o webhook (ADR 0800).
+     */
+    public static function maskSecrets(string $path): string
+    {
+        return (string)preg_replace('#(/webhooks/bank/[^/]+/)[^/?]+#i', '$1***', $path);
     }
 
     private static function pdo(): PDO

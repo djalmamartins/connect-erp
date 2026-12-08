@@ -9,8 +9,10 @@
 #   bash tools/apps/expo-go-todos.sh --android        # prepara os apps para o Expo Go do Android
 #   bash tools/apps/expo-go-todos.sh --sem-preparar   # não prepara os apps antes (liga mais rápido)
 #   bash tools/apps/expo-go-todos.sh --limpar         # apaga o cache do Metro de todos (como o celular.sh)
+#   bash tools/apps/expo-go-todos.sh morador=9081     # escolhe a porta do Metro de um app (ponte: ponte-morador=9090)
 # Apps: morador, sac, meu-dia, leituras, portaria, ponto. Ctrl+C encerra tudo junto.
 # O celular precisa estar no mesmo Wi-Fi do Mac. Opções por variável: MAC_IP=192.168.x.x, PAGINA_PORTA=8089.
+# Porta de um app ocupada (outro Terminal, Metro esquecido): usa a próxima livre e avisa; a página e o QR já saem com ela.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -37,8 +39,17 @@ usage() {
 apps=()
 warm=ios
 clear_all=0
+# Portas escolhidas à mão: "morador=9081" (Metro) e "ponte-morador=9090" (ponte).
+manual_ports=" "
+manual_port_of() { local hit="${manual_ports##* $1=}"; [ "$hit" != "$manual_ports" ] && echo "${hit%% *}"; return 0; }
 for arg in "$@"; do
   case "$arg" in
+    *=*)
+      key="${arg%%=*}"; val="${arg#*=}"
+      case "${key#ponte-}" in morador|sac|meu-dia|leituras|portaria|ponto) ;; *) printf 'Não conheço: %s\n\n' "$arg" >&2; usage ;; esac
+      [[ "$val" =~ ^[0-9]+$ ]] && [ "$val" -ge 1024 ] && [ "$val" -le 65535 ] || { printf 'Porta inválida: %s (use um número de 1024 a 65535)\n' "$arg" >&2; exit 1; }
+      manual_ports+="${key}=${val} "
+      ;;
     morador|sac|meu-dia|leituras|portaria|ponto) apps+=("$arg") ;;
     todos) apps=("${all_apps[@]}") ;;
     --android) warm=android ;;
@@ -106,25 +117,66 @@ if [ -z "$ip" ]; then
 fi
 [ -n "$ip" ] || stop "não achei o IP do Mac. Rode de novo com MAC_IP=192.168.x.x bash tools/apps/expo-go-todos.sh"
 echo "Mac em ${ip}"
+# Porta padrão ocupada: procura a próxima livre que não seja de outro app, do Connect ou já escolhida.
+reserved=" ${connect_port} "
+for a in "${all_apps[@]}"; do reserved+="$(expo_port_of "$a") $(bridge_port_of "$a") "; done
+for kv in $manual_ports; do reserved+="${kv#*=} "; done
+# Grava em $free_port (sem subshell, para a reserva valer para a próxima busca).
+free_port=""
+next_free_port() {
+  local p=$(( $1 + 1 ))
+  while port_busy "$p" || [[ "$reserved" == *" $p "* ]]; do p=$((p + 1)); done
+  reserved+="$p "
+  free_port="$p"
+}
+# Ponte do mesmo app já aberta por outro Terminal (simulador.sh pontes): pode usar a mesma.
+bridge_reusable() {
+  curl -fsS "http://${ip}:$1/api/v1/health" >/dev/null 2>&1 && lsof -nP -iTCP:"$1" -sTCP:LISTEN 2>/dev/null | grep -q node
+}
+metro_ports=()
+bridge_ports=()
+reuse_bridge=()
 for a in "${apps[@]}"; do
-  if port_busy "$(expo_port_of "$a")"; then
-    stop "a porta $(expo_port_of "$a") do ${a} já está em uso (um celular.sh ou simulador.sh aberto em outro Terminal?). Feche o outro e rode de novo."
+  eport="$(manual_port_of "$a")"
+  if [ -n "$eport" ]; then
+    port_busy "$eport" && stop "a porta ${eport} que você escolheu para o ${a} está em uso. Escolha outra (por exemplo ${a}=$((eport + 100)))."
+    echo "O ${a} vai usar a porta ${eport} (escolhida por você)."
+  elif eport="$(expo_port_of "$a")"; port_busy "$eport"; then
+    next_free_port "$eport"; eport="$free_port"
+    echo "A porta $(expo_port_of "$a") do ${a} está em uso (outro Terminal ou Metro esquecido): o ${a} vai usar a ${eport}."
   fi
+  bport="$(manual_port_of "ponte-$a")"
+  reuse=0
+  if [ -n "$bport" ]; then
+    port_busy "$bport" && stop "a porta ${bport} que você escolheu para a ponte do ${a} está em uso. Escolha outra."
+  elif bport="$(bridge_port_of "$a")"; port_busy "$bport"; then
+    if bridge_reusable "$bport"; then
+      reuse=1
+    else
+      next_free_port "$bport"; bport="$free_port"
+      echo "A porta $(bridge_port_of "$a") da ponte do ${a} está em uso: a ponte vai usar a ${bport}."
+    fi
+  fi
+  metro_ports+=("$eport")
+  bridge_ports+=("$bport")
+  reuse_bridge+=("$reuse")
 done
-port_busy "$page_port" && stop "a porta ${page_port} da página já está em uso. Rode com PAGINA_PORTA=8189 bash tools/apps/expo-go-todos.sh"
-echo "Portas livres: $(for a in "${apps[@]}"; do printf '%s %s/%s  ' "$a" "$(expo_port_of "$a")" "$(bridge_port_of "$a")"; done)"
+if port_busy "$page_port"; then
+  old_page="$page_port"
+  next_free_port "$page_port"; page_port="$free_port"
+  echo "A porta ${old_page} da página está em uso: a página vai usar a ${page_port}."
+fi
+echo "Portas (Metro/ponte): $(i=0; for a in "${apps[@]}"; do printf '%s %s/%s  ' "$a" "${metro_ports[$i]}" "${bridge_ports[$i]}"; i=$((i + 1)); done)"
 
 # ---------------------------------------------------------------- 4. Pontes
 say "4/6 Pontes para o celular"
+i=0
 for a in "${apps[@]}"; do
-  bport="$(bridge_port_of "$a")"
-  if port_busy "$bport"; then
-    # Ponte do mesmo app já aberta por outro Terminal (simulador.sh pontes): usa a mesma.
-    if curl -fsS "http://${ip}:${bport}/api/v1/health" >/dev/null 2>&1 && lsof -nP -iTCP:"$bport" -sTCP:LISTEN 2>/dev/null | grep -q node; then
-      echo "Ponte do ${a} já estava aberta na porta ${bport} (outro Terminal): usando a mesma."
-      continue
-    fi
-    stop "a porta ${bport} da ponte do ${a} já está em uso por outro programa."
+  bport="${bridge_ports[$i]}"
+  i=$((i + 1))
+  if [ "${reuse_bridge[$((i - 1))]}" = 1 ]; then
+    echo "Ponte do ${a} já estava aberta na porta ${bport} (outro Terminal): usando a mesma."
+    continue
   fi
   PONTE_APP="$(bridge_app_of "$a")" node tools/app-morador/ponte.mjs "$bport" "$connect_port" >/dev/null 2>&1 &
   child_pids+=("$!")
@@ -148,7 +200,8 @@ echo "Dependências em dia: ${apps[*]}"
 # ---------------------------------------------------------------- 6. Página e Metros
 say "6/6 Página com os QR e o Metro de cada app"
 list=""
-for a in "${apps[@]}"; do list+="${a}|$(name_of "$a")|$(expo_port_of "$a")|$(bridge_port_of "$a");"; done
+i=0
+for a in "${apps[@]}"; do list+="${a}|$(name_of "$a")|${metro_ports[$i]}|${bridge_ports[$i]};"; i=$((i + 1)); done
 EXPO_GO_APPS="$list" node tools/apps/expo-go-pagina.mjs "$page_port" "$ip" "$warm" &
 child_pids+=("$!")
 sleep 1
@@ -158,16 +211,16 @@ kill -0 "$!" 2>/dev/null || stop "a página não abriu na porta ${page_port}."
 # o anterior responde. O log de cada um fica em apps/<app>/.expo/expo-go.log.
 i=0
 for a in "${apps[@]}"; do
+  eport="${metro_ports[$i]}"
+  bport="${bridge_ports[$i]}"
   i=$((i + 1))
-  eport="$(expo_port_of "$a")"
-  bport="$(bridge_port_of "$a")"
   dir="$root/apps/$a"
   mkdir -p "$dir/.expo"
   log="$dir/.expo/expo-go.log"
-  # O endereço da API vai dentro do app pelo Metro: se o IP do Mac mudou desde a última vez, limpa o cache
-  # deste app para não abrir falando com o IP antigo ("Sem conexão").
+  # O endereço da API (IP do Mac e porta da ponte) vai dentro do app pelo Metro: se mudou desde a última vez,
+  # limpa o cache deste app para não abrir falando com o endereço antigo ("Sem conexão").
   clear_flag=()
-  if [ "$clear_all" = 1 ] || [ "$(cat "$dir/.expo/expo-go-ip" 2>/dev/null || true)" != "$ip" ]; then
+  if [ "$clear_all" = 1 ] || [ "$(cat "$dir/.expo/expo-go-ip" 2>/dev/null || true)" != "${ip}:${bport}" ]; then
     clear_flag=(--clear)
   fi
   printf '%s/%s %s: ligando o Metro na porta %s%s...\n' "$i" "${#apps[@]}" "$(name_of "$a")" "$eport" "${clear_flag[*]:+ (cache limpo)}"
@@ -190,7 +243,7 @@ for a in "${apps[@]}"; do
     sleep 2
     waited=$((waited + 2))
   done
-  echo "$ip" >"$dir/.expo/expo-go-ip"
+  echo "${ip}:${bport}" >"$dir/.expo/expo-go-ip"
   echo "   pronto em ${waited} s: exp://${ip}:${eport}"
 done
 

@@ -50,3 +50,13 @@ JavaScript em `launchAsset.url` (conferido em 06/12 com o SAC e o Ponto).
 - Ferramenta de laboratório, sem tela nova no sistema: não entra na Central de Ajuda.
 - Testado num Linux com o SAC e o Ponto (Connect simulado): pontes, Metros, preparo (6,1 MB em 9 s), QR lido de
   volta e encerramento com os arquivos devolvidos. No Mac e no celular de verdade, só o Djalma testa.
+
+## Ajuste de 07/12/2026 (ERP 1.9.61)
+
+No Mac do Djalma o comando parou com "a porta 8081 do morador já está em uso" (um Metro de outro Terminal ou
+esquecido ficou com a porta). Pedido dele: rodar em outra porta. Agora, quando a porta padrão do Metro, da ponte
+ou da página está ocupada, o script escolhe a próxima livre que não seja de outro app, do Connect ou já escolhida,
+avisa qual usou e segue; a página, o QR e o `EXPO_PUBLIC_API_URL` já saem com a porta nova. A ponte do mesmo app
+aberta por outro Terminal continua sendo reaproveitada. O cache do Metro é limpo quando muda o IP do Mac **ou a
+porta da ponte** (os dois vão dentro do app). Testado num Linux com 8082, 8091 e 8089 ocupadas: SAC na 8087,
+ponte na 8096, página na 8097, e tudo encerrado no fim.

@@ -29,6 +29,8 @@ import { reportTabScroll } from './tabBarMotion';
 
 /** Espaço livre no fim das telas com a barra de baixo flutuante. */
 export const TAB_BAR_SPACE = 104;
+/** Espaço livre no fim das telas com botão fixo no pé. */
+export const FOOTER_SPACE = 96;
 
 export function Screen({
   children,
@@ -41,6 +43,7 @@ export function Screen({
   tab,
   right,
   onEndReached,
+  footer,
 }: {
   children: ReactNode;
   refreshing?: boolean;
@@ -58,6 +61,8 @@ export function Screen({
   right?: ReactNode;
   /** Chamado perto do fim da rolagem (rolagem infinita, como o histórico de boletos). */
   onEndReached?: () => void;
+  /** Botão fixo no pé da tela (Registrar entrada, Registrar encomenda...). A rolagem deixa espaço para ele. ADR 0795. */
+  footer?: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
   const scrollY = useRef(new Animated.Value(0)).current;
@@ -72,6 +77,7 @@ export function Screen({
           styles.screenContent,
           { paddingTop: insets.top + (back ? space[2] : space[4]) },
           tab && { paddingBottom: insets.bottom + TAB_BAR_SPACE },
+          !!footer && { paddingBottom: insets.bottom + FOOTER_SPACE },
         ]}
         keyboardShouldPersistTaps="handled"
         scrollEventThrottle={16}
@@ -101,7 +107,12 @@ export function Screen({
           ) : undefined
         }
       >
-        {back ? <BackButton mode={back} /> : null}
+        {back ? (
+          <View style={styles.backRow}>
+            <BackButton mode={back} />
+            {right}
+          </View>
+        ) : null}
         {title ? (
           <View style={styles.largeHeader}>
             <View style={{ flex: 1 }}>
@@ -111,11 +122,12 @@ export function Screen({
               </Text>
               {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
             </View>
-            {right}
+            {back ? null : right}
           </View>
         ) : null}
         {children}
       </Animated.ScrollView>
+      {footer ? <View style={[styles.footer, { paddingBottom: insets.bottom + space[3] }]}>{footer}</View> : null}
       {onRefresh && Platform.OS !== 'android' ? <PullLogo scrollY={scrollY} refreshing={!!refreshing} top={insets.top + 6} /> : null}
       {title ? (
         <Animated.View pointerEvents="none" style={[styles.compactBar, { height: barHeight, paddingTop: insets.top, opacity: compact }]}>
@@ -387,6 +399,8 @@ export function CardTitle({ children }: { children: ReactNode }) {
 
 export const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
+  backRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[3] },
+  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space[4], paddingTop: space[3], backgroundColor: 'rgba(250,246,247,0.96)' },
   screenContent: { padding: space[4], gap: space[3], paddingBottom: space[7] },
   largeHeader: { flexDirection: 'row', alignItems: 'flex-end', gap: space[3], marginBottom: space[2] },
   largeTitle: { fontFamily: fonts.bold, fontSize: 34, lineHeight: 41, letterSpacing: -0.6, color: colors.text },
