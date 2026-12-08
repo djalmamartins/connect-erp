@@ -23,7 +23,8 @@ Regras que valem para todo o roteiro:
 | Visual novo do Leituras (#929), Meu Dia (#930), Portaria (#932) e Ponto com raio de 30 m (#933) | na main |
 | Tarifa fixa sem leitura (#941), lab e migrations (#940, #942), Central de Ajuda pelo container (#856), condomínio sem erro 500 (#924) | na main |
 | `VERSION_ERP` 1.10.0 e Studio › Versões (ADR 0804) | no PR da versão |
-| Depois da 1.10.0: #881 (contas fixas no Meu Dia, refazer como 1.10.1), #938 e #939 (boletos por WhatsApp e e-mail), #727 (CondoConta) | abertos, fora desta versão |
+| Contas fixas no Meu Dia do checklist (#881), Enviar aos moradores (#939) e Envio pelo WhatsApp agendado (#938) | na main (08/12, ADR 0804) |
+| CondoConta (#727) | fora: falta o código do banco e a credencial do sandbox |
 
 ## 2. Conferência do código (na main final, antes da tag)
 
@@ -49,6 +50,8 @@ no servidor, rclone e o remoto cifrado `connect-backup`, banco de restauração.
   - [ ] `ERP_AV_MODE`: decidir se liga o antivírus de upload (hoje `off`).
   - [ ] `TURNSTILE_SITE_KEY` e `TURNSTILE_SECRET_KEY` (conta gratuita na Cloudflare, ADR 0799): vazias, a verificação
         humana fica desligada e o `deploy-check` avisa.
+  - [ ] Token do Talk com os escopos novos `dispatches.write` e `billing.dispatch` (tela Integrações) quando o Talk tiver o
+        envio dos boletos; modelo `boleto_mensal` aprovado na Meta para o envio agendado.
   - [ ] 2FA obrigatório para a equipe, `ALERT_EMAIL`, SMTP (`no-reply@`), `MAIL_DKIM_SELECTOR`.
   - [ ] `RCLONE_BIN`, `BACKUP_RCLONE_REMOTE`, `BACKUP_RESTORE_DB/USER/PASS`.
 - [ ] Banco: se ainda vazio, `composer db:install` e `php tools/hosting/criar-admin.php ...`; se já instalado,
