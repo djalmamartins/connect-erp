@@ -3,8 +3,8 @@
 Roteiro para pôr a primeira versão de produção do Connect ERP no ar em `connectcondominios.com.br`, na hospedagem Cloud
 Startup (detalhes técnicos em `docs/process/HOSPEDAGEM.md`). Notas da versão em `docs/releases/`.
 
-Situação em 07/12/2026: main em ERP 1.9.61 (PR #931). Número da produção: **ERP 1.10.0** (escolhido pelo Djalma em 07/12; em 06/12 ele disse
-"quando finalizar tudo" passa para 1.10.0; até lá a main segue 1.9.x). A troca do número é o último PR antes do deploy.
+Número da produção: **ERP 1.10.0** (escolhido pelo Djalma em 07/12). Em 08/12 a main recebeu os últimos PRs e o
+número 1.10.0 (ADR 0804); daqui em diante 1.10.1, 1.10.2…
 
 Regras que valem para todo o roteiro:
 
@@ -17,22 +17,20 @@ Regras que valem para todo o roteiro:
 
 ## 1. O que precisa estar na main
 
-| Item | Situação em 07/12 |
+| Item | Situação em 08/12 |
 | --- | --- |
-| PR de segurança (itens 2 a 5 da avaliação de 07/12 + proteção anti-robô) | em andamento na thread de segurança |
-| Visual novo do Leituras (#929) e do Meu Dia (#930) | na main |
-| Visual novo do Portaria (#932) e do Ponto (#933) | aguardam o ok do Djalma |
-| PRs antigos abertos (#924, #890, #881, #879, #856, #727) | decidir: entram, ficam para depois ou fecham (escopo congelado desde 29/11) |
-| Número da versão (`VERSION_ERP` em `source/Boot/Settings.php` + migration de `movesos_versions` + Central de Ajuda) | último PR, depois de todos os outros |
-
-O #924 (Condomínios sem erro 500 quando falta a migration dos prazos da assembleia) é o único da lista antiga que mexe
-em erro visível; os outros são Talk, banco CondoConta e ferramenta do Mac, fora do escopo congelado.
+| Segurança contra ataques e robôs (#936) e IP dos webhooks do banco (#937) | na main |
+| Visual novo do Leituras (#929), Meu Dia (#930), Portaria (#932) e Ponto com raio de 30 m (#933) | na main |
+| Tarifa fixa sem leitura (#941), lab e migrations (#940, #942), Central de Ajuda pelo container (#856), condomínio sem erro 500 (#924) | na main |
+| `VERSION_ERP` 1.10.0 e Studio › Versões (ADR 0804) | no PR da versão |
+| Depois da 1.10.0: #881 (contas fixas no Meu Dia, refazer como 1.10.1), #938 e #939 (boletos por WhatsApp e e-mail), #727 (CondoConta) | abertos, fora desta versão |
 
 ## 2. Conferência do código (na main final, antes da tag)
 
 - [ ] `composer validate` e lint do PHP sem erro.
 - [ ] `composer test:unit` e `composer test:integration` verdes no CI e no Mac (`bash tools/testar-main.sh`).
-- [ ] `php tools/help.php check` (Central de Ajuda) verde.
+- [ ] `php tools/help.php check` (Central de Ajuda) verde. Em 08/12 faltam 3 prints na main: `comunicados-gerais-enviar-para`,
+      `disco-virtual-quem-ve` e `previa-da-cobranca-do-mes` (gerar no Mac com `bash tools/help/prints.sh --only <slug>`).
 - [ ] Passeio por papel: `bash tools/e2e/passeio.sh`.
 - [ ] Manual de teste da produção (`/mnt/project-files/manual-de-teste/producao/`) regerado com a versão final e
       os "Falhou" que voltarem do Djalma corrigidos.
@@ -49,6 +47,8 @@ no servidor, rclone e o remoto cifrado `connect-backup`, banco de restauração.
         preencher as faixas dela; vazio faz todos caírem no mesmo IP e o limite de login vira bloqueio geral.
   - [ ] `BANK_WEBHOOK_ALLOWED_IPS` com os IPs que o Inter informar.
   - [ ] `ERP_AV_MODE`: decidir se liga o antivírus de upload (hoje `off`).
+  - [ ] `TURNSTILE_SITE_KEY` e `TURNSTILE_SECRET_KEY` (conta gratuita na Cloudflare, ADR 0799): vazias, a verificação
+        humana fica desligada e o `deploy-check` avisa.
   - [ ] 2FA obrigatório para a equipe, `ALERT_EMAIL`, SMTP (`no-reply@`), `MAIL_DKIM_SELECTOR`.
   - [ ] `RCLONE_BIN`, `BACKUP_RCLONE_REMOTE`, `BACKUP_RESTORE_DB/USER/PASS`.
 - [ ] Banco: se ainda vazio, `composer db:install` e `php tools/hosting/criar-admin.php ...`; se já instalado,

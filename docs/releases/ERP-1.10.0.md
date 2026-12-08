@@ -1,12 +1,11 @@
 # Connect ERP 1.10.0: primeira versão de produção
 
-Rascunho de 07/12/2026, a fechar quando o PR de segurança e os visuais do Portaria e do Ponto entrarem na main. O
-número 1.10.0 foi escolhido pelo Djalma em 07/12 (ver `docs/process/RELEASE_PRODUCAO.md`). Base: main em ERP 1.9.61
-(PR #931). O histórico de cada entrega fica em Studio › Versões e nas ADRs (`docs/decisions/README.md`).
+Fechada em 08/12/2026 (ADR 0804). O número 1.10.0 foi escolhido pelo Djalma em 07/12 (ver
+`docs/process/RELEASE_PRODUCAO.md`). Base: main em ERP 1.9.68 (PR #942). O histórico de cada entrega fica em Studio › Versões e nas ADRs (`docs/decisions/README.md`).
 
 ## Versões que vão juntas
 
-| Sistema | Versão na main (07/12) | Na produção |
+| Sistema | Antes (07/12) | Na produção |
 | --- | --- | --- |
 | ERP Connect Condomínios | 1.9.61 | 1.10.0 |
 | Studio | 3.6.1 | sem mudança |
@@ -17,8 +16,8 @@ número 1.10.0 foi escolhido pelo Djalma em 07/12 (ver `docs/process/RELEASE_PRO
 | Meu Dia | 1.7.0 | idem |
 | SAC (app) | 1.6.0 | idem |
 | Leituras | 1.4.0 | idem |
-| Portaria | 1.1.0 | 1.2.0 se o PR #932 entrar |
-| Ponto | 1.1.0 | 1.2.0 se o PR #933 entrar |
+| Portaria | 1.1.0 | 1.2.0 (visual novo, PR #932) |
+| Ponto | 1.1.0 | 1.2.0 (visual novo e raio de 30 m, PR #933) |
 | Webmail | 1.0.0 | já no ar em `email.connectcondominios.com.br` |
 | Talk | 1.2.0 | roda no Raspberry Pi do escritório, não na hospedagem |
 
@@ -31,8 +30,9 @@ número 1.10.0 foi escolhido pelo Djalma em 07/12 (ver `docs/process/RELEASE_PRO
 - **Cobrança:** faturas e tipos de fatura, boleto único por unidade com água e gás da leitura, Pix com QR Code no
   balcão e no boleto impresso, carta de cobrança, avisos de atraso, acordos, CND que nunca sai com débito em aberto e
   declaração de quitação do inquilino. Banco de cobrança: Inter (sandbox conferido; produção depende de aprovação).
+- **Ponto:** vale só a até 30 m do prédio; comprovante com Compartilhar.
 - **Leituras:** relógios de água, gás e energia, tarifas com faixa pronta e tarifa fixa como na Copasa, prévia da
-  cobrança do mês por unidade, divisão do gás e conversor kg → m³.
+  cobrança do mês por unidade, divisão do gás conversor kg → m³ e tarifa fixa da água também para a unidade sem leitura no mês.
 - **Assembleias e comunicação:** comunicados, editais e atas em papel timbrado, segunda chamada e convocação de
   urgência, e-mails do morador limitados aos cinco previstos.
 - **Documentos:** Disco Virtual com quem vê cada arquivo, nota fiscal do condomínio (CN-024, emissão só no regime
@@ -54,7 +54,8 @@ número 1.10.0 foi escolhido pelo Djalma em 07/12 (ver `docs/process/RELEASE_PRO
 - Isolamento por condomínio nos serviços, auditoria e itens da LGPD (aceite de termos, pedidos do titular).
 - `deploy-check` que barra `.env` inseguro e contas de teste, atualização com volta automática (`update.sh`), backup
   diário cifrado no OneDrive com teste de restauração, vigia de rotinas e `/api/v1/health` para monitor externo.
-- A completar com o PR de segurança em andamento: itens 2 a 5 da avaliação de 07/12 e proteção anti-robô.
+- Proteção contra ataques e robôs (ADR 0799): verificação humana com Turnstile, senha vazada recusada, scripts
+  fechados na CSP; IP de origem dos webhooks do banco gravado e segredo fora do log (ADR 0800).
 
 ## Fora desta versão (próximas)
 
@@ -63,6 +64,8 @@ número 1.10.0 foi escolhido pelo Djalma em 07/12 (ver `docs/process/RELEASE_PRO
 - NFS-e automática (etapas 2 e 3).
 - Talk dentro do ERP (fica no Raspberry Pi, ligado pela API).
 - Redesenho do Meu Dia no estilo Google (versão 2).
+- Envio dos boletos do mês por WhatsApp oficial e e-mail (PRs #938 e #939) e contas fixas no Meu Dia de quem está no
+  checklist (PR #881, a refazer como 1.10.1).
 
 ## Riscos e lacunas conhecidos
 
