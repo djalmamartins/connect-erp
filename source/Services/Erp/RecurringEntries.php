@@ -67,13 +67,14 @@ final class RecurringEntries
      *
      * @param list<string> $holidays feriados locais AAAA-MM-DD (os nacionais já entram)
      */
-    public static function dueOnFor(string $competence, int $day, ?string $rule, ?string $method, array $holidays = []): string
+    public static function dueOnFor(string $competence, int $day, ?string $rule, ?string $method, array $holidays = [], bool $salary = false): string
     {
         if ($rule === 'business_day') {
             if (!self::isCompetence($competence) || $day < 1 || $day > 28) {
                 throw new InvalidArgumentException('Competência ou dia útil inválido.');
             }
-            return AccountabilityDeadline::businessDay($competence, $day, $holidays)->format('Y-m-d');
+            return $salary ? self::salaryBusinessDay($competence, $day, $holidays)
+                : AccountabilityDeadline::businessDay($competence, $day, $holidays)->format('Y-m-d');
         }
         $due = self::dueDate($competence, $day);
         if ($method === null || $method === '') {
@@ -85,6 +86,42 @@ final class RecurringEntries
             $date = $date->modify($step);
         }
         return $date->format('Y-m-d');
+    }
+
+    /**
+     * Salário no N-ésimo dia útil (regra pura, ADR 0746, escolha do Djalma em 02/12/2026): como manda a CLT, o sábado
+     * conta como dia útil (domingo e feriado não). Se o prazo cair no sábado, a conta vem para o dia útil bancário anterior
+     * (sexta), para a transferência cair a tempo. Ex.: dez/2026 começa na terça, o 5º dia útil é sábado 05/12 e a conta
+     * fica na sexta 04/12.
+     *
+     * @param list<string> $holidays feriados locais AAAA-MM-DD (os nacionais já entram)
+     */
+    public static function salaryBusinessDay(string $competence, int $n, array $holidays = []): string
+    {
+        $isWorkday = static fn (\DateTimeImmutable $d): bool => $d->format('N') !== '7'
+            && !in_array($d->format('Y-m-d'), $holidays, true)
+            && !in_array($d->format('Y-m-d'), AccountabilityDeadline::holidays((int)$d->format('Y')), true);
+        $day = new \DateTimeImmutable($competence . '-01');
+        $count = 0;
+        while (!($isWorkday($day) && ++$count === $n)) {
+            $day = $day->modify('+1 day');
+        }
+        while (!AccountabilityDeadline::isBusinessDay($day, $holidays)) {
+            $day = $day->modify('-1 day');
+        }
+        return $day->format('Y-m-d');
+    }
+
+    /** Lançamento fixo de salário? Pela descrição, com as mesmas palavras do atalho do checklist (regra pura). */
+    public static function isSalary(?string $description): bool
+    {
+        $text = mb_strtolower((string)$description);
+        foreach (FixedBills::SUGGESTIONS['salarios']['match'] as $word) {
+            if (str_contains($text, $word)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Modelo vale para a competência? (comparação de texto AAAA-MM) */
@@ -201,11 +238,28 @@ final class RecurringEntries
     public function generateScheduled(?\DateTimeImmutable $today = null): array
     {
         $today = ($today ?? new \DateTimeImmutable('today'))->setTime(0, 0);
-        $competences = self::upcomingCompetences($today);
+        return $this->generateFor(null, self::upcomingCompetences($today));
+    }
+
+    /**
+     * Gera as competências pedidas nos condomínios ($condominiumIds; null = todos os ativos com lançamento fixo ativo), em
+     * nome do responsável financeiro do prédio ou, sem ele, de quem cadastrou o modelo. Sem duplicar. O Meu Dia usa para
+     * não depender da rotina da madrugada (ADR 0746): só chama quando falta conta de algum modelo (missing()).
+     *
+     * @param list<int>|null $condominiumIds
+     * @param list<string> $competences
+     * @return array{competences: list<string>, created: int, skipped: int, failed: int, condominiums: int}
+     */
+    public function generateFor(?array $condominiumIds, array $competences): array
+    {
         $summary = ['competences' => $competences, 'created' => 0, 'skipped' => 0, 'failed' => 0, 'condominiums' => 0];
+        if ($condominiumIds === []) {
+            return $summary;
+        }
+        $only = $condominiumIds === null ? '' : ' AND c.id IN (' . implode(',', array_map('intval', $condominiumIds)) . ')';
         $rows = $this->pdo->query("SELECT c.id, c.finance_user_id, MIN(r.created_by) AS creator
             FROM erp_recurring_entries r JOIN condominiums c ON c.id = r.condominium_id AND c.status = 'active'
-            WHERE r.deleted_at IS NULL AND r.status = 'active'
+            WHERE r.deleted_at IS NULL AND r.status = 'active'{$only}
             GROUP BY c.id, c.finance_user_id ORDER BY c.id")->fetchAll(PDO::FETCH_ASSOC) ?: [];
         foreach ($rows as $row) {
             $actor = null;
@@ -231,6 +285,50 @@ final class RecurringEntries
         return $summary;
     }
 
+    /**
+     * Modelos de despesa ativos dos condomínios, vigentes em cada competência, que ainda não têm a conta daquela
+     * competência (ADR 0746). Cada linha traz o vencimento calculado como a geração calcularia.
+     *
+     * @param list<int> $condominiumIds
+     * @param list<string> $competences
+     * @return list<array{template: array<string, mixed>, competence: string, due_on: string}>
+     */
+    public function missing(array $condominiumIds, array $competences): array
+    {
+        $competences = array_values(array_filter($competences, [self::class, 'isCompetence']));
+        if ($condominiumIds === [] || $competences === []) {
+            return [];
+        }
+        $in = implode(',', array_map('intval', $condominiumIds));
+        $templates = $this->pdo->query("SELECT r.*, c.name AS condominium FROM erp_recurring_entries r JOIN condominiums c ON c.id = r.condominium_id
+            WHERE r.deleted_at IS NULL AND r.status = 'active' AND r.nature = 'despesa' AND r.condominium_id IN ({$in})
+            ORDER BY r.condominium_id, r.id")->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        if ($templates === []) {
+            return [];
+        }
+        $ids = implode(',', array_map(static fn (array $t): int => (int)$t['id'], $templates));
+        $have = [];
+        foreach ($this->pdo->query("SELECT recurring_entry_id, competence FROM erp_entries WHERE recurring_entry_id IN ({$ids})")->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+            $have[(int)$row['recurring_entry_id'] . '|' . $row['competence']] = true;
+        }
+        $out = [];
+        foreach ($templates as $template) {
+            foreach ($competences as $competence) {
+                if (isset($have[(int)$template['id'] . '|' . $competence])
+                    || !self::appliesTo($competence, (string)$template['starts_competence'], $template['ends_competence'])) {
+                    continue;
+                }
+                try {
+                    $due = $this->dueOnForTemplate($template, $competence);
+                } catch (\InvalidArgumentException) {
+                    continue;   // dia fora de 1 a 28: a geração também recusa (ADR 0106)
+                }
+                $out[] = ['template' => $template, 'competence' => $competence, 'due_on' => $due];
+            }
+        }
+        return $out;
+    }
+
     /** @param array<string, mixed> $template */
     private function dueOnForTemplate(array $template, string $competence): string
     {
@@ -245,6 +343,7 @@ final class RecurringEntries
                 $holidays = [];   // sem cidade/UF cadastrada: só os feriados nacionais
             }
         }
-        return self::dueOnFor($competence, (int)$template['day_of_month'], is_string($rule) ? $rule : null, is_string($method) ? $method : null, $holidays);
+        return self::dueOnFor($competence, (int)$template['day_of_month'], is_string($rule) ? $rule : null, is_string($method) ? $method : null, $holidays,
+            self::isSalary($template['description'] ?? null));
     }
 }

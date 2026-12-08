@@ -34,10 +34,12 @@ As manutenções dos condomínios do seu acesso (revisão do elevador, limpeza d
 
 ## Contas a pagar
 
-Quem cuida do financeiro do condomínio vê as **contas a pagar** do dia e da semana: água da Copasa, luz da Cemig, gás da Gasmig e as outras contas fixas.
+Quem cuida do financeiro do condomínio (o responsável financeiro, quem está no item Contas fixas do checklist de chegada, o Financeiro e o Auxiliar administrativo) vê as **contas a pagar** do dia e da semana: água da Copasa, luz da Cemig, gás da Gasmig e as outras contas fixas.
+
+Nos meses que ainda não foram gerados, a conta fixa aparece no dia certo como **Conta fixa prevista**, sem botão de baixa.
 
 1. Em Hoje, toque no bloco **contas** de Também hoje e depois na conta (ou toque nela no dia, em Semana).
 2. Confira o valor e o vencimento e marque como **paga**.
 3. Conta em **débito automático**: confira se o débito saiu. Se não saiu, marque que falhou, e a conta continua aparecendo até ser resolvida.
 
->! A conta atrasada vai para o quadro vermelho de **tarefas atrasadas** e só sai de lá quando for paga.
+>! A conta atrasada vai para o quadro vermelho de **tarefas atrasadas** e só sai de lá quando for paga. Se ao meio-dia a conta do dia ainda estiver sem baixa, a administração recebe um aviso.

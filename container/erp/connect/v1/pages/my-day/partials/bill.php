@@ -2,6 +2,7 @@
 /**
  * Uma conta a pagar no Meu Dia (ADR 0706): descrição, condomínio, valor e as ações Paguei / Caiu / Não caiu.
  * Conta da Connect (source company, ADR 0707): só o link para dar a baixa em Minha empresa.
+ * Conta fixa prevista (source forecast, ADR 0746): mês que ainda não foi gerado; sem baixa, link para o lançamento fixo.
  * @var array<string, mixed> $bill MyDayBills::present() (ou item kind=bill do que ficou para trás)
  * @var string $base @var callable $back campos ocultos (CSRF e volta) @var string $today AAAA-MM-DD
  * @var bool $late item do que ficou para trás
@@ -16,6 +17,7 @@ $canCheck = !$paid && $due <= $today;
 $hasBank = ($bill['bank_account_id'] ?? null) !== null;
 $company = ($bill['source'] ?? 'condominium') === 'company';
 $pending = !empty($bill['amount_pending']);
+$forecast = ($bill['source'] ?? 'condominium') === 'forecast';
 ?>
 <?php $responsible ??= null; ?>
 <li class="md-bill<?= $responsible !== null ? ' has-owner' : '' ?><?= $paid ? ' is-paid' : '' ?><?= $late || !empty($bill['overdue']) ? ' is-late' : '' ?><?= !empty($bill['automatic']) ? ' is-auto' : '' ?>">
@@ -28,8 +30,9 @@ $pending = !empty($bill['amount_pending']);
             <?php if (!empty($bill['shifted_from'])): ?> · <span class="erp-badge erp-badge--warning" title="Vencimento no fim de semana ou feriado: paga no dia útil seguinte (guia de imposto, no anterior)">Vence <?= $this->e(\Source\Services\Erp\WeekendShift::label((string)$bill['shifted_from'])) ?></span><?php endif; ?>
         </small>
         <span class="md-bill__tags">
+            <?php if ($forecast): ?><span class="erp-badge">Conta fixa prevista</span><?php endif; ?>
             <?php if ($paid): ?><span class="erp-badge erp-badge--success">Pago em <?= $this->e(date('d/m', (int)strtotime((string)$bill['paid_on']))) ?></span><?php endif; ?>
-            <?php if (!$paid && !empty($bill['automatic'])): ?><span class="erp-badge erp-badge--warning">Débito automático: conferir no extrato</span><?php endif; ?>
+            <?php if (!$paid && !$forecast && !empty($bill['automatic'])): ?><span class="erp-badge erp-badge--warning">Débito automático: conferir no extrato</span><?php endif; ?>
             <?php if (!empty($bill['debit_failed'])): ?><span class="erp-badge erp-badge--danger">Débito não caiu</span><?php endif; ?>
             <?php if ($pending && !$paid): ?><span class="erp-badge erp-badge--warning">Falta o valor do mês</span><?php endif; ?>
             <?php if (!empty($bill['above_average_pct'])): ?><span class="erp-badge erp-badge--danger"><?= (int)$bill['above_average_pct'] ?>% acima da média</span><?php endif; ?>
@@ -37,7 +40,11 @@ $pending = !empty($bill['amount_pending']);
     </div>
     <strong class="md-bill__amount"><?= $pending ? '—' : $money((int)$bill['amount_cents']) ?></strong>
     <?php if ($responsible !== null): ?><div class="md-late-foot"><?php $this->insert('pages/my-day/partials/owner', ['responsible' => $responsible, 'place' => 'foot']); ?><?php endif; ?>
-    <?php if (!$paid && $company): ?>
+    <?php if ($forecast): ?>
+        <div class="md-event__actions md-bill__actions">
+            <a class="erp-btn erp-btn--sm erp-btn--ghost" href="<?= erp_url((string)$bill['link']) ?>">Ver conta fixa</a>
+        </div>
+    <?php elseif (!$paid && $company): ?>
         <div class="md-event__actions md-bill__actions">
             <a class="erp-btn erp-btn--sm erp-btn--ghost" href="<?= erp_url((string)($bill['link'] ?? '/minha-empresa/lancamentos')) ?>"><?= $pending ? 'Informar o valor' : 'Dar baixa' ?></a>
         </div>

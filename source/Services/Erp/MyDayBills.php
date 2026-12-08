@@ -19,8 +19,9 @@ use Source\Support\Audit;
  * Contas da semana no Meu Dia (ADR 0706): as contas a pagar dos condomínios aparecem no Meu Dia de quem cuida do
  * financeiro do prédio, no dia do vencimento, para pagar ou conferir.
  *
- * - De quem é a conta: do responsável financeiro do condomínio (condominiums.finance_user_id). Prédio sem responsável:
- *   de todos do papel Financeiro (slug financial) que alcançam o condomínio.
+ * - De quem é a conta (ADR 0746): do responsável financeiro do condomínio (condominiums.finance_user_id), de quem é
+ *   responsável ou equipe do item "Contas fixas" do checklist do prédio e de todos do Financeiro e do Auxiliar
+ *   administrativo que alcançam o condomínio. Mês ainda não gerado: "conta fixa prevista" (source forecast), sem baixa.
  * - O que aparece: despesas válidas em aberto (e as pagas na semana, como feitas), de qualquer origem: lançamento fixo,
  *   parcela, digitada. Valor que muda todo mês mais de 30% acima da média dos 3 últimos pagamentos ganha aviso.
  * - Ficou para trás: conta vencida e não paga até 30 dias atrás entra nas atrasadas em vermelho (ADR 0658).
@@ -68,24 +69,49 @@ final class MyDayBills
         return $pct > self::VARIATION_PCT ? $pct : null;
     }
 
-    /** @return list<int> condomínios cujas contas chegam ao Meu Dia da pessoa */
+    /**
+     * Condomínios cujas contas chegam ao Meu Dia da pessoa (ADR 0706, ampliado no ADR 0746):
+     * - o responsável financeiro do prédio (condominiums.finance_user_id);
+     * - quem está marcado no item "Contas fixas" do checklist de chegada do prédio, como responsável ou na equipe;
+     * - todos do Financeiro e do Auxiliar administrativo, em todos os prédios do seu alcance (antes só nos sem responsável).
+     * O que vem do checklist e do papel respeita o escopo de condomínios da pessoa.
+     *
+     * @return list<int>
+     */
     public function condominiumsFor(User $owner): array
     {
         $userId = (int)$owner->id;
         $stmt = $this->pdo->prepare("SELECT id FROM condominiums WHERE status = 'active' AND finance_user_id = ?");
         $stmt->execute([$userId]);
         $ids = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN) ?: []);
-        if ($this->hasRole($userId)) {
+        $marked = $this->checklistCondominiums($userId);
+        $role = $this->hasRole($userId);
+        if ($marked !== [] || $role) {
             $allowed = $this->scope->allowedIds($owner);
             if ($allowed !== []) {
                 $in = implode(',', array_map('intval', $allowed));
-                $free = $this->pdo->query("SELECT id FROM condominiums WHERE status = 'active' AND finance_user_id IS NULL AND id IN ({$in})")->fetchAll(PDO::FETCH_COLUMN) ?: [];
-                $ids = array_merge($ids, array_map('intval', $free));
+                $active = array_map('intval', $this->pdo->query("SELECT id FROM condominiums WHERE status = 'active' AND id IN ({$in})")->fetchAll(PDO::FETCH_COLUMN) ?: []);
+                $ids = array_merge($ids, $role ? $active : array_values(array_intersect($marked, $active)));
             }
         }
         $ids = array_values(array_unique($ids));
         sort($ids);
         return $ids;
+    }
+
+    /** @return list<int> prédios em que a pessoa é responsável ou equipe do item "Contas fixas" do checklist (ADR 0746) */
+    private function checklistCondominiums(int $userId): array
+    {
+        $stmt = $this->pdo->prepare("SELECT i.condominium_id FROM condominium_onboarding_items i
+                JOIN onboarding_item_templates t ON t.id = i.template_id AND t.code = :code
+            WHERE i.responsible_user_id = :user1
+            UNION
+            SELECT m.condominium_id FROM condominium_onboarding_item_members m
+                JOIN condominium_onboarding_items i ON i.id = m.item_id
+                JOIN onboarding_item_templates t ON t.id = i.template_id AND t.code = :code2
+            WHERE m.user_id = :user2");
+        $stmt->execute(['code' => FixedBills::ITEM_CODE, 'code2' => FixedBills::ITEM_CODE, 'user1' => $userId, 'user2' => $userId]);
+        return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN) ?: []);
     }
 
     /**
@@ -114,6 +140,7 @@ final class MyDayBills
         if ($ids === []) {
             return [];
         }
+        $forecasts = $this->forecasts($ids, $from, $to, $today);
         $in = implode(',', $ids);
         $stmt = $this->pdo->prepare("SELECT e.id, e.condominium_id, c.name AS condominium, e.description, e.amount_cents, e.due_on, e.paid_on,
                 e.payment_method, e.bank_account_id, e.debit_failed_at, e.debit_failed_note, e.recurring_entry_id,
@@ -135,7 +162,93 @@ final class MyDayBills
                 $out[] = $this->present($row, $today) + WeekendShift::marks($row['original_due_on'], $row['due_on']);
             }
         }
+        return array_merge($out, $forecasts);
+    }
+
+    /**
+     * Contas fixas sem lançamento ainda (ADR 0746). Antes de ler, gera sem duplicar as contas que a rotina diária já
+     * geraria hoje (mês corrente e, a partir do dia 20, o seguinte), para o Meu Dia não depender dela. O que continua
+     * faltando (meses mais à frente, ou modelo que não gerou) aparece como "prevista": mostra a conta no dia certo, mas
+     * não tem baixa; a baixa é na conta gerada.
+     *
+     * @param list<int> $ids
+     * @return list<array<string, mixed>>
+     */
+    private function forecasts(array $ids, DateTimeImmutable $from, DateTimeImmutable $to, DateTimeImmutable $today): array
+    {
+        $competences = [];
+        for ($month = $from->modify('first day of this month'); $month <= $to; $month = $month->modify('+1 month')) {
+            $competences[] = $month->format('Y-m');
+        }
+        $generator = new RecurringEntries($this->pdo, $this->scope);
+        $missing = $generator->missing($ids, $competences);
+        $now = array_values(array_intersect(RecurringEntries::upcomingCompetences($today), array_unique(array_column($missing, 'competence'))));
+        if ($now !== []) {
+            $condos = array_values(array_unique(array_map(static fn (array $m): int => (int)$m['template']['condominium_id'],
+                array_filter($missing, static fn (array $m): bool => in_array($m['competence'], $now, true)))));
+            try {
+                $generator->generateFor($condos, $now);
+            } catch (\Throwable $error) {
+                \Source\Support\AppLogger::exception($error, 'erp', ['event_type' => 'my_day_recurring_generate_failed']);
+            }
+            $missing = $generator->missing($ids, $competences);
+        }
+        $shift = new WeekendShift($this->pdo);
+        $out = [];
+        foreach ($missing as $m) {
+            $due = WeekendShift::billDay($m['due_on'], ($m['template']['payment_method'] ?? null) !== null ? (string)$m['template']['payment_method'] : null, $shift->local((int)$m['template']['condominium_id']));
+            if (self::within($due, $from, $to)) {
+                $out[] = self::presentForecast($m['template'], $m['competence'], $due, $today) + WeekendShift::marks($m['due_on'], $due);
+            }
+        }
         return $out;
+    }
+
+    /** Id da conta prevista: negativo e longe dos ids das contas da Connect (regra pura). */
+    public static function forecastId(int $templateId, string $competence): int
+    {
+        $months = ((int)substr($competence, 0, 4) - 2000) * 12 + (int)substr($competence, 5, 2);
+        return -(2_000_000_000 + $templateId * 1000 + $months % 1000);
+    }
+
+    /**
+     * Conta fixa prevista no formato do Meu Dia (regra pura, ADR 0746): sem baixa, com link para o lançamento fixo.
+     *
+     * @param array<string, mixed> $template linha de erp_recurring_entries com o nome do condomínio
+     * @return array<string, mixed>
+     */
+    public static function presentForecast(array $template, string $competence, string $due, DateTimeImmutable $today): array
+    {
+        $method = ($template['payment_method'] ?? null) !== null ? (string)$template['payment_method'] : null;
+        $days = (int)$today->setTime(0, 0)->diff(new DateTimeImmutable($due))->format('%r%a');
+        return [
+            'id' => self::forecastId((int)$template['id'], $competence),
+            'source' => 'forecast',
+            'recurring_entry_id' => (int)$template['id'],
+            'competence' => $competence,
+            'condominium_id' => (int)$template['condominium_id'],
+            'condominium' => (string)($template['condominium'] ?? ''),
+            'description' => (string)$template['description'],
+            'supplier' => null,
+            'amount_cents' => (int)$template['amount_cents'],
+            'amount_pending' => false,
+            'due_on' => $due,
+            'paid_on' => null,
+            'payment_method' => $method,
+            'payment_label' => $method !== null ? (Definitions::PAYMENT_METHODS[$method] ?? $method) : null,
+            'automatic' => $method === self::DEBIT,
+            'bank_account_id' => null,
+            'debit_failed' => false,
+            'debit_failed_note' => null,
+            'recurring' => true,
+            'amount_varies' => !empty($template['amount_varies']),
+            'above_average_pct' => null,
+            'overdue' => false,
+            'days_late' => 0,
+            'status' => $days === 0 ? 'due_today' : 'open',
+            'forecast' => true,
+            'link' => '/financeiro/lancamentos-fixos/' . (int)$template['id'],
+        ];
     }
 
     /** Busca com folga de WeekendShift::MAX_DAYS dias dos dois lados: a conta do sábado aparece na segunda (ADR 0771). */
@@ -243,7 +356,7 @@ final class MyDayBills
     {
         $today = $today->setTime(0, 0);
         $late = $this->between($owner, $today->modify('-' . MyDay::OVERDUE_DAYS . ' days'), $today->modify('-1 day'), $today);
-        return array_values(array_filter($late, static fn (array $b): bool => $b['paid_on'] === null));
+        return array_values(array_filter($late, static fn (array $b): bool => $b['paid_on'] === null && ($b['source'] ?? '') !== 'forecast'));
     }
 
     /**
