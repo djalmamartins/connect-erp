@@ -356,6 +356,16 @@ return [
         'tabs' => [],
         'kpis' => [],
     ],
+    'CN-026' => [
+        'kind' => 'list',
+        'entity' => 'envio',
+        'gender' => 'o',
+        'columns' => ['Competência:text', 'Envio:date', 'Situação:status', 'Enviados:number', 'Falhas:number'],
+        'fields' => [],
+        'filters' => ['condo'],
+        'tabs' => [],
+        'kpis' => [],
+    ],
     'CN-002' => [
         'kind' => 'list',
         'entity' => 'centro de custo',

@@ -203,6 +203,8 @@ final class Definitions
                     'starts_on' => ['label' => 'Início do vínculo', 'type' => 'date', 'span' => 4],
                     'ends_on' => ['label' => 'Fim do vínculo', 'type' => 'date', 'span' => 4, 'after' => 'starts_on'],
                     'billing_by_email' => ['label' => 'Recebe boleto por e-mail', 'type' => 'bool', 'span' => 4],
+                    // ADR 0805 (Djalma, 07/12/2026): opt-in da LGPD para o envio do boleto do mês pelo WhatsApp oficial (Cobrança › Envio pelo WhatsApp).
+                    'billing_by_whatsapp' => ['label' => 'Recebe boleto pelo WhatsApp', 'type' => 'bool', 'span' => 4],
                     // ADR 0059: desmarcado = recebe comunicado geral; marcado = não recebe (o aviso de cobrança segue o opt-in acima).
                     'notices_opt_out' => ['label' => 'Não quer receber comunicados por e-mail', 'type' => 'bool', 'span' => 4],
                     'notes' => ['label' => 'Observações', 'type' => 'longtext', 'max' => 2000, 'span' => 12],
@@ -213,7 +215,8 @@ final class Definitions
                 'same_person' => ['document' => 'document', 'name' => 'name', 'message' => 'Este CPF/CNPJ já está cadastrado para outra pessoa. Confira o documento ou use o mesmo nome do cadastro existente.'],
                 'inactive_after' => 'ends_on',
                 'requires' => [['field' => 'email', 'when' => 'billing_by_email', 'message' => 'Informe o e-mail para enviar o boleto.'],
-                    ['field' => 'phone', 'when' => 'phone_whatsapp', 'message' => 'Informe o telefone que é WhatsApp.'], $unitRequired()],
+                    ['field' => 'phone', 'when' => 'phone_whatsapp', 'message' => 'Informe o telefone que é WhatsApp.'],
+                    ['field' => 'phone', 'when' => 'billing_by_whatsapp', 'message' => 'Informe o telefone (WhatsApp) para enviar o boleto.'], $unitRequired()],
                 'order' => 'name',
             ],
             'board' => [

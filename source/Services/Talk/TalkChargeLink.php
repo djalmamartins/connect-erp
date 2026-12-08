@@ -45,9 +45,10 @@ final class TalkChargeLink
         return ['charge' => (int)$m[1], 'resident' => (int)$m[2], 'token' => (int)$m[3], 'expires' => (int)$m[4]];
     }
 
-    public static function url(int $chargeId, int $residentId, int $tokenId, ?int $now = null): string
+    /** @param ?int $expires vencimento do link; padrão = agora + TTL (o envio do mês usa até depois do vencimento, ADR 0805) */
+    public static function url(int $chargeId, int $residentId, int $tokenId, ?int $now = null, ?int $expires = null): string
     {
-        $path = '/boleto/' . self::token($chargeId, $residentId, $tokenId, ($now ?? time()) + self::TTL);
+        $path = '/boleto/' . self::token($chargeId, $residentId, $tokenId, $expires ?? (($now ?? time()) + self::TTL));
         return function_exists('app_url') ? (string)app_url($path) : $path;
     }
 

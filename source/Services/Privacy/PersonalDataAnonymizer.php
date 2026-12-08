@@ -143,7 +143,7 @@ final class PersonalDataAnonymizer
         $now = date('Y-m-d H:i:s');
         foreach ($plan['residents'] as $id) {
             $this->pdo->prepare("UPDATE erp_residents SET name = ?, document = NULL, email = NULL, phone = NULL, notes = NULL, user_id = NULL,
-                    billing_by_email = 0, status = 'inactive', updated_at = ? WHERE id = ?")
+                    billing_by_email = 0, billing_by_whatsapp = 0, status = 'inactive', updated_at = ? WHERE id = ?")
                 ->execute([self::LABEL . ' #' . $id, $now, $id]);
         }
         foreach ($plan['invitations'] as $id) {

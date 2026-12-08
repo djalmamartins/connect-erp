@@ -81,6 +81,10 @@ $route->post("/talk/tickets/{id}/close", "Talk:close", null, \Source\Support\Mid
 $route->get("/talk/charges", "Talk:charges", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/charges/{id}/pdf", "Talk:chargePdf", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/me", "Talk:me", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
+// Envio dos boletos do mês agendado no ERP (ADR 0805): o Talk pega na hora, baixa o PDF e devolve o resultado.
+$route->post("/talk/billing-dispatches/claim", "Talk:billingDispatchClaim", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
+$route->post("/talk/billing-dispatches/{id}/results", "Talk:billingDispatchResults", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
+$route->get("/talk/billing-dispatches/{id}/items/{item}/pdf", "Talk:billingDispatchPdf", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 // Envio dos boletos do mês pelo Talk (ADR 0801, escopo dispatches.write): pega os próximos no ritmo, devolve a situação, SAIR e PDF.
 $route->post("/talk/charge-dispatches/claim", "Talk:dispatchClaim", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->post("/talk/charge-dispatches/items/{id}/status", "Talk:dispatchStatus", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
@@ -180,6 +184,12 @@ $route->post("/invoices/{id}/bank-charges", "Banking:issueInvoice", null, \Sourc
 $route->get("/bank-charges", "Banking:index", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/bank-charges/issuable", "Banking:issuable", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/bank-charges/units", "Banking:issueUnits", null, \Source\Support\Middleware\ApiAuthenticated::class);
+// Envio dos boletos do mês pelo WhatsApp oficial (CN-026, ADR 0805): a equipe agenda, o Talk envia.
+$route->get("/billing-dispatches", "BillingDispatches:index", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/billing-dispatches/preview", "BillingDispatches:preview", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/billing-dispatches/{id}", "BillingDispatches:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/billing-dispatches", "BillingDispatches:store", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/billing-dispatches/{id}/cancel", "BillingDispatches:cancel", null, \Source\Support\Middleware\ApiAuthenticated::class);
 // Enviar aos moradores (ADR 0801): envio dos boletos da competência pelo Talk (WhatsApp) e pela fila de e-mail, com andamento e reenvio.
 $route->get("/charge-dispatches", "ChargeDispatches:overview", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->post("/charge-dispatches", "ChargeDispatches:store", null, \Source\Support\Middleware\ApiAuthenticated::class);

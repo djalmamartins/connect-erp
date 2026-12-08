@@ -2251,7 +2251,7 @@ paths:
       security: [{ session: [], csrf: [] }]
       requestBody:
         required: true
-        content: { application/json: { schema: { type: object, required: [name, user_id, scopes], properties: { name: { type: string, minLength: 3, maxLength: 80 }, user_id: { type: integer }, scopes: { type: array, minItems: 1, items: { type: string, enum: [condominiums.read, people.read, residents.read, charges.read, tickets.write, staff.login, people.write, dispatches.write] } }, expires_in_days: { type: integer, enum: [0, 30, 90, 180, 365], default: 0 }, allowed_ips: { type: [string, 'null'], maxLength: 255 } } } } }
+        content: { application/json: { schema: { type: object, required: [name, user_id, scopes], properties: { name: { type: string, minLength: 3, maxLength: 80 }, user_id: { type: integer }, scopes: { type: array, minItems: 1, items: { type: string, enum: [condominiums.read, people.read, residents.read, charges.read, tickets.write, staff.login, people.write, billing.dispatch, dispatches.write] } }, expires_in_days: { type: integer, enum: [0, 30, 90, 180, 365], default: 0 }, allowed_ips: { type: [string, 'null'], maxLength: 255 } } } } }
       responses:
         '201': { description: Criado, content: { application/json: { schema: { type: object, properties: { data: { type: object, properties: { token: { type: string, pattern: '^ctk_[0-9a-f]{64}$' }, item: { type: object } } } } } } } }
         '400': { description: JSON inválido }
@@ -2553,6 +2553,78 @@ paths:
         - { name: tolerance, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 20 } }
       responses:
         '200': { description: '{ data: { competence, previous_competence, tolerance_percent, active_units, billed_units, total_cents, previous_total_cents, without_unit_cents, summary, missing, duplicates, variations, inactive_units, without_unit (cada um { total, truncated, items[] }), warnings[] } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /billing-dispatches:
+    get:
+      operationId: billingDispatchList
+      summary: Envios dos boletos do mês pelo WhatsApp oficial do condomínio, mais novos primeiro, com a contagem por situação (erp.bank_charges.view, CN-026, ADR 0805)
+      security: [{ session: [] }]
+      parameters:
+        - { name: condominium_id, in: query, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200': { description: '{ data: [{ id, condominium_id, competence, send_at, status (scheduled|sending|done|canceled), status_label, created_by_name, claimed_at, finished_at, canceled_at, totals{ items, queued, sent, delivered, read, failed, skipped } }] }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: billingDispatchSchedule
+      summary: Agenda o envio dos boletos da competência pelo WhatsApp oficial; um agendado ou enviando por condomínio e mês (erp.bank_charges.manage, CSRF, ADR 0805)
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [condominium_id, competence, send_at]
+              properties:
+                condominium_id: { type: integer, minimum: 1 }
+                competence: { type: string, pattern: '^\d{4}-\d{2}$' }
+                send_at: { type: string, example: '2026-12-08T09:00', description: 'Dia e hora (até 90 dias à frente)' }
+      responses:
+        '201': { description: '{ data: envio, como em GET /billing-dispatches/{id} }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /billing-dispatches/preview:
+    get:
+      operationId: billingDispatchPreview
+      summary: Quem receberia agora o boleto da competência pelo WhatsApp (boletos registrados em aberto, com autorização, sem autorização, telefone inválido e já enviados) (erp.bank_charges.view, ADR 0805)
+      security: [{ session: [] }]
+      parameters:
+        - { name: condominium_id, in: query, required: true, schema: { type: integer, minimum: 1 } }
+        - { name: competence, in: query, required: true, schema: { type: string, pattern: '^\d{4}-\d{2}$' } }
+      responses:
+        '200': { description: '{ data: { competence, charges, ready, already_sent, without_consent[unidade], invalid_phone[unidade] } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /billing-dispatches/{id}:
+    get:
+      operationId: billingDispatchShow
+      summary: Um envio com cada boleto (unidade, destinatário, telefone mascarado, vencimento, valor, situação e motivo) (erp.bank_charges.view, ADR 0805)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200': { description: '{ data: { ...envio, items[{ id, bank_charge_id, unit, resident_name, phone (mascarado), due_on, amount_cents, status (queued|sent|delivered|read|failed|skipped), reason, updated_at }] } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /billing-dispatches/{id}/cancel:
+    post:
+      operationId: billingDispatchCancel
+      summary: Cancela um envio agendado que o Talk ainda não pegou; depois disso, pausar e cancelar ficam no Talk (erp.bank_charges.manage, CSRF, ADR 0805)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200': { description: '{ data: envio com status canceled }' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -10722,6 +10794,76 @@ paths:
         '429': { description: Muitas consultas de boleto, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '502': { description: O banco não devolveu o PDF agora, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '429': { description: Muitas consultas, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /talk/billing-dispatches/claim:
+    post:
+      operationId: talkBillingDispatchClaim
+      tags: [Talk]
+      summary: O Talk pega os envios de boletos do mês que chegaram na hora (ADR 0805, billing.dispatch)
+      description: >-
+        Os agendados com send_at até agora, nos condomínios do token, viram "enviando" e ganham a lista, montada nesta
+        hora: boletos registrados e em aberto da competência, para o responsável financeiro ou, sem ele, o proprietário
+        que autorizou o boleto pelo WhatsApp (billing_by_whatsapp). Volta todo envio "enviando" com os boletos ainda na
+        fila; pedir de novo não refaz a lista (o Talk ignora o envio que já importou). link_token é a parte final do
+        link público assinado /boleto/{token} (ADR 0757), válido até 10 dias depois do vencimento.
+      security: [{ talkIntegration: [] }]
+      responses:
+        '200': { description: '{ data: [{ id, condominium_id, condominium, competence, send_at, items[{ id, bank_charge_id, resident_id, name, first_name, phone (55DDDnúmero), condominium, unit, competence, due_on, amount_cents, digitable_line, pix_copy_paste, pdf_available, link_token, download_url }] }] }' }
+        '401': { description: Token ausente ou inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Token sem o escopo billing.dispatch, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /talk/billing-dispatches/{id}/results:
+    post:
+      operationId: talkBillingDispatchResults
+      tags: [Talk]
+      summary: Situação de cada boleto do envio e fim do envio (ADR 0805, billing.dispatch)
+      description: >-
+        A situação só avança (na fila → enviado → entregue → lido; falhou e não enviado com motivo). Item de outro envio
+        é ignorado. finished = true encerra o envio: o que ainda estava na fila vira "não enviado". Status que a Meta
+        manda depois do fim ainda entra.
+      security: [{ talkIntegration: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                items:
+                  type: array
+                  maxItems: 1000
+                  items:
+                    type: object
+                    required: [id, status]
+                    properties:
+                      id: { type: integer }
+                      status: { type: string, enum: [sent, delivered, read, failed, skipped] }
+                      reason: { type: string, maxLength: 120 }
+                finished: { type: boolean }
+      responses:
+        '200': { description: '{ data: { changed, ...envio com totals } }' }
+        '401': { description: Token ausente ou inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Token sem o escopo billing.dispatch, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: Envio fora do escopo ou que não está com o Talk, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { description: Situação desconhecida, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /talk/billing-dispatches/{id}/items/{item}/pdf:
+    get:
+      operationId: talkBillingDispatchPdf
+      tags: [Talk]
+      summary: PDF de um boleto do envio, para anexar na mensagem (ADR 0805, billing.dispatch)
+      description: >-
+        Só enquanto o envio está "enviando", com o boleto ainda registrado e em aberto e o morador ainda ativo e com o
+        WhatsApp autorizado; qualquer outra situação é 404 sem motivo. Banco sem PDF = carta de cobrança do ERP.
+      security: [{ talkIntegration: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+        - { name: item, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200': { description: PDF do boleto, content: { application/pdf: { schema: { type: string, format: binary } } } }
+        '401': { description: Token ausente ou inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: Envio ou boleto não conferem, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '409': { description: Não foi possível gerar o PDF (pdf_unavailable), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '502': { description: O banco não devolveu o PDF agora, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /talk/me:
     get:
       operationId: talkMe

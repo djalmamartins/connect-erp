@@ -62,6 +62,7 @@ final class Panel extends Controller
         'CN-019' => 'erp.residents.view',
         // Prévia da cobrança do mês (ADR 0786): mesma permissão da API e da conferência do faturamento.
         'CN-025' => 'erp.entries.view',
+        'CN-026' => 'erp.bank_charges.view',   // Envio pelo WhatsApp (ADR 0805); agendar e cancelar pedem erp.bank_charges.manage
         // Telas que já pediam a permissão nos dados mas apareciam no menu para todos (ADR 0685): agora o menu esconde.
         'AP-003' => 'erp.units.view', 'AP-167' => 'erp.units.view', 'CN-008' => 'erp.management_fees.view', 'CN-024' => 'erp.nfse.view',
         'AP-030' => 'erp.closing.view', 'AP-032' => 'erp.invoices.view', 'AP-033' => 'erp.agreements.view', 'AP-034' => 'erp.agreements.view',
@@ -300,7 +301,7 @@ final class Panel extends Controller
         CollectionScreens::class, CollectionReportScreens::class, ChartScreens::class, ReportScreens::class, SettingsScreens::class, AssemblyScreens::class,
         DeliveryScreens::class, AccountabilityScreens::class, PatrimonialEntryScreens::class, BalanceSheetScreens::class, CashBookScreens::class,
         AccessScreens::class, AdminScreens::class, EntryShortcutScreens::class, AppUsageScreens::class,
-        BillingPreviewScreens::class];
+        BillingPreviewScreens::class, BillingDispatchScreens::class];
 
     /** @return array<string, mixed> os dados reais das telas que têm $id, somados na ordem de SCREENS */
     private function screenData(User $user, string $id): array
@@ -518,6 +519,7 @@ final class Panel extends Controller
             isset(AdminScreens::PAGES[$id]) && ($data['adminReady'] ?? false) => 'pages/settings/admin',
             isset(AppUsageScreens::PAGES[$id]) && ($data['usageReady'] ?? false) => AppUsageScreens::PAGES[$id],
             isset(BillingPreviewScreens::PAGES[$id]) && ($data['previewReady'] ?? false) => BillingPreviewScreens::PAGES[$id],
+            isset(BillingDispatchScreens::PAGES[$id]) && ($data['dispatchReady'] ?? false) => BillingDispatchScreens::PAGES[$id],
             $id === 'AP-042' && ($data['meterSheet'] ?? null) !== null => 'pages/operational/meter-readings',
             $id === 'AP-122' && ($data['diskFiles'] ?? null) !== null => 'pages/documents/virtual-disk',
             $id === 'AP-114' && ($data['pendingReservations'] ?? null) !== null => 'pages/operational/pending-reservations',

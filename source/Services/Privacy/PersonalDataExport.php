@@ -121,7 +121,7 @@ final class PersonalDataExport
             $params[] = $email;
         }
         $residents = $this->rows("SELECT r.id, r.condominium_id, c.name AS condominium, r.unit_id, r.unit_label, r.relationship, r.name, r.document,
-                r.email, r.phone, r.starts_on, r.ends_on, r.billing_by_email, r.status, r.user_id, r.created_at, r.updated_at, r.deleted_at
+                r.email, r.phone, r.starts_on, r.ends_on, r.billing_by_email, r.billing_by_whatsapp, r.status, r.user_id, r.created_at, r.updated_at, r.deleted_at
             FROM erp_residents r JOIN condominiums c ON c.id = r.condominium_id
             WHERE r.condominium_id IN ({$in}) AND (" . implode(' OR ', $match) . ') ORDER BY r.condominium_id, r.id', $params);
         $result['residents'] = $residents;

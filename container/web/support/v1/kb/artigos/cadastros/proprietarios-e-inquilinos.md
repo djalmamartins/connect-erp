@@ -62,6 +62,7 @@ recorte: main form:not([method=get])
 - **Início do vínculo**.
 - **Fim do vínculo**.
 - **Recebe boleto por e-mail**.
+- **Recebe boleto pelo WhatsApp**: só com a autorização da pessoa; exige o telefone com DDD. Veja [Envio dos boletos pelo WhatsApp](artigo:envio-pelo-whatsapp).
 - **Não quer receber comunicados por e-mail**.
 - **Observações**.
 - **Situação** (obrigatório): Opções: Ativo e Inativo.

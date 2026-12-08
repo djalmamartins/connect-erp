@@ -64,8 +64,16 @@ final class TalkCharges
         if ($chargeId <= 0 || !in_array($chargeId, array_column($charges, 'id'), true)) {
             throw new TicketError('charge_id', 'Boleto não encontrado.', 404);
         }
-        $condominium = (int)$resident['condominium_id'];
-        $unit = (int)$resident['unit_id'];
+        return $this->file($agent, $chargeId, (int)$resident['condominium_id'], (int)$resident['unit_id'], $download, $letter);
+    }
+
+    /**
+     * Arquivo do boleto já conferido por quem chama (2ª via acima ou envio do mês, ADR 0805): PDF do banco ou, sem ele,
+     * a carta de cobrança do ERP. Não confere morador nem telefone: isso é de quem chama.
+     * @throws \DomainException banco sem PDF e sem usuário para a carta; \RuntimeException quando o banco falha
+     */
+    public function file(?User $agent, int $chargeId, int $condominium, int $unit, ?callable $download = null, ?callable $letter = null): string
+    {
         $download ??= fn (int $id, int $c, int $u): string => (new BankCharges($this->pdo))->residentPdf($id, $c, $u, 'talk');
         try {
             return $download($chargeId, $condominium, $unit);
