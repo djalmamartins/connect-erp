@@ -30,7 +30,10 @@ uuid=$(diskutil info "$SSD" 2>/dev/null | awk -F': *' '/Volume UUID/ {print $2; 
 docker inspect "$NGINX" >/dev/null 2>&1 || stop "o container $NGINX não existe."
 
 reload() {
-  docker exec "$NGINX" nginx -t || return 1
+  local out
+  out=$(docker exec "$NGINX" nginx -t 2>&1) || { echo "$out"; return 1; }
+  echo "$out"
+  if echo "$out" | grep -q "conflicting server name"; then echo "nginx -t avisou nome em conflito"; return 1; fi
   docker exec "$NGINX" nginx -s reload
 }
 
@@ -51,12 +54,20 @@ fi
 [ -f "$src" ] || stop "não achei $src."
 
 say "1/5 hosts do Connect em outros arquivos"
-hosts='connect\.lab|www\.connect\.lab|erp\.connect\.lab|studio\.connect\.lab|app\.connect\.lab|talk\.connect\.lab|api\.connect\.lab|cms\.connect\.lab|send\.connect\.lab'
-clash=$(grep -lE "server_name[^;]*[[:space:]]($hosts)([[:space:];]|$)" "$CONF_D"/*.conf 2>/dev/null | grep -v "/connect.conf$" || true)
+# Só nomes exatos colidem; o *.connect.lab do projects.conf perde para eles sem aviso. server_name pode ter várias linhas.
+server_names() { awk '/^[[:space:]]*#/ {next} /server_name/ {f=1} f {print} f && /;/ {f=0}' "$1" | tr ';\n' '  ' | sed 's/server_name//g'; }
+names=$(server_names "$src")
+clash=""
+for f in "$CONF_D"/*.conf; do
+  [ "$(basename "$f")" = connect.conf ] && continue
+  used=$(server_names "$f")
+  for n in $names; do
+    for u in $used; do [ "$n" = "$u" ] && clash="$clash $(basename "$f"):$n"; done
+  done
+done
 if [ -n "$clash" ]; then
-  echo "Estes arquivos já respondem por hosts do Connect:"; echo "$clash"
-  grep -nE "server_name" $clash
-  stop "tire connect.lab e *.connect.lab do server_name desses arquivos (ou mande esta saída ao Claude). Nada foi alterado."
+  echo "Hosts do Connect que outro arquivo já responde com o mesmo nome exato:$clash"
+  stop "tire esses nomes do outro arquivo (ou mande esta saída ao Claude). Nada foi alterado."
 fi
 echo "nenhum conflito"
 

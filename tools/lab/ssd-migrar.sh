@@ -44,7 +44,14 @@ echo "SSD $uuid, pasta $project"
 say "2/7 arquivos fora do Git (só copia o que falta aqui)"
 if [ -d "$ORIGEM" ]; then
   [ -f .env ] || { cp -p "$ORIGEM/.env" .env && chmod 600 .env && echo ".env copiado de $ORIGEM"; }
-  [ -f compose.override.yaml ] || { [ -f "$ORIGEM/compose.override.yaml" ] && cp -p "$ORIGEM/compose.override.yaml" . && echo "compose.override.yaml copiado"; } || true
+  # O compose.override.yaml antigo subia um Mailpit nas portas 1025/8025, que agora são do lab-mailpit: não copia.
+  if [ ! -f compose.override.yaml ] && [ -f "$ORIGEM/compose.override.yaml" ]; then
+    if grep -q mailpit "$ORIGEM/compose.override.yaml" && docker inspect lab-mailpit >/dev/null 2>&1; then
+      echo "compose.override.yaml NÃO copiado: o Mailpit dele brigaria com o lab-mailpit (use lab-mailpit:1025)."
+    else
+      cp -p "$ORIGEM/compose.override.yaml" . && echo "compose.override.yaml copiado"
+    fi
+  fi
   if [ -d "$ORIGEM/storage" ]; then
     rsync -a --ignore-existing --exclude cache/ --exclude sessions/ --exclude temp/ --exclude tmp/ "$ORIGEM/storage/" storage/
     echo "storage/ copiado ($(du -sh storage | cut -f1))"
@@ -52,7 +59,12 @@ if [ -d "$ORIGEM" ]; then
 else
   echo "ORIGEM $ORIGEM não existe; seguindo só com o que está aqui."
 fi
-[ -f .env ] || stop "sem .env: copie o .env.example para .env e preencha as senhas (nunca no Git)."
+if [ ! -f .env ]; then
+  # Sem pasta antiga: .env novo do .env.example, com senhas aleatórias do banco (ficam só neste Mac).
+  sed -e "s#^LEGACY_DB_PASSWORD=.*#LEGACY_DB_PASSWORD=$(openssl rand -hex 24)#" \
+      -e "s#^LEGACY_DB_ROOT_PASSWORD=.*#LEGACY_DB_ROOT_PASSWORD=$(openssl rand -hex 24)#" .env.example >.env
+  echo ".env novo criado do .env.example (senhas do banco aleatórias)"
+fi
 chmod 600 .env
 
 say "3/7 .env do LAB"
@@ -87,25 +99,30 @@ else
 fi
 
 say "5/7 subindo o Connect a partir desta pasta"
-docker compose up -d --build --wait legacy-db app || stop "o compose não ficou saudável (docker compose logs app)."
+docker compose up -d --build --wait legacy-db || stop "o banco não ficou saudável (docker compose logs legacy-db)."
+# Clone novo não tem vendor/: o app sobe, instala as dependências e só então responde ao /api/v1/health.
+docker compose up -d --build app
+docker compose exec -T app composer install --no-interaction --no-progress --prefer-dist
 docker compose up -d --build scheduler
 
 say "6/7 banco"
 tables=$(docker compose exec -T legacy-db sh -c 'mariadb -N -u"$MARIADB_USER" -p"$MARIADB_PASSWORD" "$MARIADB_DATABASE" -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()"' 2>/dev/null | tr -d '\r')
 echo "tabelas em uso: ${tables:-?}"
 if [ "${tables:-0}" = "0" ]; then
-  [ -n "$DUMP" ] || stop "o banco está vazio (Docker sem o volume antigo). Rode de novo com DUMP=caminho/do/backup.sql.gz."
+  [ -n "$DUMP" ] || stop "o banco está vazio. Rode de novo com DUMP=caminho/do/backup.sql.gz (ou, para começar do zero: docker compose exec -T app composer db:install)."
   [ -s "$DUMP" ] || stop "não achei $DUMP."
   gunzip -c "$DUMP" | docker compose exec -T legacy-db sh -c 'mariadb -u"$MARIADB_USER" -p"$MARIADB_PASSWORD" "$MARIADB_DATABASE"'
   echo "importado $DUMP"
 elif [ -n "$DUMP" ]; then
   echo "DUMP ignorado: o banco já tem $tables tabelas e nada é sobrescrito."
 fi
-docker compose exec -T app composer install --no-interaction --no-progress --prefer-dist
 
 say "7/7 conferência"
 port=$(env_get CONNECT_HTTP_PORT 2>/dev/null || true)
-curl -fsS "http://127.0.0.1:${port:-8088}/api/v1/health" && echo
+for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
+  curl -fsS "http://127.0.0.1:${port:-8088}/api/v1/health" && { echo; break; }
+  sleep 5
+done
 docker network inspect lab-network --format '{{range .Containers}}{{.Name}} {{end}}' | tr ' ' '\n' | grep connect-erp || true
 echo "Montagem do app: $(docker inspect connect-erp-app-1 --format '{{range .Mounts}}{{if eq .Destination "/var/www/html"}}{{.Source}}{{end}}{{end}}' 2>/dev/null)"
 echo
