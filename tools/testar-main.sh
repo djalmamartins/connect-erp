@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Connect ERP — traz a main, faz backup, instala, testa, aplica as migrations e mostra o resumo.
 #
-#   cd "/Volumes/MAC HD/Docker/xampp/www/connect"
+#   cd /Volumes/SSD/Development/Projects/connect      # LAB no SSD (ADR 0806); no xampp antigo: MAC HD/Docker/xampp/www/connect
 #   bash tools/testar-main.sh
 #
 # Opções (variáveis antes do comando):

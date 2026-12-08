@@ -10,6 +10,13 @@
 #   3. reconstrói o Apache do lab (a configuração é copiada na build da imagem).
 set -euo pipefail
 
+# LAB no SSD (ADR 0807): *.connect.lab já passa pelo lab-nginx com o certificado lab.pem; este script é só do
+# xampp antigo. Lá, use tools/lab/ssd-aplicar-nginx.sh.
+if [ -d /Volumes/SSD/Docker/Infrastructure/nginx/conf.d ] && [ -z "${XAMPP_DIR-}" ]; then
+  echo "No LAB do SSD não precisa: rode bash tools/lab/ssd-aplicar-nginx.sh (XAMPP_DIR=... força o xampp antigo)." >&2
+  exit 0
+fi
+
 xampp=${XAMPP_DIR:-"/Volumes/MAC HD/Docker/xampp"}
 certs="$xampp/certs"
 host=studio.connect.lab
