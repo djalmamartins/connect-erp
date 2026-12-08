@@ -28,20 +28,20 @@ O app abre com uma animação curta, igual à dos outros apps da Connect: no dou
 ## Ativar o celular
 
 1. O gestor gera um **código de ativação** de 6 números na tela do ponto no ERP. O código vale por 24 horas e uma vez só.
-2. No app, digite o seu **CPF** e o código e toque em **Ativar**.
+2. No app, digite o seu **CPF** e o código (um número em cada quadrinho) e toque em **Ativar este celular**.
 
 Cada pessoa bate ponto em **um celular só**. Ativar outro celular desliga o anterior. Errar o código muitas vezes trava novas tentativas por alguns minutos.
 
 ## Bater o ponto
 
-1. Na tela **Ponto**, o app mostra a hora, o local de trabalho e se o GPS está bom.
+1. Na tela **Ponto**, o cartão roxo mostra o local de trabalho (selo verde no prédio, vermelho fora), a hora e o botão; embaixo, o dia em linha do tempo com as horas trabalhadas.
 2. Toque no botão grande. Ele já mostra se a próxima marcação é **Entrada** ou **Saída**.
 3. O celular pede o **Face ID**, a digital ou a senha do aparelho. Isso confere que é você segurando o celular. A digital e o rosto **não saem do celular** e não vão para a Connect.
 4. Aparece o **comprovante**, com o número da marcação, a data, a hora e o local.
 
 O ponto **só vale no local de trabalho**. O app recusa a marcação quando:
 
-- você está longe do prédio ou do escritório;
+- você está a mais de 30 metros do prédio ou do escritório (há uma folga pela precisão do GPS);
 - o GPS está fraco (o app pede para chegar perto de uma janela ou usar o QR code);
 - o celular usa um aplicativo de **local falso**.
 
@@ -49,7 +49,7 @@ Toda tentativa recusada fica registrada.
 
 ## QR code da portaria
 
-Em lugar com GPS fraco (garagem, subsolo), toque em **Ler QR code da portaria** e aponte para o QR colado na portaria. O QR só vale perto do prédio: foto do QR usada de longe é recusada.
+Em lugar com GPS fraco (garagem, subsolo), toque em **Ler o QR da portaria** e aponte para o QR colado na portaria. O QR só vale perto do prédio: foto do QR usada de longe é recusada.
 
 ## Sem internet
 

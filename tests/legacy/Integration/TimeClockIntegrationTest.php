@@ -70,6 +70,7 @@ final class TimeClockIntegrationTest extends TestCase
         $me = $this->clock->me($session);
         self::assertSame('in', $me['next']);
         self::assertSame(['condo:' . $this->alpha], array_column($me['places'], 'key'));
+        self::assertSame([30], array_column($me['places'], 'radius_m'), 'O ponto vale a 30 m do prédio, não no raio da vistoria (ADR 0798).');
 
         $receipt = $this->clock->punch($session, $this->at(self::LAT + 0.0001, self::LNG));
         self::assertSame(1, $receipt['nsr']);
@@ -195,7 +196,8 @@ final class TimeClockIntegrationTest extends TestCase
     public function testRefusalsBecomeAttemptsAndQrOnlyNearby(): void
     {
         $session = $this->session();
-        foreach ([[self::at(-25.45, self::LNG), 'outside'], [self::at(self::LAT, self::LNG, 5.0, true), 'mocked'], [self::at(self::LAT, self::LNG, 250.0), 'accuracy']] as [$input, $reason]) {
+        // ~55 m do prédio: o raio da vistoria (80 m na tabela) aceitaria; o do ponto (30 m + 5 m de precisão) recusa.
+        foreach ([[self::at(self::LAT + 0.0005, self::LNG, 5.0), 'outside'], [self::at(-25.45, self::LNG), 'outside'], [self::at(self::LAT, self::LNG, 5.0, true), 'mocked'], [self::at(self::LAT, self::LNG, 250.0), 'accuracy']] as [$input, $reason]) {
             try {
                 $this->clock->punch($session, $input);
                 self::fail("Aceitou {$reason}.");
@@ -204,9 +206,9 @@ final class TimeClockIntegrationTest extends TestCase
                 self::assertSame($reason, $error->extra['reason']);
             }
         }
-        self::assertSame(3, (int)$this->pdo->query('SELECT COUNT(*) FROM erp_time_clock_attempts')->fetchColumn());
+        self::assertSame(4, (int)$this->pdo->query('SELECT COUNT(*) FROM erp_time_clock_attempts')->fetchColumn());
         self::assertSame(0, (int)$this->pdo->query('SELECT COUNT(*) FROM erp_time_clock_punches')->fetchColumn());
-        self::assertSame(3, $this->clock->workers($this->manager, $this->alpha)[0]['refused_7d']);
+        self::assertSame(4, $this->clock->workers($this->manager, $this->alpha)[0]['refused_7d']);
 
         $qr = $this->clock->qrFor($this->manager, $this->alpha);
         self::assertStringStartsWith('connectponto:', $qr['content']);

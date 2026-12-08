@@ -1,6 +1,6 @@
 # 0801 — Enviar aos moradores: boletos do mês por e-mail e pelo WhatsApp do Connect Talk, aos poucos
 
-Status: Aceito · Data: 07/12/2026 · Entra depois da versão de produção 1.10.0
+Status: Aceito · Data: 07/12/2026 · Entra na versão de produção 1.10.0 (Djalma, 08/12: tudo que está pronto entra na 1.10)
 
 ## Contexto
 Djalma (07/12/2026): quando os boletos de um condomínio ficam prontos (emissão em lote na Prévia da cobrança, ADR 0792),

@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAuth } from '../src/auth/AuthContext';
 import { usePunch } from '../src/lib/PunchContext';
 import { colors, fonts, radius, space } from '../src/theme';
 import { dialog } from '../src/ui/Dialog';
@@ -17,6 +18,7 @@ export default function Qr() {
   const insets = useSafeAreaInsets();
   const [permission, requestPermission] = useCameraPermissions();
   const { punch, busy } = usePunch();
+  const { me } = useAuth();
   const [torch, setTorch] = useState(false);
   const handled = useRef(false);
 
@@ -33,7 +35,7 @@ export default function Qr() {
     handled.current = true;
     const result = await punch(value);
     if (result.kind === 'done') {
-      router.replace({ pathname: '/comprovante', params: { data: JSON.stringify(result.receipt), novo: '1' } });
+      router.replace({ pathname: '/comprovante', params: { data: JSON.stringify(result.receipt), novo: '1', tipo: me?.next === 'out' ? 'Saída' : 'Entrada' } });
       return;
     }
     if (result.kind === 'saved') {

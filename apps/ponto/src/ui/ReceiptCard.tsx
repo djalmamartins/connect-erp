@@ -1,43 +1,90 @@
-import { StyleSheet, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import type { Receipt } from '../api/ponto';
-import { dmy, hm, meters } from '../lib/clock';
-import { colors, fonts, radius, space } from '../theme';
+import { hm, meters } from '../lib/clock';
+import { shortDay } from '../lib/visual';
+import { colors, fonts, space } from '../theme';
 
-/** Comprovante da marcação: empregador, local, pessoa, data e hora, NSR e o código de conferência (Portaria 671). */
-export function ReceiptCard({ receipt }: { receipt: Receipt }) {
-  const method = receipt.method === 'qr' ? 'QR code da portaria' : receipt.method === 'adjustment' ? 'Ajuste aprovado' : 'Localização (GPS)';
+/**
+ * Comprovante da marcação (Portaria 671): empregador com CNPJ e endereço, local, pessoa com CPF, data e hora, NSR e o
+ * código de conferência. Visual da ADR 0798: hora grande, aro dourado e o código numa caixa à parte.
+ */
+export function ReceiptCard({ receipt, kind }: { receipt: Receipt; kind?: string }) {
+  const method = receipt.method === 'qr' ? 'QR da portaria' : receipt.method === 'adjustment' ? 'ajuste aprovado' : 'GPS';
+  const where = `${receipt.place ?? '—'} · ${method}${receipt.distance_m != null ? ` a ${meters(receipt.distance_m)}` : ''}${receipt.offline ? ' · sem internet' : ''}`;
   return (
     <View style={styles.card}>
-      <Text style={styles.time}>{hm(receipt.punched_at)}</Text>
-      <Text style={styles.date}>{dmy(receipt.punched_at)}</Text>
-      <View style={styles.rows}>
-        <Line label="Local" value={receipt.place ?? '—'} />
-        <Line label="Conferido por" value={`${method}${receipt.distance_m != null ? ` · ${meters(receipt.distance_m)}` : ''}${receipt.offline ? ' · sem internet' : ''}`} />
-        <Line label="Pessoa" value={`${receipt.worker.name} · CPF ${receipt.worker.document_masked}`} />
-        <Line label="Empregador" value={`${receipt.employer.name}${receipt.employer.document ? ` · ${receipt.employer.document}` : ''}`} />
-        {receipt.employer.address ? <Line label="Endereço" value={receipt.employer.address} /> : null}
-        <Line label="NSR" value={String(receipt.nsr)} />
-        <Line label="Código" value={receipt.code} mono />
+      <View style={styles.head}>
+        <Text style={styles.time}>{hm(receipt.punched_at)}</Text>
+        <View style={{ flex: 1, paddingBottom: 4 }}>
+          <Text style={styles.date}>{shortDay(receipt.punched_at)}/{receipt.punched_at.slice(0, 4)}</Text>
+          <Text style={styles.nsr}>
+            NSR {receipt.nsr}
+            {kind ? ` · ${kind}` : ''}
+          </Text>
+        </View>
+        <View style={styles.pin}>
+          <Ionicons name={receipt.method === 'qr' ? 'qr-code' : receipt.method === 'adjustment' ? 'create' : 'location'} size={17} color={colors.goldStrong} />
+        </View>
+      </View>
+      <Line label="Local" value={where} />
+      <Line label="Pessoa" value={`${receipt.worker.name} · CPF ${receipt.worker.document_masked}`} />
+      <Line label="Empregador" value={`${receipt.employer.name}${receipt.employer.document ? ` · ${receipt.employer.document}` : ''}`} extra={receipt.employer.address} />
+      <View style={styles.line}>
+        <Text style={styles.label}>Código de conferência</Text>
+        <Text style={styles.code} selectable>
+          {receipt.code}
+        </Text>
       </View>
     </View>
   );
 }
 
-function Line({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+function Line({ label, value, extra }: { label: string; value: string; extra?: string | null }) {
   return (
     <View style={styles.line}>
       <Text style={styles.label}>{label}</Text>
-      <Text style={[styles.value, mono && { fontVariant: ['tabular-nums'], letterSpacing: 1 }]}>{value}</Text>
+      <Text style={styles.value}>{value}</Text>
+      {extra ? <Text style={styles.extra}>{extra}</Text> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space[5], borderWidth: 2, borderColor: colors.accentLine, gap: space[1] },
-  time: { fontFamily: fonts.bold, fontSize: 44, color: colors.brandStrong, textAlign: 'center' },
-  date: { fontFamily: fonts.medium, fontSize: 15, color: colors.muted, textAlign: 'center', marginBottom: space[3] },
-  rows: { gap: space[2] },
-  line: { gap: 2, paddingTop: space[2], borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  label: { fontFamily: fonts.semibold, fontSize: 11, letterSpacing: 0.5, textTransform: 'uppercase', color: colors.faint },
-  value: { fontFamily: fonts.medium, fontSize: 15, color: colors.text },
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: colors.gold,
+    paddingHorizontal: 18,
+    paddingTop: space[4],
+    paddingBottom: space[2],
+    shadowColor: colors.sidebar,
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 2,
+  },
+  head: { flexDirection: 'row', alignItems: 'flex-end', gap: space[3], paddingBottom: 10 },
+  time: { fontFamily: fonts.bold, fontSize: 44, lineHeight: 48, letterSpacing: -1, color: colors.brandStrong, fontVariant: ['tabular-nums'] },
+  date: { fontFamily: fonts.semibold, fontSize: 14, color: colors.text },
+  nsr: { fontFamily: fonts.regular, fontSize: 12.5, color: colors.muted },
+  pin: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
+  line: { paddingVertical: 9, borderTopWidth: 1, borderStyle: 'dashed', borderTopColor: colors.border, gap: 2 },
+  label: { fontFamily: fonts.semibold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase', color: colors.faint },
+  value: { fontFamily: fonts.medium, fontSize: 14.5, color: colors.text },
+  extra: { fontFamily: fonts.regular, fontSize: 12.5, color: colors.muted },
+  code: {
+    marginTop: 4,
+    backgroundColor: colors.canvas,
+    borderRadius: 10,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    textAlign: 'center',
+    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+    fontSize: 16,
+    letterSpacing: 2,
+    color: colors.text,
+  },
 });
+

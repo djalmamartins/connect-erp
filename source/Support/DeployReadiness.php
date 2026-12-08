@@ -143,7 +143,7 @@ final class DeployReadiness
             $warnings[] = 'TURNSTILE_SITE_KEY vazio: login e formulários do site ficam só com a armadilha e o tempo mínimo, sem o desafio da Cloudflare (SEGURANCA_ROBOS.md).';
         }
         if ($get('BANK_WEBHOOK_ALLOWED_IPS') === '') {
-            $warnings[] = 'BANK_WEBHOOK_ALLOWED_IPS vazio: o webhook do banco aceita chamada de qualquer IP (o segredo do endereço continua valendo). Peça ao Inter a lista de IPs.';
+            $warnings[] = 'BANK_WEBHOOK_ALLOWED_IPS vazio: o webhook do banco aceita chamada de qualquer IP (o segredo do endereço continua valendo). Depois das primeiras entregas, php tools/hosting/webhook-ips.php mostra os IPs para a lista (ADR 0800).';
         }
         if (in_array(strtolower($get('ERP_AV_MODE')), ['', 'off'], true)) {
             $warnings[] = 'ERP_AV_MODE desligado: arquivos enviados não passam por antivírus (o tipo é conferido pelo conteúdo e nada enviado roda como página).';
