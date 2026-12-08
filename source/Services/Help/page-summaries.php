@@ -3636,4 +3636,34 @@ return [
             ],
         ],
     ],
+    'CN-026' => [
+        'faz' => 'Agende o envio dos boletos do mês pelo WhatsApp oficial da Connect. Na hora marcada o Connect Talk manda o PDF e o link de cada boleto para quem autorizou e mostra o que foi entregue e lido.',
+        'artigo' => 'envio-pelo-whatsapp',
+        'topicos' => [
+            [
+                'id' => 'quem-recebe',
+                'title' => 'Quem recebe',
+            ],
+            [
+                'id' => 'a-previa',
+                'title' => 'A prévia',
+            ],
+            [
+                'id' => 'agendar-o-envio',
+                'title' => 'Agendar o envio',
+            ],
+            [
+                'id' => 'o-ritmo-do-envio',
+                'title' => 'O ritmo do envio',
+            ],
+            [
+                'id' => 'acompanhar-o-resultado',
+                'title' => 'Acompanhar o resultado',
+            ],
+            [
+                'id' => 'cancelar-e-reenviar',
+                'title' => 'Cancelar e reenviar',
+            ],
+        ],
+    ],
 ];
