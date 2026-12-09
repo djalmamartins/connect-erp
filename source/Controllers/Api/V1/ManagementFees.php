@@ -9,6 +9,7 @@ use DomainException;
 use Source\Models\Auth;
 use Source\Models\User;
 use Source\Services\Erp\ManagementFees as Service;
+use Source\Services\Erp\Nfse\CompanyNfse;
 use Source\Services\Erp\Registry\RegistryNotFound;
 use Source\Services\Erp\Registry\RegistryValidationException;
 use Source\Support\Access;
@@ -20,6 +21,7 @@ use Source\Support\Access;
  *  GET  /api/v1/condominiums/{id}/nfse-requests             pedidos de nota do condomínio (view)
  *  POST /api/v1/condominiums/{id}/nfse-requests {competence} pede a nota; exige nfse.enabled ligada (manage)
  *  POST /api/v1/nfse-requests/{id}/cancel {reason}          cancela pedido ainda não emitido (manage)
+ *  POST /api/v1/nfse-requests/{id}/issue                    envia a nota da Connect à NFS-e Nacional agora (manage, ADR 0808)
  * Exige erp.access e erp.management_fees.view (+ .manage para gravar); fail-closed. CSRF pelo ApiAuthenticated.
  * Fora do escopo = 404; entrada inválida = 422; chave desligada, pedido repetido ou situação mudada = 409.
  */
@@ -51,6 +53,11 @@ final class ManagementFees
     public function cancel(array $data): void
     {
         $this->run('manage', fn (Service $service, User $user): array => $service->cancel($user, $this->id($data), $this->body()['reason'] ?? null));
+    }
+
+    public function issue(array $data): void
+    {
+        $this->run('manage', fn (Service $service, User $user): array => (new CompanyNfse())->retry($user, $this->id($data)));
     }
 
     private function run(string $level, callable $action, int $status = 200): void

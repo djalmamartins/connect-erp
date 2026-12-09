@@ -24,15 +24,16 @@ use Source\Support\Audit;
  * se a nota já foi pedida. Não é cobrança de SaaS (ADR-002): é a relação da Connect com os condomínios
  * que ela administra.
  *
- * Pedir a nota só registra o pedido (status requested) com o valor e a descrição do contrato; o envio
- * à API Nacional da NFS-e é a etapa seguinte. Tudo depende da chave nfse.enabled (ErpSettings), que
+ * Pedir a nota registra o pedido (status requested) com o valor e a descrição do contrato; o envio à API
+ * Nacional da NFS-e, com o certificado A1 da Connect, e o pedido automático de todo mês ficam no CompanyNfse (ADR 0808). Tudo depende da chave nfse.enabled (ErpSettings), que
  * nasce desligada: desligada, nenhum pedido é aceito. Um pedido aberto por contrato e competência.
  * Condomínio fora do escopo = RegistryNotFound. Toda gravação é auditada, sem valores pessoais.
  */
 final class ManagementFees
 {
     public const STATUSES = ['active' => 'Ativo', 'suspended' => 'Suspenso', 'ended' => 'Encerrado'];
-    public const REQUEST_STATUSES = ['requested' => 'Solicitada', 'issued' => 'Emitida', 'failed' => 'Com erro', 'cancelled' => 'Cancelada'];
+    public const REQUEST_STATUSES = ['requested' => 'Solicitada', 'blocked' => 'Falta dado', 'issued' => 'Emitida', 'rejected' => 'Recusada pela Receita',
+        'failed' => 'Sem resposta, vai de novo', 'cancelled' => 'Cancelada'];
     public const DEFAULT_SERVICE = 'Honorários de administração condominial';
 
     private PDO $pdo;
@@ -66,7 +67,8 @@ final class ManagementFees
             $in = implode(',', array_map('intval', $ids));
             $stmt = $this->pdo->prepare("SELECT c.id AS condominium_id, c.name AS condominium_name, m.id, m.monthly_fee_cents, m.start_date, m.end_date,
                     m.due_day, m.service_description, m.status, m.notes, m.updated_at,
-                    r.id AS request_id, r.status AS request_status, r.amount_cents AS request_amount_cents, r.created_at AS requested_at
+                    r.id AS request_id, r.status AS request_status, r.amount_cents AS request_amount_cents, r.created_at AS requested_at,
+                    r.message AS request_message, r.nfse_number AS request_nfse_number
                 FROM condominiums c
                 LEFT JOIN erp_management_contracts m ON m.condominium_id = c.id
                 LEFT JOIN erp_nfse_requests r ON r.contract_id = m.id AND r.competence = :competence AND r.status <> 'cancelled'
@@ -83,7 +85,8 @@ final class ManagementFees
                     'condominium_id' => (int)$row['condominium_id'], 'condominium_name' => (string)$row['condominium_name'],
                     'contract' => $contract, 'billable' => $billable,
                     'request' => $row['request_id'] === null ? null : ['id' => (int)$row['request_id'], 'status' => (string)$row['request_status'],
-                        'amount_cents' => (int)$row['request_amount_cents'], 'requested_at' => (string)$row['requested_at']],
+                        'amount_cents' => (int)$row['request_amount_cents'], 'requested_at' => (string)$row['requested_at'],
+                        'message' => $row['request_message'], 'nfse_number' => $row['request_nfse_number']],
                 ];
             }
         }
@@ -142,10 +145,11 @@ final class ManagementFees
             throw new RegistryValidationException(['competence' => 'A competência está fora do período do contrato.']);
         }
         try {
-            $this->pdo->prepare('INSERT INTO erp_nfse_requests (contract_id, condominium_id, competence, amount_cents, service_description, requested_by)
-                VALUES (:contract, :c, :competence, :amount, :service, :u)')->execute([
+            $this->pdo->prepare('INSERT INTO erp_nfse_requests (contract_id, condominium_id, competence, amount_cents, service_description, environment, requested_by)
+                VALUES (:contract, :c, :competence, :amount, :service, :env, :u)')->execute([
                 'contract' => $contract['id'], 'c' => $condominiumId, 'competence' => $competence,
-                'amount' => $contract['monthly_fee_cents'], 'service' => $contract['service_description'], 'u' => (int)$user->id,
+                'amount' => $contract['monthly_fee_cents'], 'service' => $contract['service_description'],
+                'env' => \Source\Services\Erp\Nfse\CondominiumNfse::environment(), 'u' => (int)$user->id,
             ]);
         } catch (PDOException $exception) {
             if ((string)$exception->getCode() === '23000') {
@@ -173,7 +177,7 @@ final class ManagementFees
             throw new DomainException('Nota já emitida: o cancelamento é feito na Receita, na etapa de emissão.');
         }
         $stmt = $this->pdo->prepare("UPDATE erp_nfse_requests SET status = 'cancelled', cancel_reason = :reason, cancelled_by = :u, cancelled_at = NOW()
-            WHERE id = :id AND status IN ('requested','failed')");
+            WHERE id = :id AND status IN ('requested','blocked','failed','rejected')");
         $stmt->execute(['reason' => $text, 'u' => (int)$user->id, 'id' => $requestId]);
         if ($stmt->rowCount() !== 1) {
             throw new DomainException('O pedido mudou de situação. Atualize a página.');
@@ -287,7 +291,10 @@ final class ManagementFees
         return ['id' => (int)$row['id'], 'contract_id' => (int)$row['contract_id'], 'condominium_id' => (int)$row['condominium_id'],
             'competence' => (string)$row['competence'], 'amount_cents' => (int)$row['amount_cents'], 'service_description' => (string)$row['service_description'],
             'status' => (string)$row['status'], 'nfse_number' => $row['nfse_number'], 'cancel_reason' => $row['cancel_reason'],
-            'requested_at' => (string)$row['created_at'], 'cancelled_at' => $row['cancelled_at']];
+            'requested_at' => (string)$row['created_at'], 'cancelled_at' => $row['cancelled_at'],
+            'access_key' => $row['access_key'] ?? null, 'message' => $row['message'] ?? null, 'origin' => (string)($row['origin'] ?? 'manual'),
+            'environment' => (string)($row['environment'] ?? 'restricted'), 'dps' => isset($row['dps_number']) ? $row['dps_series'] . '-' . $row['dps_number'] : null,
+            'issued_at' => $row['issued_at'] ?? null];
     }
 
     private static function auditContract(array $contract): array

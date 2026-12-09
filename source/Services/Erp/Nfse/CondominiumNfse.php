@@ -59,10 +59,21 @@ final class CondominiumNfse
         $this->now = $now ?? new DateTimeImmutable('now', new DateTimeZone('America/Sao_Paulo'));
     }
 
-    /** Chave geral das notas (Studio › Modo de teste ou ERP › Configurações › Financeiro). */
+    public const RESIDENTS_KEY = 'nfse.residents_enabled';
+
+    /**
+     * Sai nota para morador? Precisa das duas chaves: a geral das notas (Studio › Modo de teste) e a "Nota para
+     * moradores" (Condomínios › Nota fiscal, ADR 0808), que nasce desligada para não emitir nota que não é devida.
+     */
     public function enabled(): bool
     {
-        return ErpSettings::value($this->pdo, null, 'nfse.enabled') === true;
+        return ErpSettings::value($this->pdo, null, 'nfse.enabled') === true && $this->residentsEnabled();
+    }
+
+    /** Chave "Nota para moradores" (proprietários e inquilinos). */
+    public function residentsEnabled(): bool
+    {
+        return ErpSettings::value($this->pdo, null, self::RESIDENTS_KEY) === true;
     }
 
     /** Ambiente das notas: produção só com a chave do Studio e no servidor de produção. */
@@ -76,7 +87,7 @@ final class CondominiumNfse
     {
         $summary = ['environment' => self::environment(), 'created' => 0, 'issued' => 0, 'blocked' => 0, 'rejected' => 0, 'failed' => 0];
         if (!$this->enabled()) {
-            return $summary + ['skipped' => 'notas desligadas'];
+            return $summary + ['skipped' => $this->residentsEnabled() ? 'notas desligadas' : 'nota para moradores desligada'];
         }
         $summary['created'] = $this->collect();
         $stmt = $this->pdo->prepare("SELECT id FROM erp_nfse_documents WHERE environment = :e AND (status IN ('pending', 'blocked')
@@ -235,7 +246,7 @@ final class CondominiumNfse
             throw new DomainException('Só nota esperando, recusada, sem resposta ou com dado faltando pode ser enviada de novo.');
         }
         if (!$this->enabled()) {
-            throw new DomainException('As notas fiscais estão desligadas (Studio › Configurações › Modo de teste).');
+            throw new DomainException('A nota para moradores está desligada (Condomínios › Nota fiscal) ou as notas estão desligadas no Studio.');
         }
         $this->pdo->prepare("UPDATE erp_nfse_documents SET status = 'pending', attempts = 0, message = NULL WHERE id = :id")->execute(['id' => $documentId]);
         Audit::record('update', 'erp_nfse_documents', $documentId, ['status' => $doc['status']], ['status' => 'pending', 'by' => (int)$user->id]);
@@ -337,8 +348,11 @@ final class CondominiumNfse
     {
         $condominiumId = (int)$doc['condominium_id'];
         $missing = [];
-        if (!$this->enabled()) {
+        if (ErpSettings::value($this->pdo, null, 'nfse.enabled') !== true) {
             $missing[] = 'as notas estão desligadas no Studio (Modo de teste)';
+        }
+        if (!$this->residentsEnabled()) {
+            $missing[] = 'ligar a nota para moradores (Condomínios › Nota fiscal)';
         }
         $profile = $this->profiles->load($condominiumId);
         foreach (['city_code' => 'o código IBGE do município', 'operation_code' => 'o cIndOp', 'cst' => 'o CST', 'class_code' => 'o cClassTrib'] as $field => $label) {

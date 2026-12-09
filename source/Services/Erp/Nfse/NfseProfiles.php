@@ -41,7 +41,7 @@ final class NfseProfiles
     public const NEAR = 85.0;
     public const WINDOW_MONTHS = 12;
     /** Municípios de Minas Gerais já conferidos (código IBGE), para preencher sozinho. */
-    public const KNOWN_CITIES = ['belo horizonte' => '3106200', 'contagem' => '3118601', 'betim' => '3106705', 'nova lima' => '3144805'];
+    public const KNOWN_CITIES = ['belo horizonte' => '3106200', 'contagem' => '3118601', 'betim' => '3106705', 'nova lima' => '3144805', 'conselheiro lafaiete' => '3118304'];
 
     private PDO $pdo;
     private CondominiumScope $scope;
