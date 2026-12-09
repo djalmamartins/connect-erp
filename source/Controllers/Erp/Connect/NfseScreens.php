@@ -12,6 +12,7 @@ use Source\Core\Session;
 use Source\Models\Auth;
 use Source\Models\User;
 use Source\Services\CondominiumScope;
+use Source\Services\Erp\ErpSettings;
 use Source\Services\Erp\Nfse\CondominiumNfse;
 use Source\Services\Erp\Nfse\NfseCertificates;
 use Source\Services\Erp\Nfse\NfseProfiles;
@@ -33,6 +34,7 @@ use Source\Support\Message;
  * POST /condominios/nota-fiscal/notas/{id}/emitir             emite agora / tenta de novo
  * GET  /condominios/nota-fiscal/notas/{id}/dps                XML da DPS que vai para a Receita (conferência, sem assinatura)
  * GET  /condominios/nota-fiscal/notas/{id}/xml                XML da nota autorizada
+ * POST /condominios/nota-fiscal/moradores                     liga/desliga a nota para proprietários e inquilinos (ADR 0808)
  * Ver: erp.access + erp.nfse.view. Mudar: erp.nfse.manage. CSRF e padrão PRG; o certificado e a senha nunca voltam.
  */
 final class NfseScreens extends Controller
@@ -74,7 +76,8 @@ final class NfseScreens extends Controller
     {
         $profiles = new NfseProfiles();
         $engine = new CondominiumNfse();
-        $out = ['enabled' => $engine->enabled(), 'environment' => CondominiumNfse::environment(), 'condominium' => null, 'list' => []];
+        $out = ['enabled' => $engine->enabled(), 'residents_enabled' => $engine->residentsEnabled(), 'environment' => CondominiumNfse::environment(),
+            'condominium' => null, 'list' => []];
         if ($condominiumId === null) {
             foreach ((new CondominiumScope())->allowed($user) as $row) {
                 if (($row['status'] ?? 'active') !== 'active') {
@@ -130,6 +133,20 @@ final class NfseScreens extends Controller
         $this->post($data, function (User $user) use ($id): string {
             (new NfseCertificates())->remove($user, $id);
             return 'Certificado removido. As notas deste condomínio param até enviar outro.';
+        });
+    }
+
+    /**
+     * Chave "Nota para moradores" (ADR 0808): desliga de vez a nota do condomínio para proprietários e inquilinos.
+     * Global, então só quem acessa todos os condomínios muda (a mesma regra do ErpSettings).
+     */
+    public function residents(array $data): void
+    {
+        $this->post($data, function (User $user) use ($data): string {
+            $on = ($data['on'] ?? '') === '1';
+            (new ErpSettings())->set($user, null, CondominiumNfse::RESIDENTS_KEY, $on);
+            return $on ? 'Nota para moradores ligada. Ela só sai nos condomínios em "Regime regular".'
+                : 'Nota para moradores desligada. Nenhuma nota sai para proprietários e inquilinos.';
         });
     }
 

@@ -99,6 +99,11 @@ final class CondominiumNfseIntegrationTest extends TestCase
         $certificates = new NfseCertificates($this->pdo, $this->vault);
         $engine = new CondominiumNfse($this->pdo, new NationalNfseClient($http), $certificates, new DateTimeImmutable('2026-12-05 10:00:00'));
 
+        $off = $engine->run();
+        self::assertSame('nota para moradores desligada', $off['skipped'] ?? null, 'ADR 0808: sem a chave da nota para moradores nada sai.');
+        self::assertSame(0, (int)$this->pdo->query('SELECT COUNT(*) FROM erp_nfse_documents')->fetchColumn());
+        $this->pdo->exec("INSERT INTO erp_settings (condominium_id, setting_key, value_json) VALUES (NULL, 'nfse.residents_enabled', 'true')");
+
         $first = $engine->run();
         self::assertSame([1, 1, 0], [$first['created'], $first['blocked'], $first['issued']], 'Sem certificado a nota fica com dado faltando.');
         self::assertStringContainsString('certificado', (string)$this->pdo->query('SELECT message FROM erp_nfse_documents')->fetchColumn());

@@ -8,7 +8,7 @@ menu: Condomínios > Nota fiscal
 icone: document-text-outline
 situacao: funciona
 relacionados: honorarios, unidades, condominios
-palavras: nota fiscal, NFS-e, certificado digital, e-CNPJ, A1, pfx, 80%, IBS, CBS, CN-024
+palavras: nota fiscal, NFS-e, nota para moradores, desligar nota, certificado digital, e-CNPJ, A1, pfx, 80%, IBS, CBS, CN-024
 rascunho: nao
 ---
 
@@ -35,6 +35,17 @@ Pela Reforma Tributária, o condomínio **não é contribuinte** do IBS e da CBS
 >! O limite é **menos de 80%**. Um condomínio com exatamente 80% das receitas vindas das taxas não precisa emitir.
 
 Os demais ficam como **Não obrigado**, que é o padrão. Confirme a situação de cada condomínio com o contador.
+
+## Ligar ou desligar a nota para moradores
+
+A nota do condomínio para proprietários e inquilinos vem **desligada**, para nenhuma nota sair sem ser devida. No alto da tela, o quadro **Nota para moradores** mostra se ela está ligada ou desligada.
+
+1. Clique em {{Ligar}} ou {{Desligar}}.
+2. Confirme na janela.
+
+Desligada, nenhuma nota sai para proprietário ou inquilino, em nenhum condomínio, mesmo com a situação **Regime regular**. Ligada, ela só sai nos condomínios em **Regime regular**. Na situação **Taxas abaixo de 80%** a nota é de quem aluga a loja, a antena ou o espaço, e não do morador.
+
+>! Ligue só depois de confirmar com o contador que algum condomínio optou pelo regime regular. A obrigação começa em 1º de janeiro de 2027.
 
 ## Taxas na receita
 
@@ -93,6 +104,7 @@ Quando você usa esta tela, o sistema faz o seguinte:
 - A cada hora, o sistema procura boletos pagos dos condomínios em regime regular, monta a declaração (DPS), assina com o certificado do condomínio e envia à API da NFS-e Nacional.
 - Se a Receita não responder, tenta de novo até 6 vezes. Se recusar, a nota mostra o motivo.
 - Todo dia o sistema confere a regra dos 80% e o vencimento dos certificados e avisa no sininho.
+- Com a chave "Nota para moradores" desligada (o padrão), nenhuma nota sai para proprietários e inquilinos.
 - Toda gravação entra no histórico.
 
 ## Quem pode usar

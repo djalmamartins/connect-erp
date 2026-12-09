@@ -29,3 +29,11 @@
 ## Testes
 
 - `tests/legacy/Unit/NfseCondominiumTest.php`, `tests/erp/render-smoke.php` (CN-024).
+
+## Chave "Nota para moradores" (ADR 0808, 09/12/2026)
+
+| Regra | Situação |
+|---|---|
+| Chave global `nfse.residents_enabled`, desligada por padrão; desligada, nenhuma nota sai para proprietário ou inquilino | CONFIRMADO (pedido do proprietário) |
+| Botão Ligar/Desligar com confirmação na tela, para quem tem `erp.nfse.manage` e acessa todos os condomínios | CONFIRMADO |
+| Nota ao morador só é devida no condomínio que optou pelo regime regular (LC 214, art. 26; Receita e CGIBS, 27/11/2026) | CONFIRMADO |

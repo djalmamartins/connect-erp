@@ -42,6 +42,23 @@ $this->insert('components/layout/page-head', [
     Desde 27/11/2026 a Receita e o CGIBS esclareceram que só emite nota o condomínio que optou pelo regime regular ou cujas taxas ficaram abaixo de 80% da receita.
 </div></div>
 
+<?php $residentsOn = (bool)($nfse['residents_enabled'] ?? false); ?>
+<section class="erp-card" style="margin-top:16px" aria-labelledby="nfse-residents-title" data-nfse-residents="<?= $residentsOn ? '1' : '0' ?>">
+    <div class="erp-card__head">
+        <div><h2 id="nfse-residents-title">Nota para moradores: <?= $residentsOn ? 'ligada' : 'desligada' ?></h2>
+            <p>Nota do condomínio para proprietários e inquilinos. <?= $residentsOn
+                ? 'Sai só nos condomínios em "Regime regular". Desligue para que nenhuma nota saia para morador.'
+                : 'Nenhuma nota sai para proprietários e inquilinos, em nenhum condomínio, mesmo com a situação fiscal preenchida.' ?></p></div>
+        <?php if ($canManage): ?>
+        <form method="post" action="<?= $this->e($route . '/moradores') ?>" data-erp-confirm="<?= $residentsOn ? 'Desligar a nota para moradores? Nenhuma nota sai para proprietários e inquilinos.' : 'Ligar a nota para moradores? Ela só é devida no condomínio que optou pelo regime regular do IBS/CBS. Confira com o contador antes.' ?>" data-confirm-undo="sim" data-confirm-undo-text="Dá para mudar de novo aqui mesmo.">
+            <?= csrf_input() ?><input type="hidden" name="on" value="<?= $residentsOn ? '0' : '1' ?>">
+            <button type="submit" class="erp-btn<?= $residentsOn ? '' : ' erp-btn--primary' ?>" aria-pressed="<?= $residentsOn ? 'true' : 'false' ?>"><?= $residentsOn ? 'Desligar' : 'Ligar' ?></button>
+        </form>
+        <?php endif; ?>
+    </div>
+    <p class="erp-muted">Quando é devida: só quando o condomínio optou pelo regime regular do IBS/CBS (aí todas as cobranças têm nota, inclusive as taxas). Com as taxas abaixo de 80% da receita, a nota é só das outras receitas (aluguel de loja, antena, propaganda), para quem aluga, e não para o morador. Nos demais casos, nenhuma nota (LC 214/2025, art. 26; Receita e CGIBS, 27/11/2026).</p>
+</section>
+
 <?php if ($nfse['condominium'] === null): $list = $nfse['list']; ?>
 <section class="erp-card" style="margin-top:16px" aria-labelledby="nfse-list-title">
     <div class="erp-card__head"><div><h2 id="nfse-list-title">Condomínios</h2><p>Escolha um condomínio na barra de cima, ou clique em Abrir, para ver o certificado e as notas.</p></div></div>
