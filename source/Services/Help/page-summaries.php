@@ -3241,7 +3241,7 @@ return [
         ],
     ],
     'CN-008' => [
-        'faz' => 'Cadastre o valor mensal que cada condomínio paga à Connect pela administração, acompanhe o total do mês e peça a nota fiscal de serviço (NFS-e) de cada um.',
+        'faz' => 'Cadastre o valor mensal que cada condomínio paga à Connect pela administração, acompanhe o total do mês e emita a nota fiscal (NFS-e Nacional) de cada um, na hora ou sozinha todo mês.',
         'artigo' => 'honorarios',
         'topicos' => [
             [
@@ -3249,16 +3249,24 @@ return [
                 'title' => 'Como cadastrar os honorários',
             ],
             [
+                'id' => 'por-que-a-nota-sai-pelo-emissor-nacional',
+                'title' => 'Por que a nota sai pelo Emissor Nacional',
+            ],
+            [
                 'id' => 'ligar-e-desligar-as-notas-fiscais',
                 'title' => 'Ligar e desligar as notas fiscais',
             ],
             [
-                'id' => 'como-pedir-a-nota-do-mes',
-                'title' => 'Como pedir a nota do mês',
+                'id' => 'dados-da-connect-e-certificado-administrador-global',
+                'title' => 'Dados da Connect e certificado (Administrador global)',
             ],
             [
-                'id' => 'cancelar-um-pedido',
-                'title' => 'Cancelar um pedido',
+                'id' => 'como-emitir-a-nota-do-mes',
+                'title' => 'Como emitir a nota do mês',
+            ],
+            [
+                'id' => 'conferir-baixar-e-tentar-de-novo',
+                'title' => 'Conferir, baixar e tentar de novo',
             ],
         ],
     ],
@@ -3585,6 +3593,10 @@ return [
                 'title' => 'Quem precisa emitir nota',
             ],
             [
+                'id' => 'ligar-ou-desligar-a-nota-para-moradores',
+                'title' => 'Ligar ou desligar a nota para moradores',
+            ],
+            [
                 'id' => 'taxas-na-receita',
                 'title' => 'Taxas na receita',
             ],
@@ -3599,10 +3611,6 @@ return [
             [
                 'id' => 'as-notas',
                 'title' => 'As notas',
-            ],
-            [
-                'id' => 'teste-e-producao',
-                'title' => 'Teste e produção',
             ],
         ],
     ],

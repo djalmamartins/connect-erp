@@ -4900,6 +4900,20 @@ paths:
         '409': { description: 'Nota já emitida ou pedido mudou de situação' }
         '419': { $ref: '#/components/responses/CsrfInvalid' }
         '422': { description: 'Motivo inválido' }
+  /nfse-requests/{id}/issue:
+    post:
+      operationId: issueNfseRequest
+      summary: Envia agora a nota da Connect (honorários) para o condomínio pela NFS-e Nacional, com o certificado A1 da Connect; também serve de tentar de novo (erp.access, erp.management_fees.view e erp.management_fees.manage, ADR 0808)
+      security: [{ session: [], csrf: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: '{ data: { status: issued|blocked|rejected|failed, message } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'Notas desligadas ou pedido já emitido/cancelado' }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
   /condominiums/{id}/nfse:
     get:
       operationId: condominiumNfse
@@ -4908,7 +4922,7 @@ paths:
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
       responses:
-        '200': { description: '{ data: { enabled, environment, condominium_id, profile, share{fees_cents,total_cents,percent,level}, certificate{holder_name,document,expires_on,state}|null, documents[], counts } }' }
+        '200': { description: '{ data: { enabled, residents_enabled, environment, condominium_id, profile, share{fees_cents,total_cents,percent,level}, certificate{holder_name,document,expires_on,state}|null, documents[], counts } }' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }

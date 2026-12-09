@@ -98,11 +98,12 @@ return [
     ],
 
     'CN-008' => [
-        'faz' => 'Guarda o contrato de administração de cada condomínio com a Connect: o valor mensal, o início, o dia de vencimento e a situação. Mostra o total mensal dos contratos ativos e, por mês, se a nota fiscal de serviço já foi pedida.',
+        'faz' => 'Guarda o contrato de administração de cada condomínio com a Connect: o valor mensal, o início, o dia de vencimento e a situação. Mostra o total mensal dos contratos ativos e emite a nota fiscal da Connect para cada condomínio pela NFS-e Nacional, na hora ou sozinha todo mês.',
         'por_tras' => [
             'Cada condomínio tem no máximo um contrato de administração; salvar de novo atualiza o mesmo contrato.',
-            'Pedir a nota só registra o pedido, com o valor e a descrição do contrato. O envio à prefeitura é uma etapa que ainda vai ser ligada, e enquanto as notas fiscais estiverem desligadas nas configurações, nenhum pedido é aceito.',
-            'Só pode haver um pedido aberto por contrato e mês. O cancelamento fica registrado.',
+            'A nota leva a Connect como prestadora e o condomínio como tomador, com o valor e a descrição do contrato no momento do pedido, e vai para o Emissor Nacional assinada com o certificado A1 da Connect.',
+            'Com "Emitir sozinha todo mês" ligado, no dia escolhido o sistema pede e envia a nota de cada condomínio com contrato ativo. Só pode haver um pedido aberto por contrato e mês.',
+            'O certificado fica cifrado no cofre do sistema e nunca volta para a tela. Sem resposta da Receita, a nota vai de novo sozinha até seis vezes; recusada, mostra o motivo.',
             'Os honorários não geram lançamento no financeiro do condomínio por esta tela.',
             'Toda gravação entra no histórico.',
         ],
@@ -115,6 +116,7 @@ return [
             'A cada hora, o sistema procura boletos pagos dos condomínios em regime regular, monta a declaração (DPS), assina com o certificado do condomínio e envia à API da NFS-e Nacional.',
             'Se a Receita não responder, tenta de novo até 6 vezes. Se recusar, a nota mostra o motivo.',
             'Todo dia o sistema confere a regra dos 80% e o vencimento dos certificados e avisa no sininho.',
+            'Com a chave "Nota para moradores" desligada (o padrão), nenhuma nota sai para proprietários e inquilinos.',
             'Toda gravação entra no histórico.',
         ],
     ],

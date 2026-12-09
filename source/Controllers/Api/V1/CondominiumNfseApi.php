@@ -32,7 +32,7 @@ final class CondominiumNfseApi
             $profiles = new NfseProfiles();
             $engine = new CondominiumNfse();
             $profile = $profiles->get($user, $id);
-            return ['enabled' => $engine->enabled(), 'environment' => CondominiumNfse::environment(), 'condominium_id' => $id,
+            return ['enabled' => $engine->enabled(), 'residents_enabled' => $engine->residentsEnabled(), 'environment' => CondominiumNfse::environment(), 'condominium_id' => $id,
                 'profile' => $profile, 'share' => $profiles->revenueShare($id), 'certificate' => (new NfseCertificates())->status($user, $id),
                 'documents' => $engine->documents($user, $id), 'counts' => $engine->counts($id)];
         });

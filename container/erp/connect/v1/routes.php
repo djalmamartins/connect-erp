@@ -197,9 +197,16 @@ foreach ($erpBases as $erpIndex => $erpBase) {
     $route->post("/condominios/honorarios/pedidos/{id}/cancelar", "ManagementFeeScreens:cancel");
     $route->post("/condominios/honorarios/{id}", "ManagementFeeScreens:save");
     $route->post("/condominios/honorarios/{id}/nota", "ManagementFeeScreens:request");
+    $route->post("/condominios/honorarios/pedidos/{id}/emitir", "ManagementFeeScreens:issue");
+    $route->get("/condominios/honorarios/pedidos/{id}/dps", "ManagementFeeScreens:dps");
+    $route->get("/condominios/honorarios/pedidos/{id}/xml", "ManagementFeeScreens:xml");
+    $route->post("/condominios/honorarios/connect/dados", "ManagementFeeScreens:saveCompany");
+    $route->post("/condominios/honorarios/connect/certificado", "ManagementFeeScreens:saveCompanyCertificate");
+    $route->post("/condominios/honorarios/connect/certificado/remover", "ManagementFeeScreens:removeCompanyCertificate");
 
     // Nota fiscal do condomínio (CN-024, ADR 0764): situação fiscal, 80%, certificado A1 e notas; CSRF e PRG.
     $route->get(\Source\Controllers\Erp\Connect\NfseScreens::ROUTE, "NfseScreens:index");
+    $route->post(\Source\Controllers\Erp\Connect\NfseScreens::ROUTE . "/moradores", "NfseScreens:residents");
     $route->post(\Source\Controllers\Erp\Connect\NfseScreens::ROUTE . "/notas/{id}/emitir", "NfseScreens:issue");
     $route->get(\Source\Controllers\Erp\Connect\NfseScreens::ROUTE . "/notas/{id}/dps", "NfseScreens:dps");
     $route->get(\Source\Controllers\Erp\Connect\NfseScreens::ROUTE . "/notas/{id}/xml", "NfseScreens:xml");

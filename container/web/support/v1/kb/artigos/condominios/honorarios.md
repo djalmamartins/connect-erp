@@ -1,18 +1,18 @@
 ---
 codigo: CN-008
-titulo: Controlar os honorários e pedir a nota fiscal de cada condomínio
-resumo: Cadastre o valor mensal que cada condomínio paga à Connect pela administração, acompanhe o total do mês e peça a nota fiscal de serviço (NFS-e) de cada um.
+titulo: Controlar os honorários e emitir a nota fiscal da Connect para cada condomínio
+resumo: Cadastre o valor mensal que cada condomínio paga à Connect pela administração, acompanhe o total do mês e emita a nota fiscal (NFS-e Nacional) de cada um, na hora ou sozinha todo mês.
 categoria: condominios
 rota: /condominios/honorarios
 menu: Condomínios > Honorários
 icone: wallet-outline
 situacao: funciona
 relacionados: condominios
-palavras: honorários, taxa de administração, mensalidade, nota fiscal, NFS-e, CN-008
+palavras: honorários, taxa de administração, mensalidade, nota fiscal, NFS-e, Emissor Nacional, certificado A1, Conselheiro Lafaiete, CN-008
 rascunho: nao
 ---
 
-Cadastre o valor mensal que cada condomínio paga à Connect pela administração, acompanhe o total do mês e peça a nota fiscal de serviço (NFS-e) de cada um.
+Cadastre o valor mensal que cada condomínio paga à Connect pela administração, acompanhe o total do mês e emita a nota fiscal (NFS-e Nacional) de cada um, na hora ou sozinha todo mês.
 
 ```tela erp-honorarios
 rota: /condominios/honorarios
@@ -33,36 +33,61 @@ No menu lateral, abra [[Condomínios > Honorários]]. A tela lista todos os cond
 4. Escolha a **Situação**: Ativo, Suspenso ou Encerrado. Só os contratos ativos entram no total mensal.
 5. Clique em {{Salvar honorários}}.
 
+## Por que a nota sai pelo Emissor Nacional
+
+A Connect fica em Conselheiro Lafaiete (MG). Desde 1º de novembro de 2026, a empresa do Simples Nacional emite a nota de serviço só pelo padrão nacional (Emissor Nacional, na web ou por sistema), e não mais pelo site da prefeitura. O sistema envia a nota direto para esse emissor, com o certificado digital A1 da Connect.
+
 ## Ligar e desligar as notas fiscais
 
-As notas fiscais vêm **desligadas**. Enquanto estiverem desligadas, nenhum pedido de nota é aceito e o botão {{Solicitar nota}} não aparece.
+As notas fiscais vêm **desligadas**. Enquanto estiverem desligadas, nenhum pedido de nota é aceito e os botões {{Solicitar nota}} e {{Emitir agora}} não aparecem.
 
-Para ligar, abra [[Configurações > Financeiro]] e marque **Notas fiscais (NFS-e) ligadas**. Só quem acessa todos os condomínios pode mudar essa chave. Para desligar, desmarque a mesma opção.
+Quem liga é o Administrador global, em [[Studio > Configurações > Modo de teste]]. Primeiro as notas vão para o ambiente de teste da Receita (sem valor fiscal); só no servidor de produção, e com a chave de produção ligada, elas valem de verdade.
 
-## Como pedir a nota do mês
+## Dados da Connect e certificado (Administrador global)
+
+No fim da tela fica o quadro **Nota fiscal da Connect**. Só o Administrador global vê.
+
+1. Preencha a **Inscrição municipal** e o **Regime tributário**. A alíquota do Simples e a do ISS são opcionais; pergunte ao contador.
+2. O **Código IBGE** já vem com 3118304 (Conselheiro Lafaiete) e o **Código do serviço** com 171201 (administração de bens de terceiros). Só mude se o contador pedir.
+3. Os códigos do IBS/CBS (cIndOp, CST e cClassTrib) são opcionais: preencha os três juntos ou deixe os três vazios.
+4. Para a nota sair sozinha todo mês, marque **Emitir sozinha todo mês** e escolha o **Dia de emitir**. Clique em {{Salvar dados da nota}}.
+5. Em **Certificado digital A1 da Connect**, escolha o arquivo .pfx ou .p12, digite a senha e clique em {{Enviar certificado}}. O CNPJ do certificado precisa ser o da Connect.
+
+O quadro mostra o que ainda falta para emitir. O CNPJ e a razão social vêm de [[Studio > Configurações]].
+
+## Como emitir a nota do mês
 
 1. Escolha a **Competência** no alto da lista e clique em {{Ver}}.
 2. Na linha do condomínio, clique em {{Solicitar nota}} e confirme.
-3. A nota fica com a situação **Solicitada**, com o valor e a descrição do contrato naquele momento.
+3. Clique em {{Emitir agora}}. A nota vai para a Receita e volta com o número. Se faltar algum dado, a situação fica **Falta dado** com o que falta.
 
-Cada condomínio tem um pedido por competência. O botão não aparece quando o contrato não está ativo ou quando a competência fica fora do período do contrato.
+Com **Emitir sozinha todo mês** ligado, você não precisa clicar: no dia escolhido o sistema pede e envia a nota de cada condomínio com contrato ativo.
 
-Nesta etapa o pedido fica registrado no sistema. O envio à Receita, pela API Nacional da NFS-e com o certificado digital da Connect, entra na próxima etapa do módulo.
+O condomínio precisa ter CNPJ cadastrado. Cada condomínio tem um pedido por competência.
+
+## Conferir, baixar e tentar de novo
+
+Abra o condomínio e vá em **Pedidos de nota**:
+
+- {{Conferir}} baixa o XML que vai para a Receita, antes de enviar.
+- {{XML}} baixa a nota autorizada.
+- {{Tentar de novo}} reenvia uma nota recusada ou sem resposta, depois de corrigir o que a Receita apontou.
 
 ## Cancelar um pedido
 
-Abra o condomínio, vá em **Pedidos de nota**, escreva o motivo e clique em {{Cancelar}}. A competência fica livre para um novo pedido. Uma nota já emitida não é cancelada por aqui.
+Abra o condomínio, vá em **Pedidos de nota**, escreva o motivo e clique em {{Cancelar}}. A competência fica livre para um novo pedido. Uma nota já emitida não é cancelada por aqui: cancele no Emissor Nacional (gov.br/nfse).
 
 ## O que acontece por trás
 
 Quando você usa esta tela, o sistema faz o seguinte:
 
 - Cada condomínio tem no máximo um contrato de administração; salvar de novo atualiza o mesmo contrato.
-- Pedir a nota só registra o pedido, com o valor e a descrição do contrato. O envio à prefeitura é uma etapa que ainda vai ser ligada, e enquanto as notas fiscais estiverem desligadas nas configurações, nenhum pedido é aceito.
-- Só pode haver um pedido aberto por contrato e mês. O cancelamento fica registrado.
+- A nota leva a Connect como prestadora e o condomínio como tomador, com o valor e a descrição do contrato no momento do pedido, e vai para o Emissor Nacional assinada com o certificado A1 da Connect.
+- Com "Emitir sozinha todo mês" ligado, no dia escolhido o sistema pede e envia a nota de cada condomínio com contrato ativo. Só pode haver um pedido aberto por contrato e mês.
+- O certificado fica cifrado no cofre do sistema e nunca volta para a tela. Sem resposta da Receita, a nota vai de novo sozinha até seis vezes; recusada, mostra o motivo.
 - Os honorários não geram lançamento no financeiro do condomínio por esta tela.
 - Toda gravação entra no histórico.
 
 ## Quem pode usar
 
-Consultar exige a permissão **Visualizar honorários**. Cadastrar, pedir e cancelar notas exige **Gerenciar honorários**. Toda alteração fica registrada na auditoria.
+Consultar exige a permissão **Visualizar honorários**. Cadastrar, pedir, emitir e cancelar notas exige **Gerenciar honorários**. Os dados fiscais e o certificado da Connect são só do Administrador global. Toda alteração fica registrada na auditoria.

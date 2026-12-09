@@ -19,12 +19,17 @@ API: `GET /api/v1/management-fees`, `POST /api/v1/condominiums/{id}/management-f
 | Cancelar pedido não emitido, com motivo; libera a competência | CONFIRMADO |
 | Consultar exige `erp.management_fees.view`; gravar, pedir e cancelar exigem `erp.management_fees.manage` | CONFIRMADO |
 | Auditoria em toda gravação, sem dados pessoais | CONFIRMADO |
+| Envio da nota à NFS-e Nacional com o certificado A1 da Connect: Emitir agora, Tentar de novo, Conferir (DPS) e XML da nota (ADR 0808) | CONFIRMADO (pedido do proprietário, 09/12/2026) |
+| Emissão automática todo mês, a partir do dia escolhido, para cada contrato ativo (cron diário `tools/nfse-administradora.php`) | CONFIRMADO |
+| Quadro "Nota fiscal da Connect" (inscrição municipal, regime, alíquotas, códigos, série, dia, certificado) só com `erp.company_finance.manage` | CONFIRMADO |
+| Emissor Nacional obrigatório para ME/EPP do Simples desde 1º/11/2026 (Resolução CGSN 191/2026); Conselheiro Lafaiete aderiu | CONFIRMADO (fonte oficial) |
+| cTribNac 17.12.01, ISS do município do prestador, campos do Simples no leiaute | INFERIDO (confirmar na produção restrita e com o contador) |
 
 ## PENDENTE
 
-- Envio da DPS à API Nacional da NFS-e com o certificado A1 da Connect (produção restrita antes de produção), número, chave, XML e DANFSe.
-- Código de serviço, alíquota do ISS, município e regime tributário da Connect (o proprietário vai confirmar com o contador).
-- Nota do condomínio para o condômino, emitida na baixa do boleto (depende da norma de dezembro/2026).
+- Dados da Connect (precisa-djalma): regime tributário, inscrição municipal, CNPJ em Studio › Configurações, e-CNPJ A1, alíquotas e códigos do IBS/CBS.
+- Cancelamento de nota autorizada (evento e101101) e DANFSe em PDF: por enquanto no Emissor Nacional.
+- Lançar os honorários emitidos como receita em Minha empresa.
 
 ## Estados
 

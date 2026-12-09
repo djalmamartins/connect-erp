@@ -47,6 +47,9 @@ final class ErpSettings
         'app.collection_cooldown_days' => ['page' => 'AP-155', 'group' => 'Notificações do aplicativo', 'label' => 'Dias entre avisos de cobrança da mesma unidade', 'type' => 'int', 'default' => 7, 'unused' => 'Ainda sem efeito: os avisos de atraso seguem o calendário fixo da regra dos cinco e-mails (10, 15, 30, 45 e 60 dias, ADR 0601).', 'scope' => 'global', 'min' => 1, 'max' => 90],
         // ADR 0402: chave geral das notas fiscais (NFS-e). Desligada, nenhum pedido de nota é aceito e nada é emitido.
         'nfse.enabled' => ['page' => 'AP-157', 'group' => 'Financeiro', 'label' => 'Notas fiscais (NFS-e) ligadas: permitir solicitar e emitir notas', 'type' => 'bool', 'default' => false, 'scope' => 'global'],
+        // ADR 0808: nota do condomínio para proprietários e inquilinos (CN-024). Nasce desligada: só é devida no condomínio que
+        // optou pelo regime regular do IBS/CBS (LC 214, art. 26, § 2º; Receita e CGIBS, 27/11/2026). Desligada, nenhuma sai.
+        'nfse.residents_enabled' => ['page' => 'AP-157', 'group' => 'Financeiro', 'label' => 'Nota fiscal do condomínio para proprietários e inquilinos ligada', 'type' => 'bool', 'default' => false, 'scope' => 'global'],
         // ADR 0319: textos da carta de cobrança impressa. A aba externa vale para todos; o aviso da parte interna, por condomínio.
         // Marcação simples nas linhas: "# " subtítulo, "! " destaque (telefone), "- " item de lista, "~ " letra miúda.
         'letter.flap_left_title' => ['page' => 'AP-157', 'group' => 'Carta de cobrança', 'label' => 'Carta de cobrança · aba externa (esquerda): título', 'type' => 'text', 'default' => 'Nossos canais de atendimento', 'scope' => 'global', 'max' => 60],
