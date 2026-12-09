@@ -31,6 +31,9 @@ use Source\Support\Audit;
  * - Atendimento: convite do morador não aceito há 7 dias.
  * - Administrativo: seguro e contrato que vencem (alerts.contract_expiry_days) e mandato do síndico ou do conselho que
  *   vence em 90 dias.
+ * - Financeiro também: férias dos funcionários (ADR 0809) — avisar o funcionário 45 dias antes do início (prazo: 30 dias
+ *   antes, CLT art. 135), pagar até 2 dias antes (art. 145) e marcar as férias 45 dias antes do último dia possível para
+ *   começar dentro do período concessivo (EmployeeVacationRules::routines).
  * - Sistema: certificado do banco que vence em 30 dias, índice de correção atrasado e aviso da fila com falha.
  *
  * Quem vê (regra do Djalma em 04/12/2026):
@@ -79,6 +82,11 @@ final class MyDayRoutines
         'invoices' => ['area' => 'financial', 'title' => 'Gerar os boletos do mês que vem', 'link' => '/financeiro/faturas'],
         'settlements' => ['area' => 'financial', 'title' => 'Conferir as baixas dos boletos que venceram', 'link' => '/financeiro/contas-a-receber'],
         'delinquency' => ['area' => 'financial', 'title' => 'Cobrar as unidades que chegaram a um marco de atraso', 'link' => '/cobranca/atendimento-cobranca'],
+        // Férias dos funcionários dos condomínios (ADR 0809): avisar 45 dias antes (prazo 30), pagar até 2 dias antes e marcar
+        // as que estão para vencer. Saem sozinhas quando o aviso, o pagamento ou as férias são lançados na tela de Férias.
+        'vacation_due' => ['area' => 'financial', 'title' => 'Marcar as férias do funcionário', 'link' => EmployeeVacations::ROUTE],
+        'vacation_notice' => ['area' => 'financial', 'title' => 'Avisar o funcionário das férias', 'link' => EmployeeVacations::ROUTE],
+        'vacation_payment' => ['area' => 'financial', 'title' => 'Pagar as férias do funcionário', 'link' => EmployeeVacations::ROUTE],
         'readings' => ['area' => 'operational', 'title' => 'Fazer as leituras de água e gás', 'link' => '/operacional/leituras'],
         'reservations' => ['area' => 'operational', 'title' => 'Aprovar ou recusar reservas de área comum', 'link' => '/operacional/reservas-areas-comuns'],
         'deliveries' => ['area' => 'operational', 'title' => 'Encomendas paradas na portaria há 7 dias ou mais', 'link' => '/operacional/entregas'],
@@ -289,6 +297,7 @@ final class MyDayRoutines
         }
         if (isset($modeOf['financial'])) {
             $raw = array_merge($raw, $this->delinquency($finance, $from, $today));
+            $raw = array_merge($raw, (new EmployeeVacations($this->pdo, $this->scope))->myDayRaw($this->names($finance), $today));
         }
         if (isset($modeOf['operational'])) {
             $raw = array_merge($raw, $this->operational($allowed, $today));

@@ -3666,4 +3666,34 @@ return [
             ],
         ],
     ],
+    'CN-027' => [
+        'faz' => 'Controla as férias dos funcionários dos condomínios pela CLT: período aquisitivo, período concessivo e vencimento, férias marcadas, aviso de 30 dias e pagamento, com alerta no Meu Dia 45 dias antes.',
+        'artigo' => 'ferias-dos-funcionarios',
+        'topicos' => [
+            [
+                'id' => 'os-periodos-de-cada-funcionario',
+                'title' => 'Os períodos de cada funcionário',
+            ],
+            [
+                'id' => 'marcar-as-ferias',
+                'title' => 'Marcar as férias',
+            ],
+            [
+                'id' => 'avisar-o-funcionario',
+                'title' => 'Avisar o funcionário',
+            ],
+            [
+                'id' => 'pagar-as-ferias',
+                'title' => 'Pagar as férias',
+            ],
+            [
+                'id' => 'no-meu-dia',
+                'title' => 'No Meu Dia',
+            ],
+            [
+                'id' => 'no-espelho-do-ponto',
+                'title' => 'No espelho do Ponto',
+            ],
+        ],
+    ],
 ];

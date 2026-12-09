@@ -200,6 +200,7 @@ Connect ERP é de administradora única (ADR-002): fichas marcadas FORA DO ESCOP
 - [CN-025 — Prévia da cobrança do mês](pages/cn-025-previa-da-cobranca-do-mes.md) · financeiro · CONFIRMADA (pedido de 06/12/2026; ADR 0786)
 - [CN-026 — Envio pelo WhatsApp](pages/cn-026-envio-pelo-whatsapp.md) · cobranca · CONFIRMADA (pedido de 07/12/2026; ADR 0805)
 - [CN-015 — Ponto dos funcionários](pages/cn-015-ponto-dos-funcionarios.md) · operacional · CONFIRMADA (pedido do proprietário, 28/11/2026)
+- [CN-027 — Férias dos funcionários](pages/cn-027-ferias-dos-funcionarios.md) · operacional · CONFIRMADA (pedido do proprietário, 09/12/2026; ADR 0809)
 - [CN-016 — Minha empresa › Painel do mês](pages/cn-016-minha-empresa-painel.md) · minha-empresa · CONFIRMADA (pedido do proprietário, 29/11/2026)
 - [CN-017 — Minha empresa › Entradas e saídas](pages/cn-017-minha-empresa-lancamentos.md) · minha-empresa · CONFIRMADA (pedido do proprietário, 29/11/2026)
 - [CN-018 — Minha empresa › Contas fixas e impostos](pages/cn-018-minha-empresa-contas-fixas.md) · minha-empresa · CONFIRMADA (pedido do proprietário, 29/11/2026)

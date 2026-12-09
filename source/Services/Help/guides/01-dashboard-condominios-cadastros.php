@@ -228,6 +228,17 @@ return [
         ],
     ],
 
+    'CN-027' => [
+        'faz' => 'Mostra as férias dos funcionários do condomínio da barra de cima (ou de todos): o período aquisitivo, o concessivo e o vencimento de cada um, as férias marcadas e o que falta fazer — marcar, avisar o funcionário e pagar.',
+        'por_tras' => [
+            'As contas seguem a CLT: 30 dias de férias a cada 12 meses de trabalho (menos dias com mais de 5 faltas sem justificativa), tiradas nos 12 meses seguintes. O que passar do fim desse prazo é pago em dobro.',
+            'As férias podem ser divididas em até 3 partes, uma com pelo menos 14 dias e as outras com pelo menos 5. Dá para vender até 1/3 dos dias.',
+            'O Meu Dia do Financeiro avisa 45 dias antes do início das férias, com o prazo de 30 dias antes para entregar o aviso por escrito ao funcionário, e lembra o pagamento até 2 dias antes. Também avisa 45 dias antes do último dia em que as férias ainda podem começar sem pagar em dobro.',
+            'Os alertas saem sozinhos quando o aviso e o pagamento são registrados aqui. Cancelar não apaga nada: o motivo fica guardado.',
+            'Os dias de férias aparecem no espelho do Ponto do funcionário.',
+        ],
+    ],
+
     'AP-009' => [
         'faz' => 'Cadastra os funcionários próprios de cada condomínio (porteiro, zelador, faxineiro e outros), com função, turno, admissão, salário e desligamento.',
         'por_tras' => [

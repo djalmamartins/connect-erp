@@ -41,7 +41,7 @@ Cada pessoa bate ponto em **um celular só**. Ativar um celular novo desliga o a
 
 ## Espelho do mês
 
-Toque em **Espelho** na linha da pessoa. Aparecem as marcações de cada dia, as horas trabalhadas e os dias incompletos (entrada sem saída). O porteiro da noite que entra às 19h e sai às 7h tem as horas contadas no dia em que entrou. Troque o mês no alto do espelho.
+Toque em **Espelho** na linha da pessoa. Aparecem as marcações de cada dia, as horas trabalhadas e os dias incompletos (entrada sem saída). O porteiro da noite que entra às 19h e sai às 7h tem as horas contadas no dia em que entrou. Troque o mês no alto do espelho. Os dias de [férias](ferias-dos-funcionarios) marcados aparecem como **Férias**, mesmo sem marcação.
 
 ## Pedidos de ajuste
 

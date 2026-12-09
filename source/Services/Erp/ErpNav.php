@@ -48,6 +48,7 @@ final class ErpNav
         'AP-110' => ['agenda', 'Atendimento'],
         'CN-001' => ['agenda', 'Atendimento'],
         'CN-015' => ['agenda', 'Equipe'],
+        'CN-027' => ['agenda', 'Equipe'],
         'AP-113' => ['agenda', 'Áreas comuns'],
         'AP-114' => ['agenda', 'Áreas comuns'],
         'AP-115' => ['agenda', 'Áreas comuns'],

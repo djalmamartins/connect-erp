@@ -429,6 +429,14 @@ $route->post("/contracts/renew", "ContractRenewal:store", null, \Source\Support\
 $route->post("/reservations/expire-pending", "ReservationExpiry:store", null, \Source\Support\Middleware\ApiAuthenticated::class);
 // Reajuste salarial em lote dos funcionários (ADR 0223). Antes do laço dos cadastros (/employees/{id}).
 $route->post("/employees/readjust-salaries", "EmployeeSalaryReadjustment:store", null, \Source\Support\Middleware\ApiAuthenticated::class);
+// Férias dos funcionários dos condomínios (CN-027, ADR 0809): períodos, marcar, aviso de 30 dias, pagamento e cancelar.
+$route->get("/employee-vacations", "EmployeeVacation:index", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/employee-vacations", "EmployeeVacation:store", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/employee-vacations/previous", "EmployeeVacation:previous", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/employee-vacations/{id}", "EmployeeVacation:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/employee-vacations/{id}/notice", "EmployeeVacation:notice", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/employee-vacations/{id}/payment", "EmployeeVacation:payment", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/employee-vacations/{id}/cancel", "EmployeeVacation:cancel", null, \Source\Support\Middleware\ApiAuthenticated::class);
 // Desligamento em lote de funcionários (ADR 0225). Antes do laço dos cadastros (/employees/{id}).
 $route->post("/employees/terminate", "EmployeeTermination:store", null, \Source\Support\Middleware\ApiAuthenticated::class);
 // Reatribuição em lote dos chamados de um responsável para outro (ADR 0227). Antes do laço dos cadastros.
