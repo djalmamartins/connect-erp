@@ -38,3 +38,6 @@ tools/help/.detalhes.json
 
 # Serviços só do Mac (mailpit etc.): o compose junta sozinho com o compose.yaml e o testar-main não vê alteração.
 compose.override.yaml
+
+# Webmail (ADR 0720): na produção o subdomínio email aponta para public_html/email, um link para ~/webmail/atual/public_html.
+/email
