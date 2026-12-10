@@ -23,7 +23,7 @@ rota: /minha-empresa/notas-fiscais
 legenda: Notas fiscais da Connect
 1: menu | Minha empresa > Nota fiscal no menu lateral
 2: main form.erp-filters | Competência, situação e busca
-3: main table thead | Condomínio, mês, valor e situação de cada nota
+3: main section[aria-labelledby=notes-title] | A lista das notas, 50 por página
 ```
 
 ## Filtrar a lista
