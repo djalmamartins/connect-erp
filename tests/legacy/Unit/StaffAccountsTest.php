@@ -145,6 +145,23 @@ final class StaffAccountsTest extends TestCase
         self::assertNotContains(5, array_column((new ErpAccess($this->pdo, new CondominiumScope($this->pdo)))->users($manager, null)['rows'], 'id'));
     }
 
+    public function testFreshInstallWithoutCondominiumsListsAndCreatesStaff(): void
+    {
+        // Produção do zero (10/12/2026): nenhum condomínio ainda. A lista não pode vir vazia e o Admin global cria a equipe (ADR 0817).
+        $this->pdo->exec('DELETE FROM user_condominium_access');
+        $this->pdo->exec('DELETE FROM condominiums');
+        $service = $this->service();
+        $admin = $this->user(2);
+        $created = $service->create($admin, ['first_name' => 'Nina', 'last_name' => 'Nova', 'email' => 'nina@x.test', 'document' => '12345678909', 'role' => 'operator', 'condominium_ids' => []]);
+        self::assertSame([], $created['condominiums']);
+        $ids = array_column((new ErpAccess($this->pdo, new CondominiumScope($this->pdo)))->users($admin, null)['rows'], 'id');
+        foreach ([2, 3, 4, 5, $created['user_id']] as $id) {
+            self::assertContains($id, $ids, "Sem condomínio, a equipe {$id} some da lista.");
+        }
+        self::assertNotContains(1, $ids, 'Desenvolvedor não é equipe do ERP.');
+        $this->expectScopeError(fn () => $service->create($this->user(3), ['first_name' => 'X', 'last_name' => 'Y', 'email' => 'w@x.test', 'document' => '98765432100', 'role' => 'attendant', 'condominium_ids' => [1]]));
+    }
+
     public function testUpdateProfileRoleAndCondominiums(): void
     {
         $service = $this->service();

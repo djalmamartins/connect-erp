@@ -44,7 +44,7 @@ Todos os papéis da equipe entram no ERP, no SAC e no Talk. O Studio não vem pe
 
 1. Abra **Nova conta da equipe**.
 2. Preencha nome, sobrenome, e-mail (o e-mail é o login) e CPF. O celular é opcional; se ele for WhatsApp, marque **É WhatsApp** logo abaixo.
-3. Escolha o **Papel** e marque os condomínios que a pessoa vai ver.
+3. Escolha o **Papel** e marque os condomínios que a pessoa vai ver. Enquanto não houver nenhum condomínio cadastrado, o Administrador global cria a conta sem marcar e marca depois na ficha da pessoa.
 4. Clique em {{Criar conta}}.
 
 A pessoa recebe um e-mail com o botão **Criar minha senha**. O link vale 72 horas; se vencer, abra a ficha dela e clique em {{Enviar link de senha}}. Ninguém digita a senha de outra pessoa.

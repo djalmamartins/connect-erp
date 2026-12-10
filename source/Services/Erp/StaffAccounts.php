@@ -239,7 +239,9 @@ final class StaffAccounts
         $profile = self::profile($input);
         $role = $this->assignableRole($admin, $input['role'] ?? null);
         $ids = $this->condominiumIds($admin, $input['condominium_ids'] ?? []);
-        if ($ids === [] && $role['slug'] !== 'super_admin') {
+        // Instalação nova, ainda sem condomínio: o Admin global cria a equipe e marca os condomínios depois (ADR 0817).
+        $noCondominiumYet = $this->scope->hasGlobalAccess($admin) && array_filter(array_map('intval', $this->scope->allowedIds($admin))) === [];
+        if ($ids === [] && $role['slug'] !== 'super_admin' && !$noCondominiumYet) {
             throw new InvalidArgumentException('Marque pelo menos um condomínio. Só o Administrador global vê todos sem marcar.');
         }
         $this->assertUnique($profile, null);
