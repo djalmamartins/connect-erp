@@ -84,17 +84,18 @@ final class ErpAccess
     {
         $ids = $this->ids($admin, $condominiumId);
         $base = ['condominium_id' => $condominiumId];
-        if ($ids === []) {
-            return $base + ['truncated' => false, 'rows' => []];
-        }
-        $in = implode(',', $ids);
         $actor = $this->roleOf((int)$admin->id);
-        $stmt = $this->pdo->query("SELECT a.user_id, a.condominium_id, c.name AS condominium_name, u.first_name, u.last_name, u.email, u.status,
+        $raw = [];
+        if ($ids !== []) {
+            // Sem condomínio nenhum (instalação nova) não sai daqui: a equipe sem condomínio ainda aparece abaixo (ADR 0817).
+            $in = implode(',', $ids);
+            $stmt = $this->pdo->query("SELECT a.user_id, a.condominium_id, c.name AS condominium_name, u.first_name, u.last_name, u.email, u.status,
                 r.slug AS role_slug, r.name AS role_name, r.level AS role_level
             FROM user_condominium_access a JOIN users u ON u.id = a.user_id JOIN condominiums c ON c.id = a.condominium_id
             LEFT JOIN access_user_roles ur ON ur.user_id = a.user_id LEFT JOIN access_roles r ON r.id = ur.role_id
             WHERE a.condominium_id IN ({$in}) ORDER BY u.first_name, u.last_name, a.user_id, c.name LIMIT " . (self::MAX_ROWS + 1));
-        $raw = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $raw = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        }
         $withoutCondo = false;
         if ($condominiumId === null && $this->scope->hasGlobalAccess($admin)) {
             // Quem acessa todos os condomínios vê também a equipe ainda sem condomínio (ex.: conta recém-criada, ADR 0691).

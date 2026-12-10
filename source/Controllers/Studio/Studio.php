@@ -872,6 +872,7 @@ class Studio extends Controller
                     $candidateUsage = $this->mediaUsage($storedPath);
                     $candidate["usage"] = $candidateUsage["count"];
                     $candidate["usage_labels"] = $candidateUsage["labels"];
+                    $candidate["usage_testimonials"] = $candidateUsage["testimonials"];
                     if ($usageFilter === "used" && $candidate["usage"] === 0) continue;
                     if ($usageFilter === "free" && $candidate["usage"] > 0) continue;
                 }
@@ -895,6 +896,7 @@ class Studio extends Controller
                 $usage = $this->mediaUsage($visibleFile["stored_path"]);
                 $visibleFile["usage"] = $usage["count"];
                 $visibleFile["usage_labels"] = $usage["labels"];
+                $visibleFile["usage_testimonials"] = $usage["testimonials"];
             }
             unset($visibleFile["stored_path"]);
         }
@@ -971,6 +973,11 @@ class Studio extends Controller
         ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     }
 
+    /**
+     * Onde a imagem está em uso. ADR 0816: depoimentos (tabela brief) também protegem a imagem e aparecem como "DP" na
+     * Biblioteca de mídia; cada tabela é conferida à parte, para uma tabela ausente não zerar a conta e liberar a exclusão.
+     * @return array{count:int, labels:list<string>, testimonials:int}
+     */
     private function mediaUsage(string $storedPath): array
     {
         $locations = [
@@ -978,35 +985,46 @@ class Studio extends Controller
             "categories" => ["cover", "categorias"], "categories_slide" => ["cover", "categorias de destaque"],
             "users" => ["photo", "usuários"], "app_condominium" => ["photo", "condomínios"], "app_corporations" => ["photo", "empresas"],
             "notifications" => ["image", "notificações"], "notifications_categories" => ["cover", "categorias de notificação"],
-            "settings" => ["site_photo", "configurações"], "support_articles" => ["cover", "matérias de suporte"]
+            "settings" => ["site_photo", "configurações"], "support_articles" => ["cover", "matérias de suporte"],
+            "brief" => ["cover", "depoimentos"]
         ];
         $count = 0;
+        $testimonials = 0;
         $labels = [];
+        $failed = false;
+        $pdo = null;
         try {
             $pdo = Connect::getInstance();
-            foreach ($locations as $table => [$column, $label]) {
-                $stmt = $pdo->prepare("SELECT COUNT(*) FROM `{$table}` WHERE `{$column}` = :path");
-                $stmt->execute(["path" => $storedPath]);
-                $matches = (int)$stmt->fetchColumn();
-                if ($matches > 0) {
-                    $count += $matches;
-                    $labels[] = "{$matches} em {$label}";
-                }
-            }
-            foreach (["posts" => "conteúdos de artigos", "pages" => "conteúdos de páginas", "support_articles" => "conteúdos de suporte"] as $table => $label) {
-                $stmt = $pdo->prepare("SELECT COUNT(*) FROM `{$table}` WHERE `content` LIKE :path");
-                $stmt->execute(["path" => "%{$storedPath}%"]);
-                $matches = (int)$stmt->fetchColumn();
-                if ($matches > 0) {
-                    $count += $matches;
-                    $labels[] = "{$matches} em {$label}";
-                }
-            }
         } catch (\Throwable $exception) {
-            \Source\Support\AppLogger::exception($exception, 'media', ['event_type' => 'media_usage_check_failed', 'stored_path' => $storedPath]);
-            error_log("Media usage error: " . $exception->getMessage());
+            $failed = true;
         }
-        return ["count" => $count, "labels" => $labels];
+        $checks = [];
+        foreach ($locations as $table => [$column, $label]) {
+            $checks[] = [$table, "SELECT COUNT(*) FROM `{$table}` WHERE `{$column}` = :path", $storedPath, $label];
+        }
+        foreach (["posts" => "conteúdos de artigos", "pages" => "conteúdos de páginas", "support_articles" => "conteúdos de suporte"] as $table => $label) {
+            $checks[] = [$table, "SELECT COUNT(*) FROM `{$table}` WHERE `content` LIKE :path", "%{$storedPath}%", $label];
+        }
+        foreach ($pdo ? $checks : [] as [$table, $sql, $value, $label]) {
+            try {
+                $stmt = $pdo->prepare($sql);
+                $stmt->execute(["path" => $value]);
+                $matches = (int)$stmt->fetchColumn();
+            } catch (\Throwable $exception) {
+                \Source\Support\AppLogger::exception($exception, 'media', ['event_type' => 'media_usage_check_failed', 'stored_path' => $storedPath, 'table' => $table]);
+                continue;
+            }
+            if ($matches > 0) {
+                $count += $matches;
+                $labels[] = "{$matches} em {$label}";
+                if ($table === "brief") $testimonials += $matches;
+            }
+        }
+        if ($failed) {
+            // Sem banco não dá para saber: trata como em uso, para nada ser apagado às cegas.
+            return ["count" => 1, "labels" => ["uso não conferido"], "testimonials" => 0];
+        }
+        return ["count" => $count, "labels" => $labels, "testimonials" => $testimonials];
     }
 
     private function privateUserMediaPaths(): array
