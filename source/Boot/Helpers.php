@@ -1088,7 +1088,25 @@ function erp_context_url(string $path, ?array $condominium): string
 {
     $path = \Source\Support\Erp\CondominiumContext::pathFor($path, $condominium);
     $full = erp_base() . ($path === '/' && erp_base() !== '' ? '' : $path);
-    return url($full === '' ? '/' : $full);
+    $full = $full === '' ? '/' : $full;
+    // ADR 0813: no host do ERP em produção (erp.connectcondominios.com.br) o url() usa o domínio do site (www.) e o
+    // link caía em www/login (404). No host do ERP o link fica no próprio host; no lab o url() já usa o host.
+    if (!is_local_host() && ($origin = erp_host_origin((string)($_SERVER['HTTP_HOST'] ?? ''), CONF_URL_SSL)) !== null) {
+        return $origin . $full;
+    }
+    return url($full);
+}
+
+/**
+ * "erp.connectcondominios.com.br" → "https://erp.connectcondominios.com.br" quando é o erp. do domínio do site
+ * ($siteBase, ex.: https://www.connectcondominios.com.br); outro host = null, para um Host forjado não virar link (regra pura).
+ */
+function erp_host_origin(string $host, string $siteBase): ?string
+{
+    $host = strtolower(trim($host));
+    $domain = strtolower((string)parse_url($siteBase, PHP_URL_HOST));
+    $domain = (string)preg_replace('/^www\./', '', $domain);
+    return $domain !== '' && $host === 'erp.' . $domain ? 'https://' . $host : null;
 }
 
 /**

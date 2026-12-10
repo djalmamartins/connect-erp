@@ -1,0 +1,8 @@
+# Connect ERP 1.11.3
+
+10/12/2026 (ADR 0813). Correção no primeiro dia da produção.
+
+- https://erp.connectcondominios.com.br mandava para www.connectcondominios.com.br/login (404). Agora o login e todos os
+  links do ERP ficam no endereço do ERP.
+
+Migration nova: `20261210_1920_versions_erp_1_11_3` (com down).
