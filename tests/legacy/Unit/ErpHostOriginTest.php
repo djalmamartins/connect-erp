@@ -5,40 +5,30 @@ declare(strict_types=1);
 namespace MovesOSTests\Unit;
 
 use PHPUnit\Framework\TestCase;
+use Source\Support\ErpHostRedirect;
 
-/** ADR 0813: no host do ERP em produção os links do ERP ficam no próprio host (não em www./login). */
+/** ADR 0813: em produção as páginas de erp.<domínio> vão para www.<domínio>/erp. */
 final class ErpHostOriginTest extends TestCase
 {
     private const SITE = 'https://www.connectcondominios.com.br';
 
-    public function testErpHostKeepsItsOwnOrigin(): void
+    public function testErpPagesGoToWwwErp(): void
     {
-        self::assertSame('https://erp.connectcondominios.com.br', erp_host_origin('erp.connectcondominios.com.br', self::SITE));
-        self::assertSame('https://erp.connectcondominios.com.br', erp_host_origin('ERP.connectcondominios.com.br', self::SITE));
+        $h = 'erp.connectcondominios.com.br';
+        self::assertSame(self::SITE . '/erp', ErpHostRedirect::target('GET', $h, '/', self::SITE, false));
+        self::assertSame(self::SITE . '/erp/login', ErpHostRedirect::target('GET', $h, '/login', self::SITE, false));
+        self::assertSame(self::SITE . '/erp/login', ErpHostRedirect::target('HEAD', $h, '/erp/login', self::SITE, false));
+        self::assertSame(self::SITE . '/erp/dashboard?x=1', ErpHostRedirect::target('GET', 'ERP.connectcondominios.com.br:443', '/dashboard?x=1', self::SITE, false));
     }
 
-    public function testOtherHostsUseTheSiteBase(): void
+    public function testKeepsPostApiOtherHostsAndLab(): void
     {
-        self::assertNull(erp_host_origin('www.connectcondominios.com.br', self::SITE));
-        self::assertNull(erp_host_origin('connectcondominios.com.br', self::SITE));
-        self::assertNull(erp_host_origin('studio.connectcondominios.com.br', self::SITE));
-        self::assertNull(erp_host_origin('erp.evil.com/x', self::SITE));
-        self::assertNull(erp_host_origin('', self::SITE));
-        self::assertNull(erp_host_origin('erp.evil.com', self::SITE));
-        self::assertNull(erp_host_origin('erp.connectcondominios.com.br', ''));
-    }
-
-    public function testErpUrlOnProductionErpHost(): void
-    {
-        $saved = $_SERVER['HTTP_HOST'] ?? null;
-        $_SERVER['HTTP_HOST'] = 'erp.connectcondominios.com.br';
-        try {
-            $expected = erp_host_origin('erp.connectcondominios.com.br', CONF_URL_SSL) !== null
-                ? 'https://erp.connectcondominios.com.br/login'
-                : url('/login');
-            self::assertSame($expected, erp_context_url('/login', null));
-        } finally {
-            if ($saved === null) unset($_SERVER['HTTP_HOST']); else $_SERVER['HTTP_HOST'] = $saved;
-        }
+        $h = 'erp.connectcondominios.com.br';
+        self::assertNull(ErpHostRedirect::target('POST', $h, '/login', self::SITE, false));
+        self::assertNull(ErpHostRedirect::target('GET', $h, '/api/v1/health', self::SITE, false));
+        self::assertNull(ErpHostRedirect::target('GET', 'www.connectcondominios.com.br', '/erp', self::SITE, false));
+        self::assertNull(ErpHostRedirect::target('GET', 'erp.evil.com', '/', self::SITE, false));
+        self::assertNull(ErpHostRedirect::target('GET', 'erp.connect.lab', '/', 'https://www.connect.lab', true));
+        self::assertNull(ErpHostRedirect::target('GET', $h, '/', '', false));
     }
 }
