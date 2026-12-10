@@ -22,7 +22,9 @@ legenda: Biblioteca de mídia
 
 1. Em **Conteúdo**, abra **Mídia**.
 2. Clique em {{Escolher arquivos}} para enviar imagens (JPG, PNG, WebP ou GIF).
-3. Use os filtros para ver as imagens **em uso** no site ou **livres**, por formato e orientação.
+3. Use os filtros para ver as imagens **em uso** no site ou **livres**, por formato e orientação. Cada imagem mostra um selo:
+   **Em uso** (blog, páginas e outras telas), **DP** (foto de depoimento), **Em uso · DP** ou **Livre**. Imagem em uso,
+   inclusive DP, não pode ser apagada.
 4. Para limpar, marque as imagens livres e clique em {{Remover selecionadas}}.
 
 >! Use só imagens que a Connect pode usar: fotos próprias, compradas ou com licença livre. Logo de cliente só com autorização.
