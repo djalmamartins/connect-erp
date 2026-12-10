@@ -80,15 +80,27 @@ $this->insert('components/layout/page-head', [
                 <a class="erp-disk-folder" href="<?= $this->e($link(['pessoa' => $clockPerson[0] . ':' . $clockPerson[1], 'mes' => $shift($m['month'], -1)])) ?>#espelho">← <?= $this->e($monthLabel($shift($m['month'], -1))) ?></a>
                 <a class="erp-disk-folder" href="<?= $this->e($link(['pessoa' => $clockPerson[0] . ':' . $clockPerson[1], 'mes' => $shift($m['month'], 1)])) ?>#espelho"><?= $this->e($monthLabel($shift($m['month'], 1))) ?> →</a>
             </nav>
-            <?php if ($m['days'] === []): ?>
+            <?php
+            // Férias marcadas no mês (ADR 0809): os dias entram no espelho como Férias, mesmo sem marcação.
+            $vacationDates = array_flip($m['vacation_dates'] ?? []);
+            $mirrorDays = [];
+            foreach ($m['days'] as $d) { $mirrorDays[$d['date']] = $d; }
+            foreach (array_keys($vacationDates) as $vd) { $mirrorDays[$vd] ??= ['date' => $vd, 'punches' => [], 'minutes' => 0, 'hours' => '—', 'incomplete' => false]; }
+            ksort($mirrorDays);
+            ?>
+            <?php foreach ($m['vacations'] ?? [] as $vac): ?>
+                <div class="erp-alert erp-alert--info" role="note" data-clock-vacation><?= $icon('calendar') ?><div>Férias de <?= $this->e(date('d/m/Y', (int)strtotime($vac['starts_on']))) ?> a <?= $this->e(date('d/m/Y', (int)strtotime($vac['ends_on']))) ?> (<?= (int)$vac['days'] ?> dias).</div></div>
+            <?php endforeach; ?>
+            <?php if ($mirrorDays === []): ?>
                 <p class="erp-field__hint">Nenhuma marcação neste mês.</p>
             <?php else: ?>
                 <div class="erp-table-wrap" role="region" aria-labelledby="clock-mirror-title" tabindex="0"><table class="erp-table">
                     <thead><tr><th scope="col">Dia</th><th scope="col">Marcações</th><th scope="col" class="is-num">Horas</th></tr></thead>
-                    <tbody><?php foreach ($m['days'] as $d): $date = new DateTimeImmutable($d['date']); ?><tr>
+                    <tbody><?php foreach ($mirrorDays as $d): $date = new DateTimeImmutable($d['date']); ?><tr<?= isset($vacationDates[$d['date']]) ? ' class="is-vacation"' : '' ?>>
                         <td class="erp-nowrap"><strong><?= $date->format('d/m') ?></strong> <span class="erp-muted"><?= $weekday[(int)$date->format('w')] ?></span></td>
                         <td><?php foreach ($d['punches'] as $i => $p): ?><span class="erp-badge erp-badge--<?= $p['method'] === 'adjustment' ? 'info' : 'plain' ?>" title="NSR <?= (int)$p['nsr'] ?> · <?= $this->e($methods[$p['method']] ?? $p['method']) ?><?= $p['offline'] ? ' · sem internet' : '' ?>"><?= $i % 2 === 0 ? 'E' : 'S' ?> <?= $this->e($time($p['punched_at'])) ?></span> <?php endforeach; ?>
-                            <?php if ($d['incomplete']): ?><span class="erp-badge erp-badge--warning">sem saída</span><?php endif; ?></td>
+                            <?php if ($d['incomplete']): ?><span class="erp-badge erp-badge--warning">sem saída</span><?php endif; ?>
+                            <?php if (isset($vacationDates[$d['date']])): ?><span class="erp-badge erp-badge--info">Férias</span><?php endif; ?></td>
                         <td class="is-num"><?= $this->e($d['hours']) ?></td>
                     </tr><?php endforeach; ?></tbody>
                     <tfoot><tr><th scope="row" colspan="2">Total do mês</th><td class="is-num"><strong><?= $this->e($m['hours']) ?></strong></td></tr></tfoot>

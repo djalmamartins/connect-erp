@@ -125,6 +125,8 @@ const session = page;
 await page.goto(`${base}/login`);
 await page.fill('input[name=email]', process.env.HELP_USER);
 await page.fill('input[name=password]', process.env.HELP_PASSWORD);
+// O formulário de entrada recusa envio em menos de 1,5 s (HumanCheck::MIN_SECONDS, ADR 0799).
+await page.waitForTimeout(1700);
 await Promise.all([page.waitForLoadState('networkidle'), page.click('button[type=submit]')]);
 await page.waitForTimeout(1200);
 if (/2fa/.test(page.url())) {

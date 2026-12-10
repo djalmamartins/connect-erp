@@ -648,8 +648,12 @@ final class TimeClock
             'incomplete' => $d['incomplete'], 'punches' => array_map(fn (array $p): array => $this->publicPunch($p), $d['punches'])], $mirror['days']);
         $pending = $this->pdo->prepare("SELECT COUNT(*) FROM erp_time_clock_adjustments WHERE status = 'pending' AND " . $this->workerWhere($worker));
         $pending->execute($this->workerParams($worker));
+        // Férias marcadas que caem no mês (ADR 0809): o espelho mostra os dias como Férias.
+        $vacations = $worker['type'] === 'employee' ? (new EmployeeVacations($this->pdo, $this->scope))->inMonth((int)$worker['employee_id'], $month) : [];
         return ['month' => $month, 'days' => $mirror['days'], 'minutes' => $mirror['minutes'], 'hours' => TimeClockRules::hours($mirror['minutes']),
-            'incomplete_days' => $mirror['incomplete_days'], 'pending_adjustments' => (int)$pending->fetchColumn()];
+            'incomplete_days' => $mirror['incomplete_days'], 'pending_adjustments' => (int)$pending->fetchColumn(),
+            'vacations' => array_map(static fn (array $v): array => ['starts_on' => $v['starts_on'], 'ends_on' => $v['ends_on'], 'days' => $v['days']], $vacations),
+            'vacation_dates' => array_values(array_merge([], ...array_map(static fn (array $v): array => $v['dates'], $vacations)))];
     }
 
     /** Marcações valendo (sem as desconsideradas por ajuste aprovado) entre dois instantes. */

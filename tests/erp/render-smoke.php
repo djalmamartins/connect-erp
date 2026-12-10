@@ -350,6 +350,35 @@ foreach ($catalog['pages'] as $id => $page) {
         $assert(str_contains($html, 'Escolha um condomínio') && !str_contains($html, 'name="send_at"'), 'CN-026: pede o condomínio');
         continue;
     }
+    if ($id === 'CN-027') {
+        // Férias dos funcionários (ADR 0809): resumo, marcadas com aviso/pagamento/cancelar, períodos, formulário, escape e CSRF.
+        $evil = '<b>Zé</b>';
+        $period = static fn (array $over = []): array => $over + ['number' => 1, 'accrual_start' => '2025-03-02', 'accrual_end' => '2026-03-01', 'concessive_end' => '2027-03-01', 'absences' => 0,
+            'entitled_days' => 30, 'sold_days' => 0, 'scheduled_days' => 0, 'remaining_days' => 30, 'complete' => true, 'previous' => false, 'latest_start' => '2027-01-31',
+            'situation' => 'due_soon', 'situation_label' => 'Vence logo', 'situation_tone' => 'warning', 'parts' => 0];
+        $vac = ['id' => 11, 'employee_id' => 7, 'condominium_id' => 3, 'accrual_start' => '2024-03-02', 'kind' => 'scheduled', 'starts_on' => '2027-01-04', 'ends_on' => '2027-02-02', 'returns_on' => '2027-02-03',
+            'days' => 30, 'sold_days' => 0, 'absences' => 0, 'notice_on' => null, 'notice_deadline' => '2026-12-05', 'notice_pending' => true, 'paid_on' => null, 'payment_deadline' => '2027-01-02',
+            'payment_pending' => true, 'notes' => null, 'status' => 'active'];
+        $vData = static fn (array $over = []): array => $over + ['vacationCondo' => 3, 'vacationError' => null, 'vacationForm' => null, 'canManage' => true, 'flash' => null,
+            'vacationData' => ['today' => '2026-12-17', 'summary' => ['employees' => 1, 'due_soon' => 1, 'expired' => 0, 'notice_pending' => 1, 'payment_pending' => 1, 'on_vacation' => 0],
+                'employees' => [['id' => 7, 'name' => $evil, 'job' => 'Porteiro', 'shift' => null, 'condominium_id' => 3, 'condominium' => 'Edifício Serra do Curral', 'hired_on' => '2023-03-02', 'terminated_on' => null,
+                    'on_vacation' => false, 'hidden_periods' => 1, 'periods' => [$period(['situation' => 'expired', 'situation_label' => 'Vencidas (em dobro)', 'situation_tone' => 'danger', 'accrual_start' => '2023-03-02']), $period()], 'vacations' => [$vac]]]]];
+        $html = $render('pages/vacations/index', $layoutData->invoke($panel, $user, 'CN-027', $vData()));
+        $common($html, $id, 'Férias dos funcionários');
+        $save('cn-027', $html);
+        $assert(!str_contains($html, '<b>Zé') && str_contains($html, '&lt;b&gt;Zé'), 'CN-027: escape');
+        $assert(str_contains($html, 'Vence logo') && str_contains($html, 'Vencidas (em dobro)') && str_contains($html, 'começar até 31/01/2027') && str_contains($html, 'id="funcionario-7"'), 'CN-027: períodos e situação');
+        $assert(str_contains($html, '/operacional/ferias/11/aviso') && str_contains($html, '/operacional/ferias/11/pagamento') && str_contains($html, '/operacional/ferias/11/cancelar')
+            && str_contains($html, 'Até 05/12/2026') && str_contains($html, 'Imprimir o aviso de férias') && str_contains($html, '/operacional/ferias/anteriores'), 'CN-027: aviso, pagamento, cancelar e já tirou');
+        $assert(substr_count($html, "name='csrf'") >= substr_count($html, 'method="post"'), 'CN-027: todo POST com CSRF');
+        $html = $render('pages/vacations/index', $layoutData->invoke($panel, $user, 'CN-027', $vData(['vacationForm' => ['employee_id' => 7, 'accrual_start' => '2025-03-02']])));
+        $assert(str_contains($html, 'id="marcar"') && str_contains($html, 'name="faltas"') && str_contains($html, 'name="vender"') && str_contains($html, '/operacional/ferias/marcar'), 'CN-027: formulário de marcar');
+        $html = $render('pages/vacations/index', $layoutData->invoke($panel, $user, 'CN-027', $vData(['canManage' => false, 'vacationForm' => ['employee_id' => 7, 'accrual_start' => '2025-03-02']])));
+        $assert(!str_contains($html, '/operacional/ferias/11/aviso" class') && !str_contains($html, '/operacional/ferias/11/cancelar') && !str_contains($html, 'id="marcar"') && !str_contains($html, 'Marcar férias</a>'), 'CN-027: sem manage, só consulta');
+        $html = $render('pages/vacations/index', $layoutData->invoke($panel, $user, 'CN-027', $vData(['vacationData' => ['today' => '2026-12-17', 'summary' => [], 'employees' => []]])));
+        $assert(str_contains($html, 'Nenhum funcionário'), 'CN-027: vazio');
+        continue;
+    }
     if ($id === 'CN-015') {
         // Ponto dos funcionários (ADR 0697): celular, espelho, ajustes, QR da portaria e escritório, com escape e CSRF.
         $evil = '<b>Zé</b>';
@@ -372,6 +401,10 @@ foreach ($catalog['pages'] as $id => $page) {
         $html = $render('pages/time-clock/index', $layoutData->invoke($panel, $user, 'CN-015', $clock(['clockMirror' => $mirror, 'clockPerson' => ['employee', 5], 'canManage' => false])));
         $assert(str_contains($html, 'data-clock-mirror') && str_contains($html, 'E 07:58') && str_contains($html, 'S 17:30') && str_contains($html, 'sem saída') && str_contains($html, '17h32'), 'CN-015: espelho');
         $assert(!str_contains($html, '/celular"') && !str_contains($html, 'value="aprovar"'), 'CN-015: sem manage, só consulta');
+        // Férias no espelho (ADR 0809): o dia sem marcação entra como Férias.
+        $html = $render('pages/time-clock/index', $layoutData->invoke($panel, $user, 'CN-015', $clock(['clockMirror' => $mirror + ['vacations' => [['starts_on' => '2026-11-28', 'ends_on' => '2026-12-27', 'days' => 30]],
+            'vacation_dates' => ['2026-11-28', '2026-11-29', '2026-11-30']], 'clockPerson' => ['employee', 5]])));
+        $assert(str_contains($html, 'data-clock-vacation') && str_contains($html, 'Férias de 28/11/2026 a 27/12/2026') && substr_count($html, 'class="is-vacation"') === 3, 'CN-015: férias no espelho');
         $html = $render('pages/time-clock/index', $layoutData->invoke($panel, $user, 'CN-015', $clock(['clockTeam' => true, 'clockCondo' => null, 'clockQr' => null,
             'clockOffices' => [['id' => 1, 'name' => 'Escritório', 'latitude' => -25.4, 'longitude' => -49.2, 'radius_m' => 80, 'active' => true]]])));
         $assert(str_contains($html, '/operacional/ponto/escritorio') && str_contains($html, 'Cadastrar escritório') && !str_contains($html, '?qr=1'), 'CN-015: escritório da equipe');

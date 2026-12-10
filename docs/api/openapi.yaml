@@ -7785,6 +7785,112 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '419': { $ref: '#/components/responses/CsrfInvalid' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+  /employee-vacations:
+    get:
+      operationId: listEmployeeVacations
+      tags: [Férias]
+      summary: Funcionários dos condomínios com o período aquisitivo, o concessivo, o vencimento, a situação e as férias marcadas (erp.vacations.view, CN-027, ADR 0809)
+      security: [{ session: [] }]
+      parameters:
+        - { name: condominium_id, in: query, schema: { type: integer, minimum: 1 }, description: 'sem ele = todos os condomínios do escopo' }
+      responses:
+        '200': { description: '{ data: { today, summary{ employees, due_soon, expired, notice_pending, payment_pending, on_vacation }, employees[{ id, name, job, shift, condominium_id, condominium, hired_on, terminated_on, on_vacation, hidden_periods, periods[{ number, accrual_start, accrual_end, concessive_end, absences, entitled_days, sold_days, scheduled_days, remaining_days, complete, previous, latest_start, situation: acquiring|to_schedule|due_soon|expired|scheduled|taken|none, situation_label, situation_tone, parts }], vacations[{ id, employee_id, condominium_id, accrual_start, kind: scheduled|previous, starts_on, ends_on, returns_on, days, sold_days, absences, notice_on, notice_deadline, notice_pending, paid_on, payment_deadline, payment_pending, notes, status }] }] } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: scheduleEmployeeVacation
+      tags: [Férias]
+      summary: Marca uma parte das férias com as regras da CLT (até 3 partes, uma com 14 dias e as outras com 5; abono até 1/3; faltas do art. 130) e devolve os avisos que não barram (erp.vacations.manage, ADR 0809)
+      security: [{ session: [], csrf: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [employee_id, accrual_start, starts_on, days], properties: { employee_id: { type: integer }, accrual_start: { type: string, format: date }, starts_on: { type: string, format: date }, days: { type: integer, minimum: 5, maximum: 30 }, sold_days: { type: integer, minimum: 0, maximum: 10 }, absences: { type: integer, minimum: 0 }, notes: { type: string, maxLength: 255 } } } } }
+      responses:
+        '201': { description: '{ data: { vacation: { id, employee_id, condominium_id, accrual_start, kind: scheduled|previous, starts_on, ends_on, returns_on, days, sold_days, absences, notice_on, notice_deadline, notice_pending, paid_on, payment_deadline, payment_pending, notes, status }, warnings: [string] } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /employee-vacations/previous:
+    post:
+      operationId: markEmployeeVacationPrevious
+      tags: [Férias]
+      summary: Lança um período aquisitivo terminado como férias tiradas antes do sistema (erp.vacations.manage, ADR 0809)
+      security: [{ session: [], csrf: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [employee_id, accrual_start], properties: { employee_id: { type: integer }, accrual_start: { type: string, format: date }, notes: { type: string, maxLength: 255 } } } } }
+      responses:
+        '201': { description: '{ data: { id, employee_id, condominium_id, accrual_start, kind: scheduled|previous, starts_on, ends_on, returns_on, days, sold_days, absences, notice_on, notice_deadline, notice_pending, paid_on, payment_deadline, payment_pending, notes, status } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /employee-vacations/{id}:
+    get:
+      operationId: showEmployeeVacation
+      tags: [Férias]
+      summary: Uma parte das férias com o funcionário (CPF mascarado), o condomínio empregador e o período (erp.vacations.view, ADR 0809)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200': { description: '{ data: { ...vacation, employee{ id, name, job, document_masked, hired_on }, condominium{ id, name, legal_name, document, city, state }, accrual_end, concessive_end } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /employee-vacations/{id}/notice:
+    post:
+      operationId: registerEmployeeVacationNotice
+      tags: [Férias]
+      summary: Registra o dia em que o funcionário recebeu o aviso por escrito (CLT art. 135); fecha o alerta do Meu Dia (erp.vacations.manage, ADR 0809)
+      security: [{ session: [], csrf: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [notice_on], properties: { notice_on: { type: string, format: date } } } } }
+      responses:
+        '200': { description: '{ data: { vacation, warnings: [string] } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /employee-vacations/{id}/payment:
+    post:
+      operationId: registerEmployeeVacationPayment
+      tags: [Férias]
+      summary: Registra o pagamento das férias + 1/3 (CLT art. 145); fecha o alerta do Meu Dia (erp.vacations.manage, ADR 0809)
+      security: [{ session: [], csrf: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [paid_on], properties: { paid_on: { type: string, format: date } } } } }
+      responses:
+        '200': { description: '{ data: { vacation, warnings: [string] } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /employee-vacations/{id}/cancel:
+    post:
+      operationId: cancelEmployeeVacation
+      tags: [Férias]
+      summary: Cancela uma parte das férias com o motivo; nada é apagado (erp.vacations.manage, ADR 0809)
+      security: [{ session: [], csrf: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string, minLength: 3, maxLength: 255 } } } } }
+      responses:
+        '200': { description: '{ data: { id, cancelled: true, employee_id } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
   /time-clock/workers:
     get:
       operationId: listTimeClockWorkers

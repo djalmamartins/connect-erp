@@ -31,7 +31,7 @@ final class Panel extends Controller
     private const THEME = __DIR__ . '/../../../../container/erp/connect/v1/';
 
     /** Páginas com permissão própria já cadastrada (migration 20261107_0003). As demais exigem erp.access. */
-    public const PAGE_PERMISSIONS = ['AP-004' => 'erp.condominiums.view', 'CN-001' => 'erp.inspections.view', 'AP-114' => 'erp.reservations.view', 'CN-005' => 'erp.notifications.view', 'CN-015' => 'erp.time_clock.view', 'AP-171' => 'erp.settings.view',
+    public const PAGE_PERMISSIONS = ['AP-004' => 'erp.condominiums.view', 'CN-001' => 'erp.inspections.view', 'AP-114' => 'erp.reservations.view', 'CN-005' => 'erp.notifications.view', 'CN-015' => 'erp.time_clock.view', 'CN-027' => 'erp.vacations.view', 'AP-171' => 'erp.settings.view',
         // Lançamentos avulsos e recibos (ADR 0057 e 0073).
         'AP-024' => 'erp.entries.view', 'AP-025' => 'erp.entries.view', 'AP-026' => 'erp.entries.view', 'AP-027' => 'erp.invoices.view', 'AP-028' => 'erp.invoices.view',
         'AP-029' => 'erp.entries.view', 'AP-040' => 'erp.unit_documents.view',
