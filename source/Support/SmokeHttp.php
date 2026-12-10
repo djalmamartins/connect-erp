@@ -30,7 +30,7 @@ final class SmokeHttp
             ['name' => 'Site', 'url' => "{$www}/", 'codes' => [200], 'kind' => 'page'],
             ['name' => 'Central de Ajuda', 'url' => "{$www}/suporte", 'codes' => [200], 'kind' => 'page'],
             ['name' => 'ERP login', 'url' => "{$erp}/login", 'codes' => [200], 'kind' => 'page'],
-            ['name' => 'ERP painel sem login vai para o login', 'url' => "{$erp}/dashboard", 'codes' => [302, 303], 'kind' => 'page'],
+            ['name' => 'ERP painel sem login vai para o login', 'url' => "{$erp}/dashboard", 'codes' => [302, 303], 'kind' => 'page', 'location_host' => "erp.{$d}"],
             ['name' => 'Verificação pública de certidão', 'url' => "{$erp}/verificar-certidao-debitos", 'codes' => [200], 'kind' => 'page'],
             ['name' => 'Studio', 'url' => "{$studio}/login", 'codes' => [200, 302], 'kind' => 'page'],
             ['name' => 'App do morador', 'url' => "{$app}/", 'codes' => [200, 302], 'kind' => 'page'],
@@ -61,6 +61,13 @@ final class SmokeHttp
         }
         if ($check['kind'] === 'https' && !str_starts_with(strtolower($headers['location'] ?? ''), 'https://')) {
             return 'não manda para https:// (Location: ' . ($headers['location'] ?? 'vazio') . ')';
+        }
+        // ADR 0813: o redirecionamento do ERP precisa ficar no host do ERP (antes ia para www./login, 404).
+        if (isset($check['location_host'])) {
+            $to = strtolower((string)parse_url((string)($headers['location'] ?? ''), PHP_URL_HOST));
+            if ($to !== '' && $to !== $check['location_host']) {
+                return 'manda para outro endereço (Location: ' . ($headers['location'] ?? '') . ')';
+            }
         }
         if ($check['kind'] === 'blocked' && $body !== '' && (str_contains($body, '[core]') || str_contains($body, 'APP_ENV') || str_contains($body, '"require"'))) {
             return 'mostrou o conteúdo do arquivo';

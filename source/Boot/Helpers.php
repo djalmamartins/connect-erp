@@ -287,6 +287,17 @@ function str_search(?string $search): string
  * @param string $path
  * @return string
  */
+/**
+ * "erp.connectcondominios.com.br" → "https://erp.connectcondominios.com.br" quando é exatamente o erp. do domínio do site
+ * ($siteBase, ex.: https://www.connectcondominios.com.br); outro host = null, para um Host forjado não virar link (regra pura).
+ */
+function erp_host_origin(string $host, string $siteBase): ?string
+{
+    $host = strtolower((string)preg_replace('/:\d+$/', '', trim($host)));
+    $domain = (string)preg_replace('/^www\./', '', strtolower((string)parse_url($siteBase, PHP_URL_HOST)));
+    return $domain !== '' && $host === 'erp.' . $domain ? 'https://' . $host : null;
+}
+
 function is_local_host(): bool
 {
     $host = $_SERVER['HTTP_HOST'] ?? '';
@@ -322,11 +333,14 @@ function url(?string $path = null): string
         return $baseUrl;
     }
 
+    // ADR 0813: no host erp.<domínio> da produção os links ficam no próprio host, como no lab (erp.connect.lab).
+    // Antes iam para o www. e o login dava CORS e o "/" caía em www./login (404).
+    $base = erp_host_origin((string)($_SERVER['HTTP_HOST'] ?? ''), CONF_URL_SSL) ?? CONF_URL_SSL;
     if ($path) {
-        return CONF_URL_SSL . "/" . ($path[0] == "/" ? mb_substr($path, 1) : $path);
+        return $base . "/" . ($path[0] == "/" ? mb_substr($path, 1) : $path);
     }
 
-    return CONF_URL_SSL;
+    return $base;
 }
 
 /**
