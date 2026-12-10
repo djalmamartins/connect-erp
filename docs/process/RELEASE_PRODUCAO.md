@@ -3,8 +3,8 @@
 Roteiro para pôr a primeira versão de produção do Connect ERP no ar em `connectcondominios.com.br`, na hospedagem Cloud
 Startup (detalhes técnicos em `docs/process/HOSPEDAGEM.md`). Notas da versão em `docs/releases/`.
 
-Número da produção: **ERP 1.11.0** (Djalma, 09/12, ADR 0810), com o Talk 1.10.0 no Raspberry Pi. A 1.10.0 (ADR 0804) e a
-1.10.1 (ADR 0806) não chegaram a ir ao servidor; daqui em diante 1.11.1, 1.11.2…
+Número da produção: **ERP 1.11.2** (1.11.0 escolhida pelo Djalma em 09/12, ADR 0810; 1.11.1 e 1.11.2 em 10/12), com o Talk 1.10.0 no Raspberry Pi. A 1.10.0 (ADR 0804) e a
+1.10.1 (ADR 0806) não chegaram a ir ao servidor; daqui em diante 1.11.3, 1.11.4…
 
 Regras que valem para todo o roteiro:
 
@@ -37,7 +37,7 @@ Regras que valem para todo o roteiro:
 - [ ] Manual de teste da produção (`/mnt/project-files/manual-de-teste/producao/`) regerado com a versão final e
       os "Falhou" que voltarem do Djalma corrigidos.
 - [ ] `composer audit` revisado (PHPMailer 6.12 tem avisos; a correção pede troca de versão maior).
-- [ ] Tag `v1.11.0` no commit da main que vai para o servidor.
+- [ ] Tag `v1.11.2` no commit da main que vai para o servidor.
 
 ## 3. Servidor antes da troca (o site antigo continua no ar)
 
