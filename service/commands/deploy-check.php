@@ -73,7 +73,20 @@ if (!is_file($envFile)) {
     }
 }
 
-exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($root . '/service/commands/database-migrate.php') . ' status 2>&1', $migrationOutput, $migrationCode);
+// A Hostinger desliga exec/passthru (10/12, ADR 0815): sem exec, a conta das migrations pendentes é feita aqui mesmo.
+if (function_exists('exec')) {
+    exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($root . '/service/commands/database-migrate.php') . ' status 2>&1', $migrationOutput, $migrationCode);
+} else {
+    $migrationOutput = [];
+    try {
+        $pending = \Source\Support\MigrationFiles::pending(\Source\Core\Connect::getInstance(), $root . '/database/migrations');
+        $migrationOutput[] = $pending === [] ? 'Nenhuma migration pendente.' : count($pending) . ' pendente(s): ' . implode(', ', $pending);
+        $migrationCode = $pending === [] ? 0 : 1;
+    } catch (\Throwable $error) {
+        $migrationOutput[] = $error->getMessage();
+        $migrationCode = 2;
+    }
+}
 foreach ($migrationOutput as $line) echo "[banco] {$line}\n";
 if ($migrationCode === 1) $warn('Existem migrations pendentes; execute composer db:migrate durante a publicação.');
 elseif ($migrationCode !== 0) $fail('Não foi possível validar as migrations do banco.');
