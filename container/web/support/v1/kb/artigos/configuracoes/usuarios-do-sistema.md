@@ -47,7 +47,7 @@ Todos os papéis da equipe entram no ERP, no SAC e no Talk. O Studio não vem pe
 3. Escolha o **Papel** e marque os condomínios que a pessoa vai ver. Enquanto não houver nenhum condomínio cadastrado, o Administrador global cria a conta sem marcar e marca depois na ficha da pessoa.
 4. Clique em {{Criar conta}}.
 
-A pessoa recebe um e-mail com o botão **Criar minha senha**. O link vale 72 horas; se vencer, abra a ficha dela e clique em {{Enviar link de senha}}. Ninguém digita a senha de outra pessoa.
+A pessoa recebe um e-mail com o botão **Criar minha senha**. O link vale 72 horas; se vencer, abra a ficha dela e clique em {{Enviar boas-vindas}}. Ninguém digita a senha de outra pessoa.
 
 Na própria lista de usuários, cada pessoa que você administra tem {{Reenviar boas-vindas}}, que manda de novo esse e-mail, e, com o celular marcado como WhatsApp, o ícone de conversa, que abre o WhatsApp já na conversa com ela, sem texto pronto.
 
@@ -84,7 +84,8 @@ As telas do ERP, uma a uma, ficam em [[Configurações > Acesso > Permissões de
 
 ## Senha, 2FA e bloqueio
 
-- {{Enviar link de senha}} manda de novo o e-mail para a pessoa criar ou trocar a senha.
+- {{Enviar boas-vindas}} manda de novo o e-mail para a pessoa criar ou trocar a senha.
+- O Administrador global também vê {{Enviar boas-vindas}} na ficha e na lista de outro Administrador global, que ele não edita: só manda o link, sem mudar dados nem papel.
 - {{Enviar pelo WhatsApp}} faz o mesmo pelo WhatsApp (precisa do celular com **É WhatsApp** marcado). Gera um link novo e o anterior deixa de valer.
 - {{Zerar 2FA}} aparece quando a pessoa tem o 2FA ligado; no próximo login ela configura de novo.
 - {{Bloquear conta}} fecha ERP, SAC, Talk e Studio de uma vez e encerra as sessões abertas. {{Desbloquear conta}} volta tudo como estava pelo papel, com as partes do Studio que estavam liberadas.

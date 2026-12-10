@@ -68,6 +68,19 @@ final class ErpAccess
     }
 
     /**
+     * Boas-vindas (e-mail ou WhatsApp com o link de criar a senha): quem pode editar a pessoa, e também quem acessa todos
+     * os condomínios para qualquer conta da equipe, inclusive outro Administrador global (pedido de 10/12/2026, ADR 0819).
+     * Nunca para si mesmo. Só manda o link; não muda papel nem dados.
+     */
+    public static function canWelcome(array $actor, array $target, bool $self, bool $global): bool
+    {
+        if ($self || $actor['slug'] === null) {
+            return false;
+        }
+        return self::canManage($actor, $target, false) || ($global && in_array($target['slug'], StaffAccounts::ROLES, true));
+    }
+
+    /**
      * Permissão efetiva (regra pura), como em Access::can: sem papel nega; override deny vence; override allow
      * libera; senão vale o papel.
      */
@@ -109,6 +122,7 @@ final class ErpAccess
                 $withoutCondo = true;
             }
         }
+        $global = $this->scope->hasGlobalAccess($admin);
         $truncated = count($raw) > self::MAX_ROWS;
         $users = [];
         foreach (array_slice($raw, 0, self::MAX_ROWS) as $r) {
@@ -116,7 +130,8 @@ final class ErpAccess
             $target = ['slug' => $r['role_slug'], 'level' => (int)($r['role_level'] ?? 0)];
             $users[$id] ??= ['id' => $id, 'name' => trim($r['first_name'] . ' ' . $r['last_name']), 'email' => RegistryReports::maskEmail($r['email']),
                 'status' => (string)$r['status'], 'role' => $r['role_slug'], 'role_name' => $r['role_name'],
-                'manageable' => self::canManage($actor, $target, $id === (int)$admin->id), 'condominiums' => []];
+                'manageable' => self::canManage($actor, $target, $id === (int)$admin->id),
+                'welcome' => self::canWelcome($actor, $target, $id === (int)$admin->id, $global), 'condominiums' => []];
             if ($r['condominium_id'] !== null) {
                 $users[$id]['condominiums'][] = ['id' => (int)$r['condominium_id'], 'name' => (string)$r['condominium_name']];
             }

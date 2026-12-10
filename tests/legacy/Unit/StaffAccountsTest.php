@@ -172,6 +172,20 @@ final class StaffAccountsTest extends TestCase
         self::assertFalse($this->service()->detail($this->user(3), 4)['show_personal'], 'A gerente não tem acesso global.');
     }
 
+    public function testGlobalAdminSendsWelcomeToAnotherGlobalAdmin(): void
+    {
+        // Pedido de 10/12/2026: "na equipe poderia ter enviar boas vindas", também para outro Admin global (ADR 0819).
+        $service = $this->service();
+        self::assertSame([true, 5], [$service->passwordLink($this->user(2), 5)['link_sent'], end($this->links)[0]]);
+        $rows = array_column((new ErpAccess($this->pdo, new CondominiumScope($this->pdo)))->users($this->user(2), null)['rows'], null, 'id');
+        self::assertSame([false, true, false], [$rows[5]['manageable'], $rows[5]['welcome'], $rows[2]['welcome']], 'Nunca para si mesmo.');
+        self::assertTrue($service->detail($this->user(2), 5)['welcome']);
+        $this->expectForbidden(fn () => $service->passwordLink($this->user(2), 2), 'Para si mesmo.');
+        $this->expectForbidden(fn () => $service->passwordLink($this->user(2), 1), 'Desenvolvedor não é equipe.');
+        $this->expectForbidden(fn () => $service->passwordLink($this->user(4), 3), 'Atendente não manda para a gerente.');
+        self::assertFalse(ErpAccess::canWelcome(['slug' => 'manager', 'level' => 50], ['slug' => 'super_admin', 'level' => 90], false, false));
+    }
+
     public function testUpdateProfileRoleAndCondominiums(): void
     {
         $service = $this->service();
