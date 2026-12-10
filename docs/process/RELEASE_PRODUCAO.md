@@ -55,8 +55,24 @@ no servidor, rclone e o remoto cifrado `connect-backup`, banco de restauração.
         envio dos boletos; modelo `boleto_mensal` aprovado na Meta para o envio agendado.
   - [ ] 2FA obrigatório para a equipe, `ALERT_EMAIL`, SMTP (`no-reply@`), `MAIL_DKIM_SELECTOR`.
   - [ ] `RCLONE_BIN`, `BACKUP_RCLONE_REMOTE`, `BACKUP_RESTORE_DB/USER/PASS`.
-- [ ] Banco: se ainda vazio, `composer db:install` e `php tools/hosting/criar-admin.php ...`; se já instalado,
-      `composer db:status` sem pendência depois de `composer db:migrate`.
+- [ ] Banco **do zero** (Djalma, 10/12): a produção começa vazia, só com a conta do Djalma como Admin global e id 1.
+      `composer db:install` (recusa banco com tabelas) e `php tools/hosting/criar-admin.php`. Conferido em 10/12 num
+      MariaDB vazio: nenhum usuário, condomínio ou morador de exemplo; ficam só catálogos, papéis, plano de contas,
+      Central de Ajuda, Studio › Versões, políticas e os 3 textos do blog do site; o administrador nasce com id 1. A senha
+      é gerada pelo `criar-admin` e trocada no primeiro login, nunca digitada em comando. Se o banco já tiver tabelas,
+      parar e combinar com o Djalma (backup antes de apagar qualquer coisa).
+
+Bloco para ver se o banco está vazio (só leitura, nada muda):
+
+```bash
+if [ "$(whoami)" != "u807812373" ]; then echo "PARE: não é o servidor"; else cd ~/connect; php -r '$e=parse_ini_string(preg_replace("/^\s*#.*$/m","",file_get_contents(".env")),false,INI_SCANNER_RAW); $p=new PDO("mysql:host=".$e["DB_HOST"].";port=".($e["DB_PORT"]??3306).";dbname=".$e["DB_NAME"],$e["DB_USER"],trim($e["DB_PASS"],"\"")); $n=$p->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()")->fetchColumn(); echo $e["DB_NAME"].": $n tabelas\n"; foreach(["users","condominiums"] as $x){try{echo "$x: ".$p->query("SELECT COUNT(*) FROM $x")->fetchColumn()."\n";}catch(Throwable $z){}}'; fi
+```
+
+Bloco da instalação (só com o banco vazio; troque o CPF):
+
+```bash
+if [ "$(whoami)" != "u807812373" ]; then echo "PARE: não é o servidor"; else cd ~/connect; git pull --ff-only; composer install --no-dev; composer db:install; php tools/hosting/criar-admin.php --email=djalma.martins@moves.com.br --nome=Djalma --sobrenome=Martins --cpf=SEU_CPF; fi
+```
 - [ ] `php service/commands/deploy-check.php` sem erro (avisos lidos um por um).
 - [ ] `bash tools/hosting/backup.sh` e `bash tools/hosting/restore-check.sh --remoto` com `OK`; anotar na tabela do §5
       do `HOSPEDAGEM.md`.
