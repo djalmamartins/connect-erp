@@ -3,8 +3,8 @@
 Roteiro para pôr a primeira versão de produção do Connect ERP no ar em `connectcondominios.com.br`, na hospedagem Cloud
 Startup (detalhes técnicos em `docs/process/HOSPEDAGEM.md`). Notas da versão em `docs/releases/`.
 
-Número da produção: **ERP 1.10.1** (Djalma, 08/12, ADR 0806), com o Talk 1.10.0 no Raspberry Pi. A 1.10.0 (escolhida em
-07/12, ADR 0804) não chegou a ir ao servidor; daqui em diante 1.10.2, 1.10.3…
+Número da produção: **ERP 1.11.0** (Djalma, 09/12, ADR 0810), com o Talk 1.10.0 no Raspberry Pi. A 1.10.0 (ADR 0804) e a
+1.10.1 (ADR 0806) não chegaram a ir ao servidor; daqui em diante 1.11.1, 1.11.2…
 
 Regras que valem para todo o roteiro:
 
@@ -22,7 +22,8 @@ Regras que valem para todo o roteiro:
 | Segurança contra ataques e robôs (#936) e IP dos webhooks do banco (#937) | na main |
 | Visual novo do Leituras (#929), Meu Dia (#930), Portaria (#932) e Ponto com raio de 30 m (#933) | na main |
 | Tarifa fixa sem leitura (#941), lab e migrations (#940, #942), Central de Ajuda pelo container (#856), condomínio sem erro 500 (#924) | na main |
-| `VERSION_ERP` 1.10.1 e Studio › Versões (ADR 0806); Talk 1.10.0 com o envio agendado (PR #18 do Talk) | na main |
+| `VERSION_ERP` 1.11.0 e Studio › Versões (ADR 0810); Talk 1.10.0 com o envio agendado (PR #18 do Talk) | na main |
+| Nota fiscal da administradora e chave da nota para moradores (#946, ADR 0808); férias dos funcionários (#948, ADR 0809) | na main (09/12) |
 | Contas fixas no Meu Dia do checklist (#881), Enviar aos moradores (#939) e Envio pelo WhatsApp agendado (#938) | na main (08/12, ADR 0804) |
 | CondoConta (#727) | fora: falta o código do banco e a credencial do sandbox |
 
@@ -36,7 +37,7 @@ Regras que valem para todo o roteiro:
 - [ ] Manual de teste da produção (`/mnt/project-files/manual-de-teste/producao/`) regerado com a versão final e
       os "Falhou" que voltarem do Djalma corrigidos.
 - [ ] `composer audit` revisado (PHPMailer 6.12 tem avisos; a correção pede troca de versão maior).
-- [ ] Tag `v1.10.1` no commit da main que vai para o servidor.
+- [ ] Tag `v1.11.0` no commit da main que vai para o servidor.
 
 ## 3. Servidor antes da troca (o site antigo continua no ar)
 
