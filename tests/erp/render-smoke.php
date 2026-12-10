@@ -436,6 +436,73 @@ foreach ($catalog['pages'] as $id => $page) {
         $assert(str_contains($html, 'Fila indisponível'), 'CN-005: sem banco');
         continue;
     }
+    if (in_array($id, ['CN-028', 'CN-029', 'CN-030', 'CN-031'], true)) {
+        // Nota fiscal da Connect em Minha empresa (ADR 0811): lista paginada, emitir do mês, certificado e dados fiscais.
+        $company = ['provider_cnpj' => '11.222.333/0001-81', 'provider_name' => 'Connect <b>Adm</b>', 'municipal_registration' => '123', 'city_code' => '3118304', 'tax_regime' => 'simples',
+            'simples_rate' => '6.00', 'iss_rate' => null, 'service_code' => '171201', 'nbs_code' => null, 'operation_code' => null, 'cst' => null, 'class_code' => null, 'dps_series' => '00001',
+            'next_dps_number' => 1, 'monthly_enabled' => true, 'issue_day' => 5, 'certificate' => ['holder_name' => 'CONNECT <b>X</b>', 'holder_document' => '11.222.333/0001-81', 'issuer_name' => 'AC',
+            'serial_hint' => '1234', 'valid_from' => '2026-01-01', 'expires_on' => '2027-01-01', 'days_left' => 23, 'state' => 'expiring', 'updated_at' => '2026-12-09'], 'missing' => ['o regime tributário da Connect'],
+            'enabled' => true, 'environment' => 'restricted'];
+        if ($id === 'CN-028') {
+            $note = static fn (array $over = []): array => $over + ['id' => 6, 'condominium_id' => 7, 'condominium_name' => '<b>Residencial</b> Ouro Preto', 'competence' => '2026-11', 'amount_cents' => 250000,
+                'status' => 'issued', 'origin' => 'monthly', 'environment' => 'restricted', 'nfse_number' => '42', 'message' => null, 'cancel_reason' => null, 'issued_at' => '2026-11-05 08:10:00', 'requested_at' => '2026-11-05 08:00:00'];
+            $notesData = static fn (array $over = []): array => $over + ['notes' => ['data' => [$note(), $note(['id' => 7, 'status' => 'blocked', 'nfse_number' => null, 'issued_at' => null, 'message' => 'Falta o certificado A1 da Connect.'])],
+                'total' => 120, 'page' => 2, 'pages' => 3, 'per_page' => 50, 'counts' => ['issued' => 100, 'blocked' => 20], 'amount_cents' => 30000000],
+                'notesFilters' => ['competence' => '2026-11', 'situation' => null, 'search' => ''], 'company' => $company, 'notesError' => null, 'canManage' => true, 'flash' => null];
+            $html = $render('pages/company/nfse-notes', $layoutData->invoke($panel, $user, 'CN-028', $notesData()));
+            $common($html, $id, 'Nota fiscal');
+            $save('cn-028', $html);
+            $assert(str_contains($html, 'notas-fiscais/6/xml') && !str_contains($html, 'notas-fiscais/6/emitir') && str_contains($html, 'notas-fiscais/7/emitir') && str_contains($html, 'notas-fiscais/7/dps')
+                && str_contains($html, 'notas-fiscais/7/cancelar') && str_contains($html, '/p/3?competencia=2026-11') && str_contains($html, 'notas-fiscais?competencia=2026-11')
+                && !str_contains($html, '<b>Residencial') && str_contains($html, 'Página 2 de 3') && str_contains($html, 'o regime tributário da Connect')
+                && substr_count($html, "name='csrf'") >= substr_count($html, '<form method="post"'), 'CN-028: lista, ações por situação, /p/N, escape e CSRF');
+            $html = $render('pages/company/nfse-notes', $layoutData->invoke($panel, $user, 'CN-028', $notesData(['canManage' => false])));
+            $assert(!str_contains($html, '/emitir"') && !str_contains($html, '/cancelar"') && str_contains($html, '/6/xml'), 'CN-028: sem manage só consulta e baixa');
+            $html = $render('pages/company/nfse-notes', $layoutData->invoke($panel, $user, 'CN-028', $notesData(['notes' => null, 'company' => null])));
+            $assert(str_contains($html, 'Notas indisponíveis'), 'CN-028: sem banco');
+            continue;
+        }
+        if ($id === 'CN-029') {
+            $monthData = static fn (array $over = []): array => $over + ['month' => ['competence' => '2026-12', 'contracts' => 80, 'requested' => 30, 'issued' => 25, 'queued' => 5, 'missing_total' => 50,
+                'missing' => [['condominium_id' => 9, 'condominium_name' => '<i>Gama</i> BH', 'has_cnpj' => true, 'amount_cents' => 180000], ['condominium_id' => 10, 'condominium_name' => 'Delta', 'has_cnpj' => false, 'amount_cents' => 90000]],
+                'page' => 1, 'pages' => 2], 'monthCompetence' => '2026-12', 'company' => $company, 'monthError' => null, 'canManage' => true, 'flash' => null];
+            $html = $render('pages/company/nfse-issue', $layoutData->invoke($panel, $user, 'CN-029', $monthData()));
+            $common($html, $id, 'Emitir notas do mês');
+            $save('cn-029', $html);
+            $assert(str_contains($html, 'emitir-notas/pedir') && str_contains($html, 'emitir-notas/enviar') && str_contains($html, 'emitir-notas/9/emitir') && !str_contains($html, '<i>Gama')
+                && str_contains($html, '/p/2?competencia=2026-12') && substr_count($html, "name='csrf'") >= substr_count($html, '<form method="post"'), 'CN-029: pedir, enviar, emitir um, /p/N, escape e CSRF');
+            $html = $render('pages/company/nfse-issue', $layoutData->invoke($panel, $user, 'CN-029', $monthData(['canManage' => false])));
+            $assert(!str_contains($html, 'emitir-notas/pedir') && !str_contains($html, 'emitir-notas/enviar') && !str_contains($html, '/9/emitir'), 'CN-029: sem manage não emite');
+            $html = $render('pages/company/nfse-issue', $layoutData->invoke($panel, $user, 'CN-029', $monthData(['company' => ['enabled' => false] + $company])));
+            $assert(!str_contains($html, 'emitir-notas/pedir') && str_contains($html, 'desligadas'), 'CN-029: chave desligada não pede nem envia');
+            $html = $render('pages/company/nfse-issue', $layoutData->invoke($panel, $user, 'CN-029', $monthData(['month' => null, 'company' => null])));
+            $assert(str_contains($html, 'indisponível'), 'CN-029: sem banco');
+            continue;
+        }
+        $settingsData = static fn (array $over = []): array => $over + ['company' => $company, 'companyError' => null, 'canManage' => true, 'flash' => null];
+        if ($id === 'CN-030') {
+            $html = $render('pages/company/nfse-certificate', $layoutData->invoke($panel, $user, 'CN-030', $settingsData()));
+            $common($html, $id, 'Certificado digital');
+            $save('cn-030', $html);
+            $assert(str_contains($html, 'certificado-digital/remover') && str_contains($html, 'enctype="multipart/form-data"') && str_contains($html, 'faltam 23 dias') && !str_contains($html, 'CONNECT <b>')
+                && !str_contains($html, 'name="pfx"') && substr_count($html, "name='csrf'") >= substr_count($html, '<form method="post"'), 'CN-030: certificado, trocar, remover, escape e CSRF');
+            $html = $render('pages/company/nfse-certificate', $layoutData->invoke($panel, $user, 'CN-030', $settingsData(['canManage' => false])));
+            $assert(!str_contains($html, 'name="certificate"') && !str_contains($html, '/remover'), 'CN-030: sem manage só consulta');
+            $html = $render('pages/company/nfse-certificate', $layoutData->invoke($panel, $user, 'CN-030', $settingsData(['company' => null])));
+            $assert(str_contains($html, 'indisponível'), 'CN-030: sem banco');
+            continue;
+        }
+        $html = $render('pages/company/nfse-data', $layoutData->invoke($panel, $user, 'CN-031', $settingsData()));
+        $common($html, $id, 'Dados fiscais');
+        $save('cn-031', $html);
+        $assert(str_contains($html, 'name="municipal_registration"') && str_contains($html, 'value="3118304"') && str_contains($html, 'name="monthly_enabled" value="1" checked') && !str_contains($html, 'Connect <b>Adm')
+            && substr_count($html, "name='csrf'") >= substr_count($html, '<form method="post"'), 'CN-031: dados fiscais, emitir todo mês, escape e CSRF');
+        $html = $render('pages/company/nfse-data', $layoutData->invoke($panel, $user, 'CN-031', $settingsData(['canManage' => false])));
+        $assert(!str_contains($html, 'Salvar dados fiscais') && str_contains($html, 'disabled'), 'CN-031: sem manage só consulta');
+        $html = $render('pages/company/nfse-data', $layoutData->invoke($panel, $user, 'CN-031', $settingsData(['company' => null])));
+        $assert(str_contains($html, 'Dados indisponíveis'), 'CN-031: sem banco');
+        continue;
+    }
     if (in_array($id, ['CN-016', 'CN-017', 'CN-018'], true)) {
         // Minha empresa (ADR 0703): painel, lançamentos e contas fixas da Connect, com escape, CSRF e sem manage só consulta.
         $entry = static fn (array $over = []): array => $over + ['id' => 11, 'competence' => '2026-11', 'direction' => 'out', 'category' => 'casa', 'description' => 'Energia <b>Cemig</b>',
@@ -544,30 +611,20 @@ foreach ($catalog['pages'] as $id => $page) {
         $html = $render('pages/condominiums/management-fees', $layoutData->invoke($panel, $user, 'CN-008', $feesData()));
         $common($html, $id, 'Honorários');
         $save('cn-008', $html);
-        $assert(str_contains($html, 'R$ 5.000,00') && substr_count($html, '/condominios/honorarios/7/nota') === 1 && !str_contains($html, '/condominios/honorarios/9/nota')
-            && !str_contains($html, '<b>Residencial') && str_contains($html, 'Notas fiscais ligadas') && str_contains($html, 'Solicitada'), 'CN-008: total, nota só onde falta e escape');
+        // ADR 0811: Honorários só mostra a nota (pedir, emitir e cancelar ficam em Minha empresa › Nota fiscal).
+        $assert(str_contains($html, 'R$ 5.000,00') && !str_contains($html, '/condominios/honorarios/7/nota') && !str_contains($html, '/emitir"')
+            && !str_contains($html, '<b>Residencial') && str_contains($html, 'Notas fiscais ligadas') && str_contains($html, 'Solicitada'), 'CN-008: total, nota só para leitura e escape');
         $html = $render('pages/condominiums/management-fees', $layoutData->invoke($panel, $user, 'CN-008', $feesData(['fees' => ['nfse_enabled' => false] + $feesData()['fees']])));
-        $assert(!str_contains($html, '/nota"') && !str_contains($html, '/emitir"') && str_contains($html, 'Notas fiscais desligadas') && str_contains($html, 'Modo de teste'), 'CN-008: chave desligada esconde o pedido e o envio');
-        $html = $render('pages/condominiums/management-fees', $layoutData->invoke($panel, $user, 'CN-008', $feesData(['feesEditing' => $feeRows[0],
-            'feesRequests' => [['id' => 5, 'competence' => '2026-10', 'amount_cents' => 250000, 'status' => 'requested', 'cancel_reason' => null, 'requested_at' => '2026-10-02 10:00:00']]])));
-        $assert(str_contains($html, 'name="monthly_fee"') && str_contains($html, 'value="2.500,00"') && str_contains($html, '/condominios/honorarios/pedidos/5/cancelar')
-            && substr_count($html, "name='csrf'") >= substr_count($html, '<form method="post"') && !str_contains($html, 'Honorários <b>'), 'CN-008: contrato, pedidos e CSRF');
-        // ADR 0808: Emitir agora, Conferir e XML no pedido; quadro da Connect só para quem gerencia Minha empresa, sem segredo do certificado.
-        $company = ['provider_cnpj' => '11.222.333/0001-81', 'provider_name' => 'Connect <b>Adm</b>', 'municipal_registration' => '123', 'city_code' => '3118304', 'tax_regime' => 'simples',
-            'simples_rate' => '6.00', 'iss_rate' => null, 'service_code' => '171201', 'nbs_code' => null, 'operation_code' => null, 'cst' => null, 'class_code' => null, 'dps_series' => '00001',
-            'next_dps_number' => 1, 'monthly_enabled' => true, 'issue_day' => 5, 'certificate' => ['holder_name' => 'CONNECT', 'holder_document' => '11.222.333/0001-81', 'issuer_name' => 'AC',
-            'serial_hint' => '1234', 'valid_from' => '2026-01-01', 'expires_on' => '2027-01-01', 'days_left' => 23, 'state' => 'expiring', 'updated_at' => '2026-12-09'], 'missing' => ['o regime tributário da Connect'],
-            'enabled' => true, 'environment' => 'restricted'];
+        $assert(str_contains($html, 'Notas fiscais desligadas') && str_contains($html, 'Modo de teste'), 'CN-008: chave desligada');
         $issuedRequests = [['id' => 6, 'competence' => '2026-11', 'amount_cents' => 250000, 'status' => 'issued', 'cancel_reason' => null, 'requested_at' => '2026-11-05 08:00:00', 'origin' => 'monthly',
             'nfse_number' => '42', 'environment' => 'restricted', 'message' => null], ['id' => 7, 'competence' => '2026-12', 'amount_cents' => 250000, 'status' => 'blocked', 'cancel_reason' => null,
             'requested_at' => '2026-12-05 08:00:00', 'origin' => 'monthly', 'nfse_number' => null, 'environment' => 'restricted', 'message' => 'Falta o certificado A1 da Connect.']];
-        $html = $render('pages/condominiums/management-fees', $layoutData->invoke($panel, $user, 'CN-008', $feesData(['feesEditing' => $feeRows[0], 'feesRequests' => $issuedRequests, 'company' => $company, 'canCompany' => true])));
-        $assert(str_contains($html, '/condominios/honorarios/pedidos/6/xml') && str_contains($html, '/condominios/honorarios/pedidos/7/emitir') && str_contains($html, '/condominios/honorarios/pedidos/7/dps')
-            && !str_contains($html, '/pedidos/6/emitir') && str_contains($html, 'id="nota-connect"') && str_contains($html, '/condominios/honorarios/connect/certificado') && !str_contains($html, 'Connect <b>Adm')
-            && str_contains($html, 'Falta o certificado A1') && str_contains($html, 'automática') && !str_contains($html, 'name="pfx"')
-            && substr_count($html, "name='csrf'") >= substr_count($html, '<form method="post"'), 'CN-008: nota da Connect, emitir, conferir, XML e CSRF');
-        $html = $render('pages/condominiums/management-fees', $layoutData->invoke($panel, $user, 'CN-008', $feesData(['company' => $company, 'canCompany' => false])));
-        $assert(!str_contains($html, 'id="nota-connect"') && !str_contains($html, '/connect/dados'), 'CN-008: quadro da Connect só para o Admin global');
+        $html = $render('pages/condominiums/management-fees', $layoutData->invoke($panel, $user, 'CN-008', $feesData(['feesEditing' => $feeRows[0], 'feesRequests' => $issuedRequests, 'canCompany' => true])));
+        $assert(str_contains($html, 'name="monthly_fee"') && str_contains($html, 'value="2.500,00"') && str_contains($html, 'Falta o certificado A1') && str_contains($html, 'automática')
+            && !str_contains($html, '/pedidos/') && !str_contains($html, 'id="nota-connect"') && !str_contains($html, '/honorarios/connect/') && str_contains($html, 'notas-fiscais?busca=') && str_contains($html, 'Notas fiscais da Connect</a>')
+            && substr_count($html, "name='csrf'") >= substr_count($html, '<form method="post"') && !str_contains($html, 'Honorários <b>'), 'CN-008: contrato, histórico só leitura e atalho para Minha empresa');
+        $html = $render('pages/condominiums/management-fees', $layoutData->invoke($panel, $user, 'CN-008', $feesData(['feesEditing' => $feeRows[0], 'feesRequests' => $issuedRequests, 'canCompany' => false])));
+        $assert(!str_contains($html, 'Notas fiscais da Connect</a>') && !str_contains($html, 'notas-fiscais?busca'), 'CN-008: atalho de Minha empresa só para o Admin global');
         $html = $render('pages/condominiums/management-fees', $layoutData->invoke($panel, $user, 'CN-008', $feesData(['fees' => null])));
         $assert(str_contains($html, 'Honorários indisponíveis'), 'CN-008: sem banco');
         continue;

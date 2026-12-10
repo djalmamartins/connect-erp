@@ -24,9 +24,10 @@ final class ErpCompanyFinanceScreensTest extends TestCase
         self::assertSame([CompanyFinanceScreens::ROUTE, CompanyFinanceScreens::ENTRIES_ROUTE, CompanyFinanceScreens::BILLS_ROUTE], [
             $catalog['pages'][CompanyFinanceScreens::DASHBOARD_ID]['route'], $catalog['pages'][CompanyFinanceScreens::ENTRIES_ID]['route'], $catalog['pages'][CompanyFinanceScreens::BILLS_ID]['route']]);
         $nav = ErpNav::build($catalog, 'novo');
-        self::assertSame(['CN-016', 'CN-017', 'CN-018'], array_column($nav['minha-empresa']['items'], 0));
+        // ADR 0811: a nota fiscal da Connect entra em Minha empresa em quatro páginas.
+        self::assertSame(['CN-016', 'CN-017', 'CN-018', 'CN-028', 'CN-029', 'CN-030', 'CN-031'], array_column($nav['minha-empresa']['items'], 0));
         self::assertSame('configuracoes', array_keys($nav)[array_search('minha-empresa', array_keys($nav), true) + 1], 'Minha empresa logo antes de Configurações.');
-        foreach (['CN-016', 'CN-017', 'CN-018'] as $id) {
+        foreach (['CN-016', 'CN-017', 'CN-018', 'CN-028', 'CN-029', 'CN-030', 'CN-031'] as $id) {
             self::assertSame('erp.company_finance.view', Panel::pagePermissions()[$id], "{$id}: o menu esconde de quem não tem a permissão");
         }
         $routes = $this->file('container/erp/connect/v1/routes.php');

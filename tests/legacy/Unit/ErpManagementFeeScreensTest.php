@@ -18,10 +18,13 @@ final class ErpManagementFeeScreensTest extends TestCase
     public function testRoutesCatalogAndApi(): void
     {
         $routes = $this->file('container/erp/connect/v1/routes.php');
-        foreach (['ManagementFeeScreens::ROUTE, "ManagementFeeScreens:index"', '"/condominios/honorarios/{id}", "ManagementFeeScreens:save"',
-            '"/condominios/honorarios/{id}/nota", "ManagementFeeScreens:request"', '"/condominios/honorarios/pedidos/{id}/cancelar", "ManagementFeeScreens:cancel"'] as $needle) {
+        foreach (['ManagementFeeScreens::ROUTE, "ManagementFeeScreens:index"', '"/condominios/honorarios/{id}", "ManagementFeeScreens:save"'] as $needle) {
             self::assertStringContainsString($needle, $routes);
         }
+        // ADR 0811: pedir, emitir e cancelar a nota saíram de Honorários para Minha empresa.
+        self::assertStringNotContainsString('ManagementFeeScreens:request', $routes);
+        self::assertStringNotContainsString('ManagementFeeScreens:cancel', $routes);
+        self::assertStringNotContainsString('/condominios/honorarios/connect/', $routes);
         self::assertLessThan(strpos($routes, '$route->get("/condominios/{id}", "Condominiums:show")'), strpos($routes, 'ManagementFeeScreens:index'));
         $catalog = require dirname(__DIR__, 3) . '/container/erp/connect/v1/components/layout/catalog.php';
         self::assertSame(ManagementFeeScreens::ROUTE, $catalog['pages'][ManagementFeeScreens::PAGE_ID]['route']);
@@ -37,7 +40,9 @@ final class ErpManagementFeeScreensTest extends TestCase
         self::assertStringContainsString('csrf_verify($data)', $controller);
         self::assertStringContainsString("Access::can('erp.management_fees.manage', \$user)", $controller);
         $view = $this->file('container/erp/connect/v1/pages/condominiums/management-fees.php');
-        self::assertStringContainsString('$canManage && $enabled &&', $view, 'Sem a chave ligada, o botão Solicitar nota não aparece.');
+        self::assertStringNotContainsString('/nota\')', $view, 'Honorários não pede mais nota (ADR 0811).');
+        self::assertStringNotContainsString('nota-connect', $view);
+        self::assertStringContainsString('CompanyNfseScreens::NOTES_ROUTE', $view);
         self::assertSame(substr_count($view, '<form method="post"'), substr_count($view, 'csrf_input()'));
         // Cadastrar/Abrir usam ?editar=, nunca ?condominio= (filtro da barra superior, que some da URL).
         self::assertStringContainsString("'editar' => \$id", $view);

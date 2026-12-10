@@ -55,7 +55,7 @@ final class Panel extends Controller
         // Unidades da imobiliária (ADR 0684): só para a imobiliária parceira.
         'CN-012' => PartnerUnitScreens::PERMISSION,
         // Minha empresa (ADR 0703): só o Administrador global.
-        'CN-016' => CompanyFinanceScreens::PERMISSION, 'CN-017' => CompanyFinanceScreens::PERMISSION, 'CN-018' => CompanyFinanceScreens::PERMISSION,
+        'CN-016' => CompanyFinanceScreens::PERMISSION, 'CN-017' => CompanyFinanceScreens::PERMISSION, 'CN-018' => CompanyFinanceScreens::PERMISSION, 'CN-028' => CompanyFinanceScreens::PERMISSION, 'CN-029' => CompanyFinanceScreens::PERMISSION, 'CN-030' => CompanyFinanceScreens::PERMISSION, 'CN-031' => CompanyFinanceScreens::PERMISSION,
         // App da portaria (ADR 0696).
         'CN-014' => 'erp.gatehouse_app.view',
         // Uso dos aplicativos (ADR 0732): moradores pela permissão de ver moradores; a equipe ainda pede erp.users.view.

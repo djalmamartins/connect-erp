@@ -7,6 +7,7 @@ namespace MovesOSTests\Unit;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
+use Source\Controllers\Erp\Connect\CompanyNfseScreens;
 use Source\Services\Erp\ErpSettings;
 use Source\Services\Erp\ManagementFees;
 use Source\Services\Erp\Nfse\CompanyDpsXml;
@@ -127,6 +128,22 @@ final class NfseAdministradoraTest extends TestCase
             self::assertArrayHasKey($status, ManagementFees::REQUEST_STATUSES);
         }
         self::assertSame('3118304', NfseProfiles::guessCity('Conselheiro Lafaiete', 'MG'));
+    }
+
+    /** ADR 0811: as páginas de Minha empresa aceitam só AAAA-MM e explicam o resultado do envio. */
+    public function testMinhaEmpresaScreensRules(): void
+    {
+        self::assertSame('2026-12', CompanyNfseScreens::competenceParam('2026-12'));
+        foreach (['2026-13', '2026-1', '12/2026', '', null, ['2026-12'], "2026-12'--"] as $bad) {
+            self::assertNull(CompanyNfseScreens::competenceParam($bad));
+        }
+        self::assertSame('Nota emitida. Nº 42', CompanyNfseScreens::resultText(['status' => 'issued', 'message' => 'Nº 42']));
+        self::assertSame('Nota emitida.', CompanyNfseScreens::resultText(['status' => 'issued', 'message' => null]));
+        self::assertSame('A nota não saiu: falta o certificado', CompanyNfseScreens::resultText(['status' => 'blocked', 'message' => 'falta o certificado']));
+        self::assertSame('A Receita recusou a nota: E0001', CompanyNfseScreens::resultText(['status' => 'rejected', 'message' => 'E0001']));
+        self::assertSame('A nota vai na próxima rodada.', CompanyNfseScreens::resultText(['status' => 'failed']));
+        self::assertSame(['requested', 'blocked', 'failed', 'rejected'], CompanyNfse::SITUATIONS['abertas']);
+        self::assertSame(50, CompanyNfse::PER_PAGE);
     }
 
     /** @return array<string, mixed> */

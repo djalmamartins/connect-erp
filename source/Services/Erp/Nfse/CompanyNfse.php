@@ -241,27 +241,149 @@ final class CompanyNfse
     }
 
     /** Pede a nota da competência de cada contrato ativo que ainda não tem pedido aberto. @return int quantos pediu */
-    public function requestMonth(string $competence): int
+    public function requestMonth(string $competence, string $origin = 'monthly'): int
     {
+        $origin = $origin === 'manual' ? 'manual' : 'monthly';
         $competence = ManagementFees::competence($competence);
         $contracts = $this->pdo->query("SELECT id, condominium_id, monthly_fee_cents, start_date, end_date, service_description FROM erp_management_contracts WHERE status = 'active'")
             ->fetchAll(PDO::FETCH_ASSOC);
         $insert = $this->pdo->prepare("INSERT IGNORE INTO erp_nfse_requests (contract_id, condominium_id, competence, amount_cents, service_description, environment, origin)
-            VALUES (:contract, :c, :competence, :amount, :service, :env, 'monthly')");
+            VALUES (:contract, :c, :competence, :amount, :service, :env, :origin)");
         $created = 0;
         foreach ($contracts as $contract) {
             if (!ManagementFees::billable(['start_date' => (string)$contract['start_date'], 'end_date' => $contract['end_date']], $competence)) {
                 continue;
             }
             $insert->execute(['contract' => (int)$contract['id'], 'c' => (int)$contract['condominium_id'], 'competence' => $competence,
-                'amount' => (int)$contract['monthly_fee_cents'], 'service' => (string)$contract['service_description'], 'env' => CondominiumNfse::environment()]);
+                'amount' => (int)$contract['monthly_fee_cents'], 'service' => (string)$contract['service_description'], 'env' => CondominiumNfse::environment(), 'origin' => $origin]);
             if ($insert->rowCount() === 1) {
                 $created++;
                 Audit::record('create', 'erp_nfse_requests', (int)$this->pdo->lastInsertId(), null,
-                    ['condominium_id' => (int)$contract['condominium_id'], 'competence' => $competence, 'origin' => 'monthly']);
+                    ['condominium_id' => (int)$contract['condominium_id'], 'competence' => $competence, 'origin' => $origin]);
             }
         }
         return $created;
+    }
+
+    public const PER_PAGE = 50;
+    public const SITUATIONS = ['abertas' => ['requested', 'blocked', 'failed', 'rejected'], 'emitidas' => ['issued'], 'canceladas' => ['cancelled']];
+
+    /**
+     * Notas da Connect (pedidos dos honorários) com filtros e páginas de 50, para Minha empresa › Nota fiscal.
+     *
+     * @param array{competence?:?string, situation?:?string, search?:?string} $filters
+     * @return array{data:list<array<string,mixed>>, total:int, page:int, pages:int, per_page:int, counts:array<string,int>, amount_cents:int}
+     */
+    public function notes(array $filters, int $page = 1): array
+    {
+        $where = ['1 = 1'];
+        $params = [];
+        if (!empty($filters['competence'])) {
+            $where[] = 'r.competence = :competence';
+            $params['competence'] = ManagementFees::competence($filters['competence']);
+        }
+        $search = trim((string)($filters['search'] ?? ''));
+        if ($search !== '') {
+            $where[] = '(c.name LIKE :search OR r.nfse_number = :exact)';
+            $params['search'] = '%' . addcslashes(mb_substr($search, 0, 80), '%_\\') . '%';
+            $params['exact'] = $search;
+        }
+        $base = implode(' AND ', $where);
+        $counts = array_fill_keys(array_keys(ManagementFees::REQUEST_STATUSES), 0);
+        $stmt = $this->pdo->prepare("SELECT r.status, COUNT(*) FROM erp_nfse_requests r JOIN condominiums c ON c.id = r.condominium_id WHERE {$base} GROUP BY r.status");
+        $stmt->execute($params);
+        foreach ($stmt->fetchAll(PDO::FETCH_KEY_PAIR) as $status => $count) {
+            $counts[(string)$status] = (int)$count;
+        }
+        $situation = self::SITUATIONS[$filters['situation'] ?? ''] ?? null;
+        if ($situation !== null) {
+            $base .= " AND r.status IN ('" . implode("','", $situation) . "')";
+        }
+        $stmt = $this->pdo->prepare("SELECT COUNT(*), COALESCE(SUM(r.amount_cents), 0) FROM erp_nfse_requests r JOIN condominiums c ON c.id = r.condominium_id WHERE {$base}");
+        $stmt->execute($params);
+        [$total, $amount] = array_map('intval', (array)$stmt->fetch(PDO::FETCH_NUM));
+        $pages = max(1, (int)ceil($total / self::PER_PAGE));
+        $page = max(1, min($page, $pages));
+        $stmt = $this->pdo->prepare("SELECT r.id, r.condominium_id, c.name AS condominium_name, r.competence, r.amount_cents, r.status, r.origin, r.environment,
+                r.nfse_number, r.message, r.cancel_reason, r.issued_at, r.created_at
+            FROM erp_nfse_requests r JOIN condominiums c ON c.id = r.condominium_id WHERE {$base}
+            ORDER BY r.competence DESC, c.name, r.id DESC LIMIT " . self::PER_PAGE . ' OFFSET ' . (($page - 1) * self::PER_PAGE));
+        $stmt->execute($params);
+        $data = array_map(static fn (array $r): array => ['id' => (int)$r['id'], 'condominium_id' => (int)$r['condominium_id'], 'condominium_name' => (string)$r['condominium_name'],
+            'competence' => (string)$r['competence'], 'amount_cents' => (int)$r['amount_cents'], 'status' => (string)$r['status'], 'origin' => (string)$r['origin'],
+            'environment' => (string)$r['environment'], 'nfse_number' => $r['nfse_number'], 'message' => $r['message'], 'cancel_reason' => $r['cancel_reason'],
+            'issued_at' => $r['issued_at'], 'requested_at' => (string)$r['created_at']], $stmt->fetchAll(PDO::FETCH_ASSOC));
+        return ['data' => $data, 'total' => $total, 'page' => $page, 'pages' => $pages, 'per_page' => self::PER_PAGE, 'counts' => $counts, 'amount_cents' => $amount];
+    }
+
+    /**
+     * Competência para Emitir notas: contratos ativos no mês, quantos já têm pedido e a lista dos que ainda não têm
+     * (páginas de 50), para pedir e emitir de uma vez ou um a um.
+     *
+     * @return array{competence:string, contracts:int, requested:int, issued:int, queued:int, missing_total:int, missing:list<array<string,mixed>>, page:int, pages:int}
+     */
+    public function month(string $competence, int $page = 1): array
+    {
+        $competence = ManagementFees::competence($competence);
+        $first = $competence . '-01';
+        $last = (new DateTimeImmutable($first))->modify('last day of this month')->format('Y-m-d');
+        $active = "m.status = 'active' AND m.start_date <= :last AND (m.end_date IS NULL OR m.end_date >= :first)";
+        $p = ['last' => $last, 'first' => $first, 'competence' => $competence];
+        $stmt = $this->pdo->prepare("SELECT COUNT(*) AS contracts, SUM(r.id IS NOT NULL) AS requested, SUM(r.status = 'issued') AS issued,
+                SUM(r.status IN ('requested','blocked','failed','rejected')) AS queued
+            FROM erp_management_contracts m LEFT JOIN erp_nfse_requests r ON r.contract_id = m.id AND r.competence = :competence AND r.status <> 'cancelled'
+            WHERE {$active}");
+        $stmt->execute($p);
+        $sum = array_map('intval', (array)$stmt->fetch(PDO::FETCH_ASSOC));
+        $missingTotal = ($sum['contracts'] ?? 0) - ($sum['requested'] ?? 0);
+        $pages = max(1, (int)ceil($missingTotal / self::PER_PAGE));
+        $page = max(1, min($page, $pages));
+        $stmt = $this->pdo->prepare("SELECT m.condominium_id, c.name AS condominium_name, c.document, m.monthly_fee_cents
+            FROM erp_management_contracts m JOIN condominiums c ON c.id = m.condominium_id
+            LEFT JOIN erp_nfse_requests r ON r.contract_id = m.id AND r.competence = :competence AND r.status <> 'cancelled'
+            WHERE {$active} AND r.id IS NULL ORDER BY c.name, c.id LIMIT " . self::PER_PAGE . ' OFFSET ' . (($page - 1) * self::PER_PAGE));
+        $stmt->execute($p);
+        $missing = array_map(static fn (array $r): array => ['condominium_id' => (int)$r['condominium_id'], 'condominium_name' => (string)$r['condominium_name'],
+            'has_cnpj' => strlen((string)preg_replace('/\D/', '', (string)$r['document'])) === 14, 'amount_cents' => (int)$r['monthly_fee_cents']], $stmt->fetchAll(PDO::FETCH_ASSOC));
+        return ['competence' => $competence, 'contracts' => (int)($sum['contracts'] ?? 0), 'requested' => (int)($sum['requested'] ?? 0), 'issued' => (int)($sum['issued'] ?? 0),
+            'queued' => (int)($sum['queued'] ?? 0), 'missing_total' => $missingTotal, 'missing' => $missing, 'page' => $page, 'pages' => $pages];
+    }
+
+    /** Envia agora as notas da fila de uma competência (até $limit). @return array<string, int> */
+    public function issueMonth(User $user, string $competence, int $limit = 50): array
+    {
+        $this->assertGlobalManager($user);
+        if (!$this->enabled()) {
+            throw new DomainException('As notas fiscais estão desligadas (Studio › Configurações › Modo de teste).');
+        }
+        $stmt = $this->pdo->prepare("SELECT id FROM erp_nfse_requests WHERE competence = :c AND status IN ('requested','blocked','failed','rejected') ORDER BY id LIMIT " . max(1, min($limit, 200)));
+        $stmt->execute(['c' => ManagementFees::competence($competence)]);
+        $summary = ['issued' => 0, 'blocked' => 0, 'rejected' => 0, 'failed' => 0];
+        foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $id) {
+            $result = $this->retry($user, (int)$id);
+            if (isset($summary[$result['status']])) {
+                $summary[$result['status']]++;
+            }
+        }
+        return $summary;
+    }
+
+    /** Pede os pedidos do mês que faltam (todos os contratos ativos), pelo botão. */
+    public function requestMonthBy(User $user, string $competence): int
+    {
+        $this->assertGlobalManager($user);
+        if (!$this->enabled()) {
+            throw new DomainException('As notas fiscais estão desligadas (Studio › Configurações › Modo de teste).');
+        }
+        return $this->requestMonth($competence, 'manual');
+    }
+
+    /** Pede e emite agora a nota de um condomínio na competência (botão Emitir da lista). */
+    public function requestOne(User $user, int $condominiumId, string $competence): array
+    {
+        $this->assertManager($user);
+        $request = (new ManagementFees($this->pdo))->request($user, $condominiumId, $competence);
+        return $this->retry($user, (int)$request['id']);
     }
 
     /** Emite um pedido (cron ou botão). @return array{status:string, message:?string} */
@@ -460,6 +582,15 @@ final class CompanyNfse
     {
         if (!Access::can(self::MANAGE, $user)) {
             throw new DomainException('Só o Administrador global muda os dados fiscais e o certificado da Connect.');
+        }
+    }
+
+    /** Pedir ou enviar o mês inteiro mexe em todos os condomínios: só quem tem acesso a todos (ADR 0811). */
+    private function assertGlobalManager(User $user): void
+    {
+        $this->assertManager($user);
+        if (!$this->scope->hasGlobalAccess($user)) {
+            throw new DomainException('Só o Administrador global, com acesso a todos os condomínios, emite as notas do mês.');
         }
     }
 

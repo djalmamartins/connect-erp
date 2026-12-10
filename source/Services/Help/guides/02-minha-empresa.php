@@ -5,10 +5,12 @@ declare(strict_types=1);
 /*
  * Explicações das telas (ADR 0309) da Minha empresa (ADR 0703): o financeiro da própria Connect.
  * Conferido no código: Source\Services\Erp\CompanyFinance e Source\Controllers\Erp\Connect\CompanyFinanceScreens.
+ * Nota fiscal da Connect (ADR 0811): Source\Services\Erp\Nfse\CompanyNfse e Source\Controllers\Erp\Connect\CompanyNfseScreens.
  */
 
 $separate = 'É o dinheiro da própria Connect, separado do dinheiro dos condomínios: nada daqui aparece no financeiro, na prestação de contas nem no app do morador.';
 $access = 'Só o Administrador global, com acesso a todos os condomínios, abre estas telas.';
+$nfseOff = 'Com as notas fiscais desligadas em Studio › Configurações › Modo de teste, nenhuma nota é pedida nem enviada. Em teste, as notas vão para a produção restrita da Receita e não têm valor fiscal.';
 
 return [
     'CN-016' => [
@@ -39,6 +41,44 @@ return [
             'Vencimento no dia 29, 30 ou 31 cai no último dia dos meses mais curtos.',
             'Mudar a conta atualiza as contas em aberto deste mês em diante, menos as que foram mudadas à mão só naquele mês. Pausar ou encerrar cancela as em aberto desses meses; as já pagas ficam como estão.',
             'Os nomes sugeridos são de Minas Gerais e servem só de ajuda: cada imposto é cadastrado conforme a guia que a Connect recebe.',
+            $access,
+        ],
+    ],
+    'CN-028' => [
+        'faz' => 'Lista as notas fiscais da Connect para os condomínios, pelos honorários, 50 por página. Filtra por mês, situação e condomínio ou número da nota. Daqui você emite de novo uma nota que não saiu, cancela um pedido, confere o XML antes de enviar e baixa a nota autorizada.',
+        'por_tras' => [
+            'A nota leva a Connect como prestadora e o condomínio como tomador, com o valor e a descrição do contrato no momento do pedido, e vai para o Emissor Nacional assinada com o certificado A1 da Connect.',
+            'Sem resposta da Receita, a nota vai de novo sozinha até seis vezes; recusada, mostra o motivo.',
+            'Cancelar aqui só desfaz o pedido ainda não emitido. Nota autorizada só se cancela no Emissor Nacional.',
+            $nfseOff,
+            $access,
+        ],
+    ],
+    'CN-029' => [
+        'faz' => 'Gera as notas do mês: mostra quantos contratos ativos há, quantos já têm nota e quais condomínios ainda não têm. Um botão pede a nota de todos os que faltam, outro envia a fila para a Receita, e cada linha tem o seu Emitir.',
+        'por_tras' => [
+            'Só entram os condomínios com contrato de honorários ativo no mês. Cada contrato tem no máximo um pedido aberto por mês, então clicar duas vezes não repete a nota.',
+            'Enviar a fila manda até 50 notas por vez. Se sobrar, clique de novo.',
+            'Com "Emitir sozinha todo mês" ligado em Dados fiscais, o sistema faz os dois passos sozinho no dia escolhido.',
+            $nfseOff,
+            $access,
+        ],
+    ],
+    'CN-030' => [
+        'faz' => 'Guarda o certificado digital A1 (e-CNPJ) da Connect, que assina as notas dos honorários. Mostra o titular, o CNPJ e a validade, e deixa trocar ou remover o certificado.',
+        'por_tras' => [
+            'O CNPJ do certificado precisa ser o mesmo da Connect cadastrado em Studio › Configurações.',
+            'O certificado e a senha ficam cifrados no cofre do sistema e nunca voltam para a tela nem podem ser baixados.',
+            'Sem certificado, ou com ele vencido, as notas ficam com a situação "Falta dado" até enviar outro.',
+            $access,
+        ],
+    ],
+    'CN-031' => [
+        'faz' => 'Guarda os dados da Connect que vão em cada nota: inscrição municipal, regime tributário, alíquotas, código do serviço, série e os códigos do IBS/CBS. Aqui também se liga a emissão sozinha todo mês e o dia dela.',
+        'por_tras' => [
+            'O código IBGE vem com 3118304 (Conselheiro Lafaiete) e o código do serviço com 171201 (administração de bens de terceiros). Confira com o contador antes de mudar.',
+            'Os códigos do IBS/CBS (cIndOp, CST e cClassTrib) vão os três juntos ou nenhum.',
+            'O CNPJ e a razão social não ficam aqui: vêm de Studio › Configurações.',
             $access,
         ],
     ],

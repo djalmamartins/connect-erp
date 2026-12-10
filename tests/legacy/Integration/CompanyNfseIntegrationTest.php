@@ -7,7 +7,9 @@ namespace MovesOSTests\Integration;
 use DateTimeImmutable;
 use DomainException;
 use MovesOSTests\TestCase;
+use Source\Controllers\Erp\Connect\CompanyFinanceScreens;
 use Source\Models\User;
+use Source\Support\Access;
 use Source\Services\CondominiumScope;
 use Source\Services\Erp\Banking\BankVault;
 use Source\Services\Erp\ManagementFees;
@@ -109,6 +111,76 @@ final class CompanyNfseIntegrationTest extends TestCase
         $this->expectException(DomainException::class);
         $this->expectExceptionMessage('Administrador global');
         $engine->save($this->admin, ['tax_regime' => 'simples']);
+    }
+
+    /** ADR 0811: Minha empresa › Emitir notas do mês (pedir as que faltam e enviar a fila) e a lista paginada. */
+    public function testMinhaEmpresaMonthAndNotesList(): void
+    {
+        $http = new class implements NfseHttp {
+            public int $calls = 0;
+            public function request(string $method, string $url, ?string $jsonBody, array $tls): array
+            {
+                $this->calls++;
+                return ['status' => 201, 'body' => (string)json_encode(['chaveAcesso' => str_repeat('7', 50),
+                    'nfseXmlGZipB64' => base64_encode((string)gzencode('<NFSe><infNFSe><nNFSe>31</nNFSe></infNFSe></NFSe>'))])];
+            }
+        };
+        $this->pdo->prepare("INSERT INTO erp_company_nfse (id, tax_regime, municipal_registration, certificate_secrets, certificate_expires_on) VALUES (1, 'simples', '12345', ?, '2027-12-01')
+            ON DUPLICATE KEY UPDATE tax_regime = VALUES(tax_regime), municipal_registration = VALUES(municipal_registration), certificate_secrets = VALUES(certificate_secrets), certificate_expires_on = VALUES(certificate_expires_on)")
+            ->execute([$this->vault->seal(['pfx' => base64_encode($this->pfx(self::CONNECT)), 'password' => 'senha-teste'], CompanyNfse::VAULT_CONTEXT)]);
+        $engine = new CompanyNfse($this->pdo, new NationalNfseClient($http), new DateTimeImmutable('2027-01-03 09:00:00'), $this->vault, self::CONNECT);
+        $permissions = ['erp.access', CompanyFinanceScreens::PERMISSION, CompanyFinanceScreens::MANAGE];
+        $global = $this->userWithRole('super_admin', [...$permissions, CondominiumScope::ALL_PERMISSION]);
+
+        $month = $engine->month('2027-01');
+        self::assertSame([1, 0, 1], [$month['contracts'], $month['requested'], $month['missing_total']], 'Só o contrato ativo conta.');
+        self::assertSame(['Residencial Belas Artes', true, 150000], [$month['missing'][0]['condominium_name'], $month['missing'][0]['has_cnpj'], $month['missing'][0]['amount_cents']]);
+
+        try {
+            $engine->requestMonthBy($this->userWithRole('manager', $permissions), '2027-01');
+            self::fail('Quem não alcança todos os condomínios pediu o mês inteiro.');
+        } catch (DomainException $e) {
+            self::assertStringContainsString('Administrador global', $e->getMessage());
+        }
+        self::assertSame(1, $engine->requestMonthBy($global, '2027-01'));
+        self::assertSame(0, $engine->requestMonthBy($global, '2027-01'), 'Clicar de novo não repete o pedido.');
+        $month = $engine->month('2027-01');
+        self::assertSame([1, 1, 0], [$month['requested'], $month['queued'], $month['missing_total']]);
+        self::assertSame('manual', (string)$this->pdo->query('SELECT origin FROM erp_nfse_requests')->fetchColumn());
+
+        self::assertSame(['issued' => 1, 'blocked' => 0, 'rejected' => 0, 'failed' => 0], $engine->issueMonth($global, '2027-01'));
+        self::assertSame(1, $http->calls);
+        self::assertSame([1, 0], [$engine->month('2027-01')['issued'], $engine->month('2027-01')['queued']]);
+
+        $issued = $engine->notes(['competence' => '2027-01', 'situation' => 'emitidas', 'search' => 'Belas']);
+        self::assertSame([1, 1, '31', 150000], [$issued['total'], $issued['pages'], $issued['data'][0]['nfse_number'], $issued['amount_cents']]);
+        self::assertSame(1, $engine->notes(['competence' => null, 'situation' => null, 'search' => '31'])['total'], 'Busca pelo número da nota.');
+        self::assertSame(0, $engine->notes(['competence' => null, 'situation' => 'abertas', 'search' => ''])['total']);
+        self::assertSame(0, $engine->notes(['competence' => '2027-02', 'situation' => null, 'search' => ''])['total']);
+        self::assertSame(1, $engine->notes(['competence' => null, 'situation' => null, 'search' => "' OR 1=1 --"], 9)['page'], 'Página fora do fim volta para a última; busca é parâmetro.');
+
+        $this->pdo->exec("UPDATE erp_settings SET value_json = 'false' WHERE setting_key = 'nfse.enabled'");
+        $this->expectException(DomainException::class);
+        $engine->requestMonthBy($global, '2027-02');
+    }
+
+    /** @param list<string> $permissions */
+    private function userWithRole(string $slug, array $permissions): User
+    {
+        $stmt = $this->pdo->prepare('SELECT 1 FROM access_roles WHERE slug = ?');
+        $stmt->execute([$slug]);
+        if (!$stmt->fetchColumn()) {
+            $this->pdo->prepare('INSERT INTO access_roles (name, slug, level) VALUES (?, ?, 50)')->execute([$slug, $slug]);
+        }
+        $id = $this->createUser(['level' => 2]);
+        $this->pdo->prepare('INSERT INTO access_user_roles (user_id, role_id) SELECT ?, id FROM access_roles WHERE slug = ?')->execute([$id, $slug]);
+        foreach ($permissions as $permission) {
+            $this->pdo->prepare("INSERT IGNORE INTO access_permissions (name, slug, group_name) VALUES (?, ?, 'ERP')")->execute([$permission, $permission]);
+            $this->pdo->prepare('INSERT IGNORE INTO access_role_permissions (role_id, permission_id) SELECT r.id, p.id FROM access_roles r JOIN access_permissions p ON p.slug = ? WHERE r.slug = ?')->execute([$permission, $slug]);
+        }
+        (new CondominiumScope($this->pdo))->grant($id, $this->condominium);
+        Access::clear();
+        return (new User())->findById($id);
     }
 
     private function pfx(string $cnpj): string

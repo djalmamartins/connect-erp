@@ -17,11 +17,11 @@ API: `GET /api/v1/management-fees`, `POST /api/v1/condominiums/{id}/management-f
 | Chave `nfse.enabled` (Configurações › Financeiro), desligada por padrão; desligada, nenhum pedido é aceito e o botão some | CONFIRMADO (pedido do proprietário, 14/11/2026) |
 | Pedido de nota só com contrato ativo e competência dentro do contrato; um pedido aberto por competência | CONFIRMADO |
 | Cancelar pedido não emitido, com motivo; libera a competência | CONFIRMADO |
-| Consultar exige `erp.management_fees.view`; gravar, pedir e cancelar exigem `erp.management_fees.manage` | CONFIRMADO |
+| Consultar exige `erp.management_fees.view`; gravar exige `erp.management_fees.manage` (pedir e cancelar pela tela passaram para Minha empresa; a API continua com `erp.management_fees.manage`) | CONFIRMADO |
 | Auditoria em toda gravação, sem dados pessoais | CONFIRMADO |
-| Envio da nota à NFS-e Nacional com o certificado A1 da Connect: Emitir agora, Tentar de novo, Conferir (DPS) e XML da nota (ADR 0808) | CONFIRMADO (pedido do proprietário, 09/12/2026) |
+| Envio da nota à NFS-e Nacional com o certificado A1 da Connect (ADR 0808). Desde a ERP 1.11.1 (ADR 0811) pedir, emitir, conferir, baixar e cancelar ficam em Minha empresa (CN-028 a CN-031); aqui a nota e o histórico são só leitura, com atalho para o Administrador global | CONFIRMADO (pedido do proprietário, 10/12/2026) |
 | Emissão automática todo mês, a partir do dia escolhido, para cada contrato ativo (cron diário `tools/nfse-administradora.php`) | CONFIRMADO |
-| Quadro "Nota fiscal da Connect" (inscrição municipal, regime, alíquotas, códigos, série, dia, certificado) só com `erp.company_finance.manage` | CONFIRMADO |
+| Dados fiscais e certificado da Connect saíram desta tela para Minha empresa › Dados fiscais (CN-031) e › Certificado digital (CN-030), ADR 0811 | CONFIRMADO (pedido do proprietário, 10/12/2026) |
 | Emissor Nacional obrigatório para ME/EPP do Simples desde 1º/11/2026 (Resolução CGSN 191/2026); Conselheiro Lafaiete aderiu | CONFIRMADO (fonte oficial) |
 | cTribNac 17.12.01, ISS do município do prestador, campos do Simples no leiaute | INFERIDO (confirmar na produção restrita e com o contador) |
 
