@@ -3241,7 +3241,7 @@ return [
         ],
     ],
     'CN-008' => [
-        'faz' => 'Cadastre o valor mensal que cada condomínio paga à Connect pela administração, acompanhe o total do mês e emita a nota fiscal (NFS-e Nacional) de cada um, na hora ou sozinha todo mês.',
+        'faz' => 'Cadastre o valor mensal que cada condomínio paga à Connect pela administração, acompanhe o total do mês e veja a situação da nota fiscal de cada um. As notas são emitidas em Minha empresa > Nota fiscal.',
         'artigo' => 'honorarios',
         'topicos' => [
             [
@@ -3249,24 +3249,8 @@ return [
                 'title' => 'Como cadastrar os honorários',
             ],
             [
-                'id' => 'por-que-a-nota-sai-pelo-emissor-nacional',
-                'title' => 'Por que a nota sai pelo Emissor Nacional',
-            ],
-            [
-                'id' => 'ligar-e-desligar-as-notas-fiscais',
-                'title' => 'Ligar e desligar as notas fiscais',
-            ],
-            [
-                'id' => 'dados-da-connect-e-certificado-administrador-global',
-                'title' => 'Dados da Connect e certificado (Administrador global)',
-            ],
-            [
-                'id' => 'como-emitir-a-nota-do-mes',
-                'title' => 'Como emitir a nota do mês',
-            ],
-            [
-                'id' => 'conferir-baixar-e-tentar-de-novo',
-                'title' => 'Conferir, baixar e tentar de novo',
+                'id' => 'a-nota-fiscal-da-connect',
+                'title' => 'A nota fiscal da Connect',
             ],
         ],
     ],
@@ -3701,6 +3685,50 @@ return [
             [
                 'id' => 'no-espelho-do-ponto',
                 'title' => 'No espelho do Ponto',
+            ],
+        ],
+    ],
+    'CN-028' => [
+        'faz' => 'Veja todas as notas da Connect para os condomínios, pelos honorários, 50 por página. Filtre por mês, situação ou condomínio, emita de novo a que não saiu, cancele um pedido e baixe o XML.',
+        'artigo' => 'nota-fiscal-da-connect',
+        'topicos' => [
+            [
+                'id' => 'filtrar-a-lista',
+                'title' => 'Filtrar a lista',
+            ],
+            [
+                'id' => 'o-que-fazer-com-cada-nota',
+                'title' => 'O que fazer com cada nota',
+            ],
+        ],
+    ],
+    'CN-029' => [
+        'faz' => 'Gere de uma vez as notas da Connect do mês: veja quais condomínios ainda não têm nota, peça todas as que faltam e envie a fila para a Receita, ou emita uma por uma.',
+        'artigo' => 'emitir-notas-do-mes',
+        'topicos' => [
+            [
+                'id' => 'como-emitir-as-notas-do-mes',
+                'title' => 'Como emitir as notas do mês',
+            ],
+        ],
+    ],
+    'CN-030' => [
+        'faz' => 'Envie o e-CNPJ A1 da Connect, que assina as notas fiscais dos honorários. Veja a validade e troque ou remova o certificado.',
+        'artigo' => 'certificado-digital-da-connect',
+        'topicos' => [
+            [
+                'id' => 'como-enviar-ou-trocar-o-certificado',
+                'title' => 'Como enviar ou trocar o certificado',
+            ],
+        ],
+    ],
+    'CN-031' => [
+        'faz' => 'Preencha a inscrição municipal, o regime tributário, as alíquotas e os códigos que vão em cada nota da Connect, e ligue a emissão sozinha todo mês.',
+        'artigo' => 'dados-fiscais-da-connect',
+        'topicos' => [
+            [
+                'id' => 'como-preencher',
+                'title' => 'Como preencher',
             ],
         ],
     ],

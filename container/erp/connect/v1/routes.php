@@ -190,19 +190,11 @@ foreach ($erpBases as $erpIndex => $erpBase) {
     $route->post("/operacional/agendamentos-pendentes/{id}/confirmar", "PendingReservations:confirm");
     $route->post("/operacional/agendamentos-pendentes/{id}/recusar", "PendingReservations:refuse");
 
-    // Honorários (CN-008, ADR 0402): contrato de administração por condomínio e pedido da nota (NFS-e), com CSRF.
+    // Honorários (CN-008, ADR 0402): contrato de administração por condomínio, com CSRF. As notas ficam em Minha empresa (ADR 0811).
     $route->get(\Source\Controllers\Erp\Connect\ManagementFeeScreens::ROUTE, "ManagementFeeScreens:index");
     // Unidades da imobiliária (CN-012, ADR 0684): só leitura para a imobiliária parceira.
     $route->get(\Source\Controllers\Erp\Connect\PartnerUnitScreens::ROUTE, "PartnerUnitScreens:index");
-    $route->post("/condominios/honorarios/pedidos/{id}/cancelar", "ManagementFeeScreens:cancel");
     $route->post("/condominios/honorarios/{id}", "ManagementFeeScreens:save");
-    $route->post("/condominios/honorarios/{id}/nota", "ManagementFeeScreens:request");
-    $route->post("/condominios/honorarios/pedidos/{id}/emitir", "ManagementFeeScreens:issue");
-    $route->get("/condominios/honorarios/pedidos/{id}/dps", "ManagementFeeScreens:dps");
-    $route->get("/condominios/honorarios/pedidos/{id}/xml", "ManagementFeeScreens:xml");
-    $route->post("/condominios/honorarios/connect/dados", "ManagementFeeScreens:saveCompany");
-    $route->post("/condominios/honorarios/connect/certificado", "ManagementFeeScreens:saveCompanyCertificate");
-    $route->post("/condominios/honorarios/connect/certificado/remover", "ManagementFeeScreens:removeCompanyCertificate");
 
     // Nota fiscal do condomínio (CN-024, ADR 0764): situação fiscal, 80%, certificado A1 e notas; CSRF e PRG.
     $route->get(\Source\Controllers\Erp\Connect\NfseScreens::ROUTE, "NfseScreens:index");
@@ -225,6 +217,25 @@ foreach ($erpBases as $erpIndex => $erpBase) {
     $route->get(\Source\Controllers\Erp\Connect\CompanyFinanceScreens::BILLS_ROUTE, "CompanyFinanceScreens:bills");
     $route->post(\Source\Controllers\Erp\Connect\CompanyFinanceScreens::BILLS_ROUTE, "CompanyFinanceScreens:saveBill");
     $route->post(\Source\Controllers\Erp\Connect\CompanyFinanceScreens::BILLS_ROUTE . "/{id}", "CompanyFinanceScreens:saveBill");
+
+    // Minha empresa › Nota fiscal da Connect (CN-028 a CN-031, ADR 0811): notas, emitir do mês, certificado e dados fiscais.
+    $cn = \Source\Controllers\Erp\Connect\CompanyNfseScreens::class;
+    $route->get($cn::NOTES_ROUTE, "CompanyNfseScreens:notes");
+    $route->get($cn::NOTES_ROUTE . "/p/{page}", "CompanyNfseScreens:notes");
+    $route->post($cn::NOTES_ROUTE . "/{id}/emitir", "CompanyNfseScreens:retry");
+    $route->post($cn::NOTES_ROUTE . "/{id}/cancelar", "CompanyNfseScreens:cancel");
+    $route->get($cn::NOTES_ROUTE . "/{id}/dps", "CompanyNfseScreens:dps");
+    $route->get($cn::NOTES_ROUTE . "/{id}/xml", "CompanyNfseScreens:xml");
+    $route->get($cn::ISSUE_ROUTE, "CompanyNfseScreens:issuePage");
+    $route->get($cn::ISSUE_ROUTE . "/p/{page}", "CompanyNfseScreens:issuePage");
+    $route->post($cn::ISSUE_ROUTE . "/pedir", "CompanyNfseScreens:requestMonth");
+    $route->post($cn::ISSUE_ROUTE . "/enviar", "CompanyNfseScreens:sendMonth");
+    $route->post($cn::ISSUE_ROUTE . "/{id}/emitir", "CompanyNfseScreens:issueOne");
+    $route->get($cn::CERT_ROUTE, "CompanyNfseScreens:certificate");
+    $route->post($cn::CERT_ROUTE, "CompanyNfseScreens:saveCertificate");
+    $route->post($cn::CERT_ROUTE . "/remover", "CompanyNfseScreens:removeCertificate");
+    $route->get($cn::DATA_ROUTE, "CompanyNfseScreens:fiscalData");
+    $route->post($cn::DATA_ROUTE, "CompanyNfseScreens:saveData");
 
     // App da portaria (CN-014, ADR 0696): aparelhos e porteiros do condomínio da barra superior, com CSRF e padrão PRG.
     $route->get(\Source\Controllers\Erp\Connect\GatehouseAppScreens::ROUTE, "GatehouseAppScreens:index");
