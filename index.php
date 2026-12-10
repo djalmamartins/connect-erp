@@ -17,8 +17,6 @@ use Source\Support\AppLogger;
 $logger = AppLogger::bootstrap();
 // Produção: http:// vai para https:// antes de abrir a sessão (ADR 0364).
 \Source\Support\HttpsRedirect::handle();
-// Produção: páginas em erp.<domínio> vão para www.<domínio>/erp, onde links, login e 2FA ficam no mesmo host (ADR 0813).
-\Source\Support\ErpHostRedirect::handle();
 $session = new Session();
 
 // Cabeçalhos de segurança de toda resposta (ADR 0355): sem moldura de outro site, nosniff, HSTS fora do lab.

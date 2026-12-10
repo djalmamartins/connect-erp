@@ -13,16 +13,16 @@ do pedido, por isso nunca apareceu. O smoke HTTP abria `/login` direto e passou.
 
 ## Decisão
 
-- Em produção o ERP abre em `www.<domínio>/erp` (mesmo host do site, do Studio e do 2FA; uma sessão só).
-- `Source\Support\ErpHostRedirect`: GET/HEAD em `erp.<domínio>` (exatamente o erp. do domínio do `CONF_URL_SSL`) fora
-  de `/api/` vão com 301 para `www.<domínio>/erp` + caminho. POST e a API continuam respondendo no host erp. (Talk e
-  integrações). No lab nada muda.
-- Primeira tentativa (links no próprio host erp.) descartada: o formulário de login usa `url()` e o POST ia para www.
-  (CORS), e o 2FA fica em www./studio.
-- Smoke HTTP confere o ERP em www./erp e o 301 do erp.
+- O endereço do ERP em produção é `erp.connectcondominios.com.br` (escolha do Djalma, 10/12).
+- `url()`: no host exatamente `erp.` + domínio do `CONF_URL_SSL` (sem www.), fora do lab, a base é `https://erp.<domínio>`,
+  como no lab (`erp.connect.lab` já usava o host do pedido). O host erp. responde todas as rotas (site, Studio, 2FA,
+  convite, app), então os links continuam abrindo. Outro host (Host forjado) usa a base de sempre: `erp_host_origin()`.
+- O smoke HTTP confere que o `/dashboard` sem login manda para o login no próprio erp.
+- Tentativa descartada no mesmo PR: só o `erp_url()` no host erp. (o formulário de login usa `url()` e o POST ia para
+  www., com erro de CORS) e depois mandar erp. para www./erp (o Djalma quer o endereço erp.).
 - `VERSION_ERP = "1.11.3"`, migration `20261210_1920`.
 
 ## Consequências
 
-- Turnstile: a chave precisa estar liberada para o domínio na Cloudflare (o 400 de 10/12 desligou o Turnstile no .env
-  até conferir os hostnames).
+- Turnstile: a chave precisa estar liberada para o domínio na Cloudflare (Hostnames do widget); em 10/12 dava 400.
+- E-mail enviado dentro de um pedido no ERP (convite) leva o link erp.<domínio>/convite, que funciona.
