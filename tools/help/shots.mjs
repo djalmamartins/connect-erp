@@ -127,14 +127,24 @@ await page.fill('input[name=email]', process.env.HELP_USER);
 await page.fill('input[name=password]', process.env.HELP_PASSWORD);
 // O formulário de entrada recusa envio em menos de 1,5 s (HumanCheck::MIN_SECONDS, ADR 0799).
 await page.waitForTimeout(1700);
-await Promise.all([page.waitForLoadState('networkidle'), page.click('button[type=submit]')]);
-await page.waitForTimeout(1200);
-if (/2fa/.test(page.url())) {
+// 10/12/2026: a entrada demora mais que 1,2 s no Mac (a senha é conferida com hash lento e o botão fica em
+// "Entrando..."), e o networkidle já valia antes do clique. O script olhava a URL cedo demais, ainda em /login, e
+// parava com "Não entrou no ERP" com a senha certa. Agora espera sair da tela de entrada (até 30 s).
+const leftLogin = (url) => !/\/login\/?$/.test(new URL(url).pathname);
+const waitLeave = () => page.waitForURL(leftLogin, { timeout: 30000 }).catch(() => {});
+await page.click('button[type=submit]');
+await waitLeave();
+if (/\/login\/2fa/.test(page.url())) {
   if (!process.env.HELP_TOTP_SECRET) throw new Error('A conta pede 2FA: defina HELP_TOTP_SECRET.');
   await page.fill('input[name=code]', totp(process.env.HELP_TOTP_SECRET));
-  await Promise.all([page.waitForLoadState('networkidle'), page.click('button[type=submit]')]);
+  await page.click('button[type=submit]');
+  await page.waitForURL((url) => !/\/login(\/2fa)?\/?$/.test(new URL(url).pathname), { timeout: 30000 }).catch(() => {});
 }
-if (/login/.test(page.url())) throw new Error('Não entrou no ERP: confira HELP_USER e HELP_PASSWORD.');
+await page.waitForLoadState('networkidle').catch(() => {});
+if (/\/login(\/2fa)?\/?$/.test(new URL(page.url()).pathname)) {
+  const said = (await page.locator('[role=alert], .erp-alert, .auth-alert').allInnerTexts().catch(() => [])).join(' ').replace(/\s+/g, ' ').trim();
+  throw new Error('Não entrou no ERP' + (said ? ` (a tela disse: "${said}")` : '') + ': confira HELP_USER e HELP_PASSWORD.');
+}
 
 // --inventario: lê cada página do menu e grava os rótulos reais (título, texto de apoio, botões,
 // filtros, colunas e campos) em tools/help/.inventario.json. O `php tools/help.php scaffold
