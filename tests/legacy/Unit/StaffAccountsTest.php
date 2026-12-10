@@ -162,6 +162,16 @@ final class StaffAccountsTest extends TestCase
         $this->expectScopeError(fn () => $service->create($this->user(3), ['first_name' => 'X', 'last_name' => 'Y', 'email' => 'w@x.test', 'document' => '98765432100', 'role' => 'attendant', 'condominium_ids' => [1]]));
     }
 
+    public function testGlobalAdminSeesDataOfProtectedAccount(): void
+    {
+        // 10/12/2026: conta de Admin global criada no Studio aparecia no ERP só com nome e e-mail (ADR 0818).
+        $this->pdo->exec("UPDATE users SET document = '12345678909', phone_cell = '31971472258' WHERE id = 5");
+        $detail = $this->service()->detail($this->user(2), 5);
+        self::assertSame([false, true, 'Administrador global', '12345678909', '31971472258'],
+            [$detail['manageable'], $detail['show_personal'], $detail['role_name'], $detail['document'], $detail['phone_cell']]);
+        self::assertFalse($this->service()->detail($this->user(3), 4)['show_personal'], 'A gerente não tem acesso global.');
+    }
+
     public function testUpdateProfileRoleAndCondominiums(): void
     {
         $service = $this->service();
