@@ -298,7 +298,9 @@ final class StaffAccounts
             'photo' => \Source\Support\Avatar::url($userId),
             'address' => $this->addressOf($userId),
             'document' => (string)$u['document'], 'phone_cell' => (string)($u['phone_cell'] ?? ''), 'phone_cell_whatsapp' => (bool)($u['phone_cell_whatsapp'] ?? false),
-            'role' => $role['slug'],
+            'role' => $role['slug'], 'role_name' => $this->roleName($role['slug']),
+            // Quem acessa todos os condomínios (Admin global) vê os dados de quem não pode editar, sem editar (ADR 0818).
+            'show_personal' => $this->scope->hasGlobalAccess($admin),
             'manageable' => ErpAccess::canManage($this->roleOf((int)$admin->id), $role, $userId === (int)$admin->id),
             'condominiums' => array_map('intval', $condos->fetchAll(PDO::FETCH_COLUMN)),
             'access' => $this->accessRows($userId, $role['slug']),
@@ -717,6 +719,16 @@ final class StaffAccounts
         if (!ErpAccess::canManage($this->roleOf((int)$admin->id), $this->roleOf($userId), $userId === (int)$admin->id)) {
             throw new RegistryForbidden();
         }
+    }
+
+    private function roleName(?string $slug): string
+    {
+        if ($slug === null) {
+            return '';
+        }
+        $stmt = $this->pdo->prepare('SELECT name FROM access_roles WHERE slug = :s');
+        $stmt->execute(['s' => $slug]);
+        return (string)($stmt->fetchColumn() ?: '');
     }
 
     /** @return array{slug:?string, level:int} */
