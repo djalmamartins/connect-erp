@@ -150,6 +150,9 @@ final class PdfAnnexPages
     /** @param list<string> $command */
     private static function run(array $command): bool
     {
+        if (!function_exists('proc_open')) {
+            return false;
+        }
         $process = @proc_open($command, [0 => ['file', '/dev/null', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes);
         if (!is_resource($process)) {
             return false;

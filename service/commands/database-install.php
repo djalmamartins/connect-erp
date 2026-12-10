@@ -45,6 +45,13 @@ foreach ($report['legacy_skipped'] as $line) {
 }
 echo $report['settings'] ? "Configuração inicial criada (ajuste em Studio > Configurações).\n" : "Configuração já existia.\n";
 
+// A Hostinger desliga passthru/exec (10/12, ADR 0815): sem ele, mostra os dois comandos que faltam em vez de parar sem aviso.
+if (!function_exists('passthru')) {
+    echo "\nEsta hospedagem não deixa um comando chamar outro. Para terminar, rode:\n";
+    echo "  php service/commands/database-migrate.php apply\n  php tools/help.php sync\n";
+    echo "e depois php tools/hosting/criar-admin.php --email=... --nome=... --sobrenome=... --cpf=...\n";
+    exit(0);
+}
 passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($root . '/service/commands/database-migrate.php') . ' apply', $code);
 if ($code !== 0) {
     exit($code);

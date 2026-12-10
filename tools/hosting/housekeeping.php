@@ -61,7 +61,8 @@ if (!$dryRun) {
 }
 
 $usedKb = null;
-$du = trim((string)@shell_exec('du -sk ' . escapeshellarg($root) . ' 2>/dev/null'));
+// A Hostinger desliga shell_exec/exec/passthru (10/12, ADR 0815): sem ele, a medida do disco fica de fora.
+$du = !function_exists('shell_exec') ? '' : trim((string)@shell_exec('du -sk ' . escapeshellarg($root) . ' 2>/dev/null'));
 if (preg_match('/^(\d+)/', $du, $m)) {
     $usedKb = (int)$m[1];
     if (!$dryRun) {

@@ -77,11 +77,11 @@ try {
             $secret = getenv('BANK_CLIENT_SECRET') ?: '';
             if ($secret === '') {
                 fwrite(STDOUT, ($noCertificate ? 'access token do sandbox' : 'client_secret') . ' (não aparece na tela): ');
-                if (DIRECTORY_SEPARATOR === '/') {
+                if (DIRECTORY_SEPARATOR === '/' && function_exists('shell_exec')) {
                     shell_exec('stty -echo');
                 }
                 $secret = trim((string)fgets(STDIN));
-                if (DIRECTORY_SEPARATOR === '/') {
+                if (DIRECTORY_SEPARATOR === '/' && function_exists('shell_exec')) {
                     shell_exec('stty echo');
                 }
                 fwrite(STDOUT, PHP_EOL);
