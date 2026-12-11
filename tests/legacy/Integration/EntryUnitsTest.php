@@ -69,7 +69,7 @@ final class EntryUnitsTest extends TestCase
         self::assertSame(0, (int)$this->pdo->query('SELECT COUNT(*) FROM erp_entries')->fetchColumn(), 'Tudo ou nada: a unidade de outro condomínio desfaz a primeira.');
     }
 
-    /** ADR 0832: janela "Selecionar unidades" (sem unidade principal, a primeira marcada vira ela) e as linhas da janela. */
+    /** ADR 0833: janela "Selecionar unidades" (sem unidade principal, a primeira marcada vira ela) e as linhas da janela. */
     public function testPickerWindowPromotesFirstAndListsOccupants(): void
     {
         [$u01, $u303, $u404] = [$this->unit($this->alpha, '01'), $this->unit($this->alpha, '303'), $this->unit($this->alpha, '404')];

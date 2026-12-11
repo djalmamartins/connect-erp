@@ -10,7 +10,7 @@ use Source\Services\Erp\EntryAttachments;
 
 $accept = '.pdf,.jpg,.jpeg,.png,.webp,.xml';
 ?>
-<?php // ADR 0832 (pedido do Djalma, 11/12/2026): os dois campos lado a lado, compactos; um embaixo do outro em tela estreita. ?>
+<?php // ADR 0833 (pedido do Djalma, 11/12/2026): os dois campos lado a lado, compactos; um embaixo do outro em tela estreita. ?>
 <fieldset class="erp-fieldset erp-col-12 erp-entry-files" id="f-entry-files">
     <legend>Conta e comprovante <span class="erp-entry-files__optional">opcionais</span></legend>
     <?php if ($hadErrors): ?><p class="erp-field__hint"><strong>Se você tinha escolhido arquivos, escolha de novo:</strong> o navegador não guarda o arquivo quando o formulário volta com erro.</p><?php endif; ?>

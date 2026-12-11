@@ -38,7 +38,7 @@ $this->insert('components/layout/page-head', [
         <div class="erp-form__grid">
             <?php foreach ($definition['fields'] as $name => $field) {
                 if ($name === 'unit_id' && ($entryUnits ?? false) === true) {
-                    // ADR 0832: no lançamento novo a unidade sai da janela "Selecionar unidades" (uma, várias ou todas).
+                    // ADR 0833: no lançamento novo a unidade sai da janela "Selecionar unidades" (uma, várias ou todas).
                     $this->insert('components/forms/entry-units', ['field' => $field, 'rows' => $entryUnitRows ?? [], 'values' => $values,
                         'error' => $errors['unit_id'] ?? null, 'extraError' => $errors['extra_unit_ids'] ?? null]);
                     continue;
