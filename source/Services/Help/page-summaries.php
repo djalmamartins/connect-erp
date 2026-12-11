@@ -2501,7 +2501,7 @@ return [
         ],
     ],
     'AP-137' => [
-        'faz' => 'Mostra as unidades com conta vencida. O aviso de atraso por e-mail agora é automático: sai com 10, 15, 30, 45 e 60 dias de atraso, só para quem autorizou cobrança por e-mail, e cada boleto é avisado uma vez em cada marco.',
+        'faz' => 'Mostra as unidades com conta vencida. O aviso de atraso por e-mail agora é automático: sai com 5, 15, 30, 45 e 60 dias de atraso, só para quem autorizou cobrança por e-mail, e cada boleto é avisado uma vez em cada marco.',
         'artigo' => 'cobranca',
         'topicos' => [
             [
@@ -3179,7 +3179,7 @@ return [
         ],
     ],
     'CN-005' => [
-        'faz' => 'Os avisos que o ERP manda por e-mail ao morador: boleto no dia do vencimento, atraso com 10, 15, 30, 45 e 60 dias, prestação de contas e convite. Cada aviso tenta até 5 vezes; o que falhou pode ser reenviado daqui.',
+        'faz' => 'Os avisos que o ERP manda por e-mail ao morador: boleto no dia do vencimento, atraso com 5, 15, 30, 45 e 60 dias, prestação de contas e convite. Cada aviso tenta até 5 vezes; o que falhou pode ser reenviado daqui.',
         'artigo' => 'fila-de-avisos',
         'topicos' => [
             [
@@ -3541,7 +3541,7 @@ return [
         ],
     ],
     'CN-022' => [
-        'faz' => 'Os avisos de atraso que o sistema mandou sozinho ao morador com 10, 15, 30, 45 e 60 dias: a unidade, a conta, os dias de atraso e para quem foi.',
+        'faz' => 'Os avisos de atraso que o sistema mandou sozinho ao morador com 5, 15, 30, 45 e 60 dias: a unidade, a conta, os dias de atraso e para quem foi.',
         'artigo' => 'avisos-de-atraso-enviados',
         'topicos' => [
             [

@@ -28,7 +28,7 @@ $minSend = date('Y-m-d\TH:i');
 $maxSend = date('Y-m-d\TH:i', strtotime('+' . Announcements::MAX_SCHEDULE_DAYS . ' days'));
 $leads = [
     'AP-111' => 'Comunicado para as unidades do condomínio. Aparece no app e no portal do morador; por e-mail, só quando marcado.',
-    'AP-137' => 'Unidades com conta vencida. O aviso de atraso por e-mail sai sozinho, com 10, 15, 30, 45 e 60 dias, para quem autorizou a cobrança por e-mail.',
+    'AP-137' => 'Unidades com conta vencida. O aviso de atraso por e-mail sai sozinho, com 5, 15, 30, 45 e 60 dias, para quem autorizou a cobrança por e-mail.',
     'AP-138' => 'Comunicados e avisos de cobrança que ainda vão sair. Cancelar para o que ainda não saiu.',
 ];
 $sendWhen = static function (string $prefix) use ($minSend, $maxSend): string {
@@ -82,7 +82,7 @@ $this->insert('components/layout/page-head', [
         <div class="erp-alert" role="note" data-comm-delivery-notice><?= $icon('info') ?><div><strong><?= $this->e($commNotice) ?></strong><a href="<?= $this->e(erp_url('/configuracoes/fila-de-avisos')) ?>">Ver na Fila de avisos</a></div></div>
     <?php endif; ?>
     <?php if ($general || $collection): ?>
-        <div class="erp-alert" role="note" data-resident-email-policy><?= $icon('info') ?><div><strong><?= $this->e($general ? Announcements::EMAIL_OFF_NOTICE : Announcements::COLLECTION_DISABLED) ?></strong>O morador só recebe por e-mail: o boleto no dia do vencimento, o aviso de atraso com 10, 15, 30, 45 e 60 dias, a prestação de contas do mês (dias 5 a 10), o convite de cadastro e a recuperação de senha.</div></div>
+        <div class="erp-alert" role="note" data-resident-email-policy><?= $icon('info') ?><div><strong><?= $this->e($general ? Announcements::EMAIL_OFF_NOTICE : Announcements::COLLECTION_DISABLED) ?></strong>O morador só recebe por e-mail: o boleto no dia do vencimento, o aviso de atraso com 5, 15, 30, 45 e 60 dias, a prestação de contas do mês (dias 5 a 10), o convite de cadastro e a recuperação de senha.</div></div>
     <?php endif; ?>
     <?php if ($commError !== null): ?>
         <div class="erp-alert erp-alert--warning" role="alert"><?= $icon('alert') ?><div><strong><?= $this->e($commError) ?></strong><a href="<?= $this->e($route) ?>">Voltar à lista</a></div></div>
@@ -218,7 +218,7 @@ $this->insert('components/layout/page-head', [
                                 <td><?php if ($reminded): ?><span class="erp-badge erp-badge--plain">Avisada nos últimos <?= Announcements::COLLECTION_COOLDOWN_DAYS ?> dias</span><?php elseif ($billing === 0): ?><span class="erp-badge erp-badge--warning">Ninguém recebe cobrança por e-mail</span><?php elseif ($billing !== null): ?><span class="erp-badge erp-badge--success"><?= $billing ?> pessoa(s)</span><?php else: ?><span class="erp-muted">—</span><?php endif; ?></td>
                             </tr><?php endforeach; ?></tbody>
                         </table></div>
-                        <p class="erp-field__hint">O aviso de atraso por e-mail é automático (10, 15, 30, 45 e 60 dias). Para falar com a unidade, use o Atendimento de cobrança.</p>
+                        <p class="erp-field__hint">O aviso de atraso por e-mail é automático (5, 15, 30, 45 e 60 dias). Para falar com a unidade, use o Atendimento de cobrança.</p>
                     </form>
                 <?php endif; ?>
             </section>

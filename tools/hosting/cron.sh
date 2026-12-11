@@ -73,7 +73,7 @@ case "$group" in
     dia)
         # Avisos do checklist de chegada e lembretes do atendimento de cobrança (ADR 0315); PDFs de vistoria já
         # enviados por e-mail (ADR 0335); faxina dos logs e medida do disco (ADR 0336). Boleto que vence hoje e atraso
-        # com 10, 15, 30, 45 e 60 dias para o morador (ADR 0601). Alerta dos 80% e do certificado da nota fiscal (ADR 0764). Tarefas atrasadas do Meu Dia no sininho (ADR 0658), depois de criar as das tarefas que se repetem (ADR 0689).
+        # com 5, 15, 30, 45 e 60 dias para o morador, por e-mail e no app (ADR 0601, ADR 0825). Alerta dos 80% e do certificado da nota fiscal (ADR 0764). Tarefas atrasadas do Meu Dia no sininho (ADR 0658), depois de criar as das tarefas que se repetem (ADR 0689).
         jobs=("$php_bin service/jobs/onboarding-alerts.php" "$php_bin tools/collection-reminders.php" "$php_bin tools/resident-charge-emails.php" "$php_bin tools/inspection-tickets.php" "$php_bin tools/my-day-recurrences.php" "$php_bin tools/recurring-entries.php" "$php_bin tools/my-day-alerts.php" "$php_bin tools/inspection-reports-cleanup.php" "$php_bin tools/gatehouse-retention.php" "$php_bin tools/nfse-condominios.php alertas" "$php_bin tools/nfse-administradora.php 100" "$php_bin tools/hosting/housekeeping.php")
         ;;
     backup)

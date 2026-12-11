@@ -1,7 +1,7 @@
 ---
 codigo: AP-137
 titulo: Unidades em atraso e aviso automático de cobrança
-resumo: Mostra as unidades com conta vencida. O aviso de atraso por e-mail agora é automático: sai com 10, 15, 30, 45 e 60 dias de atraso, só para quem autorizou cobrança por e-mail, e cada boleto é avisado uma vez em cada marco.
+resumo: Mostra as unidades com conta vencida. O aviso de atraso por e-mail agora é automático: sai com 5, 15, 30, 45 e 60 dias de atraso, só para quem autorizou cobrança por e-mail, e cada boleto é avisado uma vez em cada marco.
 categoria: comunicacao
 rota: /comunicacao/cobranca
 menu: Comunicação > Mala direta > Cobrança
@@ -12,7 +12,7 @@ palavras: cobrança, comunicação, AP-137
 rascunho: nao
 ---
 
-Mostra as unidades com conta vencida. O aviso de atraso por e-mail agora é automático: sai com 10, 15, 30, 45 e 60 dias de atraso, só para quem autorizou cobrança por e-mail, e cada boleto é avisado uma vez em cada marco.
+Mostra as unidades com conta vencida. O aviso de atraso por e-mail agora é automático: sai com 5, 15, 30, 45 e 60 dias de atraso, só para quem autorizou cobrança por e-mail, e cada boleto é avisado uma vez em cada marco.
 
 ## Onde fica
 
@@ -32,9 +32,13 @@ legenda: Tela Cobrança
 O morador recebe por e-mail só o que a Connect decidiu (ADR 0601):
 
 - o boleto **no dia do vencimento**, avisando que vence hoje;
-- o **aviso de atraso com 10, 15, 30, 45 e 60 dias**;
+- o **aviso de atraso com 5, 15, 30, 45 e 60 dias**;
 - a **prestação de contas do mês**, entre os dias 5 e 10;
 - o **convite de cadastro** e a **recuperação de senha**, quando ele pede.
+
+O boleto disponível, o "vence hoje" e os avisos de atraso também aparecem no **aplicativo do morador**, no sininho e
+como notificação no celular, para quem tem conta no app ([Boletos no app](artigo:boletos-no-app-do-morador)). Antes do
+vencimento não sai lembrete.
 
 O aviso de cobrança manual desta tela foi desligado. Os avisos de boleto saem sozinhos, uma vez por dia de manhã, e
 cada boleto é avisado uma única vez em cada marco. Boleto pago deixa de ser avisado. Só recebe quem autorizou a

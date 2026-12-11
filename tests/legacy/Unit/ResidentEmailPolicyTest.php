@@ -36,12 +36,13 @@ final class ResidentEmailPolicyTest extends TestCase
 
     public function testOverdueMilestones(): void
     {
-        $expected = [0 => null, 9 => null, 10 => 10, 13 => 10, 14 => null, 15 => 15, 18 => 15, 19 => null, 29 => null, 30 => 30, 33 => 30, 34 => null,
+        // Primeiro aviso com 5 dias (ADR 0825, Djalma 11/12/2026; era 10).
+        $expected = [0 => null, 4 => null, 5 => 5, 8 => 5, 9 => null, 10 => null, 14 => null, 15 => 15, 18 => 15, 19 => null, 29 => null, 30 => 30, 33 => 30, 34 => null,
             45 => 45, 48 => 45, 49 => null, 60 => 60, 63 => 60, 64 => null, 90 => null, 365 => null];
         foreach ($expected as $days => $milestone) {
             self::assertSame($milestone, Policy::overdueMilestone($days), "{$days} dias");
         }
-        self::assertSame([10, 15, 30, 45, 60], Policy::MILESTONES);
+        self::assertSame([5, 15, 30, 45, 60], Policy::MILESTONES);
     }
 
     public function testAccountabilityWaitsForTheFifth(): void
