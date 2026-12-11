@@ -184,7 +184,11 @@ final class TalkStaffLoginTest extends TestCase
     {
         self::assertSame('https://talk.connect.com.br', \Source\Services\Erp\ErpSettings::normalize('talk.url', ' https://Talk.Connect.com.br/ '));
         self::assertSame('', \Source\Services\Erp\ErpSettings::normalize('talk.url', ''));
-        foreach (['ftp://x.y', 'https://x.y/caminho', 'javascript:alert(1)'] as $bad) {
+        // ADR 0822: colado do navegador, sem https:// ou com caminho, guarda só a origem.
+        self::assertSame('https://talk.connect.com.br', \Source\Services\Erp\ErpSettings::normalize('talk.url', 'talk.connect.com.br'));
+        self::assertSame('https://talk.connect.com.br', \Source\Services\Erp\ErpSettings::normalize('talk.url', 'https://talk.connect.com.br/login?x=1#a'));
+        self::assertSame('http://10.0.0.5:8080', \Source\Services\Erp\ErpSettings::normalize('talk.url', 'http://10.0.0.5:8080/'));
+        foreach (['ftp://x.y', 'https://u:p@x.y', 'javascript:alert(1)', 'https://', 'talk connect'] as $bad) {
             try {
                 \Source\Services\Erp\ErpSettings::normalize('talk.url', $bad);
                 self::fail($bad);

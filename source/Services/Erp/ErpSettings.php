@@ -128,11 +128,16 @@ final class ErpSettings
                 $text = is_string($value) ? trim($value) : '';
                 return $text === '' || filter_var($text, FILTER_VALIDATE_EMAIL) ? mb_strtolower($text) : throw $fail();
             case 'url':
-                // Só origem http(s), sem usuário, caminho ou consulta (Environments::talkOrigin); vazio = volta ao .env.
-                $text = is_string($value) ? rtrim(trim($value), '/') : '';
+                // Só origem http(s), sem usuário (Environments::talkOrigin); vazio = volta ao .env. ADR 0822: aceita o
+                // endereço sem https:// (vira https) e com caminho, consulta ou # no fim (ficam fora), como se cola do navegador.
+                $text = is_string($value) ? trim($value) : '';
                 if ($text === '') {
                     return '';
                 }
+                if (preg_match('#^[a-z][a-z0-9+.-]*://#i', $text) !== 1) {
+                    $text = 'https://' . ltrim($text, '/');
+                }
+                $text = (string)preg_replace('#^([a-z][a-z0-9+.-]*://[^/?\#]*).*$#is', '$1', $text);
                 $origin = \Source\Services\Environments::talkOrigin($text);
                 return $origin === null || mb_strlen($text) > ($spec['max'] ?? 200) ? throw $fail() : $origin['scheme'] . '://' . $origin['host'];
             case 'textarea':
