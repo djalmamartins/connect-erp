@@ -2,7 +2,7 @@
 
 - Status: Aceito
 - Data: 11/12/2026
-- ERP: 1.11.15 (0825 a 0827 e 1.11.12 a 1.11.14 estão em branches abertos)
+- ERP: 1.11.18 (1.11.12 a 1.11.17 foram de outras entregas do mesmo dia)
 - Relacionadas: 0735 (comunicado, edital e ata em papel timbrado), 0754 (papel timbrado), 0764 (A1 do condomínio para a
   NFS-e), 0808/0811 (A1 da Connect para a NFS-e), 0780 (prazos da assembleia), 0826 (lista de presença)
 
