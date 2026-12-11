@@ -137,7 +137,7 @@ const VERSION_SAC = "1.6.0";
 const VERSION_LEITURAS = "1.4.0";
 const VERSION_PORTARIA = "1.2.0";
 const VERSION_PONTO = "1.2.0";
-const VERSION_WEBMAIL = "1.0.0";
+const VERSION_WEBMAIL = "1.1.0";
 const VERSION_TALK = "1.9.0";
 
 

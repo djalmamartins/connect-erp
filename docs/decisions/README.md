@@ -608,3 +608,4 @@ referências. Este arquivo é o índice único das duas (issue #9).
 | [0817](../Organic%20Code/decisions/0817-staff-list-without-condominiums.md) | ERP › Usuários do sistema sem nenhum condomínio: a lista mostra a equipe e o Admin global cria a conta sem marcar condomínio; ERP 1.11.5 | Aceito |
 | [0818](../Organic%20Code/decisions/0818-staff-detail-read-only-for-global-admin.md) | Ficha da equipe no ERP: Admin global vê CPF, celular, nascimento, endereço e papel de quem não edita, só leitura; ERP 1.11.6 | Aceito |
 | [0819](../Organic%20Code/decisions/0819-staff-welcome-for-global-admin.md) | Enviar boas-vindas na lista e na ficha da equipe; Admin global envia também para outro Admin global; ERP 1.11.7 | Aceito |
+| [0820](../Organic%20Code/decisions/0820-webmail-light-without-2fa.md) | Webmail claro (verde só no selecionado, botões com respiro, fonte Inter) e sem verificação em duas etapas; Webmail 1.1.0 | Aceito |
