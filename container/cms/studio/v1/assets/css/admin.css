@@ -11203,3 +11203,19 @@ html[data-theme="dark"] .studio-v2[data-environment="helpdesk"] .studio-system-p
     .connect-login__card header img, .connect-login__note { display: none }
     .connect-login__back { display: none }
 }
+
+/* Biblioteca de mídia com miniaturas na metade do tamanho e 50 por página (pedido de 11/12/2026, ADR 0821). */
+.studio-media-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 8px }
+.studio-media-grid .studio-media-open > span { padding: 6px 7px }
+.studio-media-grid .studio-media-open strong { font-size: .7em }
+.studio-media-grid .studio-media-open small { margin-top: 2px; font-size: .6em }
+.studio-media-grid .studio-media-usage { right: 4px; top: 4px; padding: 2px 5px; font-size: .55em }
+.studio-media-grid .studio-media-check { left: 4px; top: 4px }
+.studio-media-grid .studio-media-check span { width: 20px; height: 20px }
+.studio-media-grid .studio-media-check ion-icon { font-size: 13px }
+.studio-library-grid { grid-template-columns: repeat(10, minmax(0, 1fr)) }
+.studio-library-pages { display: flex; align-items: center; gap: 8px }
+.studio-library-pages button { padding: 6px 10px; border: 1px solid var(--studio-border); border-radius: 6px; background: #fff; cursor: pointer }
+.studio-library-pages button:disabled { opacity: .45; cursor: default }
+@media (max-width: 1180px) { .studio-media-grid, .studio-library-grid { grid-template-columns: repeat(8, minmax(0, 1fr)) } }
+@media (max-width: 760px) { .studio-media-grid, .studio-library-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) } }

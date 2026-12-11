@@ -889,7 +889,7 @@ class Studio extends Controller
         $page = max(1, (int)($data["page"] ?? 1));
         $filterQuery = http_build_query(array_filter(["q" => $search, "type" => $type, "orientation" => $orientation, "usage" => $usageFilter, "sort" => $sort !== "newest" ? $sort : "", "period" => $period !== "all" ? $period : "", "date_from" => !empty($_GET["date_from"]) ? $dateFrom : "", "date_to" => !empty($_GET["date_to"]) ? $dateTo : ""], static fn($value) => $value !== "" && $value !== null));
         $pager = new Pager(url("/studio/media/p/") . "page" . ($filterQuery ? "?{$filterQuery}" : ""), "Página", ["Página anterior", "‹"], ["Próxima página", "›"]);
-        $pager->pager($total, 25, $page, 2);
+        $pager->pager($total, 50, $page, 2);   // miniaturas menores: 50 por página (ADR 0821)
         $visibleFiles = array_slice($files, $pager->offset(), $pager->limit());
         foreach ($visibleFiles as &$visibleFile) {
             if (!isset($visibleFile["usage"])) {
@@ -928,7 +928,8 @@ class Studio extends Controller
             }
             usort($files, fn($a, $b) => $b["time"] <=> $a["time"]);
         }
-        echo json_encode(["images" => array_slice($files, 0, 120)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        // Todas as imagens; a janela pagina de 60 em 60 (ADR 0821). Antes só as 120 mais novas apareciam.
+        echo json_encode(["images" => $files], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
     /**
