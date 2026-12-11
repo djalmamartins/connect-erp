@@ -4818,7 +4818,7 @@
     });
   });
 
-  /* Unidades do lançamento novo (ADR 0313; janela "Selecionar unidades" do ADR 0826). O campo mostra o resumo e abre
+  /* Unidades do lançamento novo (ADR 0313; janela "Selecionar unidades" do ADR 0829). O campo mostra o resumo e abre
      a janela; lá ficam só as unidades do condomínio escolhido, com busca e "Selecionar todas" (vale para as que a busca
      mostra). Confirmar grava a primeira em unit_id e as outras em extra_unit_ids[]; Cancelar ou Esc desfaz as marcações.
      Com duas ou mais aparece "Forma de divisão". O servidor confere tudo de novo. */

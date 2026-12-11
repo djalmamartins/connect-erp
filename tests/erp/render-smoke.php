@@ -2056,7 +2056,7 @@ $tariffHtml = $render('pages/registry/form', $layoutData->invoke($panel, $user, 
 $assert(str_contains($tariffHtml, 'data-erp-kg-converter') && str_contains($tariffHtml, 'id="kg-converter"') && str_contains($tariffHtml, 'data-kg-apply'), 'AP-043: conversor de kg para m³ do gás no formulário de Tarifas (ADR 0787)');
 $assert(str_contains($tariffHtml, 'name="band"'), 'AP-043: faixa pronta (Tarifa fixa, 0 a 5...) no formulário de Tarifas (ADR 0787)');
 
-// Várias unidades num lançamento (ADR 0313), pela janela "Selecionar unidades" (ADR 0826): só ao criar, com as unidades do escopo,
+// Várias unidades num lançamento (ADR 0313), pela janela "Selecionar unidades" (ADR 0829): só ao criar, com as unidades do escopo,
 // bloco e proprietário/inquilino, o resumo no campo, os campos escondidos e a forma de divisão.
 $entryUnitRows = [['id' => 5, 'condominium_id' => 1, 'label' => '01', 'block' => 'A', 'owner' => 'Maria <Dona>', 'tenant' => ''],
     ['id' => 6, 'condominium_id' => 1, 'label' => '<303>', 'block' => '', 'owner' => '', 'tenant' => 'João']];
