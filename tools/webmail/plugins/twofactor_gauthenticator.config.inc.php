@@ -3,6 +3,7 @@
 /*
  * Verificação em duas etapas do webmail da Connect (ADR 0720), plugin twofactor_gauthenticator.
  * O instalar.sh copia este arquivo para plugins/twofactor_gauthenticator/config.inc.php.
+ * DESLIGADO desde 10/12/2026 (ADR 0820): o plugin não está em $config['plugins']. Este arquivo só vale se religar.
  *
  * - Obrigatória para todos: no primeiro acesso a pessoa cadastra o app autenticador (Google
  *   Authenticator, Microsoft Authenticator, 1Password...) antes de abrir a caixa.

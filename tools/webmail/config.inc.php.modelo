@@ -73,7 +73,9 @@ $config['max_message_size'] = '25M';
 
 // Complementos: agenda (Kolab, guardada no banco), arquivar, marcar spam, baixar anexos em zip,
 // e aviso de e-mail novo. A sessão termina sozinha após 30 minutos parada (session_lifetime).
-$config['plugins'] = ['archive', 'zipdownload', 'markasjunk', 'newmail_notifier', 'calendar', 'twofactor_gauthenticator'];
+// Sem verificação em duas etapas desde 10/12/2026 (pedido do Djalma, ADR 0820): entra só com usuário e senha,
+// com o limite de tentativas (login_rate_limit) ligado.
+$config['plugins'] = ['archive', 'zipdownload', 'markasjunk', 'newmail_notifier', 'calendar'];
 $config['archive_mbox'] = 'Archive';
 
 // Agenda guardada no banco do webmail (a Hostinger não oferece CalDAV).

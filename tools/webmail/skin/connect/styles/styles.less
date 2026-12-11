@@ -100,9 +100,6 @@
     content: "\f060"; // seta para a esquerda (Font Awesome do Elastic)
 }
 
-#layout-menu #taskmenu a.connect-erp {
-    color: #cfe0d8;
-}
 
 // Lista de pastas e de e-mails um pouco mais leve.
 #folderlist-content li.selected > a,
@@ -113,6 +110,108 @@
 .header .header-title {
     font-weight: 600;
 }
+
+/*** Fonte, barra de botões e lista (ADR 0820) ***/
+
+// Fonte Inter do ERP (licença SIL OFL 1.1).
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap; src: url("../fonts/Inter-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap; src: url("../fonts/Inter-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+body, input, select, textarea, button, .btn, .popover, .ui-dialog { font-family: 'Inter', 'Roboto', sans-serif; }
+
+// Corpo do e-mail com a fonte normal (não a de máquina de escrever).
+div.pre, .pre, #messagebody div.message-part div.pre {
+    font-family: 'Inter', 'Roboto', sans-serif !important;
+    font-size: .95rem;
+    line-height: 1.65;
+}
+
+// Botões da barra de cima com respiro: cada um no seu quadrado, sem encostar.
+.header .menu.toolbar {
+    li { margin: 0 2px; }
+    a {
+        min-width: 4.6rem;
+        max-width: 8.5rem;
+        padding: .5rem .55rem .35rem;
+        border-radius: 10px;
+        margin: .3rem 0;
+        height: auto;
+        span.inner { font-size: .74rem; font-weight: 500; letter-spacing: .01em; }
+        &:before { font-size: 1.05rem; height: 1.45rem !important; }
+    }
+    .dropbutton {
+        border-radius: 10px;
+        margin: .3rem 0;
+        a { margin: 0; }
+        a:first-child { padding-right: .2rem; border-radius: 10px 0 0 10px; }
+        a.dropdown { min-width: 1.3rem; padding: 0 .3rem; border-radius: 0 10px 10px 0; &:before { height: auto !important; line-height: 2.7rem; font-size: .8rem; } }
+    }
+    & > .spacer { width: .6rem; }
+}
+
+// Ações que aparecem ao passar o mouse na lista: no lugar da data, sem cobrir o texto.
+.listing-hover-menu { border: 0; border-radius: 10px; box-shadow: 0 2px 8px fade(#000, 14%); margin-top: .35rem;
+    span.txt { display: none; } }
+#messagelist tr:hover span.date { visibility: hidden; }
+
+// Menu da esquerda: nomes inteiros (Escrever, Calendário, Configurações).
+#layout-menu #taskmenu a { margin-left: 5px !important; margin-right: 5px !important; padding-left: 0; padding-right: 0;
+    span.inner { font-size: .7rem; font-weight: 500; white-space: nowrap; overflow: visible; } }
+@layout-menu-width: 84px;
+
+
+#taskmenu .special-buttons { width: 83px; }
+#layout-list .header a.toolbar-button { border-radius: 10px; span.inner { font-size: .74rem; font-weight: 500; } &:before { font-size: 1.05rem; } }
+
+/*** Visual claro (Djalma, 10/12, ADR 0820): tudo claro, verde só no que está selecionado ***/
+@a-bg: #f6f7f6;
+@a-line: #e6e9e7;
+
+#layout-menu {
+    background: #fff;
+    border-right: 1px solid @a-line;
+    #taskmenu a { color: #5c6b63; border-radius: 12px; margin: 2px 8px; width: auto;
+        &:hover { background: @a-bg; color: @connect-green; }
+        &.selected { background: #e6f3ec; color: @connect-green; }
+    }
+    #taskmenu a.compose { background: @connect-green; color: #fff; margin: .4rem 8px 1rem;
+        &:hover { background: darken(@connect-green, 5%); color: #fff; } }
+    #taskmenu a.logout { color: #c0392b; }
+    #taskmenu a.connect-erp { color: #5c6b63; }
+    .popover-header, #taskmenu .special-buttons { background: #fff !important; }
+}
+
+#layout-sidebar { background: @a-bg; border-right: 1px solid @a-line;
+    .header { background: @a-bg; border-bottom: 0; }
+}
+#mailboxlist, #folderlist-content { background: @a-bg; }
+#mailboxlist li { border: 0; margin: 1px 10px;
+    a { border-radius: 9px; padding-left: .7rem; color: #2b3a33; }
+    &.selected { background: transparent;
+        & > a { background: #e2efe8; color: #0b4a37; font-weight: 600; } }
+    &:not(.selected) > a:hover { background: #eceeed; }
+    .unreadcount { background: transparent !important; color: @connect-green !important; font-weight: 700; }
+}
+
+#layout-list { border-right: 1px solid @a-line; }
+#layout-list .header, #layout-content .header { background: #fff; border-bottom: 1px solid @a-line; }
+#layout-list .searchbar { background: #fff; border-bottom: 0; padding: .5rem .75rem;
+    input { background: @a-bg; border-radius: 10px; } }
+
+#messagelist {
+    tr td { border-bottom: 1px solid @a-line; padding-top: .55rem; padding-bottom: .55rem; }
+    tr td.subject { padding-left: 1rem; }
+    tr .fromto { font-weight: 600; color: #1c2a24; }
+    tr.unread .subject a span { font-weight: 600; }
+    tr .date { color: #8a968f; font-size: .78rem; }
+    tr .subject a { color: #4d5c55; }
+    tr.selected td, tr.selected.focused td { background: @connect-green !important; color: #fff !important;
+        .fromto, .date, .subject a, a, span { color: #fff !important; } }
+}
+
+#layout-content { background: #fff; }
+#layout-content .header .menu.toolbar a { color: #4d5c55;
+    &:not(.disabled):hover { background: @a-bg; color: @connect-green; } }
 
 /*** Tela de entrada no desenho do login do ERP ***/
 
