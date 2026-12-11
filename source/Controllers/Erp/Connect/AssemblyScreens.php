@@ -55,7 +55,7 @@ final class AssemblyScreens
         $canManage = Access::can('erp.assemblies.manage', $user);
         $data = ['assemblyReady' => false, 'assemblyKind' => $kind, 'assemblyContext' => $context, 'assemblyError' => null,
             'canManageAssembly' => $canManage, 'canConvene' => $canManage && Access::can('erp.announcements.manage', $user),
-            'assemblyDetail' => null, 'assemblyReport' => null, 'assemblyUnits' => [], 'assemblyVoters' => [], 'assemblyDocuments' => [], 'assemblyNotice' => null];
+            'assemblyDetail' => null, 'assemblyReport' => null, 'assemblyUnits' => [], 'assemblyVoters' => [], 'assemblyDocuments' => [], 'assemblyNotice' => null, 'assemblyPolls' => []];
         try {
             $service = new Assemblies();
             $list = $service->list($user, $context);
@@ -77,6 +77,10 @@ final class AssemblyScreens
                     }
                     $pdo = Connect::getInstance();
                     $condominium = (int)$detail['condominium_id'];
+                    // Enquetes dos grupos do WhatsApp ligadas à assembleia: prova, fora da apuração (ADR 0825).
+                    if (in_array($kind, ['manage', 'results'], true)) {
+                        $data['assemblyPolls'] = (new \Source\Services\Talk\TalkPolls($pdo))->forAssembly($selected);
+                    }
                     if ($kind === 'manage' && $canManage && $detail['status'] === 'open') {
                         $data['assemblyUnits'] = (new Assemblies($pdo))->absentUnits($condominium, $selected);
                         $data['assemblyDocuments'] = (new Assemblies($pdo))->documents($condominium);

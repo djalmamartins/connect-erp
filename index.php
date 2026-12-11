@@ -96,6 +96,10 @@ $route->post("/talk/staff/password-login", "Talk:staffPasswordLogin", null, \Sou
 $route->post("/talk/staff/handoff", "Talk:staffHandoff", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/staff", "Talk:staffList", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/staff/{id}", "Talk:staffStatus", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
+// Enquetes dos grupos do WhatsApp guardadas como prova da assembleia (ADR 0825, escopo polls.write).
+$route->get("/talk/condominiums/{id}/assemblies", "Talk:pollAssemblies", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
+$route->post("/talk/polls", "Talk:pollRegister", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
+$route->post("/talk/polls/{id}/votes", "Talk:pollVotes", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/condominiums", "Talk:condominiums", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/condominiums/{id}", "Talk:condominium", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
 $route->get("/talk/condominiums/{id}/units", "Talk:units", null, \Source\Support\Middleware\TalkApiAuthenticated::class);
