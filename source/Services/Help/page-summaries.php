@@ -389,8 +389,8 @@ return [
                 'title' => 'Editar a assembleia',
             ],
             [
-                'id' => 'o-que-diz-a-lei',
-                'title' => 'O que diz a lei',
+                'id' => 'enquetes-do-whatsapp-prova',
+                'title' => 'Enquetes do WhatsApp (prova)',
             ],
         ],
     ],
