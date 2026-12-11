@@ -225,14 +225,15 @@ div.pre, .pre, #messagebody div.message-part div.pre {
         min-height: 100vh;
         padding: 0;
         text-align: left;
-        background: @connect-green-dark url("../images/fundo-login.jpg") center / cover no-repeat;
+        background: #0d2433 url("../images/fundo-login.jpg") center bottom / cover no-repeat;
         position: relative;
     }
 
     .connect-login__shade {
         position: absolute;
         inset: 0;
-        background: linear-gradient(90deg, fade(#06251b, 92%) 0%, fade(#06251b, 70%) 45%, fade(#06251b, 25%) 100%);
+        // Pôr do sol (Djalma, 11/12): escurece só atrás do texto da esquerda, o céu e a cidade ficam com a cor.
+        background: linear-gradient(90deg, fade(#0a1c26, 72%) 0%, fade(#0a1c26, 40%) 40%, fade(#0a1c26, 0%) 70%), linear-gradient(0deg, fade(#0a1c26, 35%) 0%, fade(#0a1c26, 0%) 25%);
     }
 
     .connect-login__visual {
@@ -243,11 +244,12 @@ div.pre, .pre, #messagebody div.message-part div.pre {
         justify-content: space-between;
         padding: 3.2rem 4rem;
         color: #fff;
+        text-shadow: 0 1px 12px fade(#0a1c26, 55%);
         min-width: 0;
     }
 
     .connect-login__brand img {
-        height: 3.4rem;
+        height: 5rem; // maior (Djalma, 11/12)
     }
 
     .connect-login__pitch {
@@ -311,8 +313,8 @@ div.pre, .pre, #messagebody div.message-part div.pre {
             margin-bottom: 1.3rem;
 
             img {
-                height: 2.6rem;
-                margin-bottom: .9rem;
+                height: 3.6rem; // maior (Djalma, 11/12)
+                margin-bottom: 1rem;
             }
 
             span {
@@ -433,6 +435,10 @@ div.pre, .pre, #messagebody div.message-part div.pre {
         .connect-login__visual {
             flex: 0 0 auto;
             padding: 1.5rem 1rem 0;
+
+            .connect-login__brand img {
+                height: 3.6rem;
+            }
 
             .connect-login__pitch, .connect-login__quote {
                 display: none;
