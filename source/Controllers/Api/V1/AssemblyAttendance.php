@@ -20,11 +20,14 @@ use Source\Support\Audit;
 /**
  * Lista de presença da assembleia (ADR 0826):
  *  GET  /api/v1/assemblies/{id}/attendance-sheet/pdf      lista para assinar, em papel timbrado
- *  GET  /api/v1/assemblies/{id}/meet[?format=csv|pdf|xlsx] participantes do Google Meet ligados às unidades
- *  GET  /api/v1/assemblies/{id}/meet/pdf                  lista de presença online no modelo da ata
- *  POST /api/v1/assemblies/{id}/meet {content}            relatório de presença do Meet em CSV (troca o anterior)
- *  POST /api/v1/assemblies/{id}/meet/check-in             presença da assembleia aberta para as unidades ligadas
- *  POST /api/v1/assemblies/{id}/meet/{row} {resident_id?, unit_id?}  liga o participante (vazio desliga)
+ *  GET  /api/v1/assemblies/{id}/online[?format=csv|pdf|xlsx] lista online: participantes, unidade, tempo e votação
+ *  GET  /api/v1/assemblies/{id}/online/pdf                 lista de presença online no modelo da ata
+ *  POST /api/v1/assemblies/{id}/online {resident_id|unit_id+name, document?, date?, time?, duration?, voted?}  adiciona à mão
+ *  POST /api/v1/assemblies/{id}/online/import {content}    relatório de presença do Meet em CSV, opcional (troca só as linhas do Meet)
+ *  POST /api/v1/assemblies/{id}/online/check-in            presença da assembleia aberta para as unidades da lista
+ *  POST /api/v1/assemblies/{id}/online/{row} {resident_id?, unit_id?}  liga a linha ao morador ou à unidade (vazio desliga)
+ *  POST /api/v1/assemblies/{id}/online/{row}/vote {voted}  votação Sim (1), Não (0) ou em branco
+ *  POST /api/v1/assemblies/{id}/online/{row}/delete        tira a linha
  * Ver exige erp.assemblies.view; mudar, erp.assemblies.manage. CSRF e sessão no middleware ApiAuthenticated.
  */
 final class AssemblyAttendance
@@ -66,9 +69,9 @@ final class AssemblyAttendance
                     return;
                 }
                 $condominium = (int)(new \Source\Services\Erp\Assemblies())->find($user, $id)['condominium_id'];
-                $content = ListDocument::render($format, Service::csvTable($report), ListDocument::meta($_GET['title'] ?? null, 'Presença no Google Meet', $condominium));
-                Audit::record('export', 'erp_reports', 0, null, ['report' => 'assembly_meet', 'assembly_id' => $id, 'format' => $format, 'bytes' => strlen($content)]);
-                ListDocument::send($format, $content, ListDocument::rename('assembleia-' . $id . '-meet.csv', $format));
+                $content = ListDocument::render($format, Service::csvTable($report), ListDocument::meta($_GET['title'] ?? null, 'Lista de presença online', $condominium));
+                Audit::record('export', 'erp_reports', 0, null, ['report' => 'assembly_online', 'assembly_id' => $id, 'format' => $format, 'bytes' => strlen($content)]);
+                ListDocument::send($format, $content, ListDocument::rename('assembleia-' . $id . '-online.csv', $format));
                 return;
             }
             JsonResponse::send(200, ['data' => $report]);
@@ -83,6 +86,33 @@ final class AssemblyAttendance
         [$user, $body] = $this->write();
         if ($user !== null) {
             $this->run(fn (): array => (new Service())->import($user, $this->id($data), $body['content'] ?? null));
+        }
+    }
+
+    /** @param array{id?:string} $data */
+    public function add(array $data): void
+    {
+        [$user, $body] = $this->write();
+        if ($user !== null) {
+            $this->run(fn (): array => (new Service())->add($user, $this->id($data), $body));
+        }
+    }
+
+    /** @param array{id?:string, row?:string} $data */
+    public function vote(array $data): void
+    {
+        [$user, $body] = $this->write();
+        if ($user !== null) {
+            $this->run(fn (): array => (new Service())->setVote($user, $this->id($data), $this->id($data, 'row'), $body['voted'] ?? null));
+        }
+    }
+
+    /** @param array{id?:string, row?:string} $data */
+    public function remove(array $data): void
+    {
+        [$user] = $this->write();
+        if ($user !== null) {
+            $this->run(fn (): array => (new Service())->remove($user, $this->id($data), $this->id($data, 'row')));
         }
     }
 

@@ -745,13 +745,16 @@ $route->post("/assemblies/{id}/cancel", "Assemblies:cancel", null, \Source\Suppo
 $route->post("/assemblies/{id}/edit", "Assemblies:update", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/assemblies/{id}/attendance-report", "Assemblies:attendanceReport", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/assemblies/{id}/results", "Assemblies:results", null, \Source\Support\Middleware\ApiAuthenticated::class);
-// Lista de presença: para assinar (presencial) e pelo relatório do Google Meet (online), ADR 0826. check-in antes de {row}.
+// Lista de presença: para assinar (presencial) e online, à mão ou pelo CSV do Google Meet (ADR 0826). Rotas fixas antes de {row}.
 $route->get("/assemblies/{id}/attendance-sheet/pdf", "AssemblyAttendance:sheetPdf", null, \Source\Support\Middleware\ApiAuthenticated::class);
-$route->get("/assemblies/{id}/meet", "AssemblyAttendance:meet", null, \Source\Support\Middleware\ApiAuthenticated::class);
-$route->get("/assemblies/{id}/meet/pdf", "AssemblyAttendance:meetPdf", null, \Source\Support\Middleware\ApiAuthenticated::class);
-$route->post("/assemblies/{id}/meet", "AssemblyAttendance:import", null, \Source\Support\Middleware\ApiAuthenticated::class);
-$route->post("/assemblies/{id}/meet/check-in", "AssemblyAttendance:checkIn", null, \Source\Support\Middleware\ApiAuthenticated::class);
-$route->post("/assemblies/{id}/meet/{row}", "AssemblyAttendance:link", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/assemblies/{id}/online", "AssemblyAttendance:meet", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/assemblies/{id}/online/pdf", "AssemblyAttendance:meetPdf", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/assemblies/{id}/online", "AssemblyAttendance:add", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/assemblies/{id}/online/import", "AssemblyAttendance:import", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/assemblies/{id}/online/check-in", "AssemblyAttendance:checkIn", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/assemblies/{id}/online/{row}/vote", "AssemblyAttendance:vote", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/assemblies/{id}/online/{row}/delete", "AssemblyAttendance:remove", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/assemblies/{id}/online/{row}", "AssemblyAttendance:link", null, \Source\Support\Middleware\ApiAuthenticated::class);
 // Conferência antes da assembleia (ADR 0211), somente leitura.
 $route->get("/assemblies/{id}/readiness", "AssemblyReadiness:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/partner-agencies", "AccessAdmin:agencies", null, \Source\Support\Middleware\ApiAuthenticated::class);

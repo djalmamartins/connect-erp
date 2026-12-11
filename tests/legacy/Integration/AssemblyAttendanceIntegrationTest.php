@@ -55,11 +55,23 @@ final class AssemblyAttendanceIntegrationTest extends TestCase
 
         $csv = "Nome,Sobrenome,E-mail,Duração,Horário de entrada,Horário de saída\nCelular,da Ana,ana@exemplo.com.br,1 h 28 min,19:00,20:28\n"
             . "José,Pereira,,1 h,19:05,20:05\nVisitante,Qualquer,,5 min,19:10,19:15\n";
-        $this->expectConflict(fn () => $service->import($this->admin, $id, $csv), 'Meet antes de abrir');
+        $this->expectConflict(fn () => $service->add($this->admin, $id, ['resident_id' => $this->residents['Bruno Alves']]), 'lista online no rascunho');
 
+        // Convocada: a equipe já monta a lista à mão, sem abrir a assembleia no sistema.
         $assemblies->convene($this->admin, $id);
+        $manual = $service->add($this->admin, $id, ['resident_id' => $this->residents['Bruno Alves'], 'time' => '19:03', 'duration' => '01:10:00', 'voted' => 'sim']);
+        self::assertSame($this->units['101'], $manual['unit_id']);
+        $this->expectConflict(fn () => $service->add($this->admin, $id, ['resident_id' => $this->residents['Bruno Alves']]), 'morador repetido');
+        $proxy = $service->add($this->admin, $id, ['unit_id' => $this->units['103'], 'name' => 'Marta Procuradora', 'document' => '123.456.789-09', 'duration' => '30']);
+        $this->expectValidation(fn () => $service->add($this->admin, $id, ['unit_id' => $this->units['103']]));
+        $service->setVote($this->admin, $id, $proxy['id'], 'nao');
+        self::assertSame(['12345678909', 0, 1800], array_values($this->pdo->query('SELECT document, voted, duration_seconds FROM erp_assembly_online_attendance WHERE id = ' . $proxy['id'])->fetch(\PDO::FETCH_NUM)));
+        $service->remove($this->admin, $id, $proxy['id']);
+        $proxy = $service->add($this->admin, $id, ['unit_id' => $this->units['103'], 'name' => 'Marta Procuradora', 'duration' => '30']);
+
         $assemblies->open($this->admin, $id, $first->modify('+5 minutes'));
         self::assertSame(['participants' => 3, 'linked' => 2, 'unlinked' => 1], $service->import($this->admin, $id, $csv));
+        self::assertSame(5, (int)$this->pdo->query('SELECT COUNT(*) FROM erp_assembly_online_attendance WHERE assembly_id = ' . $id)->fetchColumn(), 'As linhas à mão ficam.');
         $report = $service->onlineReport($this->admin, $id);
         $byName = array_column($report['rows'], null, 'participant_name');
         self::assertSame([$this->residents['Ana Lúcia Ferreira'], 'email', 5280], [$byName['Celular da Ana']['resident_id'], $byName['Celular da Ana']['match_reason'], $byName['Celular da Ana']['duration_seconds']]);
@@ -88,9 +100,9 @@ final class AssemblyAttendanceIntegrationTest extends TestCase
         $pdf = $service->onlinePdf($this->admin, $id);
         self::assertStringStartsWith('%PDF', $pdf['content']);
 
-        // Enviar de novo troca a lista; tudo auditado.
+        // Importar de novo troca só as linhas do Meet; as à mão ficam. Tudo auditado.
         self::assertSame(1, $service->import($this->admin, $id, "Participant name,Duration\nOutra Pessoa,10 min\n")['participants']);
-        self::assertSame(1, (int)$this->pdo->query('SELECT COUNT(*) FROM erp_assembly_online_attendance WHERE assembly_id = ' . $id)->fetchColumn());
+        self::assertSame(3, (int)$this->pdo->query('SELECT COUNT(*) FROM erp_assembly_online_attendance WHERE assembly_id = ' . $id)->fetchColumn());
         self::assertGreaterThan(0, (int)$this->pdo->query("SELECT COUNT(*) FROM system_audit_logs WHERE entity = 'erp_assembly_online_attendance'")->fetchColumn());
 
         // Outro condomínio não vê nem envia.

@@ -365,7 +365,7 @@ return [
         ],
     ],
     'AP-018' => [
-        'faz' => 'Criar a assembleia com a pauta, convocar pelo edital, abrir, registrar a presença por unidade, gerar a lista de presença (para assinar ou pelo Google Meet), encerrar com a ata ou cancelar.',
+        'faz' => 'Criar a assembleia com a pauta, convocar pelo edital, abrir, registrar a presença por unidade, gerar a lista de presença (para assinar ou online), encerrar com a ata ou cancelar.',
         'artigo' => 'assembleia-virtual',
         'topicos' => [
             [
@@ -1643,7 +1643,7 @@ return [
         ],
     ],
     'AP-088' => [
-        'faz' => 'As unidades presentes na assembleia, com procuração e direito a voto, a lista para assinar e a lista de presença online pelo Google Meet.',
+        'faz' => 'As unidades presentes na assembleia, com procuração e direito a voto, a lista para assinar e a lista de presença online.',
         'artigo' => 'listagem-de-presencas',
         'topicos' => [
             [

@@ -117,12 +117,12 @@ final class AssemblyAttendanceListTest extends TestCase
             ['id' => 3, 'participant_name' => 'Síndico profissional', 'resident_id' => null, 'unit_id' => null, 'joined_at' => null, 'duration_seconds' => 0],
         ];
         $groups = AssemblyAttendance::groups($units, $people, $online, true, [1 => 2], true);
-        self::assertSame(['Único', 'Bloco B', 'Outros participantes do Meet (sem unidade)'], array_column($groups, 'block'));
+        self::assertSame(['Único', 'Bloco B', 'Outros participantes (sem unidade)'], array_column($groups, 'block'));
         $first = $groups[0]['rows'];
         self::assertSame(['Apto 101', 'Ana Lúcia Ferreira', 'Proprietário', '123.456.789-09', '09/12/2026', '19:00', '01:28:27', 'Sim'],
             [$first[0]['unit'], $first[0]['name'], $first[0]['tag'], $first[0]['document'], $first[0]['date'], $first[0]['time'], $first[0]['duration'], $first[0]['vote']]);
         self::assertSame(['Bruno Alves', 'Inquilino', ''], [$first[1]['name'], $first[1]['tag'], $first[1]['date']], 'Inquilino que não entrou fica em branco.');
-        self::assertSame(['Apto 102', 'Procurador do 102', 'Não'], [$first[2]['unit'], $first[2]['name'], $first[2]['vote']], 'Ligado só à unidade, sem voto.');
+        self::assertSame(['Apto 102', 'Procurador do 102', 'Procurador(a)', 'Não'], [$first[2]['unit'], $first[2]['name'], $first[2]['tag'], $first[2]['vote']], 'Ligado só à unidade, sem voto.');
         self::assertSame('', $groups[1]['rows'][0]['tag'], 'Uma pessoa só na unidade: sem a marca.');
         self::assertSame('', $groups[1]['rows'][0]['date'], 'Unidade sem ninguém no Meet continua na lista.');
 
@@ -147,12 +147,43 @@ final class AssemblyAttendanceListTest extends TestCase
         self::assertStringContainsString('.list th,.list td{border:.6pt solid #888;padding:3px 4px;text-align:left', $online, 'ADR 0768: sem dinheiro, tudo à esquerda.');
     }
 
-    public function testAcceptsMeetOnlyOnlineAndOpenOrClosed(): void
+    public function testManualFields(): void
+    {
+        self::assertSame(['joined_at' => '2026-12-09 19:02:00', 'duration_seconds' => 5307, 'voted' => 1, 'document' => '12345678909'],
+            AssemblyAttendance::manualFields(['date' => '2026-12-09', 'time' => '19:02', 'duration' => '01:28:27', 'voted' => 'sim', 'document' => '123.456.789-09'], self::DAY));
+        self::assertSame(['joined_at' => '2026-12-09 19:00:00', 'duration_seconds' => 5400, 'voted' => 0, 'document' => null],
+            AssemblyAttendance::manualFields(['time' => '19:00', 'duration' => '90', 'voted' => 'nao'], self::DAY), 'Sem data, vale o dia da assembleia.');
+        self::assertSame(['joined_at' => null, 'duration_seconds' => 0, 'voted' => null, 'document' => null], AssemblyAttendance::manualFields([], self::DAY));
+        foreach ([['time' => '25:00'], ['date' => '2026-12-09'], ['duration' => 'muito'], ['voted' => 'talvez'], ['document' => '123'], ['duration' => '30:00:00']] as $bad) {
+            try {
+                AssemblyAttendance::manualFields($bad, self::DAY);
+                self::fail('Aceitou ' . json_encode($bad));
+            } catch (InvalidArgumentException) {
+                self::addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function testManualVoteWinsOverSystemVotes(): void
+    {
+        $units = [['id' => 1, 'block' => '', 'number' => '101', 'type' => 'apartamento', 'label' => '101']];
+        $people = [1 => [['id' => 10, 'name' => 'Ana', 'document' => null, 'relationship' => 'owner']]];
+        $row = ['id' => 1, 'participant_name' => 'Ana', 'resident_id' => 10, 'unit_id' => 1, 'joined_at' => '2026-12-09 19:00:00', 'duration_seconds' => 60];
+        self::assertSame('Sim', AssemblyAttendance::groups($units, $people, [$row + ['voted' => 1]], true)[0]['rows'][0]['vote'], 'Sem votação no sistema, vale o que a equipe marcou.');
+        self::assertSame('Não', AssemblyAttendance::groups($units, $people, [$row + ['voted' => 0]], true, [1 => 2], true)[0]['rows'][0]['vote']);
+        self::assertSame('Sim', AssemblyAttendance::groups($units, $people, [$row + ['voted' => null]], true, [1 => 2], true)[0]['rows'][0]['vote']);
+        $proxy = ['id' => 2, 'participant_name' => 'Procuradora', 'resident_id' => null, 'unit_id' => 1, 'joined_at' => null, 'duration_seconds' => 0, 'document' => '12345678909', 'voted' => null];
+        $line = AssemblyAttendance::groups($units, $people, [$proxy], true)[0]['rows'][1];
+        self::assertSame(['Procuradora', 'Procurador(a)', '123.456.789-09'], [$line['name'], $line['tag'], $line['document']]);
+    }
+
+    public function testAcceptsOnlineListOnlyOnlineAndConvened(): void
     {
         self::assertTrue(AssemblyAttendance::acceptsMeet(['mode' => 'virtual', 'status' => 'open']));
         self::assertTrue(AssemblyAttendance::acceptsMeet(['mode' => 'hibrida', 'status' => 'closed']));
+        self::assertTrue(AssemblyAttendance::acceptsMeet(['mode' => 'virtual', 'status' => 'convened']), 'A equipe monta a lista sem abrir a assembleia no sistema.');
         self::assertFalse(AssemblyAttendance::acceptsMeet(['mode' => 'presencial', 'status' => 'open']));
-        self::assertFalse(AssemblyAttendance::acceptsMeet(['mode' => 'virtual', 'status' => 'convened']));
+        self::assertFalse(AssemblyAttendance::acceptsMeet(['mode' => 'virtual', 'status' => 'draft']));
         self::assertFalse(AssemblyAttendance::hasSignatureSheet(['status' => 'cancelled']));
     }
 }

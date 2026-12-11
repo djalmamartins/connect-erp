@@ -13,7 +13,7 @@ use Source\Services\CondominiumScope;
 use Source\Support\Audit;
 
 /**
- * Lista de presença da assembleia (ADR 0826), sobre a assembleia do ADR 0088:
+ * Lista de presença da assembleia (ADR 0826), sobre a assembleia do ADR 0088 (online: à mão; o CSV do Meet é opcional):
  *  - lista para assinar (presencial e híbrida): uma linha por proprietário e inquilino de cada unidade, com espaço para
  *    a assinatura e os dados da assembleia no alto;
  *  - presença pelo Google Meet (virtual e híbrida): o relatório de presença do Meet é enviado em CSV, cada participante
@@ -34,10 +34,158 @@ final class AssemblyAttendance
         $this->assemblies = new Assemblies($this->pdo, $this->scope);
     }
 
-    /** Assembleia aceita o relatório do Meet? (regra pura): virtual ou híbrida, aberta ou encerrada. */
+    /**
+     * Assembleia aceita a lista online? (regra pura): virtual ou híbrida, convocada, aberta ou encerrada. A equipe pode
+     * montar a lista durante ou depois da reunião, mesmo sem abrir a assembleia no sistema.
+     */
     public static function acceptsMeet(array $assembly): bool
     {
-        return in_array($assembly['mode'] ?? '', ['virtual', 'hibrida'], true) && in_array($assembly['status'] ?? '', ['open', 'closed'], true);
+        return in_array($assembly['mode'] ?? '', ['virtual', 'hibrida'], true) && in_array($assembly['status'] ?? '', ['convened', 'open', 'closed'], true);
+    }
+
+    /**
+     * Linha da lista online digitada pela equipe (regra pura): data e hora de entrada, tempo de chamada e votação.
+     *
+     * @return array{joined_at:?string, duration_seconds:int, voted:?int, document:?string}
+     */
+    public static function manualFields(array $input, string $day): array
+    {
+        $date = trim((string)($input['date'] ?? ''));
+        $time = trim((string)($input['time'] ?? ''));
+        $joined = null;
+        if ($time !== '') {
+            if ($date !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+                throw new InvalidArgumentException('Data de entrada: AAAA-MM-DD.');
+            }
+            $joined = MeetAttendanceFile::dateTime(($date !== '' ? $date . ' ' : '') . $time, $day);
+            if ($joined === null) {
+                throw new InvalidArgumentException('Hora de entrada inválida. Use HH:MM.');
+            }
+        } elseif ($date !== '') {
+            throw new InvalidArgumentException('Informe também a hora de entrada.');
+        }
+        $durationText = trim((string)($input['duration'] ?? ''));
+        $duration = MeetAttendanceFile::seconds($durationText);
+        if ($durationText !== '' && $duration === 0 && !preg_match('/^0+(:0+){0,2}$/', $durationText)) {
+            throw new InvalidArgumentException('Tempo de chamada inválido. Use HH:MM:SS (01:28:27) ou minutos (88).');
+        }
+        if ($duration > 86400) {
+            throw new InvalidArgumentException('Tempo de chamada acima de 24 horas.');
+        }
+        $vote = $input['voted'] ?? null;
+        $voted = match (true) {
+            $vote === null || $vote === '' => null,
+            $vote === true || $vote === 1 || $vote === '1' || $vote === 'sim' => 1,
+            $vote === false || $vote === 0 || $vote === '0' || $vote === 'nao' => 0,
+            default => throw new InvalidArgumentException('Votação: Sim, Não ou em branco.'),
+        };
+        $document = (string)preg_replace('/\D+/', '', (string)($input['document'] ?? ''));
+        if ($document !== '' && !in_array(strlen($document), [11, 14], true)) {
+            throw new InvalidArgumentException('Documento: CPF com 11 dígitos ou CNPJ com 14.');
+        }
+        return ['joined_at' => $joined, 'duration_seconds' => $duration, 'voted' => $voted, 'document' => $document === '' ? null : $document];
+    }
+
+    /**
+     * Adiciona um participante à lista online, à mão: o morador (a unidade e o CPF vêm do cadastro) ou um nome com a
+     * unidade (procurador), com data, hora, tempo de chamada e votação.
+     *
+     * @param array{resident_id?:mixed, unit_id?:mixed, name?:mixed, document?:mixed, date?:mixed, time?:mixed, duration?:mixed, voted?:mixed} $input
+     */
+    public function add(User $user, int $id, array $input): array
+    {
+        $assembly = $this->onlineAssembly($user, $id);
+        $condominium = (int)$assembly['condominium_id'];
+        [$residentId, $unitId, $residentName] = $this->target($condominium, $input);
+        $name = trim((string)preg_replace('/\s+/u', ' ', (string)($input['name'] ?? '')));
+        if ($residentId === null) {
+            $name = Announcements::line($name, 3, 160, 'o nome de quem participou');
+            if ($unitId === null) {
+                throw new InvalidArgumentException('Escolha o morador ou a unidade.');
+            }
+        } else {
+            $name = $name !== '' ? mb_substr($name, 0, 160) : (string)$residentName;
+            $dup = $this->pdo->prepare('SELECT COUNT(*) FROM erp_assembly_online_attendance WHERE assembly_id = ? AND resident_id = ?');
+            $dup->execute([$id, $residentId]);
+            if ((int)$dup->fetchColumn() > 0) {
+                throw new DomainException('Este morador já está na lista. Ajuste a linha dele ou tire antes de adicionar de novo.');
+            }
+        }
+        $fields = self::manualFields($input, substr((string)($assembly['opened_at'] ?? $assembly['first_call_at']), 0, 10));
+        $this->pdo->prepare('INSERT INTO erp_assembly_online_attendance (assembly_id, source, participant_name, document, resident_id, unit_id, match_reason,
+            joined_at, duration_seconds, voted, created_by, updated_by) VALUES (:a, \'manual\', :n, :doc, :r, :u, \'manual\', :j, :d, :v, :by, :by)')
+            ->execute(['a' => $id, 'n' => $name, 'doc' => $residentId === null ? $fields['document'] : null, 'r' => $residentId, 'u' => $unitId,
+                'j' => $fields['joined_at'], 'd' => $fields['duration_seconds'], 'v' => $fields['voted'], 'by' => (int)$user->id]);
+        $rowId = (int)$this->pdo->lastInsertId();
+        Audit::record('create', 'erp_assembly_online_attendance', $rowId, null, ['assembly_id' => $id, 'resident_id' => $residentId, 'unit_id' => $unitId,
+            'duration_seconds' => $fields['duration_seconds'], 'voted' => $fields['voted']]);
+        return ['id' => $rowId, 'resident_id' => $residentId, 'unit_id' => $unitId];
+    }
+
+    /** Votação de uma linha: Sim, Não ou em branco (vale o que foi votado no sistema). */
+    public function setVote(User $user, int $id, int $rowId, mixed $voted): array
+    {
+        $this->onlineAssembly($user, $id);
+        $row = $this->onlineRow($id, $rowId);
+        $value = self::manualFields(['voted' => $voted], '2000-01-01')['voted'];
+        $this->pdo->prepare('UPDATE erp_assembly_online_attendance SET voted = :v, updated_by = :by WHERE id = :id')->execute(['v' => $value, 'by' => (int)$user->id, 'id' => $rowId]);
+        Audit::record('update', 'erp_assembly_online_attendance', $rowId, ['voted' => $row['voted']], ['voted' => $value]);
+        return ['id' => $rowId, 'voted' => $value];
+    }
+
+    /** Tira uma linha da lista online. */
+    public function remove(User $user, int $id, int $rowId): array
+    {
+        $this->onlineAssembly($user, $id);
+        $row = $this->onlineRow($id, $rowId);
+        $this->pdo->prepare('DELETE FROM erp_assembly_online_attendance WHERE id = ?')->execute([$rowId]);
+        Audit::record('delete', 'erp_assembly_online_attendance', $rowId, ['assembly_id' => $id, 'participant_name' => $row['participant_name'],
+            'unit_id' => $row['unit_id'], 'source' => $row['source']], null);
+        return ['id' => $rowId, 'removed' => true];
+    }
+
+    private function onlineAssembly(User $user, int $id): array
+    {
+        $assembly = $this->assemblies->find($user, $id);
+        if (!self::acceptsMeet($assembly)) {
+            throw new DomainException('A lista de presença online é da assembleia virtual ou híbrida, depois de convocada.');
+        }
+        return $assembly;
+    }
+
+    private function onlineRow(int $id, int $rowId): array
+    {
+        $stmt = $this->pdo->prepare('SELECT * FROM erp_assembly_online_attendance WHERE id = ? AND assembly_id = ?');
+        $stmt->execute([$rowId, $id]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($row)) {
+            throw new \Source\Services\Erp\Registry\RegistryNotFound();
+        }
+        return $row;
+    }
+
+    /**
+     * Morador ou unidade escolhidos, do condomínio. @return array{0:?int, 1:?int, 2:?string} [morador, unidade, nome do morador]
+     */
+    private function target(int $condominium, array $input): array
+    {
+        $resident = filter_var($input['resident_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $unit = filter_var($input['unit_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($resident !== false && $resident !== null) {
+            $found = array_values(array_filter($this->residents($condominium), static fn (array $r): bool => $r['id'] === (int)$resident));
+            if ($found === []) {
+                throw new InvalidArgumentException('Morador não encontrado neste condomínio.');
+            }
+            return [$found[0]['id'], $found[0]['unit_id'], $found[0]['name']];
+        }
+        if ($unit !== false && $unit !== null) {
+            $found = array_values(array_filter($this->units($condominium), static fn (array $u): bool => $u['id'] === (int)$unit));
+            if ($found === []) {
+                throw new InvalidArgumentException('Unidade não encontrada ativa neste condomínio.');
+            }
+            return [null, $found[0]['id'], null];
+        }
+        return [null, null, null];
     }
 
     /** Lista para assinar existe? (regra pura): qualquer formato, menos cancelada. */
@@ -67,7 +215,7 @@ final class AssemblyAttendance
         $assembly = $this->assemblies->find($user, $id);
         $report = $this->onlineRows($assembly);
         if ($report === []) {
-            throw new DomainException('Envie o relatório de presença do Meet antes de gerar a lista.');
+            throw new DomainException('Adicione os participantes antes de gerar a lista de presença online.');
         }
         $condominium = (int)$assembly['condominium_id'];
         $voted = $this->votedUnits($id);
@@ -80,16 +228,13 @@ final class AssemblyAttendance
     }
 
     /**
-     * Grava o relatório do Meet (troca o anterior). Só assembleia virtual ou híbrida, aberta ou encerrada.
+     * Importa o relatório do Meet (opcional): troca só as linhas que vieram do Meet; as adicionadas à mão ficam.
      *
      * @return array{participants:int, linked:int, unlinked:int}
      */
     public function import(User $user, int $id, mixed $content): array
     {
-        $assembly = $this->assemblies->find($user, $id);
-        if (!self::acceptsMeet($assembly)) {
-            throw new DomainException('O relatório do Meet entra na assembleia virtual ou híbrida, depois de aberta.');
-        }
+        $assembly = $this->onlineAssembly($user, $id);
         if (!is_string($content) || trim($content) === '') {
             throw new InvalidArgumentException('Escolha o arquivo do relatório de presença do Meet (CSV).');
         }
@@ -99,10 +244,10 @@ final class AssemblyAttendance
         $linked = 0;
         $this->pdo->beginTransaction();
         try {
-            $before = (int)$this->pdo->query('SELECT COUNT(*) FROM erp_assembly_online_attendance WHERE assembly_id = ' . $id)->fetchColumn();
-            $this->pdo->prepare('DELETE FROM erp_assembly_online_attendance WHERE assembly_id = ?')->execute([$id]);
-            $insert = $this->pdo->prepare('INSERT INTO erp_assembly_online_attendance (assembly_id, participant_name, email, resident_id, unit_id, match_reason,
-                joined_at, left_at, duration_seconds, sessions, created_by, updated_by) VALUES (:a, :n, :e, :r, :u, :m, :j, :l, :d, :s, :by, :by)');
+            $before = (int)$this->pdo->query("SELECT COUNT(*) FROM erp_assembly_online_attendance WHERE assembly_id = {$id} AND source = 'meet'")->fetchColumn();
+            $this->pdo->prepare("DELETE FROM erp_assembly_online_attendance WHERE assembly_id = ? AND source = 'meet'")->execute([$id]);
+            $insert = $this->pdo->prepare('INSERT INTO erp_assembly_online_attendance (assembly_id, source, participant_name, email, resident_id, unit_id, match_reason,
+                joined_at, left_at, duration_seconds, sessions, created_by, updated_by) VALUES (:a, \'meet\', :n, :e, :r, :u, :m, :j, :l, :d, :s, :by, :by)');
             foreach ($rows as $row) {
                 $match = MeetAttendanceFile::match($row, $residents);
                 $linked += $match === null ? 0 : 1;
@@ -127,34 +272,9 @@ final class AssemblyAttendance
      */
     public function link(User $user, int $id, int $rowId, array $input): array
     {
-        $assembly = $this->assemblies->find($user, $id);
-        if (!self::acceptsMeet($assembly)) {
-            throw new DomainException('O relatório do Meet entra na assembleia virtual ou híbrida, depois de aberta.');
-        }
-        $condominium = (int)$assembly['condominium_id'];
-        $stmt = $this->pdo->prepare('SELECT * FROM erp_assembly_online_attendance WHERE id = ? AND assembly_id = ?');
-        $stmt->execute([$rowId, $id]);
-        $row = $stmt->fetch(PDO::FETCH_ASSOC);
-        if (!is_array($row)) {
-            throw new \Source\Services\Erp\Registry\RegistryNotFound();
-        }
-        $resident = filter_var($input['resident_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        $unit = filter_var($input['unit_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        $residentId = null;
-        $unitId = null;
-        if ($resident !== false && $resident !== null) {
-            $found = array_values(array_filter($this->residents($condominium), static fn (array $r): bool => $r['id'] === (int)$resident));
-            if ($found === []) {
-                throw new InvalidArgumentException('Morador não encontrado neste condomínio.');
-            }
-            [$residentId, $unitId] = [$found[0]['id'], $found[0]['unit_id']];
-        } elseif ($unit !== false && $unit !== null) {
-            $found = array_values(array_filter($this->units($condominium), static fn (array $u): bool => $u['id'] === (int)$unit));
-            if ($found === []) {
-                throw new InvalidArgumentException('Unidade não encontrada ativa neste condomínio.');
-            }
-            $unitId = $found[0]['id'];
-        }
+        $assembly = $this->onlineAssembly($user, $id);
+        $row = $this->onlineRow($id, $rowId);
+        [$residentId, $unitId] = $this->target((int)$assembly['condominium_id'], $input);
         $this->pdo->prepare("UPDATE erp_assembly_online_attendance SET resident_id = :r, unit_id = :u, match_reason = :m, updated_by = :by WHERE id = :id")
             ->execute(['r' => $residentId, 'u' => $unitId, 'm' => $unitId === null ? null : 'manual', 'by' => (int)$user->id, 'id' => $rowId]);
         Audit::record('update', 'erp_assembly_online_attendance', $rowId, ['resident_id' => $row['resident_id'], 'unit_id' => $row['unit_id']],
@@ -270,7 +390,8 @@ final class AssemblyAttendance
             $at = $o['joined_at'] === null ? false : strtotime((string)$o['joined_at']);
             return ['date' => $at === false ? '' : date('d/m/Y', $at), 'time' => $at === false ? '' : date('H:i', $at),
                 'duration' => MeetAttendanceFile::clock((int)$o['duration_seconds']),
-                'vote' => !$hasVotes || $unit === null ? '' : (($voted[$unit] ?? 0) > 0 ? 'Sim' : 'Não')];
+                'vote' => ($o['voted'] ?? null) !== null ? ((int)$o['voted'] === 1 ? 'Sim' : 'Não')
+                    : (!$hasVotes || $unit === null ? '' : (($voted[$unit] ?? 0) > 0 ? 'Sim' : 'Não'))];
         };
         $groups = [];
         foreach ($units as $u) {
@@ -284,7 +405,8 @@ final class AssemblyAttendance
                     'document' => (string)(UnitDocuments::formatDocument($p['document']) ?? '')] + ($isOnline ? $cells($byResident[$p['id']] ?? null, $u['id']) : []);
             }
             foreach ($byUnit[$u['id']] ?? [] as $o) {
-                $rows[] = ['unit' => $label, 'name' => (string)$o['participant_name'], 'tag' => 'no Meet', 'document' => ''] + $cells($o, $u['id']);
+                $rows[] = ['unit' => $label, 'name' => (string)$o['participant_name'], 'tag' => 'Procurador(a)',
+                    'document' => (string)(UnitDocuments::formatDocument($o['document'] ?? null) ?? '')] + $cells($o, $u['id']);
             }
             if ($rows === []) {
                 $rows[] = ['unit' => $label, 'name' => '', 'tag' => '', 'document' => ''] + ($isOnline ? $cells(null, null) : []);
@@ -305,8 +427,8 @@ final class AssemblyAttendance
             }
         }
         if ($isOnline && $loose !== []) {
-            $groups['~'] = ['block' => 'Outros participantes do Meet (sem unidade)', 'rows' => array_map(static fn (array $o): array =>
-                ['unit' => '', 'name' => (string)$o['participant_name'], 'tag' => '', 'document' => ''] + $cells($o, null), $loose)];
+            $groups['~'] = ['block' => 'Outros participantes (sem unidade)', 'rows' => array_map(static fn (array $o): array =>
+                ['unit' => '', 'name' => (string)$o['participant_name'], 'tag' => '', 'document' => (string)(UnitDocuments::formatDocument($o['document'] ?? null) ?? '')] + $cells($o, null), $loose)];
         }
         return array_values($groups);
     }
@@ -374,7 +496,8 @@ final class AssemblyAttendance
             'email' => $r['email'], 'resident_id' => $r['resident_id'] === null ? null : (int)$r['resident_id'],
             'resident_name' => $r['resident_name'], 'unit_id' => $r['unit_id'] === null ? null : (int)$r['unit_id'], 'unit_label' => $r['unit_label'],
             'match_reason' => $r['match_reason'], 'joined_at' => $r['joined_at'], 'left_at' => $r['left_at'],
-            'duration_seconds' => (int)$r['duration_seconds'], 'sessions' => (int)$r['sessions']], $stmt->fetchAll(PDO::FETCH_ASSOC));
+            'duration_seconds' => (int)$r['duration_seconds'], 'sessions' => (int)$r['sessions'], 'source' => (string)$r['source'],
+            'document' => $r['document'] === null ? null : (string)$r['document'], 'voted' => $r['voted'] === null ? null : (int)$r['voted']], $stmt->fetchAll(PDO::FETCH_ASSOC));
     }
 
     /** @return array<int, int> votos por unidade na assembleia */

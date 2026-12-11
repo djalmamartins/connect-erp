@@ -1,7 +1,7 @@
 ---
 codigo: AP-018
 titulo: Assembleia Virtual
-resumo: Criar a assembleia com a pauta, convocar pelo edital, abrir, registrar a presença por unidade, gerar a lista de presença (para assinar ou pelo Google Meet), encerrar com a ata ou cancelar.
+resumo: Criar a assembleia com a pauta, convocar pelo edital, abrir, registrar a presença por unidade, gerar a lista de presença (para assinar ou online), encerrar com a ata ou cancelar.
 categoria: comunicacao
 rota: /comunicacao/assembleia-virtual
 menu: Comunicação > Canais > Assembleia Virtual
@@ -58,17 +58,15 @@ O cartão **Lista de presença** aparece em toda assembleia que não foi cancela
 
 **Presencial (e a parte presencial da híbrida):** clique em {{Lista para assinar}}. Sai um PDF em papel timbrado com os dados da assembleia no alto (título, primeira e segunda convocação e local) e uma linha para cada proprietário e inquilino de cada unidade, com o espaço da assinatura. Unidade sem morador cadastrado sai com a linha em branco, e no fim há linhas para procuradores. Imprima antes e leve para a assembleia.
 
-**Online pelo Google Meet (virtual e híbrida):**
+**Online (virtual e híbrida):** o mesmo cartão monta a **lista de presença online**, no modelo da ata. Ele abre depois de **convocar** a assembleia; não precisa abrir no sistema.
 
-1. Quando a reunião termina, o Meet manda por e-mail a quem organizou a reunião uma planilha com quem entrou, a hora e o tempo de cada um. Abra a planilha e baixe em CSV (Arquivo › Fazer download › Valores separados por vírgula).
-2. Com a assembleia **aberta ou encerrada**, escolha o arquivo em **Relatório de presença do Google Meet** e clique em {{Enviar o relatório}}. Quem entrou e saiu mais de uma vez vira uma linha só, com o tempo somado.
-3. O sistema liga cada pessoa ao morador pelo **e-mail** cadastrado e, se não achar, pelo **nome** (sem acento, ou pelo primeiro e último nome). O que ficou **Sem unidade** aparece em destaque: escolha o morador na coluna **Unidade**, ou **Só a unidade** para um procurador. Quem não é condômino (a equipe, um convidado) pode ficar sem unidade.
-4. Com a assembleia aberta, {{Registrar presença das unidades}} registra a presença de cada unidade ligada que ainda não estava presente, com o nome do morador. A regra do voto é a mesma: unidade com conta vencida fica presente, mas não vota.
-5. {{Lista de presença online}} gera o PDF no modelo da ata online: Unidade, Nome (com Proprietário ou Inquilino quando há mais de um), Documento, Data, Hora de entrada, Tempo de chamada e Votação (**Sim** quando a unidade votou, **Não** quando entrou e não votou), com as linhas de assinatura da mesa. Unidade em que ninguém entrou continua na lista, em branco. {{Download}} baixa a lista do Meet em PDF, Excel ou CSV.
+1. Em **Adicionar participante**, escolha em **Quem participou** o morador (proprietário ou inquilino, com a unidade). Para um procurador, escolha **outra pessoa** na unidade e digite o nome e o CPF.
+2. Preencha a **Data**, a **Hora de entrada**, o **Tempo de chamada** (01:28:27, ou só os minutos, como 88) e a **Votação** (Sim, Não ou em branco). Clique em {{Adicionar}}. Repita para cada pessoa.
+3. Na tabela, troque a **Votação** ou a **Unidade** de uma linha a qualquer momento; o lixo tira a linha. Votação em branco usa o voto registrado no sistema, quando houver.
+4. {{Lista de presença online}} gera o PDF em papel timbrado: Unidade, Nome (com Proprietário, Inquilino ou Procurador(a) quando há mais de um), Documento, Data, Hora, Tempo de chamada e Votação, com as assinaturas da mesa. Unidade em que ninguém participou continua na lista, em branco. {{Download}} baixa a mesma lista em PDF, Excel ou CSV.
+5. Com a assembleia aberta, {{Registrar presença das unidades}} registra a presença das unidades da lista que ainda não estavam presentes, com a regra do voto de sempre.
 
-> Enviar o relatório de novo troca a lista do Meet da assembleia, inclusive as ligações feitas à mão. Tudo fica na auditoria.
-
->! O relatório de presença do Meet só existe nas contas Google Workspace Business Standard ou superior (ou Google One Premium), e a opção de relatório precisa estar ligada na reunião. O arquivo de uma extensão de presença do Chrome, com nome e tempo, também é aceito.
+>? **Importar do Google Meet (opcional):** nas contas Google Workspace que recebem o relatório de presença do Meet por e-mail, baixe a planilha em CSV e use {{Importar do Google Meet (opcional)}}. Cada pessoa é ligada ao morador pelo e-mail ou pelo nome; confira o que ficou **Sem unidade**. Importar de novo troca só as linhas que vieram do Meet; as adicionadas à mão ficam.
 
 ## Editar a assembleia
 
@@ -87,4 +85,4 @@ Abra a assembleia e clique em {{Editar a assembleia}}. O formulário vem preench
 
 ## Quem pode usar
 
-Ver e gerar as listas de presença exige a permissão **erp.assemblies.view**; criar, abrir, registrar presença, enviar o relatório do Meet e encerrar, **erp.assemblies.manage**. Convocar e editar a assembleia convocada mudando o edital também exigem **erp.announcements.manage**, porque publicam um comunicado. Cada pessoa só vê os condomínios vinculados à própria conta, e toda mudança fica na auditoria.
+Ver e gerar as listas de presença exige a permissão **erp.assemblies.view**; criar, abrir, registrar presença, montar a lista online e encerrar, **erp.assemblies.manage**. Convocar e editar a assembleia convocada mudando o edital também exigem **erp.announcements.manage**, porque publicam um comunicado. Cada pessoa só vê os condomínios vinculados à própria conta, e toda mudança fica na auditoria.

@@ -1,12 +1,14 @@
--- ADR 0826: presença da assembleia online pelo relatório do Google Meet. A equipe envia o arquivo que o Meet manda
--- ao organizador (planilha baixada em CSV); cada participante vira uma linha, ligada ao morador e à unidade pelo
--- e-mail ou pelo nome, com a correção à mão. Fica gravado para a lista de presença da ata (Unidade, Nome, Documento,
--- Data, Hora, Tempo de chamada, Votação). Enviar de novo troca as linhas da assembleia (auditado).
+-- ADR 0826: lista de presença da assembleia online. A equipe adiciona cada participante à mão (morador ou só a
+-- unidade, data e hora de entrada, tempo de chamada e votação) ou, se quiser, importa o relatório de presença do
+-- Google Meet (CSV), ligado ao morador pelo e-mail ou pelo nome. Fica gravado para a lista de presença da ata
+-- (Unidade, Nome, Documento, Data, Hora, Tempo de chamada, Votação). Enviar o CSV de novo troca só as linhas do Meet.
 -- Idempotente (a suíte reaplica as migrations).
 CREATE TABLE IF NOT EXISTS `erp_assembly_online_attendance` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `assembly_id` int unsigned NOT NULL,
-  `participant_name` varchar(160) NOT NULL COMMENT 'Nome como apareceu no Meet',
+  `source` enum('manual','meet') NOT NULL DEFAULT 'manual' COMMENT 'Adicionado pela equipe ou importado do Meet',
+  `participant_name` varchar(160) NOT NULL COMMENT 'Nome de quem participou (no Meet, como apareceu lá)',
+  `document` varchar(14) DEFAULT NULL COMMENT 'CPF ou CNPJ, só dígitos, de quem não é morador cadastrado (procurador)',
   `email` varchar(254) DEFAULT NULL COMMENT 'E-mail do Meet, quando o relatório traz',
   `resident_id` int unsigned DEFAULT NULL COMMENT 'Morador ligado (proprietário, inquilino...)',
   `unit_id` int unsigned DEFAULT NULL COMMENT 'Unidade ligada; vazio = ainda sem unidade',
@@ -15,6 +17,7 @@ CREATE TABLE IF NOT EXISTS `erp_assembly_online_attendance` (
   `left_at` datetime DEFAULT NULL COMMENT 'Última saída da chamada',
   `duration_seconds` int unsigned NOT NULL DEFAULT 0 COMMENT 'Tempo de chamada somado de todas as entradas',
   `sessions` smallint unsigned NOT NULL DEFAULT 1 COMMENT 'Quantas vezes entrou',
+  `voted` tinyint(1) DEFAULT NULL COMMENT 'Votação informada pela equipe: 1 Sim, 0 Não, vazio = pelos votos do sistema',
   `created_by` int unsigned DEFAULT NULL,
   `updated_by` int unsigned DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
