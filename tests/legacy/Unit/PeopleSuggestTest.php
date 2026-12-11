@@ -47,6 +47,30 @@ final class PeopleSuggestTest extends TestCase
         self::assertArrayNotHasKey('places', $hidden[0]);
     }
 
+    public function testContactBringsPhoneAndPlacesOnlyWhenAsked(): void
+    {
+        $c = PeopleSuggest::criteria(['q' => 'joa', 'with' => 'email,contact']);
+        self::assertSame([true, true], [$c['email'], $c['contact']], 'with aceita lista (ADR 0823).');
+        self::assertFalse(PeopleSuggest::criteria(['q' => 'joa', 'with' => 'email'])['contact']);
+        $rows = [
+            ['id' => 3, 'name' => 'Maria Souza', 'email' => 'maria@ex.com', 'document' => '12345678901', 'relationship' => 'owner', 'unit_label' => 'Apto 101', 'condominium_name' => 'Alpha',
+                'account_id' => 9, 'phone' => '', 'condominium_id' => 1, 'unit_id' => 11],
+            ['id' => 4, 'name' => 'Maria Souza', 'email' => 'maria@ex.com', 'document' => '12345678901', 'relationship' => 'tenant', 'unit_label' => 'Sala 2', 'condominium_name' => 'Beta',
+                'account_id' => 9, 'phone' => '(31) 97147-2258', 'condominium_id' => 2, 'unit_id' => 22],
+            ['id' => 5, 'name' => 'Maria Souza', 'email' => 'maria@ex.com', 'document' => '12345678901', 'relationship' => 'owner', 'unit_label' => 'Apto 101', 'condominium_name' => 'Alpha',
+                'account_id' => 9, 'phone' => '31900000000', 'condominium_id' => 1, 'unit_id' => 11],
+        ];
+        $plain = PeopleSuggest::groupResidents($rows, true);
+        self::assertArrayNotHasKey('phone', $plain[0], 'Sem with=contact o telefone não sai.');
+        $person = PeopleSuggest::groupResidents($rows, true, true)[0];
+        self::assertSame('31971472258', $person['phone'], 'Primeiro telefone preenchido, só dígitos.');
+        self::assertSame([
+            ['condominium_id' => 1, 'condominium_name' => 'Alpha', 'unit_id' => 11, 'unit_label' => 'Apto 101'],
+            ['condominium_id' => 2, 'condominium_name' => 'Beta', 'unit_id' => 22, 'unit_label' => 'Sala 2'],
+        ], $person['places'], 'Cada condomínio e unidade uma vez, com os ids para o formulário.');
+        self::assertStringNotContainsString('12345678901', (string)json_encode($person), 'Documento nunca sai.');
+    }
+
     public function testManyPlacesAreSummarized(): void
     {
         $rows = [];

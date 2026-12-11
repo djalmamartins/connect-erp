@@ -740,6 +740,22 @@ p { margin: 0; }
 .erp-switch input:focus-visible + .erp-switch__track { outline: 3px solid var(--erp-focus); outline-offset: 2px; }
 .erp-switch:has(input:checked) { border-color: var(--erp-brand-line); background: var(--erp-brand-soft); }
 .erp-switch:has(input:disabled) { opacity: .55; cursor: not-allowed; }
+/* Abrir chamado (ADR 0823): chavinha "Sou eu" do tamanho do texto, no topo do formulário. */
+.erp-ticket-me { justify-self: start; }
+/* Modal "Abrir chamado" (ADR 0823): quase a tela toda, uma só rolagem (a do corpo; cabeçalho e rodapé fixos),
+   duas colunas na tela larga e uma na estreita. No celular, a tela inteira. */
+.erp-modal--full { width: min(1320px, calc(100vw - 32px)); height: calc(100vh - 32px); height: calc(100dvh - 32px); max-height: none; overflow: hidden; }
+.erp-modal--full[open] { display: flex; flex-direction: column; }
+.erp-modal--full > form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.erp-modal--full .erp-modal__body { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; overscroll-behavior: contain; }
+.erp-ticket-new { display: grid; gap: var(--erp-space-4); }
+@media (min-width: 1024px) {
+  .erp-ticket-new { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 28px; align-items: start; }
+  .erp-ticket-new__what { position: sticky; top: 0; }
+}
+@media (max-width: 640px) {
+  .erp-modal--full { width: 100vw; max-width: 100vw; height: 100vh; height: 100dvh; margin: 0; border-radius: 0; }
+}
 .erp-dropzone { position: relative; display: grid; justify-items: center; gap: 4px; padding: 22px 14px; border: 2px dashed var(--erp-border); border-radius: var(--erp-radius, 12px); text-align: center; cursor: pointer; transition: border-color .15s, background .15s; }
 .erp-dropzone:hover, .erp-dropzone.is-over { border-color: var(--erp-brand); background: var(--erp-success-soft); }
 .erp-dropzone:focus-within { outline: 2px solid var(--erp-brand); outline-offset: 2px; }

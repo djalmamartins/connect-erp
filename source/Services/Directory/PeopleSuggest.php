@@ -30,6 +30,11 @@ use Source\Support\Audit;
  *
  * O e-mail só sai quando o campo pede (kind=email ou with=email), porque o campo vai preenchê-lo; nesses casos a
  * busca também casa pelo e-mail. Cada busca fica na auditoria sem o texto digitado, e há limite por hora.
+ *
+ * Contato para abrir chamado (ADR 0823; pedido do Djalma em 11/12/2026): com with=contact, cada pessoa traz também o
+ * telefone e os lugares em que está cadastrada (condomínio e unidade, com os ids), para o formulário de chamado
+ * preencher sozinho. Só para quem atende chamados (support.manage); sem a permissão o pedido é ignorado em silêncio.
+ * A auditoria registra que o contato saiu. Documento (CPF/CNPJ) nunca sai.
  */
 final class PeopleSuggest
 {
@@ -62,7 +67,7 @@ final class PeopleSuggest
     /**
      * Valida os parâmetros (regra pura).
      *
-     * @return array{q:string, kind:string, email:bool, sources:list<string>, limit:int, condominium_id:?int, unit_id:?int}
+     * @return array{q:string, kind:string, email:bool, contact:bool, sources:list<string>, limit:int, condominium_id:?int, unit_id:?int}
      */
     public static function criteria(array $input): array
     {
@@ -72,7 +77,9 @@ final class PeopleSuggest
         }
         $q = mb_substr($q, 0, 80);
         $kind = ($input['kind'] ?? 'person') === 'email' ? 'email' : 'person';
-        $email = $kind === 'email' || in_array((string)($input['with'] ?? ''), ['email', '1', 'true'], true);
+        $with = array_map('trim', explode(',', is_string($input['with'] ?? null) ? (string)$input['with'] : ''));
+        $email = $kind === 'email' || array_intersect($with, ['email', '1', 'true']) !== [];
+        $contact = in_array('contact', $with, true);
         $raw = $input['sources'] ?? '';
         $raw = is_array($raw) ? $raw : explode(',', (string)$raw);
         $sources = array_values(array_intersect(self::SOURCES, array_map(static fn ($s): string => trim((string)$s), $raw)));
@@ -85,7 +92,7 @@ final class PeopleSuggest
             $v = filter_var($v, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
             return $v === false ? null : (int)$v;
         };
-        return ['q' => $q, 'kind' => $kind, 'email' => $email, 'sources' => $sources, 'limit' => $limit,
+        return ['q' => $q, 'kind' => $kind, 'email' => $email, 'contact' => $contact, 'sources' => $sources, 'limit' => $limit,
             'condominium_id' => $id($input['condominium_id'] ?? null), 'unit_id' => $id($input['unit_id'] ?? null)];
     }
 
@@ -118,6 +125,9 @@ final class PeopleSuggest
             throw new AccessDeniedSuggest('Sem permissão para buscar pessoas.');
         }
         $this->assertNotThrottled($user);
+        if ($criteria['contact'] && !($this->can)('support.manage', $user)) {
+            $criteria['contact'] = false;
+        }
         $items = [];
         if (in_array('residents', $sources, true)) {
             $items = array_merge($items, $this->residents($user, $criteria));
@@ -126,17 +136,24 @@ final class PeopleSuggest
             $items = array_merge($items, $this->team($criteria));
         }
         $items = self::rank($items, $criteria['q'], $criteria['limit']);
-        Audit::record('search', self::AUDIT_ENTITY, null, null, ['kind' => $criteria['kind'], 'sources' => $sources, 'results' => count($items)]);
+        $audit = ['kind' => $criteria['kind'], 'sources' => $sources, 'results' => count($items)];
+        if ($criteria['contact']) {
+            $audit['contact'] = true;
+        }
+        Audit::record('search', self::AUDIT_ENTITY, null, null, $audit);
         return $items;
     }
 
     /**
      * Junta a mesma pessoa em várias unidades (mesmo documento ou e-mail) e monta o texto de contexto (regra pura).
      *
+     * Com $withContact, cada pessoa leva também phone (o primeiro preenchido) e places (condomínio e unidade com ids).
+     *
      * @param list<array<string, mixed>> $rows id, name, email, document, relationship, unit_label, condominium_name, account_id
+     *                                         (+ phone, condominium_id, unit_id para o contato)
      * @return list<array{source:string, id:int, account_id:?int, name:string, email:?string, context:string, role:string}>
      */
-    public static function groupResidents(array $rows, bool $withEmail): array
+    public static function groupResidents(array $rows, bool $withEmail, bool $withContact = false): array
     {
         $people = [];
         foreach ($rows as $row) {
@@ -150,8 +167,26 @@ final class PeopleSuggest
                     'account_id' => isset($row['account_id']) && $row['account_id'] !== null ? (int)$row['account_id'] : null,
                     'name' => (string)$row['name'], 'email' => $withEmail && $email !== '' ? $email : null,
                     'role' => (string)$row['relationship'], 'places' => []];
+                if ($withContact) {
+                    $people[$key]['phone'] = null;
+                    $people[$key]['units'] = [];
+                }
             } elseif ($withEmail && $people[$key]['email'] === null && $email !== '') {
                 $people[$key]['email'] = $email;
+            }
+            if ($withContact) {
+                $phone = (string)preg_replace('/\D/', '', (string)($row['phone'] ?? ''));
+                if ($people[$key]['phone'] === null && $phone !== '') {
+                    $people[$key]['phone'] = $phone;
+                }
+                $condominiumId = (int)($row['condominium_id'] ?? 0);
+                $unitId = isset($row['unit_id']) && $row['unit_id'] !== null ? (int)$row['unit_id'] : null;
+                $placeKey = $condominiumId . ':' . ($unitId ?? 'u' . $unit);
+                if ($condominiumId > 0 && !isset($people[$key]['units'][$placeKey])) {
+                    $people[$key]['units'][$placeKey] = ['condominium_id' => $condominiumId,
+                        'condominium_name' => (string)($row['condominium_name'] ?? ''), 'unit_id' => $unitId,
+                        'unit_label' => $unit !== '' ? $unit : null];
+                }
             }
             if ($place !== '' && !in_array($place, $people[$key]['places'], true)) {
                 $people[$key]['places'][] = $place;
@@ -164,6 +199,10 @@ final class PeopleSuggest
             $more = count($places) > 2 ? ' +' . (count($places) - 2) : '';
             $person['context'] = $label . ($places !== [] ? ' · ' . implode(', ', array_slice($places, 0, 2)) . $more : '');
             unset($person['places']);
+            if ($withContact) {
+                $person['places'] = array_values($person['units']);
+                unset($person['units']);
+            }
             $out[] = $person;
         }
         return $out;
@@ -225,7 +264,7 @@ final class PeopleSuggest
             $params[] = $criteria['unit_id'];
         }
         $stmt = $this->pdo->prepare("SELECT r.id, r.name, r.email, r.document, r.relationship, COALESCE(u.label, r.unit_label) AS unit_label,
-                c.name AS condominium_name
+                c.name AS condominium_name, r.phone, r.condominium_id, u.id AS unit_id
             FROM erp_residents r
             JOIN condominiums c ON c.id = r.condominium_id
             LEFT JOIN erp_units u ON u.id = r.unit_id AND u.deleted_at IS NULL
@@ -248,7 +287,7 @@ final class PeopleSuggest
             $row['account_id'] = $accounts[mb_strtolower(trim((string)$row['email']))] ?? null;
         }
         unset($row);
-        return self::groupResidents($rows, $criteria['email']);
+        return self::groupResidents($rows, $criteria['email'], $criteria['contact']);
     }
 
     /** @return list<array> */
@@ -261,14 +300,22 @@ final class PeopleSuggest
             $match = "(CONCAT(a.first_name, ' ', a.last_name) LIKE :n OR a.email LIKE :e)";
             $params['e'] = $like;
         }
-        $stmt = $this->pdo->prepare("SELECT a.id, TRIM(CONCAT(a.first_name, ' ', a.last_name)) AS name, a.email FROM users a
+        $phone = $criteria['contact'] ? $this->teamPhoneSql() : 'NULL';
+        $stmt = $this->pdo->prepare("SELECT a.id, TRIM(CONCAT(a.first_name, ' ', a.last_name)) AS name, a.email,
+                {$phone} AS phone FROM users a
             WHERE a.status <> 'trash' AND " . self::TEAM_SQL . " AND {$match} ORDER BY a.first_name, a.last_name, a.id LIMIT 40");
         $stmt->execute($params);
         $out = [];
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
             $email = mb_strtolower(trim((string)$row['email']));
-            $out[] = ['source' => 'team', 'id' => (int)$row['id'], 'account_id' => (int)$row['id'], 'name' => (string)$row['name'],
+            $item = ['source' => 'team', 'id' => (int)$row['id'], 'account_id' => (int)$row['id'], 'name' => (string)$row['name'],
                 'email' => $criteria['email'] && $email !== '' ? $email : null, 'context' => 'Equipe Connect', 'role' => 'team'];
+            if ($criteria['contact']) {
+                $phone = (string)preg_replace('/\D/', '', (string)($row['phone'] ?? ''));
+                $item['phone'] = $phone !== '' ? $phone : null;
+                $item['places'] = [];
+            }
+            $out[] = $item;
         }
         return $out;
     }
@@ -313,6 +360,14 @@ final class PeopleSuggest
         $stmt = $this->pdo->prepare("SELECT 1 FROM users a WHERE a.id = ? AND a.status <> 'trash' AND " . self::TEAM_SQL);
         $stmt->execute([$accountId]);
         return (bool)$stmt->fetchColumn();
+    }
+
+    /** Celular (ou telefone) da conta da equipe; as colunas vêm do cadastro legado e podem faltar numa base nova. */
+    private function teamPhoneSql(): string
+    {
+        $names = array_column($this->pdo->query("SHOW COLUMNS FROM users WHERE Field IN ('phone_cell', 'phone')")->fetchAll(PDO::FETCH_ASSOC), 'Field');
+        $parts = array_map(static fn (string $column): string => "NULLIF(a.{$column}, '')", array_values(array_intersect(['phone_cell', 'phone'], $names)));
+        return $parts === [] ? 'NULL' : 'COALESCE(' . implode(', ', $parts) . ')';
     }
 
     private function assertNotThrottled(User $user): void

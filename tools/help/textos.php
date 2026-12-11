@@ -307,7 +307,7 @@ return [
         'titulo' => 'Abrir e acompanhar chamados',
         'para' => 'Quando o condomínio precisa da administradora, abra um chamado: ele cai na fila do SAC, a equipe é avisada na hora e você acompanha o andamento e as respostas por aqui.',
         'botoes' => ['Fila do SAC' => 'abre a fila de atendimento no SAC (para quem atende os chamados).', 'Abrir chamado' => 'leva ao formulário de abertura, no alto da página.'],
-        'dicas' => ['Se o pedido é de um morador, marque **Um morador ou outra pessoa** e informe nome, e-mail e telefone dele: a resposta vai para ele.', 'Guarde o protocolo: ele identifica o chamado em qualquer conversa.'],
+        'dicas' => ['Se o pedido é seu, ligue a chavinha **Sou eu** no alto do formulário: nome, e-mail e telefone somem. Desligada, comece a digitar o nome de quem pediu e escolha na lista: e-mail, telefone, condomínio e unidade vêm sozinhos. A resposta vai para essa pessoa.', 'Se a pessoa está em mais de um condomínio, a lista de condomínios mostra só os dela: escolha o certo, e a unidade segue a mesma regra.', 'Guarde o protocolo: ele identifica o chamado em qualquer conversa.'],
         'relacionados' => ['pedir-ajuda', 'ocorrencias'],
         'palavras' => ['help desk', 'protocolo', 'suporte', 'atendimento'],
     ],
