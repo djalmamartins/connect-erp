@@ -1,4 +1,4 @@
-# 0833 — Janela "Selecionar unidades" e "Conta e comprovante" lado a lado na conta nova (ERP 1.11.20)
+# 0833 — Janela "Selecionar unidades" e "Conta e comprovante" lado a lado na conta nova (ERP 1.12.1)
 
 Data: 11/12/2026 · Situação: Aceito
 

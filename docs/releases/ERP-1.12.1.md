@@ -1,4 +1,4 @@
-# Connect ERP 1.11.20
+# Connect ERP 1.12.1
 
 11/12/2026 (ADR 0833). Pedido do Djalma na nova conta a pagar.
 
@@ -8,4 +8,4 @@
 - **Conta e comprovante**: documento e comprovante lado a lado, compactos, empilhando em tela estreita; tipo do documento ao lado do rótulo.
 - Editar um lançamento continua com o campo Unidade de sempre.
 
-Migration nova: `20261211_2310_versions_erp_1_11_20` (com down). Nenhuma mudança de tabela.
+Migration nova: `20261211_2325_versions_erp_1_12_1` (com down). Nenhuma mudança de tabela.

@@ -7,7 +7,7 @@
  * pela API (format=csv).
  * @var array $currentPage @var string $currentPageId @var string $assemblyKind @var ?int $assemblyContext @var ?string $assemblyError
  * @var bool $canManageAssembly @var bool $canConvene @var array $assemblies @var ?array $assemblyDetail @var ?array $assemblyReport
- * @var list<array> $assemblyUnits @var list<array> $assemblyVoters @var list<array> $assemblyDocuments @var ?array $assemblyMeet (ADR 0826)
+ * @var list<array> $assemblyUnits @var list<array> $assemblyVoters @var list<array> $assemblyDocuments @var ?array $assemblyMeet (ADR 0826) @var list<array> $assemblyPolls
  */
 use Source\Controllers\Erp\Connect\AssemblyScreens as Screens;
 use Source\Services\Erp\Assemblies;
@@ -248,6 +248,10 @@ $this->insert('components/layout/page-head', [
             </section>
             <?php $this->insert('pages/assemblies/minutes-card', ['a' => $a, 'api' => $api, 'canManageAssembly' => $canManageAssembly, 'icon' => $icon]); ?>
         <?php endif; ?>
+    <?php endif; ?>
+
+    <?php if ($a !== null && in_array($kind, ['manage', 'results'], true) && ($assemblyPolls ?? []) !== []): ?>
+        <?php $this->insert('pages/assemblies/talk-polls', ['polls' => $assemblyPolls, 'icon' => $icon]); ?>
     <?php endif; ?>
 
     <?php if ($kind === 'manage' && $a === null): ?>
