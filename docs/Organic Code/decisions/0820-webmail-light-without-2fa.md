@@ -26,3 +26,10 @@ escolheu a **A**.
 - Risco aceito pelo Djalma: quem tiver a senha de uma caixa entra sem o código do celular.
 - Central de Ajuda: o artigo "Entrar no E-mail Connect" perde a parte das duas etapas.
 - `VERSION_WEBMAIL = "1.1.0"`, migration `20261211_0030_versions_webmail_1_1_0`.
+
+## Atualização (11/12/2026)
+
+- Tela de entrada com a foto de pôr do sol sobre a cidade que o Djalma mandou (`images/fundo-login.jpg`, JPG
+  progressivo de 1672×941). A sombra deixou de ser verde: escurece em azul-noite só atrás do texto da esquerda e um
+  pouco embaixo, para o céu e as luzes da cidade aparecerem. Texto com sombra leve para ler sobre o céu claro.
+- Licença da foto: fornecida pelo Djalma; conferir o direito de uso (checklist legal) se ela vier de banco de imagens.
