@@ -80,7 +80,24 @@ class Auth extends Model
             self::logout();
             return null;
         }
-        return (new User())->findById($session->authUser);
+        $user = (new User())->findById($session->authUser);
+        // Conta inativada com a sessão aberta: a sessão termina (ADR 0824).
+        if ($user !== null && !self::isActive($user)) {
+            self::logout();
+            return null;
+        }
+        return $user;
+    }
+
+    /** Situação da conta em users.status (ADR 0824): "confirmed" = Ativa; "registered" = Inativa (aguardando a senha ou desligada). */
+    public const STATUS_ACTIVE = "confirmed";
+    public const STATUS_INACTIVE = "registered";
+    public const INACTIVE_MESSAGE = "Sua conta está inativa. Fale com a administradora para ativar o acesso.";
+
+    /** Só conta ativa entra e continua logada (ADR 0824). */
+    public static function isActive(User $user): bool
+    {
+        return (string)($user->status ?? '') === self::STATUS_ACTIVE;
     }
 
     /** Instante do login (ms) guardado na sessão, comparado com o logout global (ADR 0036). */
@@ -317,6 +334,12 @@ class Auth extends Model
             return null;
         }
 
+        // Conta inativa não entra (ADR 0824). A mensagem só aparece com a senha certa, para não revelar contas.
+        if (!self::isActive($user)) {
+            $this->message->error(self::INACTIVE_MESSAGE);
+            return null;
+        }
+
         if ($legacy || passwd_rehash($user->password)) {
             $user->password = $password;
             $user->save();
@@ -495,8 +518,8 @@ class Auth extends Model
         $pdo = Connect::getInstance();
         $pdo->beginTransaction();
         try {
-            $userId = (new PasswordResetService($pdo))->consume($token);
-            $user = $userId !== null ? (new User())->findById($userId) : null;
+            $link = (new PasswordResetService($pdo))->consumeLink($token);
+            $user = $link !== null ? (new User())->findById($link['user_id']) : null;
             if (!$user) {
                 $pdo->rollBack();
                 $this->message->error("O link de recuperação é inválido ou expirou. Solicite um novo.");
@@ -504,6 +527,11 @@ class Auth extends Model
             }
             $user->password = $password;
             $user->forget = null;
+            // Criou a senha pelo link de boas-vindas: a conta passa a ativa (ADR 0824). O "Esqueci a senha" não ativa.
+            $activated = $link['activates'] && (string)$user->status === self::STATUS_INACTIVE;
+            if ($activated) {
+                $user->status = self::STATUS_ACTIVE;
+            }
             if (!$user->save()) {
                 $pdo->rollBack();
                 $this->message->error("Não foi possível atualizar sua senha. Tente novamente.");
@@ -519,6 +547,9 @@ class Auth extends Model
             return false;
         }
         (new AppLog())->register((int)$user->id, "Redefiniu a senha por recuperação");
+        if ($activated) {
+            \Source\Support\Audit::record('update', 'users', (int)$user->id, ['status' => self::STATUS_INACTIVE], ['status' => self::STATUS_ACTIVE, 'origin' => 'welcome_link']);
+        }
         return true;
     }
 

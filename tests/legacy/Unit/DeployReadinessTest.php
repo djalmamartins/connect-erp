@@ -67,16 +67,17 @@ final class DeployReadinessTest extends TestCase
         $pdo->exec('CREATE TABLE user_two_factor (user_id INTEGER PRIMARY KEY, confirmed_at TEXT)');
         $pdo->exec('CREATE TABLE erp_bank_credentials (id INTEGER PRIMARY KEY, environment TEXT)');
         $pdo->exec("INSERT INTO users (id, email, status) VALUES (1, 'djalma@connectcondominios.com.br', 'confirmed'), (2, 'morador.teste@connect.lab', 'confirmed'),
-            (3, 'ana@exemplo.test', 'confirmed'), (4, 'joao@gmail.com', 'confirmed'), (5, 'x@labirinto.com.br', 'confirmed')");
-        $pdo->exec('INSERT INTO access_user_roles (user_id, role_id) VALUES (1, 1), (4, 2), (4, 3)');
+            (3, 'ana@exemplo.test', 'confirmed'), (4, 'joao@gmail.com', 'confirmed'), (5, 'x@labirinto.com.br', 'confirmed'), (6, 'jordana@gmail.com', 'registered')");
+        $pdo->exec('INSERT INTO access_user_roles (user_id, role_id) VALUES (1, 1), (4, 2), (4, 3), (6, 2)');
         $pdo->exec("INSERT INTO user_two_factor (user_id, confirmed_at) VALUES (1, '2026-11-17 10:00:00'), (4, NULL)");
         $pdo->exec("INSERT INTO erp_bank_credentials (id, environment) VALUES (1, 'production'), (2, 'sandbox')");
 
         $out = DeployReadiness::database($pdo);
         self::assertSame(['2 conta(s) de teste ativa(s) no banco (ids 2, 3). Exclua ou troque o e-mail antes de abrir.'], $out['errors']);
-        self::assertCount(2, $out['warnings']);
+        self::assertCount(3, $out['warnings']);
         self::assertStringContainsString('1 pessoa(s) da equipe sem 2FA confirmado (ids 4)', $out['warnings'][0]);
-        self::assertStringContainsString('ids 2', $out['warnings'][1]);
+        self::assertStringContainsString('1 conta(s) inativa(s), ainda sem a senha criada pelo link de boas-vindas (ids 6)', $out['warnings'][1], 'inativa sai à parte (ADR 0824)');
+        self::assertStringContainsString('ids 2', $out['warnings'][2]);
         self::assertStringNotContainsString('@', implode(' ', array_merge($out['errors'], $out['warnings'])), 'sem e-mail na saída');
     }
 

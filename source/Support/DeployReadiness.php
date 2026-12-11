@@ -160,11 +160,20 @@ final class DeployReadiness
         if ($ids !== null && $ids !== []) {
             $errors[] = sprintf('%d conta(s) de teste ativa(s) no banco (ids %s). Exclua ou troque o e-mail antes de abrir.', count($ids), self::list($ids));
         }
-        $staff = self::ids($pdo, 'SELECT DISTINCT r.user_id AS id FROM access_user_roles r
+        // Conta inativa (ainda sem a senha criada pelo link de boas-vindas) não entra e por isso ainda não tem 2FA:
+        // sai num aviso à parte, para o "sem 2FA" mostrar só quem já entra (ADR 0824).
+        $rows = self::rows($pdo, "SELECT DISTINCT r.user_id AS id, u.status FROM access_user_roles r JOIN users u ON u.id = r.user_id
                 LEFT JOIN user_two_factor t ON t.user_id = r.user_id AND t.confirmed_at IS NOT NULL
-            WHERE t.user_id IS NULL ORDER BY r.user_id');
-        if ($staff !== null && $staff !== []) {
-            $warnings[] = sprintf('%d pessoa(s) da equipe sem 2FA confirmado (ids %s).', count($staff), self::list($staff));
+            WHERE t.user_id IS NULL AND u.status <> 'trash' ORDER BY r.user_id");
+        if ($rows !== null) {
+            $staff = array_values(array_map(static fn (array $r): int => (int)$r['id'], array_filter($rows, static fn (array $r): bool => $r['status'] === 'confirmed')));
+            $waiting = array_values(array_map(static fn (array $r): int => (int)$r['id'], array_filter($rows, static fn (array $r): bool => $r['status'] !== 'confirmed')));
+            if ($staff !== []) {
+                $warnings[] = sprintf('%d pessoa(s) da equipe sem 2FA confirmado (ids %s).', count($staff), self::list($staff));
+            }
+            if ($waiting !== []) {
+                $warnings[] = sprintf('%d conta(s) inativa(s), ainda sem a senha criada pelo link de boas-vindas (ids %s): não entram até criar a senha.', count($waiting), self::list($waiting));
+            }
         }
         $sandbox = self::ids($pdo, "SELECT id FROM erp_bank_credentials WHERE environment <> 'production' ORDER BY id");
         if ($sandbox !== null && $sandbox !== []) {
@@ -223,6 +232,16 @@ final class DeployReadiness
     }
 
     /** @return list<int>|null null quando a tabela ainda não existe */
+    /** @return list<array<string, mixed>>|null null quando a consulta falha (tabela ainda não existe). */
+    private static function rows(PDO $pdo, string $sql): ?array
+    {
+        try {
+            return $pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+        } catch (\Throwable $error) {
+            return null;
+        }
+    }
+
     private static function ids(PDO $pdo, string $sql, ?callable $keep = null): ?array
     {
         try {

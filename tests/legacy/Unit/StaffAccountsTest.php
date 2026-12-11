@@ -116,7 +116,7 @@ final class StaffAccountsTest extends TestCase
         self::assertSame(['attendant', [1, 2], true], [$created['role'], $created['condominiums'], $created['link_sent']]);
         self::assertSame([[$id, 'carla@x.test']], $this->links, 'O link de criar senha vai para a pessoa.');
         $row = $this->pdo->query("SELECT level, status, password FROM users WHERE id = {$id}")->fetch(PDO::FETCH_ASSOC);
-        self::assertSame([2, 'confirmed'], [(int)$row['level'], $row['status']]);
+        self::assertSame([2, 'registered'], [(int)$row['level'], $row['status']], 'Nasce inativa; fica ativa ao criar a senha pelo link (ADR 0824).');
         self::assertNotSame('', $row['password'], 'Senha aleatória até a pessoa criar a dela.');
         self::assertTrue(password_get_info($row['password'])['algo'] !== null);
 
