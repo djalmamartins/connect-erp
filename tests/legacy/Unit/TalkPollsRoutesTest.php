@@ -7,7 +7,7 @@ namespace MovesOSTests\Unit;
 use MovesOSTests\TestCase;
 use Source\Services\Talk\TalkTokens;
 
-/** Enquetes dos grupos do Talk (ADR 0831): rotas, escopo e OpenAPI ligados. */
+/** Enquetes dos grupos do Talk (ADR 0832): rotas, escopo e OpenAPI ligados. */
 final class TalkPollsRoutesTest extends TestCase
 {
     private function file(string $path): string

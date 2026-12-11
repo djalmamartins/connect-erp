@@ -14,7 +14,7 @@ use Source\Services\Talk\TalkTokens;
 use Source\Support\Access;
 
 /**
- * Enquetes dos grupos do WhatsApp guardadas como prova da assembleia (ADR 0831): escopo polls.write, condomínio do
+ * Enquetes dos grupos do WhatsApp guardadas como prova da assembleia (ADR 0832): escopo polls.write, condomínio do
  * escopo, assembleia e item do condomínio, idempotência por id do Talk, pessoa achada pelo telefone, troca de voto
  * vira linha nova e o placar conta o último voto de cada pessoa. Nada vai para erp_assembly_votes.
  */

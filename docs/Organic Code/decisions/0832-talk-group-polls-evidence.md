@@ -1,4 +1,4 @@
-# 0831 — Enquetes dos grupos do WhatsApp guardadas como prova da assembleia (ERP 1.12.0)
+# 0832 — Enquetes dos grupos do WhatsApp guardadas como prova da assembleia (ERP 1.12.0)
 
 Data: 11/12/2026 · Situação: Aceito
 

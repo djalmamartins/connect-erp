@@ -77,7 +77,7 @@ final class AssemblyScreens
                     }
                     $pdo = Connect::getInstance();
                     $condominium = (int)$detail['condominium_id'];
-                    // Enquetes dos grupos do WhatsApp ligadas à assembleia: prova, fora da apuração (ADR 0831).
+                    // Enquetes dos grupos do WhatsApp ligadas à assembleia: prova, fora da apuração (ADR 0832).
                     if (in_array($kind, ['manage', 'results'], true)) {
                         $data['assemblyPolls'] = (new \Source\Services\Talk\TalkPolls($pdo))->forAssembly($selected);
                     }

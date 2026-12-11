@@ -13,7 +13,7 @@ use Source\Support\AppLogger;
 use Source\Support\Audit;
 
 /**
- * Enquetes dos grupos do WhatsApp feitas pelo Connect Talk, guardadas como prova (ADR 0831, escopo polls.write).
+ * Enquetes dos grupos do WhatsApp feitas pelo Connect Talk, guardadas como prova (ADR 0832, escopo polls.write).
  *
  * Pedido do Djalma (11/12/2026): ao criar a enquete no grupo, ligar à votação do ERP para registrar e guardar os
  * votos "em caso de necessidade". Escolha dele no cartão: **registro de prova**, ligado à assembleia e ao item da
