@@ -25,7 +25,7 @@ final class LetterheadDocument
     /**
      * HTML da folha (público para o teste conferir o conteúdo).
      *
-     * @param array{condominium:string, title:string, date?:string, body_html:string, attachments?:list<string>, signatures?:list<string>, footnote?:string} $doc
+     * @param array{condominium:string, title:string, date?:string, body_html:string, attachments?:list<string>, signatures?:list<string>, digital_signatures?:list<string>, footnote?:string} $doc
      */
     public static function html(array $doc): string
     {
@@ -39,7 +39,7 @@ final class LetterheadDocument
             . '.body table{border-collapse:collapse}.body td,.body th{border:1px solid #ccc;padding:3px 6px}'
             . '.attachments{margin-top:16px;padding:8px 10px;border:1px solid #d6d6d6;font-size:9.5px}.attachments strong{display:block;margin-bottom:3px}'
             . '.signs{width:100%;margin-top:42px;border-collapse:collapse}.signs td{width:50%;padding:28px 14px 0;text-align:center;font-size:9.5px;vertical-align:top}'
-            . '.signs span{display:block;border-top:1px solid #222;padding-top:4px}.footnote{margin-top:18px;font-size:8px;color:#666;word-break:break-all}'
+            . '.signs span{display:block;border-top:1px solid #222;padding-top:4px}.digital{margin-top:30px;padding:9px 11px;border:1px solid #b9975b;font-size:9.5px;page-break-inside:avoid}.digital strong{display:block;margin-bottom:3px}.digital p{margin:0 0 4px}.digital ul{margin:0 0 0 16px;padding:0}.footnote{margin-top:18px;font-size:8px;color:#666;word-break:break-all}'
             . '</style></head><body>';
         // Papel timbrado padrão (ADR 0754): cabeçalho com logo, razão social e CNPJ.
         $html .= Letterhead::head()
@@ -57,6 +57,15 @@ final class LetterheadDocument
             }
             $html .= '</tr></table>';
         }
+        if (!empty($doc['digital_signatures'])) {
+            // Quadro das assinaturas digitais (ADR 0828): a assinatura em si vai dentro do PDF (PAdES), aqui só quem assina.
+            $html .= '<div class="digital"><strong>Documento assinado digitalmente</strong>'
+                . '<p>Assinaturas com certificado digital (ICP-Brasil, MP 2.200-2/2001, e Lei 14.063/2020). Confira no painel de assinaturas do leitor de PDF ou em validar.iti.gov.br.</p><ul>';
+            foreach (array_values($doc['digital_signatures']) as $line) {
+                $html .= '<li>' . $e($line) . '</li>';
+            }
+            $html .= '</ul></div>';
+        }
         if (!empty($doc['footnote'])) {
             $html .= '<p class="footnote">' . $e($doc['footnote']) . '</p>';
         }
@@ -67,7 +76,7 @@ final class LetterheadDocument
      * PDF da folha com os anexos no fim. $attachmentsOnly = só os anexos (o "Imprimir apenas anexos" dos prints);
      * sem anexo que entre no PDF, sai a folha mesmo assim.
      *
-     * @param array{condominium:string, title:string, date?:string, body_html:string, attachments?:list<string>, signatures?:list<string>, footnote?:string} $doc
+     * @param array{condominium:string, title:string, date?:string, body_html:string, attachments?:list<string>, signatures?:list<string>, digital_signatures?:list<string>, footnote?:string} $doc
      * @param list<array{path:string, mime:string, name:string}> $files
      */
     public static function pdf(array $doc, array $files = [], bool $attachmentsOnly = false): string

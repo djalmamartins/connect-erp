@@ -457,6 +457,24 @@ final class CompanyNfse
     }
 
     /** @return array{xml:string, tls:array{certificate:string, private_key:string}, environment:string} */
+    /**
+     * Certificado A1 da Connect para assinar atas e editais em PDF (ADR 0828). Só para o motor de assinatura; nunca
+     * vai para a tela.
+     *
+     * @return array{certificate:string, private_key:string, holder_name:string, holder_document:string, expires_on:string}
+     */
+    public function signingMaterial(): array
+    {
+        $settings = $this->row();
+        if (empty($settings['certificate_secrets'])) {
+            throw new DomainException('A Connect ainda não tem certificado A1 no sistema. Envie em Minha empresa › Certificado digital.');
+        }
+        $secrets = $this->vault()->open((string)$settings['certificate_secrets'], self::VAULT_CONTEXT);
+        $data = NfseCertificates::inspect((string)base64_decode($secrets['pfx'] ?? '', true), (string)($secrets['password'] ?? ''), $this->now->format('Y-m-d'));
+        return ['certificate' => $data['certificate'], 'private_key' => $data['private_key'], 'holder_name' => (string)$data['holder_name'],
+            'holder_document' => (string)($data['holder_document'] ?? ''), 'expires_on' => (string)$data['expires_on']];
+    }
+
     private function prepare(array $request, bool $withCertificate = true): array
     {
         $settings = $this->row();

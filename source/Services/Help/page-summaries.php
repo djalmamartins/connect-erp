@@ -3732,4 +3732,34 @@ return [
             ],
         ],
     ],
+    'CN-032' => [
+        'faz' => 'Gera a ata e o edital da assembleia em PDF já assinados com o certificado digital da Connect e do condomínio, e manda o link para a mesa ou o síndico assinarem pelo gov.br ou com o próprio certificado. Só o Administrador global.',
+        'artigo' => 'documentos-assinados',
+        'topicos' => [
+            [
+                'id' => 'vale-na-lei',
+                'title' => 'Vale na lei?',
+            ],
+            [
+                'id' => 'antes-de-comecar',
+                'title' => 'Antes de começar',
+            ],
+            [
+                'id' => 'gerar-a-ata-ou-o-edital-assinado',
+                'title' => 'Gerar a ata ou o edital assinado',
+            ],
+            [
+                'id' => 'mandar-o-link-para-quem-falta',
+                'title' => 'Mandar o link para quem falta',
+            ],
+            [
+                'id' => 'conferir-e-guardar',
+                'title' => 'Conferir e guardar',
+            ],
+            [
+                'id' => 'quem-pode',
+                'title' => 'Quem pode',
+            ],
+        ],
+    ],
 ];

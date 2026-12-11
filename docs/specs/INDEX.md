@@ -208,3 +208,4 @@ Connect ERP é de administradora única (ADR-002): fichas marcadas FORA DO ESCOP
 - [CN-029 — Minha empresa › Emitir notas do mês](pages/cn-029-minha-empresa-emitir-notas.md) · minha-empresa · CONFIRMADA (pedido do proprietário, 10/12/2026; ADR 0811)
 - [CN-030 — Minha empresa › Certificado digital](pages/cn-030-minha-empresa-certificado-digital.md) · minha-empresa · CONFIRMADA (pedido do proprietário, 10/12/2026; ADR 0811)
 - [CN-031 — Minha empresa › Dados fiscais](pages/cn-031-minha-empresa-dados-fiscais.md) · minha-empresa · CONFIRMADA (pedido do proprietário, 10/12/2026; ADR 0811)
+- [CN-032 — Documentos assinados](pages/cn-032-documentos-assinados.md) · comunicacao · CONFIRMADA (pedido do proprietário, 11/12/2026; ADR 0828)

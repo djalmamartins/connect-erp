@@ -26,6 +26,10 @@ foreach (app_host() ? ['', '/app'] : ['/app'] as $appBase) {
     $route->get("/offline", "AppScreens:offline");
     $route->get("/descadastrar/{token}", "AppUnsubscribe:show");
     $route->post("/descadastrar/{token}", "AppUnsubscribe:show");
+    // Assinar a ata ou o edital pelo link (ADR 0828): sem login, CSRF no envio.
+    $route->get("/assinar/{token}", "AppSignature:show");
+    $route->post("/assinar/{token}", "AppSignature:show");
+    $route->get("/assinar/{token}/pdf", "AppSignature:pdf");
 
     $route->get("/boletos", "AppScreens:charges");
     $route->get("/boletos/{id}/pdf", "AppScreens:chargePdf");

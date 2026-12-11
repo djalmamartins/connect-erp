@@ -813,6 +813,34 @@ final class Assemblies
     }
 
     /**
+     * Folha da ata ou do edital para assinar com certificado digital (ADR 0828): o mesmo texto do PDF timbrado, sem as
+     * linhas de assinatura à mão (quem assina entra no quadro das assinaturas digitais).
+     *
+     * @return array{condominium_id:int, title:string, doc:array}
+     */
+    public function signable(User $user, string $kind, int $id): array
+    {
+        $row = $this->row($user, $id);
+        if ($kind === 'assembly_minutes') {
+            if ($row['status'] !== 'closed' || $row['minutes'] === null) {
+                throw new DomainException('A ata sai depois de encerrar a assembleia.');
+            }
+            $doc = self::minutesSheet($row);
+            unset($doc['signatures']);
+            return ['condominium_id' => (int)$row['condominium_id'], 'title' => 'Ata: ' . $row['title'], 'doc' => $doc];
+        }
+        if ($kind === 'assembly_notice') {
+            if ($row['status'] === 'cancelled') {
+                throw new DomainException('A assembleia foi cancelada.');
+            }
+            return ['condominium_id' => (int)$row['condominium_id'], 'title' => 'Edital: ' . $row['title'],
+                'doc' => ['condominium' => (string)$row['condominium_name'], 'title' => mb_strtoupper('Edital de convocação: ' . $row['title']),
+                    'body_html' => $this->notice($user, $id)]];
+        }
+        throw new InvalidArgumentException('Tipo de documento desconhecido.');
+    }
+
+    /**
      * Antecedência mínima do edital, em dias, do condomínio (ADR 0780): a da convenção, cadastrada no condomínio,
      * ou o padrão. Na convocação de urgência, o prazo curto (nunca maior que o normal).
      */

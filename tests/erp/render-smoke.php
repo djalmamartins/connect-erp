@@ -350,6 +350,33 @@ foreach ($catalog['pages'] as $id => $page) {
         $assert(str_contains($html, 'Escolha um condomínio') && !str_contains($html, 'name="send_at"'), 'CN-026: pede o condomínio');
         continue;
     }
+    if ($id === 'CN-032') {
+        // Documentos assinados (ADR 0828): links uma vez só, formulário, lista com Confira, link novo, cancelar, escape e CSRF.
+        $evil = '<b>Zé</b>';
+        $sData = static fn (array $over = []): array => $over + ['signedCondo' => 3, 'signedError' => null, 'flash' => null,
+            'signedForm' => \Source\Controllers\Erp\Connect\SignedDocumentScreens::form(['tipo' => 'assembly_minutes', 'assembleia' => '5']),
+            'signedAssemblies' => [['id' => 5, 'title' => 'AGO 2027', 'condominium_name' => 'Residencial Belas Artes', 'first_call_at' => '2026-12-10 19:00:00', 'status' => 'closed']],
+            'signedLinks' => [['role' => 'Presidente da mesa', 'name' => $evil, 'link' => 'https://app.connect.lab/assinar/abc', 'title' => 'Ata: AGO 2027', 'condominium' => 'Residencial Belas Artes']],
+            'signedDocuments' => [['id' => 9, 'condominium_id' => 3, 'condominium_name' => 'Residencial Belas Artes', 'kind' => 'assembly_minutes', 'kind_label' => 'Ata da assembleia', 'source_id' => 5,
+                'title' => 'Ata: AGO 2027', 'status' => 'waiting', 'created_at' => '2026-12-11 22:00:00', 'completed_at' => null, 'cancelled_reason' => null, 'versions' => [],
+                'signers' => [
+                    ['id' => 1, 'kind' => 'connect', 'role' => 'Administradora', 'name' => 'CONNECT ADMINISTRACAO', 'status' => 'signed', 'signed_at' => '2026-12-11 22:00:00', 'certificate_name' => 'CONNECT', 'certificate_type' => 'icp_brasil', 'name_matches' => true, 'link_expires_at' => null],
+                    ['id' => 3, 'kind' => 'person', 'role' => 'Secretário(a) da mesa', 'name' => 'Ana Lúcia', 'status' => 'signed', 'signed_at' => '2026-12-11 23:00:00', 'certificate_name' => 'JOSE DA SILVA', 'certificate_type' => 'gov_br', 'name_matches' => false, 'link_expires_at' => null],
+                    ['id' => 4, 'kind' => 'person', 'role' => 'Presidente da mesa', 'name' => $evil, 'status' => 'pending', 'signed_at' => null, 'certificate_name' => null, 'certificate_type' => null, 'name_matches' => null, 'link_expires_at' => '2027-01-10 22:00:00'],
+                ]]]];
+        $html = $render('pages/signed-documents/index', $layoutData->invoke($panel, $user, 'CN-032', $sData()));
+        $common($html, $id, 'Documentos assinados');
+        $save('cn-032', $html);
+        $assert(!str_contains($html, '<b>Zé') && str_contains($html, '&lt;b&gt;Zé'), 'CN-032: escape');
+        $assert(str_contains($html, 'https://app.connect.lab/assinar/abc') && str_contains($html, 'https://wa.me/?text='), 'CN-032: link e WhatsApp');
+        $assert(str_contains($html, 'Presidente da mesa') && str_contains($html, 'Secretário(a) da mesa') && str_contains($html, 'name="papel[]"') && str_contains($html, 'value="5" selected'), 'CN-032: formulário da ata');
+        $assert(str_contains($html, 'Confira: assinou JOSE DA SILVA') && str_contains($html, '/comunicacao/documentos-assinados/pessoa/4/link') && !str_contains($html, '/pessoa/3/link')
+            && str_contains($html, '/comunicacao/documentos-assinados/9/pdf') && str_contains($html, '/comunicacao/documentos-assinados/9/cancelar'), 'CN-032: lista, link novo, PDF e cancelar');
+        $assert(substr_count($html, "name='csrf'") >= substr_count($html, 'method="post"'), 'CN-032: todo POST com CSRF');
+        $html = $render('pages/signed-documents/index', $layoutData->invoke($panel, $user, 'CN-032', $sData(['signedLinks' => [], 'signedDocuments' => [], 'signedAssemblies' => []])));
+        $assert(!str_contains($html, '/assinar/') && str_contains($html, 'Nenhuma assembleia') && str_contains($html, 'Nenhum documento assinado'), 'CN-032: vazio');
+        continue;
+    }
     if ($id === 'CN-027') {
         // Férias dos funcionários (ADR 0809): resumo, marcadas com aviso/pagamento/cancelar, períodos, formulário, escape e CSRF.
         $evil = '<b>Zé</b>';
