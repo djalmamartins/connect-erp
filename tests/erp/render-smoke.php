@@ -1430,7 +1430,7 @@ $assert(str_contains($html, 'R$ 1.850,00') && str_contains($html, 'data-days="12
     && !str_contains($html, 'data-announce-form') && str_contains($html, 'Avisos enviados'), 'AP-137: unidades em atraso e avisadas');
 // ADR 0601: o aviso de cobrança manual por e-mail foi desligado; a tela explica o aviso automático.
 $assert(!str_contains($html, 'Enviar aviso de cobrança') && !str_contains($html, 'name="min_days_late"') && !str_contains($html, 'name="unit_ids"')
-    && str_contains($html, 'data-resident-email-policy') && str_contains($html, '10, 15, 30, 45 e 60 dias'), 'AP-137: sem envio manual, com o aviso automático explicado');
+    && str_contains($html, 'data-resident-email-policy') && str_contains($html, '5, 15, 30, 45 e 60 dias'), 'AP-137: sem envio manual, com o aviso automático explicado');
 $html = $agreementPage('AP-137', 'pages/communication/announcements', ['collectionUnits' => [], 'commError' => 'Data de referência inválida ou futura. Mostrando a de hoje.'] + $collData);
 $assert(str_contains($html, 'Nenhuma unidade em atraso') && str_contains($html, 'Data de referência inválida'), 'AP-137: sem atraso e data inválida');
 
