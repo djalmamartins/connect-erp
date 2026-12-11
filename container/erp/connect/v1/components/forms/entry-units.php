@@ -1,6 +1,6 @@
 <?php
 /**
- * Unidades do lançamento novo, conta a pagar ou a receber (ADR 0313; janela "Selecionar unidades" do ADR 0829, pedido do
+ * Unidades do lançamento novo, conta a pagar ou a receber (ADR 0313; janela "Selecionar unidades" do ADR 0832, pedido do
  * Djalma em 11/12/2026). O campo mostra o resumo do que foi escolhido e o botão da casinha abre a janela com todas as
  * unidades do condomínio (unidade, bloco, proprietário / inquilino), busca e "Selecionar todas". Ao confirmar, o erp.js
  * (data-entry-units) grava a primeira em unit_id e as outras em extra_unit_ids[]; cada unidade vira um lançamento com

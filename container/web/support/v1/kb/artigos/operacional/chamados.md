@@ -8,7 +8,7 @@ menu: SAC > Atendimento > Chamados
 icone: list-outline
 situacao: funciona
 relacionados: pedir-ajuda, ocorrencias, vistorias, manutencoes, chamados-do-whatsapp
-palavras: chamados, operacional, CN-004, sou eu, solicitante, quem pediu, help desk, protocolo, suporte, atendimento, SAC, OCO, número do chamado, equipe, administrativo, financeiro, manutenção, notificação do morador, aviso no app
+palavras: chamados, meus chamados, todos os chamados, operacional, CN-004, sou eu, solicitante, quem pediu, help desk, protocolo, suporte, atendimento, SAC, OCO, número do chamado, equipe, administrativo, financeiro, manutenção, notificação do morador, aviso no app
 rascunho: nao
 ---
 
@@ -86,7 +86,9 @@ Clique no protocolo na lista para abrir o chamado. A tela é igual à do SAC: à
 
 Toda ocorrência também é um chamado. No filtro de tipo, **Só ocorrências** mostra apenas elas, e **Sem as ocorrências** mostra os outros chamados. O selo "Ocorrência #" na lista leva à ocorrência.
 
-No alto da tela ficam os contadores da fila, como no SAC: um por situação, **SLA vencido**, **Vence hoje** e **Sem responsável**. Clique em um deles para filtrar pela situação. Logo abaixo fica a barra de filtros, com a busca por protocolo ou assunto, e as colunas da lista são as mesmas da fila do SAC.
+No alto da tela ficam os contadores da fila, como no SAC: um por situação, **SLA vencido**, **Vence hoje**, **Sem responsável** e **Meus**. Clique em um deles para filtrar pela situação. **Meus** mostra só os chamados em que você é o responsável; clique de novo para voltar a ver todos.
+
+Quem atende chamados vê a fila inteira: os chamados dos condomínios da sua conta, com ou sem responsável e de qualquer pessoa da equipe, os que chegam sem condomínio (como os do WhatsApp pelo Talk) e qualquer chamado em que você seja o responsável. Logo abaixo fica a barra de filtros, com a busca por protocolo ou assunto, e as colunas da lista são as mesmas da fila do SAC.
 
 Use os filtros no alto da lista: **Buscar**, **Condomínio**, **Prioridade**, **Responsável**, **Prazo**, **Origem** e **Tipo**. A situação se escolhe pelos contadores.
 Depois clique em {{Filtrar}}. Para voltar à lista completa, limpe os filtros.

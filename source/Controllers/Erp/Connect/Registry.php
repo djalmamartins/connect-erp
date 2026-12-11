@@ -327,7 +327,7 @@ final class Registry extends Controller
             'residentWelcome' => $definition['slug'] === 'residents' && $id !== null && $canManage ? self::welcomeCard($user, $id) : null,
             'welcomeOnSave' => $definition['slug'] === 'residents' && $id === null && $canManage,
             'entryUnits' => $id === null && $canManage && in_array($definition['slug'], \Source\Services\Erp\EntryUnits::SLUGS, true),
-            // ADR 0829: janela "Selecionar unidades" com bloco e proprietário/inquilino (nomes só para quem vê moradores).
+            // ADR 0832: janela "Selecionar unidades" com bloco e proprietário/inquilino (nomes só para quem vê moradores).
             'entryUnitRows' => $id === null && $canManage && in_array($definition['slug'], \Source\Services\Erp\EntryUnits::SLUGS, true)
                 ? self::entryUnitRows($user, $formUnits) : [],
             // ADR 0749: conta ou nota fiscal e comprovante já no lançamento novo (o cartão de anexos só existe depois de salvo).
