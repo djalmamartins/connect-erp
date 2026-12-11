@@ -12,7 +12,7 @@ Pedido do Djalma (11/12/2026), na nova conta a pagar em produção:
 2. As caixinhas da janela não têm `name`. Ao confirmar, o `erp.js` escreve os campos escondidos: a primeira marcada em `unit_id` e as outras em `extra_unit_ids[]` (o contrato do ADR 0313 não muda, nem a API). Com duas ou mais aparece **Forma de divisão** (Valor para cada unidade / Dividir o valor entre as unidades).
 3. `EntryUnits::create`: sem `unit_id` e com `extra_unit_ids`, a primeira vira a principal (antes era erro "Escolha a primeira unidade").
 4. `EntryUnits::pickerRows`: bloco de `erp_units` e proprietário/inquilino ativos de `erp_residents` (com `ends_on` vencido de fora). Nomes só para quem tem `erp.residents.view`; sem a permissão a coluna some.
-5. "Conta e comprovante": os dois campos lado a lado (`repeat(auto-fit, minmax(240px, 1fr))`, empilham em tela estreita), o tipo do documento num seletor pequeno ao lado do rótulo "Documento", áreas de envio compactas (ícone, "Escolher arquivo" e "ou arraste aqui") e uma linha de ajuda só. O clique continua abrindo o Finder/Explorer (ADR 0708).
+5. "Conta e comprovante": os dois campos lado a lado (`repeat(auto-fit, minmax(240px, 1fr))`, empilham em tela estreita), o tipo do documento num seletor pequeno ao lado do rótulo "Documento", áreas de envio compactas (ícone, "Escolher arquivo" e "ou arraste") e uma linha de ajuda só. O clique continua abrindo o Finder/Explorer (ADR 0708).
 6. Editar um lançamento continua com o campo "Unidade" de sempre.
 
 ## Consequências
