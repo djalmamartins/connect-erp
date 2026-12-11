@@ -26,6 +26,7 @@ legenda: Biblioteca de mídia
    **Em uso** (blog, páginas e outras telas), **DP** (foto de depoimento), **Em uso · DP** ou **Livre**. Imagem em uso,
    inclusive DP, não pode ser apagada.
 4. Para limpar, marque as imagens livres e clique em {{Remover selecionadas}}.
+5. A biblioteca mostra 50 imagens por página, em miniaturas pequenas; use os números no fim da página para passar. Na janela **Escolha uma imagem** (capa, depoimento, editor), use **Anterior** e **Próxima**, ou busque pelo nome.
 
 >! Use só imagens que a Connect pode usar: fotos próprias, compradas ou com licença livre. Logo de cliente só com autorização.
 
