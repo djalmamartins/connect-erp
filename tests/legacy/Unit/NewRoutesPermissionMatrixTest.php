@@ -27,6 +27,8 @@ final class NewRoutesPermissionMatrixTest extends TestCase
         'Agreements' => ["'erp.access'", "'erp.agreements.view'", "'erp.agreements.manage'"],
         // ADR 0162: busca e vínculo de pessoas.
         'People' => ["'erp.access'", "'erp.units.view'", "'erp.residents.manage'"],
+        // ADR 0825: lista de presença para assinar e pelo Google Meet.
+        'AssemblyAttendance' => ["'erp.access'", "'erp.assemblies.view'", "'erp.assemblies.manage'"],
     ];
 
     public function testEveryPublicActionGoesThroughAuthorization(): void
@@ -68,9 +70,9 @@ final class NewRoutesPermissionMatrixTest extends TestCase
         self::assertStringContainsString("'erp.agreements.view'", $reports['calculation']);
         self::assertStringContainsString("'erp.bank_accounts.view'", $reports['transfers']);
         // Escrita exige o manage: o write() do Assemblies e do AccessAdmin chama authorize com manage.
-        foreach (['Assemblies' => 'erp.assemblies.manage', 'AccessAdmin' => 'erp.access_admin.manage'] as $controller => $manage) {
+        foreach (['Assemblies' => 'erp.assemblies.manage', 'AssemblyAttendance' => 'erp.assemblies.manage', 'AccessAdmin' => 'erp.access_admin.manage'] as $controller => $manage) {
             $source = (string)file_get_contents(self::DIR . $controller . '.php');
-            self::assertMatchesRegularExpression('/private function write\(.*?\{.*?' . preg_quote($controller === 'Assemblies' ? 'authorize(true' : $manage, '/') . '/s', $source, "{$controller}::write sem {$manage}.");
+            self::assertMatchesRegularExpression('/private function write\(.*?\{.*?' . preg_quote($controller !== 'AccessAdmin' ? 'authorize(true' : $manage, '/') . '/s', $source, "{$controller}::write sem {$manage}.");
         }
     }
 

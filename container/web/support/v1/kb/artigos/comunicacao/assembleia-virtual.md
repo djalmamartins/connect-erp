@@ -1,14 +1,14 @@
 ---
 codigo: AP-018
 titulo: Assembleia Virtual
-resumo: Criar a assembleia com a pauta, convocar pelo edital, abrir, registrar a presença por unidade, encerrar com a ata ou cancelar.
+resumo: Criar a assembleia com a pauta, convocar pelo edital, abrir, registrar a presença por unidade, gerar a lista de presença (para assinar ou pelo Google Meet), encerrar com a ata ou cancelar.
 categoria: comunicacao
 rota: /comunicacao/assembleia-virtual
 menu: Comunicação > Canais > Assembleia Virtual
 icone: people-outline
 situacao: funciona
 relacionados: votacao, listagem-de-presencas, parecer
-palavras: assembleia virtual, assembleia, AGO, AGE, edital, pauta, presença, procuração, ata, AP-018, urgência, emergência, segunda chamada, editar, edital retificado
+palavras: assembleia virtual, assembleia, AGO, AGE, edital, pauta, presença, procuração, ata, AP-018, urgência, emergência, segunda chamada, editar, edital retificado, lista de presença, assinatura, Google Meet, Meet, online, tempo de chamada
 rascunho: nao
 ---
 
@@ -52,6 +52,24 @@ legenda: Tela Assembleia Virtual
 
 Rascunho e assembleia convocada podem ser canceladas em {{Cancelar a assembleia}}, com o motivo. O edital que ainda não saiu é cancelado junto.
 
+## Lista de presença
+
+O cartão **Lista de presença** aparece em toda assembleia que não foi cancelada.
+
+**Presencial (e a parte presencial da híbrida):** clique em {{Lista para assinar}}. Sai um PDF em papel timbrado com os dados da assembleia no alto (título, primeira e segunda convocação e local) e uma linha para cada proprietário e inquilino de cada unidade, com o espaço da assinatura. Unidade sem morador cadastrado sai com a linha em branco, e no fim há linhas para procuradores. Imprima antes e leve para a assembleia.
+
+**Online pelo Google Meet (virtual e híbrida):**
+
+1. Quando a reunião termina, o Meet manda por e-mail a quem organizou a reunião uma planilha com quem entrou, a hora e o tempo de cada um. Abra a planilha e baixe em CSV (Arquivo › Fazer download › Valores separados por vírgula).
+2. Com a assembleia **aberta ou encerrada**, escolha o arquivo em **Relatório de presença do Google Meet** e clique em {{Enviar o relatório}}. Quem entrou e saiu mais de uma vez vira uma linha só, com o tempo somado.
+3. O sistema liga cada pessoa ao morador pelo **e-mail** cadastrado e, se não achar, pelo **nome** (sem acento, ou pelo primeiro e último nome). O que ficou **Sem unidade** aparece em destaque: escolha o morador na coluna **Unidade**, ou **Só a unidade** para um procurador. Quem não é condômino (a equipe, um convidado) pode ficar sem unidade.
+4. Com a assembleia aberta, {{Registrar presença das unidades}} registra a presença de cada unidade ligada que ainda não estava presente, com o nome do morador. A regra do voto é a mesma: unidade com conta vencida fica presente, mas não vota.
+5. {{Lista de presença online}} gera o PDF no modelo da ata online: Unidade, Nome (com Proprietário ou Inquilino quando há mais de um), Documento, Data, Hora de entrada, Tempo de chamada e Votação (**Sim** quando a unidade votou, **Não** quando entrou e não votou), com as linhas de assinatura da mesa. Unidade em que ninguém entrou continua na lista, em branco. {{Download}} baixa a lista do Meet em PDF, Excel ou CSV.
+
+> Enviar o relatório de novo troca a lista do Meet da assembleia, inclusive as ligações feitas à mão. Tudo fica na auditoria.
+
+>! O relatório de presença do Meet só existe nas contas Google Workspace Business Standard ou superior (ou Google One Premium), e a opção de relatório precisa estar ligada na reunião. O arquivo de uma extensão de presença do Chrome, com nome e tempo, também é aceito.
+
 ## Editar a assembleia
 
 Abra a assembleia e clique em {{Editar a assembleia}}. O formulário vem preenchido, com a pauta.
@@ -69,4 +87,4 @@ Abra a assembleia e clique em {{Editar a assembleia}}. O formulário vem preench
 
 ## Quem pode usar
 
-Ver exige a permissão **erp.assemblies.view**; criar, abrir, registrar presença e encerrar, **erp.assemblies.manage**. Convocar e editar a assembleia convocada mudando o edital também exigem **erp.announcements.manage**, porque publicam um comunicado. Cada pessoa só vê os condomínios vinculados à própria conta, e toda mudança fica na auditoria.
+Ver e gerar as listas de presença exige a permissão **erp.assemblies.view**; criar, abrir, registrar presença, enviar o relatório do Meet e encerrar, **erp.assemblies.manage**. Convocar e editar a assembleia convocada mudando o edital também exigem **erp.announcements.manage**, porque publicam um comunicado. Cada pessoa só vê os condomínios vinculados à própria conta, e toda mudança fica na auditoria.

@@ -9316,6 +9316,100 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { description: Mais de 30 downloads (CSV, PDF ou Excel) na última hora }
+  /assemblies/{id}/attendance-sheet/pdf:
+    get:
+      operationId: assemblyAttendanceSheetPdf
+      summary: Lista de presença para assinar, em papel timbrado (erp.assemblies.view, ADR 0825)
+      description: Unidades por bloco, uma linha por proprietário e inquilino ativos (ou uma em branco), Nome e Assinatura, com os dados da assembleia no alto. Não sai para assembleia cancelada.
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: PDF A4 }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Assembleia cancelada }
+  /assemblies/{id}/meet:
+    get:
+      operationId: assemblyMeetAttendance
+      summary: Participantes do Google Meet ligados aos moradores e unidades (erp.assemblies.view, ADR 0825)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: format, in: query, schema: { type: string, enum: [csv, pdf, xlsx] }, description: "Download (ADR 0314)" }
+        - { name: title, in: query, schema: { type: string, maxLength: 120 } }
+      responses:
+        '200': { description: '{ data: { rows[{ id, participant_name, email, resident_id, resident_name, unit_id, unit_label, match_reason, joined_at, left_at, duration_seconds, sessions, votes, checked_in }], totals{ participants, linked, unlinked, seconds }, items_voted, residents[{ id, label }], units[{ id, label }] } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { description: Mais de 30 downloads na última hora }
+    post:
+      operationId: assemblyMeetImport
+      summary: Envia o relatório de presença do Meet em CSV e troca o anterior (erp.assemblies.manage, ADR 0825)
+      description: Só assembleia virtual ou híbrida, aberta ou encerrada. Colunas achadas pelo título, em português ou inglês. Quem entrou mais de uma vez vira uma linha com o tempo somado. Ligação automática pelo e-mail e depois pelo nome; o resto fica para a equipe.
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [content], properties: { content: { type: string, maxLength: 1048576, description: Texto do CSV } } }
+      responses:
+        '200': { description: '{ data: { participants, linked, unlinked } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Assembleia presencial, rascunho, convocada ou cancelada }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /assemblies/{id}/meet/pdf:
+    get:
+      operationId: assemblyMeetAttendancePdf
+      summary: Lista de presença online no modelo da ata (Unidade, Nome, Documento, Data, Hora, Tempo de chamada, Votação), em papel timbrado (erp.assemblies.view, ADR 0825)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: PDF A4 }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Relatório do Meet ainda não enviado }
+  /assemblies/{id}/meet/check-in:
+    post:
+      operationId: assemblyMeetCheckIn
+      summary: Registra a presença da assembleia aberta para as unidades ligadas no Meet que ainda não têm (erp.assemblies.manage, ADR 0825)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: '{ data: { registered, already } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Assembleia não está aberta }
+  /assemblies/{id}/meet/{row}:
+    post:
+      operationId: assemblyMeetLink
+      summary: Liga o participante do Meet a um morador (a unidade vem dele) ou só a uma unidade; vazio desliga (erp.assemblies.manage, ADR 0825)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: row, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { resident_id: { type: integer, nullable: true }, unit_id: { type: integer, nullable: true } } }
+      responses:
+        '200': { description: '{ data: { id, resident_id, unit_id } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Assembleia não aceita o relatório do Meet }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
   /assemblies/{id}/readiness:
     get:
       operationId: assemblyReadiness

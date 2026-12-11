@@ -2718,6 +2718,47 @@
       var choice = $('[name="choice"]:checked', vote);
       post(vote.getAttribute('data-api'), { unit_id: parseInt($('[name="unit_id"]', vote).value, 10), choice: choice ? choice.value : null }, 'Voto registrado.', $('[type="submit"]', vote), vote);
     });
+    /* Lista de presença pelo Google Meet (ADR 0825): o CSV vai como texto; cada participante é ligado ao morador ou à unidade. */
+    var meet = $('[data-assembly-meet-import]', root);
+    if (meet) meet.addEventListener('submit', function (event) {
+      event.preventDefault();
+      if (!formValid(meet)) return;
+      var input = $('[name="file"]', meet);
+      var file = input && input.files && input.files[0];
+      if (!file) return;
+      if (file.size > 1048576) { formError(meet, 'Arquivo grande demais: envie só o relatório de presença do Meet (até 1 MB).'); return; }
+      var send = function () {
+        var reader = new FileReader();
+        reader.onload = function () {
+          var button = $('[type="submit"]', meet);
+          busy(button, true);
+          call('POST', meet.getAttribute('data-api'), { content: String(reader.result || '') })
+            .then(function (data) {
+              var r = (data && data.data) || data || {};
+              toast((r.participants || 0) + ' participante(s) do Meet: ' + (r.linked || 0) + ' ligado(s) a uma unidade' + (r.unlinked ? ', ' + r.unlinked + ' para conferir.' : '.'), 'success');
+              reload();
+            })
+            .catch(function (error) { busy(button, false); if (!formError(meet, error.message)) toast(error.message, 'danger'); });
+        };
+        reader.onerror = function () { formError(meet, 'Não deu para ler o arquivo. Baixe de novo em CSV e tente outra vez.'); };
+        reader.readAsText(file);
+      };
+      if (meet.getAttribute('data-replace') === '1') {
+        askFrom(meet, 'data-replace-confirm').then(function (yes) { if (yes) send(); });
+      } else {
+        send();
+      }
+    });
+    $$('[data-assembly-meet-link]', root).forEach(function (select) {
+      select.addEventListener('change', function () {
+        var value = select.value || '';
+        var body = { resident_id: value.indexOf('r:') === 0 ? parseInt(value.slice(2), 10) : null, unit_id: value.indexOf('u:') === 0 ? parseInt(value.slice(2), 10) : null };
+        select.disabled = true;
+        call('POST', select.getAttribute('data-api'), body)
+          .then(function () { toast(value ? 'Participante ligado.' : 'Participante sem unidade.', 'success'); reload(); })
+          .catch(function (error) { select.disabled = false; toast(error.message, 'danger'); });
+      });
+    });
   });
 
   /* AP-136 Registros de Entregas (ADR 0146): baixa da retirada pela API POST /api/v1/delivery-pickups. */
