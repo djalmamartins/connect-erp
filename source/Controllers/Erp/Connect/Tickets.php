@@ -77,7 +77,8 @@ final class Tickets extends Controller
             'tickets' => $this->service->listFor($user, $filters),
             'filters' => $filters,
             'helpdeskUrl' => $canAttend ? Environments::href('helpdesk') : null,
-            'metrics' => $desk->metrics(array_column($condominiums, 'id'), (int)$user->id),
+            // Os números contam o mesmo que a lista mostra (ADR 0830): sem condomínio para quem atende, e os "Meus".
+            'metrics' => $desk->metrics(array_column($condominiums, 'id'), (int)$user->id, (int)$user->id, TicketService::attends($user)),
             'canAttend' => $canAttend,
             'agents' => $desk->agents(),
         ]));

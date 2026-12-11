@@ -41,6 +41,8 @@ final class TicketService
     public const AREAS = ['general', 'technical', 'financial'];
     public const PRIORITIES = ['low', 'medium', 'high', 'urgent'];
     public const STATUSES = ['open', 'in_progress', 'waiting_customer', 'resolved', 'closed'];
+    /** Filtro "Meus" da fila (ADR 0830): responsável é quem está vendo. */
+    public const MINE = 'mine';
     /** Filtro "tipo" da lista de chamados (ADR 0305): só as ocorrências, ou os outros chamados. */
     public const KIND_LABELS = ['occurrence' => 'Ocorrências', 'other' => 'Outros chamados'];
 
@@ -51,7 +53,6 @@ final class TicketService
     public const TEAMS = ['Administrativo', 'Financeiro', 'Manutenção', 'Geral'];
     public const STATUS_LABELS = ['open' => 'Aberto', 'in_progress' => 'Em atendimento', 'waiting_customer' => 'Aguardando cliente', 'resolved' => 'Resolvido', 'closed' => 'Fechado'];
 
-    private const ADMIN_LEVEL = 5;
 
     private ?PDO $pdo;
     private ?CondominiumScope $scope;
@@ -266,8 +267,13 @@ final class TicketService
     {
         $ids = self::seesCondominium($user) ? $this->scope()->allowedIds($user) : [];
         $terms = [];
-        $params = ['me' => (int)$user->id, 'me2' => (int)$user->id];
-        $visible = ['t.created_by = :me', 't.requester_id = :me2'];
+        // Além do escopo: o que a pessoa abriu, pediu ou tem como responsável; e, para quem atende (support.manage),
+        // os chamados sem condomínio, como os que chegam pelo Talk. Pedido do Djalma, 11/12/2026 (ADR 0830).
+        $params = ['me' => (int)$user->id, 'me2' => (int)$user->id, 'me3' => (int)$user->id];
+        $visible = ['t.created_by = :me', 't.requester_id = :me2', 't.assigned_to = :me3'];
+        if (self::attends($user)) {
+            $visible[] = 't.condominium_id IS NULL';
+        }
         if ($ids !== []) {
             $in = [];
             foreach ($ids as $index => $id) {
@@ -293,6 +299,10 @@ final class TicketService
         }
         if (($filters['assigned'] ?? '') === 'unassigned') {
             $terms[] = 't.assigned_to IS NULL';
+        } elseif (($filters['assigned'] ?? '') === self::MINE) {
+            // "Meus": só os chamados com a própria pessoa como responsável (ADR 0830).
+            $terms[] = 't.assigned_to = :mine';
+            $params['mine'] = (int)$user->id;
         } elseif (ctype_digit((string)($filters['assigned'] ?? '')) && (int)$filters['assigned'] > 0) {
             $terms[] = 't.assigned_to = :assigned';
             $params['assigned'] = (int)$filters['assigned'];
@@ -351,6 +361,15 @@ final class TicketService
         return (string)(Access::role($user)->slug ?? '') !== \Source\Services\Erp\PartnerAccess::PARTNER_ROLE;
     }
 
+    /**
+     * Quem atende os chamados (support.manage: toda a equipe da Connect desde a ADR 0691) vê também os chamados sem
+     * condomínio (Talk, site). A imobiliária nunca (ADR 0343). Os de condomínio seguem o escopo da pessoa (ADR-002).
+     */
+    public static function attends(User $user): bool
+    {
+        return self::seesCondominium($user) && Access::can('support.manage', $user);
+    }
+
     public function findFor(User $user, int $id): ?array
     {
         $stmt = $this->pdo()->prepare(self::SELECT . ' WHERE t.id = :id');
@@ -359,7 +378,9 @@ final class TicketService
         if (!is_array($row)) {
             return null;
         }
-        $mine = (int)($row['created_by'] ?? 0) === (int)$user->id || (int)($row['requester_id'] ?? 0) === (int)$user->id;
+        $mine = (int)($row['created_by'] ?? 0) === (int)$user->id || (int)($row['requester_id'] ?? 0) === (int)$user->id
+            || (int)($row['assigned_to'] ?? 0) === (int)$user->id
+            || ($row['condominium_id'] === null && self::attends($user));
         if (!$mine && ($row['condominium_id'] === null || !self::seesCondominium($user) || !$this->scope()->canAccess($user, (int)$row['condominium_id']))) {
             return null;
         }
@@ -588,8 +609,8 @@ final class TicketService
         if ($ticket['assigned_to'] !== null) {
             $recipientIds[] = (int)$ticket['assigned_to']['id'];
         } else {
-            foreach ((new User())->find('level >= :level', 'level=' . self::ADMIN_LEVEL)->fetch(true) ?: [] as $member) {
-                $recipientIds[] = (int)$member->id;
+            foreach ($this->supportTeamIds() as $member) {
+                $recipientIds[] = $member;
             }
         }
         $category = self::notificationCategory();
@@ -776,7 +797,7 @@ final class TicketService
     }
 
     /**
-     * Avisa a equipe do Help Desk (níveis 5+), o responsável e o solicitante que trabalha no ERP ou no SAC.
+     * Avisa a equipe do Help Desk (quem atende, ADR 0830), o responsável e o solicitante que trabalha no ERP ou no SAC.
      * Morador que pediu não recebe e-mail nem o link do SAC (ADR 0601): o aviso dele vai para o app (ADR 0642).
      */
     private function notifyOpened(int $ticketId, string $protocol, array $data, string $dueAt): void
@@ -788,8 +809,8 @@ final class TicketService
                 $recipientIds[] = (int)$requester->id;
             }
         }
-        foreach ((new User())->find('level >= :level', 'level=' . self::ADMIN_LEVEL)->fetch(true) ?: [] as $member) {
-            $recipientIds[] = (int)$member->id;
+        foreach ($this->supportTeamIds() as $member) {
+            $recipientIds[] = $member;
         }
         // App do SAC no celular (ADR 0660): quem é da equipe e tem o app recebe o push; quem pediu, não.
         $team = array_values(array_diff(array_map('intval', array_filter($recipientIds)), [(int)($data['requester_id'] ?? 0), (int)($data['created_by'] ?? 0)]));
@@ -833,6 +854,26 @@ final class TicketService
                     ->queue(CONF_MAIL_SENDER['address'], CONF_MAIL_SENDER['name'], date('Y-m-d H:i:s'), null, $recipient->id);
             }
         }
+    }
+
+    /**
+     * Quem recebe o aviso de chamado novo ou sem responsável: a equipe (TeamMembers, nunca só level >= 5, que deixava
+     * de fora o Atendente e o Operador de nível 2) com support.manage. Pedido do Djalma, 11/12/2026 (ADR 0830).
+     *
+     * @return list<int>
+     */
+    private function supportTeamIds(): array
+    {
+        $rows = $this->pdo()->query("SELECT id FROM users WHERE status <> 'trash' AND " . \Source\Support\TeamMembers::sql())->fetchAll(PDO::FETCH_COLUMN) ?: [];
+        $ids = [];
+        foreach ($rows as $id) {
+            $member = (new User())->findById((int)$id);
+            // Nível 5+ continua recebendo, como antes; os outros, se atendem chamados.
+            if ($member && ((int)$member->level >= \Source\Support\TeamMembers::LEGACY_LEVEL || self::attends($member))) {
+                $ids[] = (int)$id;
+            }
+        }
+        return $ids;
     }
 
     /** "Condomínio X · Unidade Y" para avisos. */
