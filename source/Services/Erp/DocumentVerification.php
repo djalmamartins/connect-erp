@@ -11,7 +11,8 @@ use Source\Core\Connect;
  * Verificação pública de documento emitido (ADR 0098), para a página /verificar.
  *
  * - Usa o código de verificação que os documentos da unidade já têm (erp_unit_documents.verification_code,
- *   ADRs 0044 e 0057), no formato de UnitDocuments::normalizeCode (16 caracteres, com ou sem hífens).
+ *   ADRs 0044 e 0057), no formato de UnitDocuments::normalizeCode (16 caracteres, com ou sem hífens), e o do recibo
+ *   de prestação de serviço (erp_service_receipts.verification_code, ADR 0827).
  * - A resposta só diz se o documento é autêntico, o tipo, a data de emissão e o nome do condomínio. Nunca
  *   mostra valores, nomes de pessoas, unidade, situação de débito nem o arquivo.
  * - Código inválido, inexistente ou cancelado recebe a mesma mensagem genérica e conta no limite por IP.
@@ -23,6 +24,8 @@ final class DocumentVerification
     public const THROTTLED = 'Muitas tentativas. Aguarde alguns minutos e tente de novo.';
     public const UNAVAILABLE = 'Não foi possível verificar o documento agora. Tente de novo mais tarde.';
     public const AUTHENTIC = 'Documento autêntico.';
+    /** Tipos conferidos aqui: os documentos da unidade e o recibo de prestação de serviço (ADR 0827). */
+    public const KINDS = UnitDocuments::ALL_KINDS + ['service_receipt' => ServiceReceipts::KIND_LABEL];
     /** Valor de consulta para código malformado: tem caracteres fora do alfabeto, então nunca existe (ADR 0160). */
     private const NEVER_CODE = '0O1I0O1I0O1I0O1I';
 
@@ -52,9 +55,16 @@ final class DocumentVerification
         // faz a consulta (com um valor que nunca existe, porque tem 0, O, 1 e I), para não responder mais rápido.
         $normalized = self::normalize($code);
         try {
-            $stmt = $this->pdo()->prepare('SELECT d.kind, d.status, d.created_at, d.verification_code, c.name AS condominium_name
-                FROM erp_unit_documents d JOIN condominiums c ON c.id = d.condominium_id WHERE d.verification_code = :c LIMIT 1');
-            $stmt->execute(['c' => $normalized ?? self::NEVER_CODE]);
+            // Documentos da unidade e recibos de prestação de serviço (ADR 0827) numa consulta só: o mesmo tempo
+            // de resposta para qualquer código.
+            $stmt = $this->pdo()->prepare("SELECT d.kind, d.status, d.created_at, d.verification_code, c.name AS condominium_name
+                FROM erp_unit_documents d JOIN condominiums c ON c.id = d.condominium_id WHERE d.verification_code = :c
+                UNION ALL
+                SELECT 'service_receipt', r.status, r.created_at, r.verification_code, c.name
+                FROM erp_service_receipts r JOIN condominiums c ON c.id = r.condominium_id WHERE r.verification_code = :c2
+                LIMIT 1");
+            $code = $normalized ?? self::NEVER_CODE;
+            $stmt->execute(['c' => $code, 'c2' => $code]);
             $row = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
         } catch (\Throwable) {
             return self::refusal(self::UNAVAILABLE);
@@ -151,7 +161,7 @@ final class DocumentVerification
      */
     public static function present(array $row): ?array
     {
-        $kind = UnitDocuments::ALL_KINDS[(string)($row['kind'] ?? '')] ?? null;
+        $kind = self::KINDS[(string)($row['kind'] ?? '')] ?? null;
         $issued = strtotime((string)($row['created_at'] ?? ''));
         if (($row['status'] ?? null) !== 'issued' || $kind === null || $issued === false) {
             return null;

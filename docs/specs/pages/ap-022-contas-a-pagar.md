@@ -18,6 +18,13 @@ PROPOSTO: mapear entidades canônicas e relacionamentos após inspeção do Orga
 ## Permissões e segurança
 PROPOSTO: autorização server-side por ação e condomínio (administradora única — ADR-002); testes negativos obrigatórios.
 
+## Recibo do prestador (ADR 0827)
+FEITO: na ficha da despesa (Contas a pagar, Lançamentos), cartão "Recibo do prestador" para quem presta serviço sem nota
+fiscal: nome e CPF/CNPJ (sugeridos do fornecedor), serviço, data e forma de pagamento, cidade; valor = o da despesa.
+PDF em papel timbrado com valor por extenso, linha de assinatura e código de verificação (conferido em
+/verificar-certidao-debitos). Um recibo válido por despesa; cancelar com motivo. A cópia assinada entra como anexo
+"Recibo". Permissões erp.entries.view (PDF) e erp.entries.manage (emitir, cancelar). API /api/v1/entries/{id}/service-receipts.
+
 ## UI e estados
 PROPOSTO: aplicar componentes do design system, incluindo vazio, erro, carregamento e acesso negado.
 

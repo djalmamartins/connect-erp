@@ -8305,6 +8305,90 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { description: Competência fechada no fechamento mensal }
+  /entries/{id}/service-receipts:
+    get:
+      operationId: listEntryServiceReceipts
+      summary: Recibo de prestação de serviço da despesa (erp.entries.view, ADR 0827)
+      description: Recibo válido (active), cancelados e as sugestões do formulário (fornecedor da despesa, valor, data do pagamento, cidade do condomínio). Receita ou fora do escopo = 404.
+      security: [{ session: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: '{ data: { entry_id, active: ServiceReceipt|null, cancelled: [ServiceReceipt], can_issue, suggest } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: issueServiceReceipt
+      summary: Emite o recibo para o prestador sem nota fiscal assinar (erp.entries.manage, ADR 0827)
+      description: >-
+        Só de despesa válida. O valor é o da despesa. Um recibo válido por despesa (o segundo = 409; cancele antes).
+        CPF ou CNPJ precisa ser válido; a data do pagamento vai até hoje. Gera código de verificação conferido na página
+        pública /verificar-certidao-debitos.
+      security: [{ session: [], csrf: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [provider_name, provider_document, service_description, paid_on, payment_method, place]
+              properties:
+                provider_name: { type: string, minLength: 3, maxLength: 160 }
+                provider_document: { type: string, description: CPF ou CNPJ, com ou sem máscara }
+                service_description: { type: string, minLength: 3, maxLength: 500 }
+                paid_on: { type: string, format: date }
+                payment_method: { type: string, enum: [pix, transferencia, dinheiro, cheque, boleto, outro] }
+                place: { type: string, maxLength: 100, description: Cidade do recibo }
+      responses:
+        '201': { description: '{ data: ServiceReceipt }' }
+        '400': { description: Corpo JSON inválido }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Não é despesa, despesa cancelada ou já tem recibo válido }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /service-receipts/{id}:
+    get:
+      operationId: showServiceReceipt
+      summary: Um recibo de prestação de serviço (erp.entries.view, ADR 0827)
+      description: 'ServiceReceipt = { id, condominium_id, entry_id, supplier_id, provider_name, provider_document, service_description, amount_cents, paid_on, payment_method, payment_method_label, place, payer_name, payer_document, verification_code, status (issued|cancelled), issued_by, issued_at, cancelled_at, cancel_reason }'
+      security: [{ session: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: '{ data: ServiceReceipt }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /service-receipts/{id}/pdf:
+    get:
+      operationId: serviceReceiptPdf
+      summary: Recibo em PDF no papel timbrado, com a linha de assinatura do prestador (erp.entries.view, ADR 0827)
+      security: [{ session: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: PDF (inline), content: { application/pdf: { schema: { type: string, format: binary } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /service-receipts/{id}/cancel:
+    post:
+      operationId: cancelServiceReceipt
+      summary: Cancela o recibo com motivo (erp.entries.manage, ADR 0827); a despesa fica livre para outro
+      security: [{ session: [], csrf: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [reason], properties: { reason: { type: string, minLength: 5, maxLength: 255 } } }
+      responses:
+        '200': { description: '{ data: ServiceReceipt }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Já cancelado }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
   /occurrences/{id}/ticket:
     post:
       operationId: openOccurrenceTicket

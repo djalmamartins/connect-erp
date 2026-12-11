@@ -8,7 +8,7 @@ menu: Financeiro > Lançamentos > Lançar Despesa
 icone: create-outline
 situacao: funciona
 relacionados: contas-a-pagar, importacao-nf-e-xml, lancar-receita, lancar-desconto
-palavras: lançar despesa, financeiro, AP-024, anexar conta, comprovante de pagamento, nota fiscal, boleto
+palavras: recibo do prestador, recibo sem nota fiscal, prestador de serviço, autônomo, lançar despesa, financeiro, AP-024, anexar conta, comprovante de pagamento, nota fiscal, boleto
 rascunho: nao
 ---
 
@@ -69,6 +69,20 @@ recorte: main form:not([method=get])
 ## Conta e comprovante
 
 Ex.: pagou a conta de água da Copasa. Anexe a **conta da Copasa** em **Documento** e o **comprovante do banco** em **Comprovante de pagamento**. Na prestação de contas, a despesa sai com a conta e logo em seguida o comprovante. Se ainda não pagou, anexe o comprovante depois, no **Dar baixa** de [Contas a pagar](artigo:contas-a-pagar).
+
+## Recibo do prestador (sem nota fiscal)
+
+Quando quem prestou o serviço não emite nota fiscal (o jardineiro, o eletricista autônomo, o pedreiro), o sistema gera o **recibo para ele assinar**, com o valor da despesa.
+
+1. Lance a despesa (com o fornecedor, se ele estiver cadastrado) e salve.
+2. Abra a despesa salva. No cartão **Recibo do prestador**, confira o nome e o CPF ou CNPJ de quem prestou o serviço (vêm do fornecedor e podem ser trocados), o serviço prestado, a data e a forma de pagamento e a cidade.
+3. Clique em {{Gerar recibo}} e depois em {{Imprimir}}. O recibo sai no papel timbrado, com o valor por extenso, a linha de assinatura e o código de verificação.
+4. Peça a assinatura do prestador e anexe a foto ou o PDF assinado em **Notas e comprovantes**, no tipo **Recibo**. É a cópia assinada que entra no livro caixa e na prestação de contas.
+
+- O valor do recibo é sempre o da despesa. Para mudar o valor, altere a despesa antes de gerar.
+- Cada despesa tem um recibo válido. Errou algum dado? Clique em **Cancelar recibo**, informe o motivo e gere outro.
+- Quem recebe o recibo pode conferir a autenticidade pelo código na página de verificação do site.
+- Pessoa física sem nota pode exigir retenção de INSS e de impostos e envio no eSocial e na EFD-Reinf. Confirme com o contador antes de pagar.
 
 ## Quem pode usar
 

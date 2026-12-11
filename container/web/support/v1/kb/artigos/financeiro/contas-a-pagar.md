@@ -8,7 +8,7 @@ menu: Financeiro > Contas e pagamentos > Contas a Pagar
 icone: list-outline
 situacao: funciona
 relacionados: lancar-despesa, pagamentos-pendentes, contas-a-receber, pagamentos-bancos
-palavras: contas a pagar, selecionar unidades, várias unidades, dividir valor, todas as unidades, financeiro, AP-022, despesa, pagar, vencimento, baixa, competência, erro ao salvar, anexar conta, comprovante de pagamento, boleto, nota fiscal, Copasa
+palavras: recibo do prestador, recibo sem nota fiscal, prestador de serviço, autônomo, contas a pagar, selecionar unidades, várias unidades, dividir valor, todas as unidades, financeiro, AP-022, despesa, pagar, vencimento, baixa, competência, erro ao salvar, anexar conta, comprovante de pagamento, boleto, nota fiscal, Copasa
 rascunho: nao
 ---
 
@@ -86,6 +86,20 @@ recorte: #f-entry-files
 - Se o formulário voltar com erro, escolha os arquivos de novo: o navegador não guarda o arquivo.
 - Os arquivos ficam no Disco Virtual do condomínio (nota fiscal em Notas fiscais; conta e comprovante em Comprovantes). O mesmo arquivo enviado de novo não ocupa espaço duas vezes.
 - Com várias unidades no mesmo cadastro, os anexos vão para todos os lançamentos criados.
+
+## Recibo do prestador (sem nota fiscal)
+
+Quando quem prestou o serviço não emite nota fiscal (o jardineiro, o eletricista autônomo, o pedreiro), o sistema gera o **recibo para ele assinar**, com o valor da despesa.
+
+1. Lance a despesa (com o fornecedor, se ele estiver cadastrado) e salve.
+2. Abra a despesa salva. No cartão **Recibo do prestador**, confira o nome e o CPF ou CNPJ de quem prestou o serviço (vêm do fornecedor e podem ser trocados), o serviço prestado, a data e a forma de pagamento e a cidade.
+3. Clique em {{Gerar recibo}} e depois em {{Imprimir}}. O recibo sai no papel timbrado, com o valor por extenso, a linha de assinatura e o código de verificação.
+4. Peça a assinatura do prestador e anexe a foto ou o PDF assinado em **Notas e comprovantes**, no tipo **Recibo**. É a cópia assinada que entra no livro caixa e na prestação de contas.
+
+- O valor do recibo é sempre o da despesa. Para mudar o valor, altere a despesa antes de gerar.
+- Cada despesa tem um recibo válido. Errou algum dado? Clique em **Cancelar recibo**, informe o motivo e gere outro.
+- Quem recebe o recibo pode conferir a autenticidade pelo código na página de verificação do site.
+- Pessoa física sem nota pode exigir retenção de INSS e de impostos e envio no eSocial e na EFD-Reinf. Confirme com o contador antes de pagar.
 
 ## Lançar para várias unidades de uma vez
 
