@@ -2821,9 +2821,12 @@
             if (form.hasAttribute('data-remember-new') && result && result.data && result.data.id) {
               try { sessionStorage.setItem('erp-access-new-resident', String(result.data.id)); } catch (e) { /* segue sem marcar */ }
             }
-            toast(form.getAttribute('data-done') || 'Salvo.', 'success');
+            /* ADR 0822: conta criada, mas o e-mail de senha não saiu (SMTP fora do ar, modo de teste): não dizer que foi. */
+            var unsent = result && result.data && result.data.link_sent === false;
+            if (unsent) toast('Conta criada, mas o e-mail para criar a senha não saiu. Use "Reenviar boas-vindas" na lista ou confira o e-mail em Studio › Configurações.', 'warning');
+            else toast(form.getAttribute('data-done') || 'Salvo.', 'success');
             if (skipped && skipped.length) toast(skipped.length + ' morador(es) ficaram de fora (sem e-mail, não encontrado ou limite do dia).', 'warning');
-            reload();
+            if (unsent) window.setTimeout(function () { window.location.reload(); }, 7000); else reload();
           })
           .catch(function (error) {
             busy(button, false);

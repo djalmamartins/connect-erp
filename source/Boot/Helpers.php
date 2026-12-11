@@ -1031,10 +1031,11 @@ function studio_host(): bool
  */
 function site_home_url(): string
 {
-    if (!studio_host()) {
+    // ADR 0822: no host erp. o url() fica no próprio erp. (ADR 0813); o site e o app do morador moram no www.
+    if (!studio_host() && !erp_host()) {
         return url('/');
     }
-    $host = (string)preg_replace('/^studio\./i', 'www.', (string)($_SERVER['HTTP_HOST'] ?? ''));
+    $host = (string)preg_replace('/^(?:studio|erp)\./i', 'www.', (string)($_SERVER['HTTP_HOST'] ?? ''));
     $https = (($_SERVER['HTTPS'] ?? '') !== '' && ($_SERVER['HTTPS'] ?? '') !== 'off')
         || strtolower(trim(explode(',', (string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''))[0])) === 'https';
     return ($https ? 'https' : 'http') . '://' . $host . '/';
@@ -1075,6 +1076,11 @@ function app_url(string $path = '/'): string
 {
     $path = '/' . ltrim($path, '/');
     $full = app_base() . ($path === '/' && app_base() !== '' ? '' : $path);
+    if (erp_host()) {
+        // ADR 0822: link do app feito numa tela do ERP (QR do boleto, convite, 2FA) vai para www.<domínio>/app;
+        // erp.<domínio>/app caía no login da equipe.
+        return rtrim(site_home_url(), '/') . $full;
+    }
     return url($full === '' ? '/' : $full);
 }
 
