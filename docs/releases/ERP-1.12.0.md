@@ -6,4 +6,4 @@
 - Registro de prova: não entra na apuração oficial da assembleia.
 - API do Talk com escopo novo `polls.write` (marcar no token do Talk): assembleias do condomínio, registrar a enquete e os votos.
 
-Migrations novas: `20261211_2240_talk_group_polls` e `20261211_2241_versions_erp_1_12_0` (com down).
+Migrations novas: `20261211_2300_talk_group_polls` e `20261211_2301_versions_erp_1_12_0` (com down).

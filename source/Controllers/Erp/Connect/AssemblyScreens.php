@@ -8,6 +8,7 @@ use Source\Core\Connect;
 use Source\Models\User;
 use Source\Services\CondominiumAccessDenied;
 use Source\Services\Erp\Assemblies;
+use Source\Services\Erp\AssemblyAttendance;
 use Source\Services\Erp\Registry\RegistryNotFound;
 use Source\Support\Access;
 use Source\Support\Erp\CondominiumContext;
@@ -17,7 +18,8 @@ use Source\Support\Erp\CondominiumContext;
  *  - AP-018 Assembleia Virtual: lista, nova assembleia com a pauta e o detalhe (?assembleia=ID) com
  *    convocar, abrir, registrar presença, encerrar e cancelar;
  *  - AP-017 Votação: a assembleia aberta, cada item com abrir e apurar a votação e o voto por unidade presente;
- *  - AP-088 Listagem de presenças e AP-092 Parecer (resultados e ata), com CSV pela API.
+ *  - AP-088 Listagem de presenças e AP-092 Parecer (resultados e ata), com CSV pela API;
+ *  - lista de presença para assinar e pelo relatório do Google Meet (ADR 0826), na assembleia e na AP-088.
  * Ver exige erp.assemblies.view; mudar, erp.assemblies.manage (convocar também erp.announcements.manage), e a
  * API confere de novo. O valor vencido da unidade só aparece com erp.agreements.view (ADR 0094). Sem banco ou
  * sem permissão, assemblyReady false = a tela segue com a demonstração.
@@ -28,7 +30,7 @@ final class AssemblyScreens
     public const PAGES = ['AP-018' => 'manage', 'AP-017' => 'voting', 'AP-088' => 'attendance', 'AP-092' => 'results'];
 
     /** Situações que cada tela abre por padrão, na ordem de preferência. */
-    public const DEFAULT_STATUS = ['voting' => ['open'], 'attendance' => ['open', 'closed'], 'results' => ['closed', 'open']];
+    public const DEFAULT_STATUS = ['voting' => ['open'], 'attendance' => ['open', 'closed', 'convened'], 'results' => ['closed', 'open']];
 
     public const STATUS = ['draft' => ['Rascunho', 'plain'], 'convened' => ['Convocada', 'info'], 'open' => ['Em andamento', 'warning'],
         'closed' => ['Encerrada', 'success'], 'cancelled' => ['Cancelada', 'danger']];
@@ -55,7 +57,7 @@ final class AssemblyScreens
         $canManage = Access::can('erp.assemblies.manage', $user);
         $data = ['assemblyReady' => false, 'assemblyKind' => $kind, 'assemblyContext' => $context, 'assemblyError' => null,
             'canManageAssembly' => $canManage, 'canConvene' => $canManage && Access::can('erp.announcements.manage', $user),
-            'assemblyDetail' => null, 'assemblyReport' => null, 'assemblyUnits' => [], 'assemblyVoters' => [], 'assemblyDocuments' => [], 'assemblyNotice' => null, 'assemblyPolls' => []];
+            'assemblyDetail' => null, 'assemblyReport' => null, 'assemblyUnits' => [], 'assemblyVoters' => [], 'assemblyDocuments' => [], 'assemblyNotice' => null, 'assemblyMeet' => null, 'assemblyPolls' => []];
         try {
             $service = new Assemblies();
             $list = $service->list($user, $context);
@@ -86,10 +88,20 @@ final class AssemblyScreens
                         $data['assemblyDocuments'] = (new Assemblies($pdo))->documents($condominium);
                     } elseif ($kind === 'voting' && $canManage && $detail['status'] === 'open') {
                         $data['assemblyVoters'] = (new Assemblies($pdo))->voters($selected, self::votingItem($detail['items']));
-                    } elseif ($kind === 'attendance') {
+                    }
+                    if ($kind === 'attendance') {
                         $data['assemblyReport'] = $service->attendanceReport($user, $selected, Access::can('erp.agreements.view', $user));
                     } elseif ($kind === 'results') {
                         $data['assemblyReport'] = $service->resultsReport($user, $selected);
+                    }
+                    // Lista de presença online (ADR 0826): montada à mão desde a convocação, na assembleia e na Listagem de presenças.
+                    if (in_array($kind, ['manage', 'attendance'], true) && in_array($detail['mode'], ['virtual', 'hibrida'], true)
+                        && in_array($detail['status'], ['convened', 'open', 'closed'], true)) {
+                        try {
+                            $data['assemblyMeet'] = (new AssemblyAttendance($pdo))->onlineReport($user, $selected);
+                        } catch (\PDOException) {
+                            $data['assemblyMeet'] = null;   // banco sem a migration 20261211_2140: a tela segue sem o Meet
+                        }
                     }
                 } catch (CondominiumAccessDenied | RegistryNotFound) {
                     $data['assemblyError'] = 'Assembleia não encontrada no seu escopo.';

@@ -6,10 +6,10 @@ INSERT INTO movesos_versions (product,version,name,notes,status,created_by,publi
 O que mudou:
 - Card Enquetes do WhatsApp na Assembleia Virtual e no Parecer, com o placar e o histórico de cada voto.
 - Os votos ficam como prova e não entram na apuração oficial da assembleia.
-- O token do Talk ganhou a permissão "Guardar as enquetes dos grupos do WhatsApp e os votos como prova".','archived',NULL,'2026-12-11 21:31:00')
+- O token do Talk ganhou a permissão "Guardar as enquetes dos grupos do WhatsApp e os votos como prova".','archived',NULL,'2026-12-11 23:01:00')
 ON DUPLICATE KEY UPDATE
   notes = IF(created_by IS NULL AND name = 'Fundação', VALUES(notes), notes),
   published_at = IF(created_by IS NULL AND name = 'Fundação', VALUES(published_at), published_at),
   name = IF(created_by IS NULL AND name = 'Fundação', VALUES(name), name);
 
-UPDATE movesos_versions SET status = IF(version = '1.12.0', 'current', 'archived') WHERE product = 'erp' AND NOT EXISTS (SELECT 1 FROM (SELECT id FROM movesos_versions WHERE product = 'erp' AND created_by IS NOT NULL AND published_at > '2026-12-11 21:31:00') manual);
+UPDATE movesos_versions SET status = IF(version = '1.12.0', 'current', 'archived') WHERE product = 'erp' AND NOT EXISTS (SELECT 1 FROM (SELECT id FROM movesos_versions WHERE product = 'erp' AND created_by IS NOT NULL AND published_at > '2026-12-11 23:01:00') manual);

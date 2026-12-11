@@ -9316,6 +9316,154 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { description: Mais de 30 downloads (CSV, PDF ou Excel) na última hora }
+  /assemblies/{id}/attendance-sheet/pdf:
+    get:
+      operationId: assemblyAttendanceSheetPdf
+      summary: Lista de presença para assinar, em papel timbrado (erp.assemblies.view, ADR 0826)
+      description: Unidades por bloco, uma linha por proprietário e inquilino ativos (ou uma em branco), Nome e Assinatura, com os dados da assembleia no alto. Não sai para assembleia cancelada.
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: PDF A4 }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Assembleia cancelada }
+  /assemblies/{id}/online:
+    get:
+      operationId: assemblyOnlineAttendance
+      summary: Lista de presença online (participante, unidade, tempo de chamada, votação) (erp.assemblies.view, ADR 0826)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: format, in: query, schema: { type: string, enum: [csv, pdf, xlsx] }, description: "Download (ADR 0314)" }
+        - { name: title, in: query, schema: { type: string, maxLength: 120 } }
+      responses:
+        '200': { description: '{ data: { rows[{ id, source, participant_name, email, document, resident_id, resident_name, unit_id, unit_label, match_reason, joined_at, left_at, duration_seconds, sessions, voted, votes, checked_in }], totals{ participants, linked, unlinked, seconds }, items_voted, residents[{ id, label }], units[{ id, label }] } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { description: Mais de 30 downloads na última hora }
+    post:
+      operationId: assemblyOnlineAttendanceAdd
+      summary: Adiciona um participante à mão, morador ou nome com a unidade (erp.assemblies.manage, ADR 0826)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { resident_id: { type: integer }, unit_id: { type: integer }, name: { type: string, maxLength: 160 }, document: { type: string, description: CPF ou CNPJ de quem não é morador }, date: { type: string, format: date }, time: { type: string, example: '19:02' }, duration: { type: string, example: '01:28:27' }, voted: { type: string, enum: ['', sim, nao] } } }
+      responses:
+        '200': { description: '{ data: { id, resident_id, unit_id } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Assembleia presencial, rascunho ou cancelada }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /assemblies/{id}/online/pdf:
+    get:
+      operationId: assemblyOnlineAttendancePdf
+      summary: Lista de presença online no modelo da ata (Unidade, Nome, Documento, Data, Hora, Tempo de chamada, Votação), em papel timbrado (erp.assemblies.view, ADR 0826)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: PDF A4 }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Lista ainda vazia }
+  /assemblies/{id}/online/import:
+    post:
+      operationId: assemblyOnlineAttendanceImport
+      summary: Importa o relatório de presença do Google Meet em CSV, opcional; troca só as linhas do Meet (erp.assemblies.manage, ADR 0826)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [content], properties: { content: { type: string, maxLength: 1048576, description: Texto do CSV } } }
+      responses:
+        '200': { description: '{ data: { participants, linked, unlinked } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Assembleia presencial, rascunho ou cancelada }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /assemblies/{id}/online/check-in:
+    post:
+      operationId: assemblyOnlineAttendanceCheckIn
+      summary: Registra a presença da assembleia aberta para as unidades da lista online que ainda não têm (erp.assemblies.manage, ADR 0826)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: '{ data: { registered, already } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Assembleia presencial, rascunho ou cancelada }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /assemblies/{id}/online/{row}:
+    post:
+      operationId: assemblyOnlineAttendanceLink
+      summary: Liga a linha a um morador (a unidade vem dele) ou só a uma unidade; vazio desliga (erp.assemblies.manage, ADR 0826)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: row, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { resident_id: { type: integer, nullable: true }, unit_id: { type: integer, nullable: true } } }
+      responses:
+        '200': { description: '{ data: { id, resident_id, unit_id } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Assembleia presencial, rascunho ou cancelada }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /assemblies/{id}/online/{row}/vote:
+    post:
+      operationId: assemblyOnlineAttendanceVote
+      summary: Votação da linha, Sim, Não ou em branco (vale o voto no sistema) (erp.assemblies.manage, ADR 0826)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: row, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { voted: { type: string, enum: ['', sim, nao] } } }
+      responses:
+        '200': { description: '{ data: { id, voted } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Assembleia presencial, rascunho ou cancelada }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /assemblies/{id}/online/{row}/delete:
+    post:
+      operationId: assemblyOnlineAttendanceDelete
+      summary: Tira a linha da lista online (erp.assemblies.manage, ADR 0826)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: row, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: '{ data: { id, removed } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Assembleia presencial, rascunho ou cancelada }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
   /assemblies/{id}/readiness:
     get:
       operationId: assemblyReadiness
