@@ -14,6 +14,9 @@
  *   data-cx-suggest-fill-email="#campo"                   ao escolher, preenche também o e-mail neste campo
  *   data-cx-suggest-fill-name="#campo"                    ao escolher (campo de e-mail), preenche o nome neste campo
  *   data-cx-suggest-id="#campo"                           guarda o id da conta escolhida (some ao editar o texto)
+ *   data-cx-suggest-contact                               pede também telefone e lugares (condomínio e unidade) da pessoa,
+ *                                                         só para quem atende chamados (ADR 0823); chegam no evento
+ *                                                         cx-suggest:choose (detail.phone, detail.places)
  *   data-cx-suggest-url="/api/v1/suggest/people"          endereço (padrão: o do <script>, vindo do servidor)
  *
  * Teclado: setas sobem e descem, Enter escolhe, Esc fecha, Tab segue sem escolher. Leitor de tela: combobox
@@ -121,7 +124,11 @@
 
   Field.prototype.params = function (term) {
     var p = ['q=' + encodeURIComponent(term), 'kind=' + this.kind, 'limit=8'];
-    if (this.kind !== 'email' && (this.input.getAttribute('data-cx-suggest-fill-email') || this.input.getAttribute('data-cx-suggest-with') === 'email')) { p.push('with=email'); }
+    var withs = [];
+    if (this.kind !== 'email' && (this.input.getAttribute('data-cx-suggest-fill-email') || this.input.getAttribute('data-cx-suggest-with') === 'email')) { withs.push('email'); }
+    // Telefone e lugares (condomínio/unidade) para quem atende chamados; o servidor confere a permissão (ADR 0823).
+    if (this.input.hasAttribute('data-cx-suggest-contact')) { withs.push('contact'); }
+    if (withs.length) { p.push('with=' + withs.join(',')); }
     var sources = this.input.getAttribute('data-cx-suggest-sources');
     if (sources) { p.push('sources=' + encodeURIComponent(sources)); }
     // Sem condomínio no campo: o da barra superior do ERP, quando há um escolhido.

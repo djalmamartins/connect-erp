@@ -97,6 +97,26 @@ final class PeopleSuggestIntegrationTest extends TestCase
         (new PeopleSuggest($this->pdo, null, static fn (): bool => false))->search($resident, ['q' => 'mart']);
     }
 
+    public function testContactOnlyForWhoAttendsTickets(): void
+    {
+        $this->resident($this->alpha, 'Mariana Lopes', 'mariana@ex.com', '101', 'active', '12345678901');
+        $this->resident($this->alpha, 'Mariana Lopes', 'mariana@ex.com', '202', 'active', '12345678901');
+        $query = ['q' => 'mari', 'sources' => 'residents', 'with' => 'email,contact'];
+
+        $without = $this->service()->search($this->staff, $query);
+        self::assertArrayNotHasKey('phone', $without[0], 'Sem support.manage o pedido de contato é ignorado.');
+
+        $desk = new PeopleSuggest($this->pdo, null, static fn (string $p): bool => in_array($p, ['erp.access', 'erp.residents.view', 'support.manage'], true));
+        $found = $desk->search($this->staff, $query);
+        self::assertSame('11999990000', $found[0]['phone']);
+        self::assertSame([[$this->alpha, '101'], [$this->alpha, '202']],
+            array_map(static fn (array $p): array => [$p['condominium_id'], $p['unit_label']], $found[0]['places']));
+        self::assertStringNotContainsString('12345678901', (string)json_encode($found), 'Documento nunca sai.');
+        $last = (string)$this->pdo->query("SELECT context_json FROM system_audit_logs WHERE entity = 'people_suggest' ORDER BY id DESC LIMIT 1")->fetchColumn();
+        self::assertStringContainsString('"contact":{"before":"","after":"1"}', $last, 'Auditoria registra que o contato saiu.');
+        self::assertStringNotContainsString('mari', $last);
+    }
+
     public function testChosenAccountIsCheckedOnTheServer(): void
     {
         $this->resident($this->alpha, 'Bruno Alpha', 'bruno@ex.com');

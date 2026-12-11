@@ -8,7 +8,7 @@ menu: SAC > Atendimento > Chamados
 icone: list-outline
 situacao: funciona
 relacionados: pedir-ajuda, ocorrencias, vistorias, manutencoes, chamados-do-whatsapp
-palavras: chamados, operacional, CN-004, help desk, protocolo, suporte, atendimento, SAC, OCO, número do chamado, equipe, administrativo, financeiro, manutenção, notificação do morador, aviso no app
+palavras: chamados, operacional, CN-004, sou eu, solicitante, quem pediu, help desk, protocolo, suporte, atendimento, SAC, OCO, número do chamado, equipe, administrativo, financeiro, manutenção, notificação do morador, aviso no app
 rascunho: nao
 ---
 
@@ -38,9 +38,14 @@ legenda: Tela Chamados
 
 O chamado cai na fila do SAC e a equipe é avisada na hora.
 
-1. Clique em {{Abrir chamado}}, no alto da tela.
-2. Preencha **Assunto** e **Descrição**.
-3. Clique em {{Enviar para o SAC}}.
+1. Clique em {{Abrir chamado}}, no alto da tela. A janela ocupa quase a tela toda: na tela grande, quem pediu fica à esquerda e o assunto e a descrição à direita.
+2. Diga quem pediu, logo no topo:
+   - Se o pedido é seu, ligue a chavinha **Sou eu**. Nome, e-mail e telefone somem.
+   - Se é de outra pessoa, deixe a chavinha desligada e comece a digitar o nome. A partir da 3ª letra aparecem as pessoas cadastradas (equipe da Connect e moradores dos seus condomínios). Escolha na lista: **E-mail**, **Telefone**, **Condomínio** e **Unidade** vêm preenchidos.
+   - A pessoa está em mais de um condomínio? A lista de condomínios mostra só os dela, com um aviso embaixo: escolha o certo. A unidade mostra só as dela naquele condomínio (se for uma só, já vem marcada).
+   - Não está na lista? Digite nome, e-mail e telefone normalmente e escolha o condomínio.
+3. Preencha **Assunto** e **Descrição**.
+4. Clique em {{Enviar para o SAC}}.
 
 > Enquanto você digita o assunto, a tela sugere artigos desta Central de Ajuda que falam do mesmo tema. Se um deles resolver, não precisa abrir o chamado; se não, siga normalmente.
 
@@ -51,25 +56,27 @@ legenda: Abrir chamado
 antes: clicar main .erp-page-head__actions :is(a,button):has-text("Abrir chamado")
 antes: esperar 500
 recorte: dialog[open]
-1: dialog[open] [name="condominium_id"] | Condomínio
-2: dialog[open] [name="unit_id"] | Unidade
-3: dialog[open] [name="subject"] | Assunto (obrigatório)
-4: dialog[open] .me-chrome-top | Descrição (obrigatório), com o editor de texto
-5: dialog[open] [name="area"] | Área
+1: dialog[open] .erp-ticket-me | Chavinha **Sou eu**
+2: dialog[open] [name="requester_name"] | Nome do solicitante: digite e escolha na lista
+3: dialog[open] [name="condominium_id"] | Condomínio
+4: dialog[open] [name="unit_id"] | Unidade
+5: dialog[open] [name="subject"] | Assunto (obrigatório)
 6: dialog[open] button:has-text("Enviar para o SAC") | Botão {{Enviar para o SAC}}
 ```
 
 ### O que preencher
 
-- **Condomínio**.
-- **Unidade**: A unidade precisa ser do condomínio escolhido.
+- **Sou eu**: ligue quando o pedido é seu.
+- **Nome do solicitante**: comece a digitar e escolha na lista; quem não está cadastrado é digitado inteiro.
+- **E-mail do solicitante** e **Telefone**: vêm da pessoa escolhida; confira ou corrija.
+- **Condomínio**: com a pessoa escolhida, só os condomínios dela.
+- **Unidade**: só as unidades do condomínio escolhido (e da pessoa, quando ela foi escolhida na lista).
 - **Assunto** (obrigatório).
 - **Descrição** (obrigatório).
 - **Área**.
 - **Prioridade**: Opções: Baixa · até 120 h, Média · até 72 h, Alta · até 48 h e Urgente · até 24 h.
-- **Nome do solicitante**.
-- **E-mail do solicitante**.
-- **Telefone**: Só quando o pedido é de outra pessoa.
+
+> O telefone e os condomínios da pessoa só aparecem para quem atende chamados, e cada busca fica registrada (sem o texto digitado).
 
 ## Acompanhar e responder
 

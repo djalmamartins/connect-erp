@@ -14,8 +14,9 @@ use Source\Services\Directory\PeopleSuggest as Service;
 /**
  * Sugestões de pessoa e e-mail ao digitar, para o campo padrão de todo o sistema (ADR 0687). Sessão no middleware
  * ApiAuthenticated; as fontes dependem das permissões de quem busca (ver o serviço).
- *  GET /api/v1/suggest/people?q=&kind=person|email&with=email&sources=residents,team&condominium_id=&unit_id=&limit=8
+ *  GET /api/v1/suggest/people?q=&kind=person|email&with=email,contact&sources=residents,team&condominium_id=&unit_id=&limit=8
  *      {"data":[{"source":"resident"|"team","id","account_id","name","email","context","role"}]}
+ *      with=contact (só support.manage, ADR 0823): + "phone" e "places":[{condominium_id,condominium_name,unit_id,unit_label}]
  * 401 = sem sessão; 403 = nenhuma fonte permitida; 422 = texto curto; 429 = limite de buscas.
  */
 final class PeopleSuggest

@@ -128,7 +128,8 @@ final class AgreementsIntegrationTest extends TestCase
             self::addToAssertionCount(1);
         }
 
-        $agreement = $this->create('101');
+        // 1ª parcela sempre no futuro: com a data fixa (10/12/2026), a partir de 11/12 a parcela vencia e a 101 voltava à inadimplência.
+        $agreement = $this->create('101', ['first_due_on' => date('Y-m-d', strtotime('+1 month'))]);
         [$august, $september] = $this->debts['101'];
         $row = fn (int $id) => $this->pdo->query("SELECT status, paid_on, bank_account_id, agreement_role FROM erp_entries WHERE id = {$id}")->fetch(\PDO::FETCH_ASSOC);
         self::assertSame(['active', $today, null, 'original'], array_values($row($august)), 'Agosto fechado: quitada por compensação hoje, sem banco.');

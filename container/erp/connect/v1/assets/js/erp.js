@@ -5160,6 +5160,75 @@
       ErpUI.alert({ title: 'Nenhum chamado marcado', message: 'Marque ao menos um chamado na lista e tente de novo. Nada foi alterado.', tone: 'info' });
     });
   });
+  /* Abrir chamado (ADR 0823): chavinha "Sou eu" esconde nome, e-mail e telefone; a pessoa escolhida na sugestão
+     preenche o telefone e deixa no condomínio e na unidade só os dela (um só = já escolhido). Editar o nome volta tudo. */
+  $$('[data-tk-open]').forEach(function (grid) {
+    var me = $('[data-tk-me]', grid), name = $('#tk-rname', grid), email = $('#tk-remail', grid), phone = $('#tk-rphone', grid);
+    var condo = $('[data-tk-condo]', grid), unit = $('[data-tk-unit]', grid), places = $('[data-tk-places]', grid);
+    var person = null;
+    var formatPhone = function (digits) {
+      var d = String(digits || '').replace(/\D/g, '');
+      if (d.length === 11) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7);
+      if (d.length === 10) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6);
+      return d;
+    };
+    var condoIds = function () {
+      var ids = [];
+      (person && person.places || []).forEach(function (p) { var id = String(p.condominium_id); if (ids.indexOf(id) < 0) ids.push(id); });
+      return ids;
+    };
+    var applyUnits = function () {
+      if (!unit) return;
+      var c = condo ? condo.value : '';
+      var mine = (person && person.places || []).filter(function (p) { return String(p.condominium_id) === c && p.unit_id; })
+        .map(function (p) { return String(p.unit_id); });
+      $$('option', unit).forEach(function (option) {
+        if (option.value === '') return;
+        var ok = (c === '' || option.getAttribute('data-condominium') === c) && (mine.length === 0 || mine.indexOf(option.value) >= 0);
+        option.hidden = !ok;
+        option.disabled = !ok;
+        if (!ok && option.selected) unit.value = '';
+      });
+      $$('optgroup', unit).forEach(function (group) { group.hidden = $$('option', group).every(function (o) { return o.hidden; }); });
+      if (mine.length === 1) unit.value = mine[0];
+    };
+    var applyCondos = function () {
+      if (!condo) return;
+      var ids = condoIds();
+      $$('option', condo).forEach(function (option) {
+        var ok = ids.length === 0 || option.value === '' || ids.indexOf(option.value) >= 0;
+        option.hidden = !ok;
+        option.disabled = !ok;
+      });
+      if (ids.length === 1) condo.value = ids[0];
+      else if (ids.length > 1 && ids.indexOf(condo.value) < 0) condo.value = '';
+      if (places) {
+        places.hidden = ids.length < 2;
+        places.textContent = ids.length > 1 ? person.name + ' está em ' + ids.length + ' condomínios. Escolha qual é o chamado.' : '';
+      }
+      applyUnits();
+    };
+    var forget = function () { if (person === null) return; person = null; applyCondos(); };
+    var toggle = function () {
+      var self = me && me.checked;
+      $$('[data-tk-requester]', grid).forEach(function (field) { field.hidden = self; });
+      if (self) forget();
+    };
+    grid.addEventListener('cx-suggest:choose', function (event) {
+      var it = event.detail || {};
+      if (event.target !== name && event.target !== email) return;
+      person = { name: it.name || '', places: Array.isArray(it.places) ? it.places : [] };
+      if (email && event.target === name && !it.email) email.value = '';
+      if (phone && it.phone) phone.value = formatPhone(it.phone);
+      applyCondos();
+      if (condo && condo.value === '' && condoIds().length > 1) condo.focus();
+    });
+    if (name) name.addEventListener('input', function () { if (person && name.value !== person.name) forget(); });
+    if (condo) condo.addEventListener('change', applyUnits);
+    if (me) me.addEventListener('change', toggle);
+    toggle();
+    applyUnits();
+  });
   $$('dialog.erp-modal[data-erp-modal-auto]').forEach(function (dialog) {
     if (typeof dialog.showModal === 'function' && !dialog.open) dialog.showModal();
   });

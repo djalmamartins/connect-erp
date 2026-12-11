@@ -21,7 +21,9 @@ $value = static fn (string $key): string => (string)($old[$key] ?? '');
 $invalid = static fn (string $key, string $id): string => isset($errors[$key]) ? ' aria-invalid="true" aria-describedby="' . $id . '-error"' : '';
 $statusTone = ['open' => 'info', 'in_progress' => 'warning', 'waiting_customer' => 'warning', 'resolved' => 'success', 'closed' => 'plain'];
 $priorityTone = ['low' => 'plain', 'medium' => 'info', 'high' => 'warning', 'urgent' => 'danger'];
-$requesterOther = ($old['requester'] ?? 'me') === 'other';
+// Solicitante em cima (ADR 0823): a chavinha "Sou eu" começa desligada; ligada, esconde nome, e-mail e telefone.
+$requesterMe = ($old['requester'] ?? 'other') === 'me';
+$myName = trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? ''));
 $selectedCondo = (int)($old['condominium_id'] ?? 0);
 $selectedUnit = (int)($old['unit_id'] ?? 0);
 ob_start(); ?>
@@ -160,7 +162,7 @@ $slaLabel = static function (array $ticket): array {
     <?php endif; ?>
 </section>
 
-<dialog class="erp-modal erp-modal--wide" id="tk-new" aria-labelledby="tk-new-title"<?= $errors !== [] ? ' data-erp-modal-auto' : '' ?>>
+<dialog class="erp-modal erp-modal--full" id="tk-new" aria-labelledby="tk-new-title"<?= $errors !== [] ? ' data-erp-modal-auto' : '' ?>>
 <form class="erp-form" id="abrir" method="post" action="<?= erp_url($base) ?>" novalidate>
     <div class="erp-modal__head">
         <div><h2 id="tk-new-title">Abrir chamado</h2><p class="erp-muted">O chamado cai na fila do SAC e a equipe é avisada na hora.</p></div>
@@ -168,45 +170,63 @@ $slaLabel = static function (array $ticket): array {
     </div>
     <?= csrf_input() ?>
     <div class="erp-modal__body">
-    <div class="erp-form__grid">
+    <?php /* ADR 0823: o modal ocupa quase a tela toda, com uma só rolagem (a do corpo). Na tela larga, duas colunas:
+       quem pediu, onde e a classificação à esquerda; assunto e descrição à direita. Na estreita, uma coluna. */ ?>
+    <div class="erp-ticket-new" data-tk-open>
+    <div class="erp-form__grid erp-ticket-new__who">
+        <?php /* Quem pediu (ADR 0823): chavinha "Sou eu"; desligada, o nome busca pessoas cadastradas (equipe e moradores)
+           e a escolha preenche e-mail, telefone, condomínio e unidade. Quem não está cadastrado é digitado inteiro. */ ?>
+        <div class="erp-field erp-col-12">
+            <input type="hidden" name="requester" value="other">
+            <label class="erp-switch erp-ticket-me" for="tk-me">
+                <input type="checkbox" role="switch" id="tk-me" name="requester" value="me" data-tk-me<?= $requesterMe ? ' checked' : '' ?>>
+                <span class="erp-switch__track" aria-hidden="true"></span>
+                <span><strong>Sou eu</strong><?= $myName !== '' ? ' <span class="erp-muted">(' . $this->e($myName) . ')</span>' : '' ?></span>
+            </label>
+            <span class="erp-field__hint" data-tk-requester<?= $requesterMe ? ' hidden' : '' ?>>Comece a digitar o nome de quem pediu e escolha na lista.</span>
+        </div>
+        <div class="erp-field erp-col-12" data-tk-requester<?= $requesterMe ? ' hidden' : '' ?>>
+            <label for="tk-rname">Nome do solicitante</label>
+            <input type="hidden" id="tk-rid" name="requester_id" value="">
+            <input class="erp-input" id="tk-rname" name="requester_name" maxlength="160" data-cx-suggest="person" data-cx-suggest-contact data-cx-suggest-fill-email="#tk-remail" data-cx-suggest-id="#tk-rid" data-cx-suggest-condominium="" value="<?= $this->e($value('requester_name')) ?>"<?= $invalid('requester_name', 'tk-rname') ?>>
+            <span class="erp-field__error" id="tk-rname-error"><?= $this->e($error('requester_name')) ?></span>
+        </div>
+        <div class="erp-field erp-col-6" data-tk-requester<?= $requesterMe ? ' hidden' : '' ?>>
+            <label for="tk-remail">E-mail do solicitante</label>
+            <input class="erp-input" id="tk-remail" name="requester_email" type="email" maxlength="190" data-cx-suggest="email" data-cx-suggest-contact data-cx-suggest-fill-name="#tk-rname" data-cx-suggest-id="#tk-rid" data-cx-suggest-condominium="" value="<?= $this->e($value('requester_email')) ?>"<?= $invalid('requester_email', 'tk-remail') ?>>
+            <span class="erp-field__error" id="tk-remail-error"><?= $this->e($error('requester_email')) ?></span>
+        </div>
+        <div class="erp-field erp-col-6" data-tk-requester<?= $requesterMe ? ' hidden' : '' ?>>
+            <label for="tk-rphone">Telefone</label>
+            <input class="erp-input" id="tk-rphone" name="requester_phone" maxlength="30" inputmode="tel" value="<?= $this->e($value('requester_phone')) ?>">
+        </div>
         <div class="erp-field erp-col-6">
             <label for="tk-condo">Condomínio</label>
-            <select class="erp-select" id="tk-condo" name="condominium_id"<?= $invalid('condominium_id', 'tk-condo') ?>>
+            <select class="erp-select" id="tk-condo" name="condominium_id" data-tk-condo<?= $invalid('condominium_id', 'tk-condo') ?>>
                 <option value="">Sem condomínio (assunto geral)</option>
                 <?php foreach ($condominiums as $condominium): ?>
                     <option value="<?= (int)$condominium['id'] ?>"<?= $selectedCondo === (int)$condominium['id'] ? ' selected' : '' ?>><?= $this->e($condominium['name']) ?></option>
                 <?php endforeach; ?>
             </select>
+            <span class="erp-field__hint" data-tk-places hidden></span>
             <span class="erp-field__error" id="tk-condo-error"><?= $this->e($error('condominium_id')) ?></span>
         </div>
         <div class="erp-field erp-col-6">
             <label for="tk-unit">Unidade</label>
-            <select class="erp-select" id="tk-unit" name="unit_id"<?= $invalid('unit_id', 'tk-unit') ?>>
+            <select class="erp-select" id="tk-unit" name="unit_id" data-tk-unit<?= $invalid('unit_id', 'tk-unit') ?>>
                 <option value="">Sem unidade</option>
                 <?php foreach ($condominiums as $condominium):
                     $units = $unitsByCondominium[(int)$condominium['id']] ?? [];
                     if ($units === []) { continue; } ?>
                     <optgroup label="<?= $this->e($condominium['name']) ?>">
                         <?php foreach ($units as $unit): ?>
-                            <option value="<?= (int)$unit['id'] ?>"<?= $selectedUnit === (int)$unit['id'] ? ' selected' : '' ?>><?= $this->e($unit['label']) ?></option>
+                            <option value="<?= (int)$unit['id'] ?>" data-condominium="<?= (int)$condominium['id'] ?>"<?= $selectedUnit === (int)$unit['id'] ? ' selected' : '' ?>><?= $this->e($unit['label']) ?></option>
                         <?php endforeach; ?>
                     </optgroup>
                 <?php endforeach; ?>
             </select>
             <span class="erp-field__hint">A unidade precisa ser do condomínio escolhido.</span>
             <span class="erp-field__error" id="tk-unit-error"><?= $this->e($error('unit_id')) ?></span>
-        </div>
-        <div class="erp-field erp-col-12">
-            <label for="tk-subject">Assunto <span aria-hidden="true" style="color:var(--erp-danger)">*</span></label>
-            <input class="erp-input" id="tk-subject" name="subject" maxlength="180" required value="<?= $this->e($value('subject')) ?>"<?= $invalid('subject', 'tk-subject') ?>>
-            <span class="erp-field__error" id="tk-subject-error"><?= $this->e($error('subject')) ?></span>
-            <?php /* Central de Ajuda (ADR 0153): artigos sugeridos pelo assunto, antes de abrir o chamado. */ ?>
-            <div class="erp-help-suggest" data-erp-help-suggest data-api="<?= $this->e(url('/api/v1/help/articles')) ?>" data-for="tk-subject" aria-live="polite" hidden></div>
-        </div>
-        <div class="erp-field erp-col-12">
-            <label for="tk-message">Descrição <span aria-hidden="true" style="color:var(--erp-danger)">*</span></label>
-            <textarea class="erp-textarea" data-moves-editor="basic" id="tk-message" name="message" rows="5" required<?= $invalid('message', 'tk-message') ?>><?= $this->e($value('message')) ?></textarea>
-            <span class="erp-field__error" id="tk-message-error"><?= $this->e($error('message')) ?></span>
         </div>
         <div class="erp-field erp-col-6">
             <label for="tk-area">Área</label>
@@ -224,27 +244,21 @@ $slaLabel = static function (array $ticket): array {
                 <?php endforeach; ?>
             </select>
         </div>
-        <fieldset class="erp-field erp-col-12">
-            <legend>Quem pediu</legend>
-            <label><input type="radio" name="requester" value="me"<?= $requesterOther ? '' : ' checked' ?>> Eu mesmo (<?= $this->e(trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? ''))) ?>)</label>
-            <label><input type="radio" name="requester" value="other"<?= $requesterOther ? ' checked' : '' ?>> Um morador ou outra pessoa</label>
-        </fieldset>
-        <div class="erp-field erp-col-4">
-            <label for="tk-rname">Nome do solicitante</label>
-            <input type="hidden" id="tk-rid" name="requester_id" value="">
-            <input class="erp-input" id="tk-rname" name="requester_name" maxlength="160" data-cx-suggest="person" data-cx-suggest-fill-email="#tk-remail" data-cx-suggest-id="#tk-rid" data-cx-suggest-condominium="#tk-condo" value="<?= $this->e($value('requester_name')) ?>"<?= $invalid('requester_name', 'tk-rname') ?>>
-            <span class="erp-field__error" id="tk-rname-error"><?= $this->e($error('requester_name')) ?></span>
+    </div>
+    <div class="erp-form__grid erp-ticket-new__what">
+        <div class="erp-field erp-col-12">
+            <label for="tk-subject">Assunto <span aria-hidden="true" style="color:var(--erp-danger)">*</span></label>
+            <input class="erp-input" id="tk-subject" name="subject" maxlength="180" required value="<?= $this->e($value('subject')) ?>"<?= $invalid('subject', 'tk-subject') ?>>
+            <span class="erp-field__error" id="tk-subject-error"><?= $this->e($error('subject')) ?></span>
+            <?php /* Central de Ajuda (ADR 0153): artigos sugeridos pelo assunto, antes de abrir o chamado. */ ?>
+            <div class="erp-help-suggest" data-erp-help-suggest data-api="<?= $this->e(url('/api/v1/help/articles')) ?>" data-for="tk-subject" aria-live="polite" hidden></div>
         </div>
-        <div class="erp-field erp-col-4">
-            <label for="tk-remail">E-mail do solicitante</label>
-            <input class="erp-input" id="tk-remail" name="requester_email" type="email" maxlength="190" data-cx-suggest="email" data-cx-suggest-fill-name="#tk-rname" data-cx-suggest-id="#tk-rid" data-cx-suggest-condominium="#tk-condo" value="<?= $this->e($value('requester_email')) ?>"<?= $invalid('requester_email', 'tk-remail') ?>>
-            <span class="erp-field__error" id="tk-remail-error"><?= $this->e($error('requester_email')) ?></span>
+        <div class="erp-field erp-col-12">
+            <label for="tk-message">Descrição <span aria-hidden="true" style="color:var(--erp-danger)">*</span></label>
+            <textarea class="erp-textarea" data-moves-editor="basic" id="tk-message" name="message" rows="5" required<?= $invalid('message', 'tk-message') ?>><?= $this->e($value('message')) ?></textarea>
+            <span class="erp-field__error" id="tk-message-error"><?= $this->e($error('message')) ?></span>
         </div>
-        <div class="erp-field erp-col-4">
-            <label for="tk-rphone">Telefone</label>
-            <input class="erp-input" id="tk-rphone" name="requester_phone" maxlength="30" inputmode="tel" value="<?= $this->e($value('requester_phone')) ?>">
-            <span class="erp-field__hint">Só quando o pedido é de outra pessoa.</span>
-        </div>
+    </div>
     </div>
     </div>
     <div class="erp-modal__foot">

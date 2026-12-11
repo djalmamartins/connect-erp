@@ -54,6 +54,23 @@ final class PeopleSuggestEverywhereTest extends TestCase
         self::assertStringContainsString("data-cx-suggest-", $this->file('container/erp/connect/v1/components/forms/registry-field.php'));
     }
 
+    public function testTicketFormStartsWithTheRequester(): void
+    {
+        // ADR 0823: solicitante no topo, chavinha "Sou eu" no lugar do "Quem pediu", contato preenchido pela sugestão.
+        $html = $this->file('container/erp/connect/v1/pages/tickets/index.php');
+        self::assertStringNotContainsString('<legend>Quem pediu</legend>', $html);
+        self::assertStringContainsString('role="switch" id="tk-me" name="requester" value="me"', $html);
+        self::assertStringContainsString('<input type="hidden" name="requester" value="other">', $html);
+        self::assertLessThan(strpos($html, 'id="tk-condo"'), strpos($html, 'id="tk-rname"'), 'Nome antes do condomínio.');
+        self::assertMatchesRegularExpression('/<input[^>]*id="tk-rname"[^>]*data-cx-suggest-contact/', $html);
+        self::assertStringContainsString("withs.push('contact')", $this->file('container/shared/assets/connect-fields/connect-suggest.js'));
+        $js = $this->file('container/erp/connect/v1/assets/js/erp.js');
+        foreach (["[data-tk-open]", "cx-suggest:choose", 'condomínios. Escolha qual é o chamado.'] as $needle) {
+            self::assertStringContainsString($needle, $js, $needle);
+        }
+        self::assertStringContainsString("\$criteria['contact'] && !(\$this->can)('support.manage'", $this->file('source/Services/Directory/PeopleSuggest.php'));
+    }
+
     public function testHelpDeskNoLongerListsEveryAccount(): void
     {
         $html = $this->file('container/cms/studio/v1/components/tickets/home.php');
