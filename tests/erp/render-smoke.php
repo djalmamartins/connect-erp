@@ -305,7 +305,7 @@ foreach ($catalog['pages'] as $id => $page) {
         ]));
         $common($html, $id, 'Chamados');
         $assert(!str_contains($html, '<b>Residencial') && !str_contains($html, 'Interfone <script>') && !str_contains($html, 'Ok <x>') && !str_contains($html, 'Unidade <i>'), 'CN-004: escape');
-        $assert(str_contains($html, 'name="condominium_id"') && str_contains($html, 'name="unit_id"') && str_contains($html, 'name="requester_name"') && str_contains($html, '<option value="2" selected>'), 'CN-004: condomínio, unidade e solicitante no formulário');
+        $assert(str_contains($html, 'name="condominium_id"') && str_contains($html, 'name="unit_id"') && str_contains($html, 'name="requester_name"') && str_contains($html, '<option value="2" data-condominium="7" selected>') && str_contains($html, 'id="tk-me"'), 'CN-004: condomínio, unidade e solicitante no formulário');
         $assert(str_contains($html, 'CH261109ABCD') && str_contains($html, 'Unid. B - 101') && str_contains($html, '/ambiente/helpdesk'), 'CN-004: lista com contexto e link do SAC');
         $assert(str_contains($html, 'cx-envswitch') && str_contains($html, 'Ambientes Connect') && str_contains($html, 'Central de Ajuda e tutoriais') && str_contains($html, 'target="_blank" rel="noopener"'), 'sidebar: alternador de ambientes (sem banco: só Suporte e Site, em nova aba, ADR 0740)');
         $assert(str_contains($html, 'SLA vencido') && str_contains($html, 'Vencido') && str_contains($html, '/operacional/chamados/lote') && str_contains($html, 'Ana &lt;Equipe&gt;')
