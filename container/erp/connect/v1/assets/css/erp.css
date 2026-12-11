@@ -1347,7 +1347,7 @@ td.is-num .erp-inline-form + .erp-btn { margin-top: var(--erp-space-2, 8px); }
 .erp-entry-files .cx-upload__text, .erp-entry-files .cx-upload__hint { display: none; }
 .erp-entry-files .cx-upload__icon { flex: none; }
 .erp-entry-files .cx-upload__icon svg { width: 20px; height: 20px; }
-.erp-entry-files .cx-upload__zone::after { content: "ou arraste aqui"; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--erp-muted); font-size: 12.5px; white-space: nowrap; }
+.erp-entry-files .cx-upload__zone::after { content: "ou arraste"; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--erp-muted); font-size: 12.5px; white-space: nowrap; }
 .erp-entry-files .cx-upload .cx-upload__button { flex: none; min-height: 32px; padding: 4px 12px; white-space: nowrap; }
 .erp-revenue-units td .erp-input { max-width: 160px; margin-left: auto; }
 .erp-revenue-units tbody { max-height: 420px; }
