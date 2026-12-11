@@ -58,7 +58,7 @@ final class NotificationDispatcher
         'resident.invitation' => ['template' => 'resident-invitation', 'subject' => 'Convite para o portal do condomínio', 'audience' => 'resident'],
         // Prestação de contas (ADR 0301): o link do mês ou do ano, para as pessoas da unidade que aceitam comunicado.
         'accountability.published' => ['template' => 'accountability-link', 'subject' => 'Prestação de contas do condomínio', 'audience' => 'notices'],
-        // Boleto no dia do vencimento e atraso com 10, 15, 30, 45 e 60 dias (ADR 0601, ResidentChargeNotices).
+        // Boleto no dia do vencimento e atraso com 5, 15, 30, 45 e 60 dias (ADR 0601, ResidentChargeNotices).
         'charge.due_today' => ['template' => 'charge-due-today', 'subject' => 'Seu boleto do condomínio vence hoje', 'audience' => 'billing'],
         'charge.overdue' => ['template' => 'charge-overdue', 'subject' => 'Boleto do condomínio em atraso', 'audience' => 'billing'],
         // Nota fiscal da taxa (ADR 0764): só para quem pagou (o tomador da nota), uma vez por nota.

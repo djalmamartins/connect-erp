@@ -42,9 +42,9 @@ final class MyDayRoutinesRulesTest extends TestCase
 
     public function testDelinquencyMilestonesAreTheSameOfTheResidentEmails(): void
     {
-        self::assertSame([['date' => '2026-12-08', 'days' => 10], ['date' => '2026-12-13', 'days' => 15], ['date' => '2026-12-28', 'days' => 30]],
+        self::assertSame([['date' => '2026-12-03', 'days' => 5], ['date' => '2026-12-13', 'days' => 15], ['date' => '2026-12-28', 'days' => 30]],
             MyDayRoutines::milestoneHits('2026-11-28', '2026-11-28', '2026-12-28'));
-        self::assertSame([], MyDayRoutines::milestoneHits('2026-12-25', '2026-11-28', '2026-12-28'), 'ainda não fez 10 dias');
+        self::assertSame([], MyDayRoutines::milestoneHits('2026-12-25', '2026-11-28', '2026-12-28'), 'ainda não fez 5 dias');
     }
 
     public function testWhoSeesWhat(): void
