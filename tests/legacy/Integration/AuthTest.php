@@ -6,6 +6,8 @@ namespace MovesOSTests\Integration;
 
 use MovesOSTests\TestCase;
 use Source\Models\Auth;
+use Source\Models\User;
+use Source\Services\PasswordResetService;
 
 final class AuthTest extends TestCase
 {
@@ -84,5 +86,53 @@ final class AuthTest extends TestCase
         self::assertSame('x&y<z>"1', $clean['password']);
         self::assertSame('x&y<z>"1', $clean['password_re']);
         self::assertStringNotContainsString('<b>', $clean['email']);
+    }
+
+    /** ADR 0824: conta inativa não entra, nem com a senha certa, e a mensagem diz o motivo. */
+    public function testInactiveAccountCannotLogIn(): void
+    {
+        $this->createUser(['email' => 'inativa@test.local', 'level' => 5, 'status' => 'registered']);
+        $auth = new Auth();
+
+        self::assertFalse($auth->login('inativa@test.local', 'Senha@123', false, 5));
+        self::assertArrayNotHasKey('authUser', $_SESSION);
+        self::assertStringContainsString('inativa', (string)$auth->message()->getText());
+        self::assertNull((new Auth())->attempt('inativa@test.local', 'Senha@123'), 'apps e Talk passam pelo attempt()');
+    }
+
+    /** ADR 0824: quem é inativado com a sessão aberta sai na próxima página. */
+    public function testSessionOfDeactivatedAccountEnds(): void
+    {
+        $userId = $this->createUser(['email' => 'ativa@test.local', 'level' => 5]);
+        self::assertTrue((new Auth())->login('ativa@test.local', 'Senha@123', false, 5));
+        self::assertSame($userId, (int)Auth::user()?->id);
+
+        $this->pdo->prepare("UPDATE users SET status = 'registered' WHERE id = ?")->execute([$userId]);
+        self::assertNull(Auth::user());
+        self::assertArrayNotHasKey('authUser', $_SESSION);
+    }
+
+    /** ADR 0824: criar a senha pelo link de boas-vindas ativa a conta; aí ela entra. */
+    public function testWelcomeLinkActivatesAccountWhenPasswordIsCreated(): void
+    {
+        $this->createUser(); // o id 1 é sempre ativo (User::save)
+        $userId = $this->createUser(['email' => 'jordana@test.local', 'level' => 2, 'status' => 'registered']);
+        $token = (new PasswordResetService($this->pdo))->issue($userId, null, null, 72 * 3600, true);
+
+        self::assertTrue((new Auth())->resetWithToken($token, 'Criada@2026x', 'Criada@2026x'));
+        self::assertSame('confirmed', (string)(new User())->findById($userId)->status);
+        self::assertTrue((new Auth())->login('jordana@test.local', 'Criada@2026x', false, 2));
+    }
+
+    /** ADR 0824: o "Esqueci a senha" troca a senha mas não reativa quem foi inativado. */
+    public function testForgotPasswordLinkDoesNotActivateAccount(): void
+    {
+        $this->createUser(); // o id 1 é sempre ativo (User::save), então a conta do teste fica com outro id
+        $userId = $this->createUser(['email' => 'desligada@test.local', 'status' => 'registered']);
+        $token = (new PasswordResetService($this->pdo))->issue($userId);
+
+        self::assertTrue((new Auth())->resetWithToken($token, 'Trocada@2026x', 'Trocada@2026x'));
+        self::assertSame('registered', (string)(new User())->findById($userId)->status);
+        self::assertFalse((new Auth())->login('desligada@test.local', 'Trocada@2026x'));
     }
 }

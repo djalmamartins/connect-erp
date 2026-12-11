@@ -245,12 +245,13 @@ final class StaffAccounts
             throw new InvalidArgumentException('Marque pelo menos um condomínio. Só o Administrador global vê todos sem marcar.');
         }
         $this->assertUnique($profile, null);
+        // A conta nasce inativa e fica ativa quando a pessoa cria a senha pelo link de boas-vindas (ADR 0824).
         $this->pdo->beginTransaction();
         try {
             $phone = $this->hasPhone();
             $whatsapp = $this->hasWhatsapp();
             $this->pdo->prepare("INSERT INTO users (first_name, last_name, email, document, password, level, status" . ($phone ? ', phone_cell' : '') . ($whatsapp ? ', phone_cell_whatsapp' : '') . ")
-                VALUES (:f, :l, :e, :d, :p, :lv, 'confirmed'" . ($phone ? ', :ph' : '') . ($whatsapp ? ', :wa' : '') . ")")->execute(['f' => $profile['first_name'], 'l' => $profile['last_name'],
+                VALUES (:f, :l, :e, :d, :p, :lv, 'registered'" . ($phone ? ', :ph' : '') . ($whatsapp ? ', :wa' : '') . ")")->execute(['f' => $profile['first_name'], 'l' => $profile['last_name'],
                 'e' => $profile['email'], 'd' => $profile['document'], 'p' => password_hash(bin2hex(random_bytes(24)), PASSWORD_DEFAULT),
                 'lv' => self::legacyLevel($role['slug'])] + ($phone ? ['ph' => $profile['phone_cell']] : []) + ($whatsapp ? ['wa' => $profile['phone_cell_whatsapp']] : []));
             $userId = (int)$this->pdo->lastInsertId();
@@ -524,7 +525,7 @@ final class StaffAccounts
         if ((int)($u['phone_cell_whatsapp'] ?? 0) !== 1 || $number === null) {
             throw new InvalidArgumentException('Cadastre o celular da pessoa e marque "É WhatsApp" nos dados da ficha.');
         }
-        $token = (new PasswordResetService($this->pdo))->issue($userId, $_SERVER['REMOTE_ADDR'] ?? null, null, self::LINK_TTL);
+        $token = (new PasswordResetService($this->pdo))->issue($userId, $_SERVER['REMOTE_ADDR'] ?? null, null, self::LINK_TTL, true);
         $text = WhatsappLink::staffText((string)$u['first_name'], (string)($u['name'] ?? ''), url("/forget/{$token}"), intdiv(self::LINK_TTL, 3600));
         Audit::record('update', 'user_password_resets', $userId, null, ['origin' => 'erp_users', 'channel' => 'whatsapp']);
         return ['user_id' => $userId, 'whatsapp_url' => WhatsappLink::url($number, $text), 'phone' => WhatsappLink::mask($number)];
@@ -753,7 +754,7 @@ final class StaffAccounts
     private function mailLink(int $userId, string $email, string $firstName, string $lastName, string $roleName): bool
     {
         try {
-            $token = (new PasswordResetService($this->pdo))->issue($userId, $_SERVER['REMOTE_ADDR'] ?? null, null, self::LINK_TTL);
+            $token = (new PasswordResetService($this->pdo))->issue($userId, $_SERVER['REMOTE_ADDR'] ?? null, null, self::LINK_TTL, true);
             $html = (new MailTemplate())->render('staff-welcome', ['first_name' => $firstName, 'role_name' => $roleName !== '' ? $roleName : 'equipe',
                 'forget_link' => url("/forget/{$token}"), 'valid_hours' => intdiv(self::LINK_TTL, 3600)]);
             return (bool)(new Email())->bootstrap('Crie a sua senha no ' . CONF_SITE_NAME, $html, $email, trim("{$firstName} {$lastName}"))->send();

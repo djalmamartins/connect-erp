@@ -270,7 +270,7 @@ $this->insert('components/layout/page-head', [
                 <div class="erp-table-wrap" role="region" aria-labelledby="ad-users-title" tabindex="0"><table class="erp-table">
                     <thead><tr><th scope="col">Usuário</th><th scope="col">E-mail</th><th scope="col">Papel</th><th scope="col">Condomínios</th><th scope="col" class="is-num">Ações</th></tr></thead>
                     <tbody><?php foreach ($rows as $u): $can = $canManageAdmin && $u['manageable']; $welcome = $canManageAdmin && !empty($u['welcome']); ?><tr<?= $staff !== null && (int)$staff['id'] === (int)$u['id'] ? ' aria-current="true"' : '' ?>>
-                        <td><?= $this->e($u['name']) ?></td>
+                        <td><?= $this->e($u['name']) ?><?php // ADR 0824: inativa não entra; fica ativa quando a pessoa cria a senha pelo link de boas-vindas. ?><?php if (($u['status'] ?? 'confirmed') !== 'confirmed'): ?> <span class="erp-badge erp-badge--warning" title="Não entra no sistema. Fica ativa quando a pessoa criar a senha pelo link de boas-vindas.">Inativa</span><?php endif; ?></td>
                         <td><?= $this->e((string)$u['email']) ?></td>
                         <td><?= $u['role_name'] !== null ? $this->e((string)$u['role_name']) : '<span class="erp-muted">Sem papel</span>' ?></td>
                         <td><?php if ($u['condominiums'] === []): ?><span class="erp-muted">Nenhum ainda</span><?php endif; ?><div class="erp-chips"><?php foreach ($u['condominiums'] as $c): ?><span class="erp-chip"><?= $this->e($c['name']) ?><?php if ($can): ?> <button type="button" data-access-post data-api="<?= $this->e($api('/erp-users/' . (int)$u['id'] . '/deactivate')) ?>" data-body="<?= $this->e(json_encode(['condominium_id' => (int)$c['id']])) ?>"

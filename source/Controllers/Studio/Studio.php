@@ -1156,6 +1156,9 @@ class Studio extends Controller
                 $targetUser->genre = in_array($data["genre"] ?? "", ["uninformed", "male", "female", "other"], true) ? $data["genre"] : "uninformed";
                 $targetUser->datebirth = !empty($data["datebirth"]) ? $data["datebirth"] : null;
                 $targetUser->status = in_array($data["status"] ?? "", ["confirmed", "registered"], true) ? $data["status"] : "registered";
+                // Inativa não entra (ADR 0824): ninguém se inativa sozinho, e quem é inativado sai de todas as sessões e apps.
+                if ((int)$targetUser->id === (int)$user->id && $targetUser->status !== "confirmed") { $this->jsonMessage("Você não pode inativar a sua própria conta.", "warning"); return; }
+                $deactivated = $before["status"] === "confirmed" && $targetUser->status !== "confirmed";
                 if (!empty($data["remove_photo"])) $targetUser->photo = "";
                 if (!empty($_FILES["photo"]["tmp_name"])) {
                     if ((int)($_FILES["photo"]["size"] ?? 0) > 3145728) { $this->jsonMessage("A foto deve ter no máximo 3 MB.", "warning"); return; }
@@ -1166,6 +1169,7 @@ class Studio extends Controller
                 }
                 if (!$targetUser->save()) { echo json_encode(["message" => $targetUser->message()->render()]); return; }
                 \Source\Support\Audit::record("update", "users", (int)$targetUser->id, $before, ["first_name" => $targetUser->first_name, "last_name" => $targetUser->last_name, "email" => $targetUser->email, "phone_cell" => $targetUser->phone_cell, "status" => $targetUser->status]);
+                if ($deactivated) { (new \Source\Services\SessionRevocation())->revokeAll((int)$targetUser->id); }
                 echo json_encode(["redirect" => url($this->environmentBase() . "/user/{$targetUser->id}#dados")]);
                 return;
             }

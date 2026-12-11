@@ -251,7 +251,8 @@ final class ResidentAppSessions
             return null;
         }
         $user = (new User())->findById((int)$row['user_id']);
-        if (!$user || !($this->isResident)($user)) {
+        // Conta inativada depois do login no celular: o token para de valer (ADR 0824).
+        if (!$user || !Auth::isActive($user) || !($this->isResident)($user)) {
             return null;
         }
         if (strtotime((string)$row['last_used_at']) <= $now->getTimestamp() - self::TOUCH_EVERY) {

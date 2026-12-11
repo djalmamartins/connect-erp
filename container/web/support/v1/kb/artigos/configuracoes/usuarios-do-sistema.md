@@ -8,7 +8,7 @@ menu: Configurações > Acesso > Usuários do Sistema
 icone: list-outline
 situacao: funciona
 relacionados: permissoes-de-usuarios, administrativo, usuarios-de-imobiliarias
-palavras: usuários do sistema, criar usuário, nova conta, equipe, papel, perfil, condomínios, studio, sac, talk, bloquear, senha, 2fa, foto, câmera, endereço, nascimento, gênero, AP-149
+palavras: usuários do sistema, criar usuário, ativa, inativa, ativar conta, inativar, nova conta, equipe, papel, perfil, condomínios, studio, sac, talk, bloquear, senha, 2fa, foto, câmera, endereço, nascimento, gênero, AP-149
 rascunho: nao
 manual: sim
 ---
@@ -48,6 +48,12 @@ Todos os papéis da equipe entram no ERP, no SAC e no Talk. O Studio não vem pe
 4. Clique em {{Criar conta}}.
 
 A pessoa recebe um e-mail com o botão **Criar minha senha**. O link vale 72 horas; se vencer, abra a ficha dela e clique em {{Enviar boas-vindas}}. Ninguém digita a senha de outra pessoa.
+
+### Conta ativa e inativa
+
+A conta nova nasce **Inativa** e aparece assim na lista de usuários. Ela fica **Ativa** sozinha quando a pessoa cria a senha pelo link de boas-vindas. Conta inativa não entra no ERP, no SAC, no Talk, no Studio nem nos apps: quem tenta entrar vê "Sua conta está inativa. Fale com a administradora para ativar o acesso."
+
+No Studio, em **Usuários**, o campo **Status** da pessoa também ativa ou inativa a conta. Ao inativar, a pessoa sai na hora de todas as sessões e apps. O "Esqueci a senha" troca a senha, mas não ativa uma conta inativa; para reativar, mande as boas-vindas de novo ou mude o status no Studio.
 
 Na própria lista de usuários, cada pessoa que você administra tem {{Reenviar boas-vindas}}, que manda de novo esse e-mail, e, com o celular marcado como WhatsApp, o ícone de conversa, que abre o WhatsApp já na conversa com ela, sem texto pronto.
 
