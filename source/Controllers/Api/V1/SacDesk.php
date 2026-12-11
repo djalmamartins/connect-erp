@@ -56,7 +56,8 @@ final class SacDesk
                 }
                 $ids = [$condominium];
             }
-            $all = $desk->metrics(array_map('intval', $ids), (int)$user->id);
+            // Com um condomínio escolhido, só ele; sem filtro, também os chamados sem condomínio (Talk), como a lista (ADR 0830).
+            $all = $desk->metrics(array_map('intval', $ids), (int)$user->id, (int)$user->id, $condominium === 0 && TicketService::attends($user));
             $mine = (new TicketService())->listFor($user, ['assigned' => (string)(int)$user->id, 'condominium_id' => $condominium], 200);
             $openMine = array_values(array_filter($mine, static fn (array $t): bool => !in_array($t['status'], ['resolved', 'closed'], true)));
             return [200, ['data' => [
