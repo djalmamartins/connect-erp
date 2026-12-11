@@ -1,4 +1,4 @@
--- ADR 0825: ERP 1.12.0. Enquetes dos grupos do WhatsApp (Connect Talk) guardadas como prova da assembleia.
+-- ADR 0826: ERP 1.12.0. Enquetes dos grupos do WhatsApp (Connect Talk) guardadas como prova da assembleia.
 -- Idempotente; versões e notas escritas à mão no Studio ficam.
 INSERT INTO movesos_versions (product,version,name,notes,status,created_by,published_at) VALUES
 ('erp','1.12.0','Enquetes do WhatsApp na assembleia','Por que subiu: Pedido do Djalma (11/12): a enquete feita no grupo do WhatsApp pelo Connect Talk precisa ficar registrada no ERP, ligada à assembleia, para guardar os votos em caso de necessidade.

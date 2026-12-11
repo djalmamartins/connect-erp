@@ -104,7 +104,7 @@ final class MyDayRoutines
     public const MANUAL = ['payroll_salary', 'payroll_taxes', 'payroll_advance', 'settlements', 'delinquency', 'invoices', 'readings'];
 
     /** Marcos de atraso: os mesmos dos e-mails ao morador (ADR 0601). */
-    public const DELINQUENCY_MILESTONES = [10, 15, 30, 45, 60];
+    public const DELINQUENCY_MILESTONES = ResidentEmailPolicy::MILESTONES;
     public const LEAD_BUSINESS_DAYS = 3;
     public const BOARD_TERM_DAYS = 90;
     public const BANK_CERTIFICATE_DAYS = 30;
@@ -566,7 +566,7 @@ final class MyDayRoutines
     }
 
     /**
-     * Unidades que bateram 10, 15, 30, 45 ou 60 dias de atraso, uma rotina por condomínio e dia.
+     * Unidades que bateram 5, 15, 30, 45 ou 60 dias de atraso, uma rotina por condomínio e dia.
      *
      * @param list<int> $ids @return list<array<string, mixed>>
      */

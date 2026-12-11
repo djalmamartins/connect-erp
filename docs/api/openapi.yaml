@@ -11118,7 +11118,7 @@ paths:
     get:
       operationId: talkPollAssemblies
       tags: [Talk]
-      summary: Assembleias não encerradas do condomínio, com a pauta, para ligar a enquete do grupo (ADR 0825, polls.write)
+      summary: Assembleias não encerradas do condomínio, com a pauta, para ligar a enquete do grupo (ADR 0826, polls.write)
       description: Rascunho, convocada ou aberta; até 30, da mais nova para a mais antiga. Fora do escopo = 404.
       security: [{ talkIntegration: [] }]
       parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
@@ -11131,7 +11131,7 @@ paths:
     post:
       operationId: talkPollRegister
       tags: [Talk]
-      summary: Enquete que o Talk mandou num grupo do WhatsApp, guardada como prova ligada à assembleia (ADR 0825, polls.write)
+      summary: Enquete que o Talk mandou num grupo do WhatsApp, guardada como prova ligada à assembleia (ADR 0826, polls.write)
       description: Não entra na apuração oficial da assembleia. Idempotente por talk_poll_id (201 nova, 200 já existia). A assembleia precisa ser do condomínio e o item, da assembleia.
       security: [{ talkIntegration: [] }]
       requestBody:
@@ -11148,7 +11148,7 @@ paths:
     post:
       operationId: talkPollVotes
       tags: [Talk]
-      summary: Votos do WhatsApp na enquete, guardados como prova com hash (ADR 0825, polls.write)
+      summary: Votos do WhatsApp na enquete, guardados como prova com hash (ADR 0826, polls.write)
       description: '{id} é o id da enquete no Talk (talk_poll_id). Idempotente por talk_vote_id. Cada troca de voto é um voto novo; lista vazia = tirou o voto. O telefone liga o voto à pessoa e à unidade do condomínio, quando acha.'
       security: [{ talkIntegration: [] }]
       parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]

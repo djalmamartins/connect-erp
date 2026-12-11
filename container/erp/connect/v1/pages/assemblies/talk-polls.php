@@ -1,6 +1,6 @@
 <?php
 /**
- * Enquetes dos grupos do WhatsApp ligadas à assembleia (ADR 0825): guardadas como prova, fora da apuração.
+ * Enquetes dos grupos do WhatsApp ligadas à assembleia (ADR 0826): guardadas como prova, fora da apuração.
  * Placar com o último voto de cada pessoa e o histórico de todos os votos com o hash de cada um.
  * @var list<array> $polls @var callable $icon
  */

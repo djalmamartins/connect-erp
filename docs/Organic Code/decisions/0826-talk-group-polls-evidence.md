@@ -1,4 +1,4 @@
-# 0825 — Enquetes dos grupos do WhatsApp guardadas como prova da assembleia (ERP 1.12.0)
+# 0826 — Enquetes dos grupos do WhatsApp guardadas como prova da assembleia (ERP 1.12.0)
 
 Data: 11/12/2026 · Situação: Aceito
 
@@ -11,7 +11,7 @@ no ERP** (a outra opção era contar como voto oficial da pauta).
 ## Decisão
 1. Tabelas `erp_talk_polls` (enquete, condomínio, assembleia obrigatória, item da pauta opcional, idempotente por
    `talk_poll_id`) e `erp_talk_poll_votes` (cada voto e cada troca de voto, idempotente por `talk_vote_id`, com
-   `evidence_sha256` do voto como chegou). Migration `20261211_2130_talk_group_polls` (com down).
+   `evidence_sha256` do voto como chegou). Migration `20261211_2140_talk_group_polls` (com down).
 2. API do Talk, escopo novo **`polls.write`** (marcar no token do Talk em Configurações › Integrações):
    `GET /api/v1/talk/condominiums/{id}/assemblies` (rascunho, convocada ou aberta, com a pauta),
    `POST /api/v1/talk/polls` e `POST /api/v1/talk/polls/{id}/votes` ({id} = id da enquete no Talk).

@@ -37,7 +37,7 @@ final class IntegrationTokenScopesTest extends TestCase
             }
         }
         // Escrita: chamados, desde a ADR 0760 o cadastro de pessoas pelo Talk (em nome do atendente) e, desde as ADRs 0805 e 0801,
-        // o envio dos boletos do mês (agendado pelo WhatsApp oficial e pela Prévia) e, desde a ADR 0825, as enquetes dos grupos; o resto é leitura.
+        // o envio dos boletos do mês (agendado pelo WhatsApp oficial e pela Prévia) e, desde a ADR 0826, as enquetes dos grupos; o resto é leitura.
         $writes = array_keys(array_filter(TalkTokens::SCOPES, static fn (array $s): bool => $s[1] === 'write'));
         self::assertSame(['tickets.write', 'people.write', 'billing.dispatch', 'polls.write', 'dispatches.write'], $writes);
         self::assertCount(count(TalkTokens::SCOPES), IntegrationTokens::scopes());

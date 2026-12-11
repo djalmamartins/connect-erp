@@ -12,7 +12,8 @@ use Source\Services\Erp\Banking\BankCharges;
 /**
  * Avisos automáticos de cobrança ao morador (ADR 0601). Roda uma vez por dia pelo cron (tools/resident-charge-emails.php):
  *  - boleto que vence hoje: um e-mail "vence hoje" por unidade, com a linha digitável quando houver boleto;
- *  - boleto em atraso com 10, 15, 30, 45 ou 60 dias: um e-mail de atraso por unidade.
+ *  - boleto em atraso com 5, 15, 30, 45 ou 60 dias (ADR 0825; eram 5, 15, 30, 45 e 60): um e-mail de atraso por unidade.
+ * Os dois também viram aviso no app do morador, com push no celular (ResidentBillingNotices, ADR 0825).
  *
  * "Boleto" é o título do banco (erp_bank_charges pendente ou registrado) ou, sem título, a conta a receber da unidade.
  * Cada boleto é avisado uma vez por marco (erp_resident_charge_notices, chave única): rodar de novo no mesmo dia, ou o
@@ -94,8 +95,23 @@ final class ResidentChargeNotices
             }
             $summary['units']++;
             $summary[$group['kind'] === 'charge.due_today' ? 'due_today' : 'overdue'] += count($group['items']);
+            $this->appNotice($group, $eventKey);
         }
         return $summary;
+    }
+
+    /** Aviso no app e push (ADR 0825). Falha aqui não desfaz o e-mail, que já está na fila. */
+    private function appNotice(array $group, string $eventKey): void
+    {
+        $single = count($group['items']) === 1 ? $group['items'][0] : null;
+        try {
+            (new \Source\Services\Resident\ResidentBillingNotices($this->pdo))->record($group['condominium_id'], $group['unit_id'],
+                $group['kind'] === 'charge.due_today' ? 'due_today' : 'overdue', $eventKey,
+                ['due_on' => $single !== null ? (string)$single['due_on'] : '', 'entry_id' => $single !== null ? (int)$single['entry_id'] : 0,
+                    'days_late' => max(array_map(static fn (array $i): int => (int)$i['days_late'], $group['items']))]);
+        } catch (\Throwable $error) {
+            \Source\Support\AppLogger::exception($error, 'resident_billing_notice', ['event_type' => 'resident_billing_notice_failed', 'event_key' => $eventKey]);
+        }
     }
 
     /** Payload do aviso de uma unidade (regra pura): total, e o vencimento e a linha digitável quando é um boleto só. */
@@ -118,7 +134,7 @@ final class ResidentChargeNotices
     /** Boletos em aberto de unidades com vencimento na janela (títulos do banco e contas a receber sem título). */
     private function items(string $from, string $to): array
     {
-        $charges = $this->pdo->prepare("SELECT 'charge' AS item_type, ch.id AS item_id, ch.condominium_id, e.unit_id, u.label AS unit_label,
+        $charges = $this->pdo->prepare("SELECT 'charge' AS item_type, ch.id AS item_id, e.id AS entry_id, ch.condominium_id, e.unit_id, u.label AS unit_label,
                 e.description, ch.amount_cents, ch.due_on, ch.digitable_line
             FROM erp_bank_charges ch
             JOIN erp_entries e ON e.id = ch.entry_id
@@ -129,7 +145,7 @@ final class ResidentChargeNotices
             ORDER BY ch.condominium_id, e.unit_id, ch.due_on, ch.id");
         $charges->execute(['f' => $from, 't' => $to]);
         // Conta a receber sem boleto ativo (nem principal nem dentro de um boleto único, ADR 0331).
-        $entries = $this->pdo->prepare("SELECT 'entry' AS item_type, e.id AS item_id, e.condominium_id, e.unit_id, u.label AS unit_label,
+        $entries = $this->pdo->prepare("SELECT 'entry' AS item_type, e.id AS item_id, e.id AS entry_id, e.condominium_id, e.unit_id, u.label AS unit_label,
                 e.description, e.amount_cents, e.due_on, NULL AS digitable_line
             FROM erp_entries e
             JOIN erp_units u ON u.id = e.unit_id

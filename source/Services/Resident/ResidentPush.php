@@ -11,7 +11,8 @@ use Source\Support\AppLogger;
 
 /**
  * Push no celular do morador (ADR 0642). O app (apps/morador) registra o token do Expo depois do login e o apaga
- * ao sair; o cron (tools/resident-push-dispatch.php) envia os avisos pendentes de ResidentTicketNotices.
+ * ao sair; o cron (tools/resident-push-dispatch.php) envia os avisos pendentes de ResidentTicketNotices (chamados) e de
+ * ResidentBillingNotices (boleto disponível, vence hoje e atraso, ADR 0825).
  *
  * - CONNECT_RESIDENT_PUSH=expo envia pelo serviço de push do Expo (EXPO_ACCESS_TOKEN opcional). Qualquer outro valor
  *   (padrão: log) não chama nada fora e marca o aviso como "skipped".
@@ -75,15 +76,21 @@ final class ResidentPush
         // .env + a chave de Studio › Configurações › Modo de teste, que só desliga (ADR 0728).
         $mode ??= \Source\Support\TestMode::push('resident');
         $summary = ['mode' => $mode, 'sent' => 0, 'skipped' => 0, 'failed' => 0, 'tokens_removed' => 0];
-        $stmt = $this->pdo->prepare("SELECT id, user_id, ticket_id, title, detail FROM resident_ticket_notices WHERE push_status = 'pending' ORDER BY id LIMIT " . max(1, min(500, $limit)));
+        $limit = max(1, min(500, $limit));
+        $stmt = $this->pdo->prepare("SELECT id, user_id, ticket_id, title, detail FROM resident_ticket_notices WHERE push_status = 'pending' ORDER BY id LIMIT " . $limit);
         $stmt->execute();
-        $notices = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $notices = array_map(static fn (array $n): array => $n + ['table' => 'resident_ticket_notices'], $stmt->fetchAll(PDO::FETCH_ASSOC));
+        $billing = $this->pdo->prepare("SELECT id, user_id, path, title, detail FROM resident_billing_notices WHERE push_status = 'pending' ORDER BY id LIMIT " . $limit);
+        $billing->execute();
+        foreach ($billing->fetchAll(PDO::FETCH_ASSOC) as $n) {
+            $notices[] = $n + ['table' => 'resident_billing_notices'];
+        }
         if ($notices === []) {
             return $summary;
         }
         if ($mode !== 'expo') {
             foreach ($notices as $notice) {
-                $this->mark((int)$notice['id'], 'skipped');
+                $this->mark($notice['table'], (int)$notice['id'], 'skipped');
                 $summary['skipped']++;
             }
             return $summary;
@@ -93,7 +100,7 @@ final class ResidentPush
             $tokens->execute([(int)$notice['user_id']]);
             $list = $tokens->fetchAll(PDO::FETCH_COLUMN);
             if ($list === []) {
-                $this->mark((int)$notice['id'], 'skipped');
+                $this->mark($notice['table'], (int)$notice['id'], 'skipped');
                 $summary['skipped']++;
                 continue;
             }
@@ -102,7 +109,7 @@ final class ResidentPush
                 $results = ($this->transport)($messages);
             } catch (\Throwable $error) {
                 AppLogger::exception($error, 'resident_push', ['event_type' => 'resident_push_failed', 'notice_id' => (int)$notice['id']]);
-                $this->mark((int)$notice['id'], 'failed');
+                $this->mark($notice['table'], (int)$notice['id'], 'failed');
                 $summary['failed']++;
                 continue;
             }
@@ -116,22 +123,22 @@ final class ResidentPush
                     $summary['tokens_removed']++;
                 }
             }
-            $this->mark((int)$notice['id'], $ok ? 'sent' : 'failed');
+            $this->mark($notice['table'], (int)$notice['id'], $ok ? 'sent' : 'failed');
             $summary[$ok ? 'sent' : 'failed']++;
         }
         return $summary;
     }
 
     /**
-     * Mensagem no formato do Expo (regra pura). data.path leva o app direto para o chamado.
+     * Mensagem no formato do Expo (regra pura). data.path leva o app direto para o chamado ou para os boletos.
      *
-     * @param array{ticket_id:int|string, title:string, detail:string} $notice
+     * @param array{ticket_id?:int|string, path?:string, title:string, detail:string} $notice
      * @return array{to:string, title:string, body:string, sound:string, data:array{path:string}}
      */
     public static function message(string $token, array $notice): array
     {
         return ['to' => $token, 'title' => (string)$notice['title'], 'body' => mb_strimwidth((string)$notice['detail'], 0, 178, '…'),
-            'sound' => 'default', 'data' => ['path' => '/chamados/' . (int)$notice['ticket_id']]];
+            'sound' => 'default', 'data' => ['path' => isset($notice['ticket_id']) ? '/chamados/' . (int)$notice['ticket_id'] : (string)($notice['path'] ?? '/boletos')]];
     }
 
     /**
@@ -160,8 +167,9 @@ final class ResidentPush
         return is_array($decoded['data'] ?? null) ? array_values($decoded['data']) : [];
     }
 
-    private function mark(int $noticeId, string $status): void
+    private function mark(string $table, int $noticeId, string $status): void
     {
-        $this->pdo->prepare('UPDATE resident_ticket_notices SET push_status = ?, pushed_at = NOW() WHERE id = ?')->execute([$status, $noticeId]);
+        $table = $table === 'resident_billing_notices' ? 'resident_billing_notices' : 'resident_ticket_notices';
+        $this->pdo->prepare("UPDATE {$table} SET push_status = ?, pushed_at = NOW() WHERE id = ?")->execute([$status, $noticeId]);
     }
 }

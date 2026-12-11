@@ -1,4 +1,4 @@
--- ADR 0825: enquetes dos grupos do WhatsApp feitas pelo Connect Talk, guardadas como PROVA ligada à assembleia
+-- ADR 0826: enquetes dos grupos do WhatsApp feitas pelo Connect Talk, guardadas como PROVA ligada à assembleia
 -- (e ao item da pauta, se escolhido). Não entram na apuração oficial (erp_assembly_votes): o WhatsApp não confirma
 -- a unidade de quem votou. Cada voto (e cada troca de voto) vira uma linha com o hash do que chegou.
 -- Idempotente (a suíte reaplica as migrations a cada execução).
