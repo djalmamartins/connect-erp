@@ -77,7 +77,7 @@ final class ResidentChargeNoticesIntegrationTest extends TestCase
                 $sent[] = (int)$day->diff(new DateTimeImmutable('2026-09-01'))->format('%a');
             }
         }
-        self::assertSame(ResidentEmailPolicy::MILESTONES, $sent, 'Só com 10, 15, 30, 45 e 60 dias, uma vez cada.');
+        self::assertSame(ResidentEmailPolicy::MILESTONES, $sent, 'Só com 5, 15, 30, 45 e 60 dias, uma vez cada.');
         self::assertSame(5, $this->outboxCount("event_type = 'charge.overdue'"));
 
         $other = $this->entry('Taxa 10/2026', '2026-10-01');
@@ -85,9 +85,54 @@ final class ResidentChargeNoticesIntegrationTest extends TestCase
         self::assertSame(0, $this->runOn('2026-10-11')['overdue'], 'Paga não é avisada.');
 
         $late = $this->entry('Taxa 08/2026', '2026-08-01');
-        self::assertSame(1, $this->runOn('2026-08-13')['overdue'], 'Cron que falhou: ainda avisa até 3 dias depois do marco.');
-        self::assertSame(0, $this->runOn('2026-08-14')['overdue']);
+        self::assertSame(1, $this->runOn('2026-08-09')['overdue'], 'Cron que falhou: ainda avisa até 3 dias depois do marco (8 dias → marco de 5).');
+        self::assertSame(0, $this->runOn('2026-08-10')['overdue']);
         unset($entry, $late);
+    }
+
+    public function testDueTodayAndOverdueAlsoGoToTheAppWithPush(): void
+    {
+        // Conta no app ligada à proprietária, com celular cadastrado (ADR 0825).
+        $user = $this->createUser(['first_name' => 'Bia']);
+        $this->pdo->prepare('UPDATE erp_residents SET user_id = ? WHERE unit_id = ?')->execute([$user, $this->unit]);
+        (new \Source\Services\Resident\ResidentPush($this->pdo))->register($user, 'ExponentPushToken[celulardabia123456]', 'ios');
+        // Inquilino com conta não recebe enquanto a unidade não o marca como responsável pelo pagamento.
+        $tenant = $this->createUser(['first_name' => 'Caio']);
+        (new RegistryService($this->pdo))->save($this->admin, 'residents', ['condominium_id' => $this->alpha, 'unit_id' => $this->unit, 'relationship' => 'tenant',
+            'name' => 'Caio Inquilino', 'document' => self::validCpf(), 'email' => 'caio@morador.test']);
+        $this->pdo->prepare("UPDATE erp_residents SET user_id = ? WHERE relationship = 'tenant'")->execute([$tenant]);
+
+        $entry = $this->entry('Taxa 11/2026', '2026-11-20');
+        $this->runOn('2026-11-20');
+        $this->runOn('2026-11-20');
+        $this->runOn('2026-11-25');
+        $rows = $this->pdo->query('SELECT user_id, kind, title, detail, path, push_status FROM resident_billing_notices ORDER BY id')->fetchAll(\PDO::FETCH_ASSOC);
+        self::assertCount(2, $rows, 'Vence hoje e 5 dias de atraso, uma vez cada, só para a proprietária.');
+        self::assertSame([$user, $user], array_map('intval', array_column($rows, 'user_id')));
+        self::assertSame(['due_today', 'overdue'], array_column($rows, 'kind'));
+        self::assertSame('Seu boleto vence hoje', $rows[0]['title']);
+        self::assertSame('/boletos/' . $entry, $rows[0]['path']);
+        self::assertStringContainsString('5 dias de atraso', $rows[1]['detail']);
+        self::assertStringNotContainsString('R$', $rows[0]['detail'] . $rows[1]['detail'], 'Sem valor na tela bloqueada.');
+        self::assertSame(['pending', 'pending'], array_column($rows, 'push_status'));
+
+        $sent = [];
+        $summary = (new \Source\Services\Resident\ResidentPush($this->pdo, function (array $messages) use (&$sent): array {
+            array_push($sent, ...$messages);
+            return array_map(static fn (): array => ['status' => 'ok'], $messages);
+        }))->dispatch(100, 'expo');
+        self::assertSame(2, $summary['sent']);
+        self::assertSame('/boletos/' . $entry, $sent[0]['data']['path']);
+        self::assertSame(0, (int)$this->pdo->query("SELECT COUNT(*) FROM resident_billing_notices WHERE push_status = 'pending'")->fetchColumn());
+
+        // Sininho: o "vence hoje" aparece; o atraso já aparece como "Conta vencida".
+        $feed = (new \Source\Services\Resident\ResidentBillingNotices($this->pdo))->feed($user, $this->alpha, $this->unit);
+        self::assertSame(['Seu boleto vence hoje'], array_column($feed, 'title'));
+
+        // Com o inquilino responsável pelo pagamento, ele também recebe.
+        $this->pdo->prepare("UPDATE erp_units SET billing_responsible = 'inquilino' WHERE id = ?")->execute([$this->unit]);
+        $this->runOn('2026-12-05');
+        self::assertSame(1, (int)$this->pdo->query("SELECT COUNT(*) FROM resident_billing_notices WHERE user_id = {$tenant} AND kind = 'overdue'")->fetchColumn());
     }
 
     public function testOtherResidentEmailsAreOff(): void

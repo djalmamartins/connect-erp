@@ -1,7 +1,7 @@
 ---
 codigo: CN-022
 titulo: Avisos de atraso enviados
-resumo: Os avisos de atraso que o sistema mandou sozinho ao morador com 10, 15, 30, 45 e 60 dias: a unidade, a conta, os dias de atraso e para quem foi.
+resumo: Os avisos de atraso que o sistema mandou sozinho ao morador com 5, 15, 30, 45 e 60 dias: a unidade, a conta, os dias de atraso e para quem foi.
 categoria: relatorios
 rota: /relatorios/avisos-de-atraso-enviados
 menu: Relatórios > Gerais > Avisos de atraso enviados
@@ -13,7 +13,7 @@ manual: sim
 rascunho: nao
 ---
 
-Quando um boleto passa do vencimento, o sistema manda **sozinho** um e-mail ao responsável pela unidade com **10, 15, 30, 45 e 60 dias** de atraso. Este relatório é o **histórico** desses avisos: quando cada um saiu, para qual unidade e conta, com quantos dias de atraso e se o envio deu certo.
+Quando um boleto passa do vencimento, o sistema manda **sozinho** um e-mail ao responsável pela unidade com **5, 15, 30, 45 e 60 dias** de atraso. Este relatório é o **histórico** desses avisos: quando cada um saiu, para qual unidade e conta, com quantos dias de atraso e se o envio deu certo.
 
 ## Onde fica
 
@@ -33,7 +33,7 @@ legenda: Avisos de atraso do Residencial Jardim das Acácias, em Belo Horizonte
 
 Escolha o período (**De** e **Até**, pela data do aviso) e clique em {{Gerar}}.
 
-Colunas: **Data do aviso**, **Condomínio**, **Unidade**, **Cobrança** (o nosso número do boleto), **Descrição**, **Vencimento**, **Valor**, **Atraso** (10, 15, 30, 45 ou 60 dias), **Envio** (na fila, enviado ou falhou), **Enviado em** e **Para**.
+Colunas: **Data do aviso**, **Condomínio**, **Unidade**, **Cobrança** (o nosso número do boleto), **Descrição**, **Vencimento**, **Valor**, **Atraso** (5, 15, 30, 45 ou 60 dias), **Envio** (na fila, enviado ou falhou), **Enviado em** e **Para**.
 
 - **Para** mostra o e-mail com só as primeiras letras, como a fila de avisos guarda (por exemplo, m***@gmail.com).
 - O sistema **não registra se o morador abriu o e-mail**: isso exigiria um rastreador no e-mail, e a Connect não usa rastreadores (LGPD).

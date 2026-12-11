@@ -12,7 +12,8 @@ use Source\Core\Connect;
  * mostra para o vínculo, respeitando as funções ligadas no condomínio; não cria dado novo nem tabela.
  *
  * - Avisos: conta vencida, encomenda esperando, visita de hoje, comunicado dos últimos 30 dias, assembleia
- *   convocada ou em andamento, reserva dos próximos 7 dias, o andamento dos chamados (ADR 0642) e, para o conselho, o
+ *   convocada ou em andamento, reserva dos próximos 7 dias, o andamento dos chamados (ADR 0642), o boleto disponível e
+ *   o que vence hoje (ADR 0825) e, para o conselho, o
  *   mês fechado (AP-151, ADR 0717). "Novo" = mais recente que a última vez que o morador
  *   abriu os avisos (guardado no navegador; ver AppScreens::notifications).
  * - Busca: funções do menu, comunicados, assembleias, documentos e encomendas, sem diferenciar acentos e maiúsculas.
@@ -46,6 +47,10 @@ final class ResidentFeed
             array_push($items, ...(new ResidentTicketNotices($this->pdo))->feed($userId, (int)$link['condominium_id'], $today));
         }
         if (in_array('boletos', $features, true)) {
+            // Boleto disponível e boleto que vence hoje (ADR 0825), os mesmos que saem como push no celular.
+            if ($userId !== null && $userId > 0) {
+                array_push($items, ...(new ResidentBillingNotices($this->pdo))->feed($userId, (int)$link['condominium_id'], (int)$link['unit_id'], $today));
+            }
             [$payerSql, $payer] = ResidentPortal::payerFilter($link);
             $stmt = $this->pdo->prepare("SELECT e.id, e.description, e.due_on, e.amount_cents FROM erp_entries e
                 WHERE e.unit_id = :u AND e.condominium_id = :c AND e.nature = 'receita' AND e.status = 'active' AND e.deleted_at IS NULL

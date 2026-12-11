@@ -429,6 +429,13 @@ final class ChargeDispatches
         $outbox = new NotificationOutbox($this->pdo);
         $key = 'charge.ready:' . $row['bank_charge_id'] . ':' . $itemId . ':' . $attempt;
         $outbox->record('charge.ready', $key, (int)$row['condominium_id'], 'erp_bank_charges', (int)$row['bank_charge_id'], $payload, null);
+        // Aviso "Boleto disponível" no app do morador, com push no celular (ADR 0825). Falha aqui não para o envio.
+        try {
+            (new \Source\Services\Resident\ResidentBillingNotices($this->pdo))->record((int)$row['condominium_id'], (int)$row['unit_id'], 'ready',
+                'charge.ready:' . $row['bank_charge_id'], ['due_on' => (string)$row['due_on'], 'entry_id' => (int)$row['entry_id']]);
+        } catch (\Throwable $error) {
+            \Source\Support\AppLogger::exception($error, 'resident_billing_notice', ['event_type' => 'resident_billing_notice_failed', 'item_id' => $itemId]);
+        }
         $outboxId = $this->pdo->prepare('SELECT id FROM erp_notification_outbox WHERE event_key = :k');
         $outboxId->execute(['k' => $key]);
         $payer = $this->payerOf((int)$row['condominium_id'], (int)$row['unit_id'], (string)$row['billing_responsible']);
