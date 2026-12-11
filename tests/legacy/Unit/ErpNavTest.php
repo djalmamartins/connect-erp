@@ -48,7 +48,7 @@ final class ErpNavTest extends TestCase
         $nav = ErpNav::build($catalog, 'novo');
         self::assertArrayNotHasKey('operacional', $nav);
         self::assertSame(['SAC', 'Portaria', 'Leituras'], [$nav['agenda']['label'], $nav['portaria']['label'], $nav['leituras']['label']]);
-        // SAC com ícone de atendimento (headset), não mais o de agenda (ADR 0828); todo ícone do menu existe no conjunto do ERP.
+        // SAC com ícone de atendimento (headset), não mais o de agenda (ADR 0831); todo ícone do menu existe no conjunto do ERP.
         self::assertSame('headset', $nav['agenda']['icon']);
         $icons = require dirname(__DIR__, 3) . '/container/erp/connect/v1/components/layout/icons.php';
         foreach ($nav as $key => $group) {

@@ -1,4 +1,4 @@
-# 0828 — Ícone de atendimento (headset) no grupo SAC do menu do ERP (ERP 1.11.15)
+# 0831 — Ícone de atendimento (headset) no grupo SAC do menu do ERP (ERP 1.11.18)
 
 Data: 11/12/2026 · Situação: Aceito
 
