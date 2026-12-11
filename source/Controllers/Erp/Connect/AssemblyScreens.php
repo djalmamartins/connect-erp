@@ -90,13 +90,13 @@ final class AssemblyScreens
                     } elseif ($kind === 'results') {
                         $data['assemblyReport'] = $service->resultsReport($user, $selected);
                     }
-                    // Lista de presença pelo Google Meet (ADR 0826), na assembleia e na Listagem de presenças.
+                    // Lista de presença online (ADR 0826): montada à mão desde a convocação, na assembleia e na Listagem de presenças.
                     if (in_array($kind, ['manage', 'attendance'], true) && in_array($detail['mode'], ['virtual', 'hibrida'], true)
-                        && in_array($detail['status'], ['open', 'closed'], true)) {
+                        && in_array($detail['status'], ['convened', 'open', 'closed'], true)) {
                         try {
                             $data['assemblyMeet'] = (new AssemblyAttendance($pdo))->onlineReport($user, $selected);
                         } catch (\PDOException) {
-                            $data['assemblyMeet'] = null;   // banco sem a migration 20261211_2130: a tela segue sem o Meet
+                            $data['assemblyMeet'] = null;   // banco sem a migration 20261211_2140: a tela segue sem o Meet
                         }
                     }
                 } catch (CondominiumAccessDenied | RegistryNotFound) {
