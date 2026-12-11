@@ -365,7 +365,7 @@ return [
         ],
     ],
     'AP-018' => [
-        'faz' => 'Criar a assembleia com a pauta, convocar pelo edital, abrir, registrar a presença por unidade, encerrar com a ata ou cancelar.',
+        'faz' => 'Criar a assembleia com a pauta, convocar pelo edital, abrir, registrar a presença por unidade, gerar a lista de presença (para assinar ou online), encerrar com a ata ou cancelar.',
         'artigo' => 'assembleia-virtual',
         'topicos' => [
             [
@@ -381,12 +381,16 @@ return [
                 'title' => 'Do edital à ata',
             ],
             [
+                'id' => 'lista-de-presenca',
+                'title' => 'Lista de presença',
+            ],
+            [
                 'id' => 'editar-a-assembleia',
                 'title' => 'Editar a assembleia',
             ],
             [
-                'id' => 'o-que-diz-a-lei',
-                'title' => 'O que diz a lei',
+                'id' => 'enquetes-do-whatsapp-prova',
+                'title' => 'Enquetes do WhatsApp (prova)',
             ],
         ],
     ],
@@ -1639,7 +1643,7 @@ return [
         ],
     ],
     'AP-088' => [
-        'faz' => 'As unidades presentes na assembleia, com quem compareceu, procuração e direito a voto, para imprimir ou exportar em CSV.',
+        'faz' => 'As unidades presentes na assembleia, com procuração e direito a voto, a lista para assinar e a lista de presença online.',
         'artigo' => 'listagem-de-presencas',
         'topicos' => [
             [
@@ -2283,6 +2287,10 @@ return [
             [
                 'id' => 'com-debito-nao-emite',
                 'title' => 'Com débito, não emite',
+            ],
+            [
+                'id' => 'assinada-com-certificado-digital',
+                'title' => 'Assinada com certificado digital',
             ],
             [
                 'id' => 'pedidos-do-aplicativo-do-morador',
@@ -3733,7 +3741,7 @@ return [
         ],
     ],
     'CN-032' => [
-        'faz' => 'Gera a ata e o edital da assembleia em PDF já assinados com o certificado digital da Connect e do condomínio, e manda o link para a mesa ou o síndico assinarem pelo gov.br ou com o próprio certificado. Só o Administrador global.',
+        'faz' => 'Gera a ata e o edital da assembleia, a certidão de débitos e a declaração de quitação do inquilino em PDF já assinados com o certificado digital da Connect e do condomínio, e manda o link para a mesa ou o síndico assinarem pelo gov.br ou com o próprio certificado. Só o Administrador global.',
         'artigo' => 'documentos-assinados',
         'topicos' => [
             [
@@ -3749,16 +3757,16 @@ return [
                 'title' => 'Gerar a ata ou o edital assinado',
             ],
             [
+                'id' => 'assinar-a-certidao-de-debitos-ou-a-declaracao-do-inquilino',
+                'title' => 'Assinar a certidão de débitos ou a declaração do inquilino',
+            ],
+            [
                 'id' => 'mandar-o-link-para-quem-falta',
                 'title' => 'Mandar o link para quem falta',
             ],
             [
                 'id' => 'conferir-e-guardar',
                 'title' => 'Conferir e guardar',
-            ],
-            [
-                'id' => 'quem-pode',
-                'title' => 'Quem pode',
             ],
         ],
     ],

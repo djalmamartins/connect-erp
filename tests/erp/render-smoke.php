@@ -373,6 +373,12 @@ foreach ($catalog['pages'] as $id => $page) {
         $assert(str_contains($html, 'Confira: assinou JOSE DA SILVA') && str_contains($html, '/comunicacao/documentos-assinados/pessoa/4/link') && !str_contains($html, '/pessoa/3/link')
             && str_contains($html, '/comunicacao/documentos-assinados/9/pdf') && str_contains($html, '/comunicacao/documentos-assinados/9/cancelar'), 'CN-032: lista, link novo, PDF e cancelar');
         $assert(substr_count($html, "name='csrf'") >= substr_count($html, 'method="post"'), 'CN-032: todo POST com CSRF');
+        // Certidão aberta pelo botão Assinar digitalmente no documento da unidade (ADR 0828).
+        $html = $render('pages/signed-documents/index', $layoutData->invoke($panel, $user, 'CN-032', $sData([
+            'signedForm' => \Source\Controllers\Erp\Connect\SignedDocumentScreens::form(['tipo' => 'debt_certificate', 'documento' => '42']), 'signedLinks' => [],
+            'signedUnitDocument' => ['id' => 42, 'kind' => 'debt_certificate', 'kind_label' => 'Certidão de Débitos', 'condominium_name' => 'Residencial Belas Artes', 'unit_label' => $evil, 'as_of' => '2026-12-11']])));
+        $assert(str_contains($html, 'name="documento" value="42"') && str_contains($html, 'value="debt_certificate"') && !str_contains($html, 'name="assembleia"')
+            && str_contains($html, 'Certidão de Débitos nº 42') && !str_contains($html, '<b>Zé'), 'CN-032: formulário da certidão');
         $html = $render('pages/signed-documents/index', $layoutData->invoke($panel, $user, 'CN-032', $sData(['signedLinks' => [], 'signedDocuments' => [], 'signedAssemblies' => []])));
         $assert(!str_contains($html, '/assinar/') && str_contains($html, 'Nenhuma assembleia') && str_contains($html, 'Nenhum documento assinado'), 'CN-032: vazio');
         continue;
@@ -1111,6 +1117,14 @@ $assert(str_contains($html, 'erp-unit-doc__code">ABCD-EFGH-JKMN-PQRS') && !str_c
 $assert(str_contains($html, 'data-unit-document-signatures') && str_contains($html, 'Síndico(a)') && str_contains($html, 'Responsável pela emissão'), 'AP-123: linhas de assinatura do síndico e da administradora (ADR 0115)');
 $html = $agreementPage('AP-123', 'pages/documents/unit-document', $docData('debt_certificate', ['unitDocument' => $docRow(['result' => 'clear', 'total_cents' => 0, 'status' => 'cancelled', 'cancelled_at' => '2026-11-09 11:00:00', 'cancel_reason' => 'Data <errada>', 'content' => ['overdue' => [], 'upcoming' => []]])]));
 $assert(str_contains($html, 'Nada consta.') && str_contains($html, 'erp-unit-doc is-cancelled') && str_contains($html, 'Data &lt;errada&gt;') && !str_contains($html, 'data-unit-document-cancel="'), 'AP-123: nada consta cancelado, sem cancelar de novo');
+// ADR 0828: Assinar digitalmente só para quem pode (Admin global), só na certidão nada consta válida.
+$assert(!str_contains($html, 'Assinar digitalmente'), 'AP-123: cancelada não assina');
+$html = $agreementPage('AP-123', 'pages/documents/unit-document', $docData('debt_certificate', ['canSignDocuments' => true, 'unitDocument' => $docRow(['result' => 'clear', 'total_cents' => 0, 'content' => ['overdue' => [], 'upcoming' => []]])]));
+$assert(str_contains($html, 'Assinar digitalmente') && str_contains($html, 'documentos-assinados?tipo=debt_certificate&amp;documento=31#gerar'), 'AP-123: nada consta com Assinar digitalmente');
+$html = $agreementPage('AP-123', 'pages/documents/unit-document', $docData('debt_certificate', ['canSignDocuments' => false, 'unitDocument' => $docRow(['result' => 'clear', 'total_cents' => 0, 'content' => ['overdue' => [], 'upcoming' => []]])]));
+$assert(!str_contains($html, 'Assinar digitalmente'), 'AP-123: sem ser Admin global, sem o botão');
+$html = $agreementPage('AP-123', 'pages/documents/unit-document', $docData('debt_certificate', ['canSignDocuments' => true, 'unitDocument' => $docRow(['content' => $docContent])]));
+$assert(!str_contains($html, 'Assinar digitalmente'), 'AP-123: certidão com débito não assina');
 $html = $agreementPage('AP-125', 'pages/documents/unit-document', $docData('quittance', ['unitDocument' => $docRow(['kind' => 'quittance', 'kind_label' => 'Comprovante de Quitação', 'reference' => '2026-10', 'result' => 'clear', 'total_cents' => 600000, 'content' => ['until_competence' => '2026-10', 'paid_entries' => 12, 'paid_cents' => 600000]])]), 'doc');
 $assert(str_contains($html, 'competência até <strong>10/2026</strong>') && str_contains($html, '12 conta(s), no total de R$ 6.000,00'), 'AP-125: quitação até a competência');
 $html = $agreementPage('AP-130', 'pages/documents/unit-document', $docData('consent_letter', ['unitDocument' => $docRow(['kind' => 'consent_letter', 'kind_label' => 'Carta de Anuência', 'reference' => 'venda <da unidade>', 'result' => 'clear', 'total_cents' => 0, 'content' => ['overdue' => [], 'upcoming' => $docContent['upcoming']]])]), 'doc');
@@ -1829,6 +1843,30 @@ $html = $agreementPage('AP-088', 'pages/assemblies/assembly', $asData('attendanc
     'totals' => ['units' => 1, 'proxies' => 1, 'without_vote' => 1]]]), 'real');
 $common($html, 'AP-088', 'Listagem de presenças');
 $assert(str_contains($html, 'Ana &lt;Souza&gt;') && str_contains($html, 'Não vota') && str_contains($html, 'R$ 123,45') && str_contains($html, '/api/v1/assemblies/9/attendance-report?format=csv') && str_contains($html, '01/12/2026 19:10'), 'AP-088: presenças, vencido e CSV');
+// Lista de presença para assinar e pelo Google Meet (ADR 0826).
+$asMeet = ['rows' => [
+    ['id' => 51, 'participant_name' => 'Celular <da Ana>', 'email' => 'ana@exemplo.com.br', 'resident_id' => 7, 'resident_name' => 'Ana Souza', 'unit_id' => 4, 'unit_label' => '101',
+        'match_reason' => 'email', 'joined_at' => '2026-12-01 19:02:00', 'left_at' => '2026-12-01 20:30:00', 'duration_seconds' => 5307, 'sessions' => 2, 'votes' => 1, 'checked_in' => true,
+        'source' => 'meet', 'document' => null, 'voted' => null],
+    ['id' => 52, 'participant_name' => 'Visitante <X>', 'email' => null, 'resident_id' => null, 'resident_name' => null, 'unit_id' => null, 'unit_label' => null,
+        'match_reason' => null, 'joined_at' => null, 'left_at' => null, 'duration_seconds' => 300, 'sessions' => 1, 'votes' => 0, 'checked_in' => false,
+        'source' => 'manual', 'document' => null, 'voted' => 0]],
+    'totals' => ['participants' => 2, 'linked' => 1, 'unlinked' => 1, 'seconds' => 5607], 'items_voted' => 1,
+    'residents' => [['id' => 7, 'label' => '101 · Ana Souza (Proprietário)']], 'units' => [['id' => 4, 'label' => '101']]];
+$html = $agreementPage('AP-018', 'pages/assemblies/assembly', $asData('manage', ['assemblyDetail' => $asDetail(), 'assemblyMeet' => $asMeet]), 'meet');
+$assert(str_contains($html, '/api/v1/assemblies/9/attendance-sheet/pdf') && str_contains($html, 'data-assembly-online-add') && str_contains($html, 'data-assembly-meet-import') && str_contains($html, 'data-replace="1"')
+    && str_contains($html, 'Celular &lt;da Ana&gt;') && str_contains($html, '<option value="r:7" selected>') && str_contains($html, '01:28:27') && str_contains($html, 'entrou 2 vezes')
+    && str_contains($html, 'Pelo sistema: Sim') && str_contains($html, '<option value="nao" selected>') && str_contains($html, '1 participante(s) sem unidade') && str_contains($html, '/api/v1/assemblies/9/online/check-in')
+    && str_contains($html, '/api/v1/assemblies/9/online/pdf') && str_contains($html, '/api/v1/assemblies/9/online/52/vote') && str_contains($html, '/api/v1/assemblies/9/online/52/delete')
+    && substr_count($html, 'value="r:7"') === 2, 'AP-018: lista de presença online à mão, votação e Meet opcional');
+$html = $agreementPage('AP-018', 'pages/assemblies/assembly', $asData('manage', ['assemblyDetail' => $asDetail(['mode' => 'presencial', 'status' => 'convened'])]));
+$assert(str_contains($html, '/api/v1/assemblies/9/attendance-sheet/pdf') && !str_contains($html, 'data-assembly-meet-import'), 'AP-018: presencial só a lista para assinar');
+$html = $agreementPage('AP-088', 'pages/assemblies/assembly', $asData('attendance', ['canManageAssembly' => false, 'assemblyDetail' => $asDetail(), 'assemblyMeet' => $asMeet,
+    'assemblyReport' => ['assembly' => $asRow(), 'rows' => [], 'totals' => ['units' => 0, 'proxies' => 0, 'without_vote' => 0]]]));
+$assert(str_contains($html, 'Lista de presença online') && !str_contains($html, 'data-assembly-online-link') && !str_contains($html, 'data-assembly-online-add') && !str_contains($html, 'data-assembly-meet-import')
+    && str_contains($html, '101 · Ana Souza') && str_contains($html, '>Não</span>'), 'AP-088: lista online só leitura sem manage');
+$html = $agreementPage('AP-018', 'pages/assemblies/assembly', $asData('manage', ['assemblyDetail' => $asDetail(['status' => 'cancelled', 'cancel_reason' => 'x'])]));
+$assert(!str_contains($html, 'attendance-sheet/pdf'), 'AP-018: cancelada sem lista de presença');
 $html = $agreementPage('AP-092', 'pages/assemblies/assembly', $asData('results', ['assemblyDetail' => $asDetail(['status' => 'closed', 'closed_at' => '2026-12-01 21:00:00', 'minutes' => "ATA <AGO>\nItem 1 aprovado", 'minutes_sha256' => str_repeat('a', 64)]),
     'assemblyReport' => ['assembly' => $asRow(), 'rows' => [['position' => 1, 'title' => 'Aprovar <contas>', 'vote_basis' => 'fraction', 'quorum' => 'simple', 'status' => 'decided', 'yes' => '0,600000', 'no' => '0,100000',
     'abstain' => '0,000000', 'total' => '1,000000', 'votes' => 3, 'approved' => true]]]]), 'real');
@@ -2083,13 +2121,23 @@ $tariffHtml = $render('pages/registry/form', $layoutData->invoke($panel, $user, 
 $assert(str_contains($tariffHtml, 'data-erp-kg-converter') && str_contains($tariffHtml, 'id="kg-converter"') && str_contains($tariffHtml, 'data-kg-apply'), 'AP-043: conversor de kg para m³ do gás no formulário de Tarifas (ADR 0787)');
 $assert(str_contains($tariffHtml, 'name="band"'), 'AP-043: faixa pronta (Tarifa fixa, 0 a 5...) no formulário de Tarifas (ADR 0787)');
 
-// Várias unidades num lançamento (ADR 0313): só ao criar, com as unidades do escopo e o modo do valor.
+// Várias unidades num lançamento (ADR 0313), pela janela "Selecionar unidades" (ADR 0833): só ao criar, com as unidades do escopo,
+// bloco e proprietário/inquilino, o resumo no campo, os campos escondidos e a forma de divisão.
+$entryUnitRows = [['id' => 5, 'condominium_id' => 1, 'label' => '01', 'block' => 'A', 'owner' => 'Maria <Dona>', 'tenant' => ''],
+    ['id' => 6, 'condominium_id' => 1, 'label' => '<303>', 'block' => '', 'owner' => '', 'tenant' => 'João']];
 $entryUnitsForm = static fn (bool $entryUnits, array $values = [], array $errors = []): string => $render('pages/registry/form', $layoutData->invoke($panel, $user, 'AP-023', ['title' => 'Nova', 'definition' => Source\Services\Erp\Registry\Definitions::get('receivables'), 'recordId' => null,
     'values' => $values + ['condominium_id' => 1], 'errors' => $errors, 'history' => [], 'condominiums' => [['id' => 1, 'name' => 'Residencial Aurora']], 'units' => [['id' => 5, 'condominium_id' => 1, 'label' => '01'], ['id' => 6, 'condominium_id' => 1, 'label' => '<303>']],
-    'refs' => [], 'canManage' => true, 'registryAttachment' => null, 'occurrenceTicket' => null, 'recordAction' => null, 'entryUnits' => $entryUnits], 'Nova'));
+    'refs' => [], 'canManage' => true, 'registryAttachment' => null, 'occurrenceTicket' => null, 'recordAction' => null, 'entryUnits' => $entryUnits, 'entryUnitRows' => $entryUnits ? $entryUnitRows : []], 'Nova'));
 $html = $entryUnitsForm(true, ['unit_id' => '5', 'extra_unit_ids' => ['6'], 'unit_amount_mode' => 'split'], ['extra_unit_ids' => 'Unidade <303>: inválida']);
-$assert(str_contains($html, 'data-entry-units') && str_contains($html, 'name="extra_unit_ids[]" value="6" checked') && str_contains($html, '&lt;303&gt;') && str_contains($html, 'value="split" checked')
-    && str_contains($html, 'href="#f-extra_unit_ids">Outras unidades</a>'), 'AP-023: outras unidades marcadas, escapadas, com o modo do valor e o erro no resumo');
+$assert(str_contains($html, 'data-entry-units') && str_contains($html, 'id="entry-units-dialog"') && str_contains($html, 'value="6" data-label="&lt;303&gt;" data-entry-unit checked')
+    && str_contains($html, 'name="extra_unit_ids[]" value="6"') && str_contains($html, 'name="unit_id" value="5"') && str_contains($html, '01, &lt;303&gt;')
+    && str_contains($html, 'Maria &lt;Dona&gt;') && str_contains($html, 'Inquilino: João') && str_contains($html, 'value="split" selected')
+    && str_contains($html, 'Unidade &lt;303&gt;: inválida') && str_contains($html, 'href="#f-extra_unit_ids">Unidades</a>') && substr_count($html, 'name="unit_id"') === 1,
+    'AP-023: janela Selecionar unidades com as marcadas, escapadas, resumo, campos escondidos, forma de divisão e o erro no resumo');
+$html = $entryUnitsForm(true);
+$assert(str_contains($html, 'Nenhuma unidade') && str_contains($html, 'data-entry-units-mode hidden') && !str_contains($html, 'name="extra_unit_ids[]"'),
+    'AP-023: sem unidade escolhida, campo vazio e sem forma de divisão');
+$assert(str_contains($entryUnitsForm(false), '<select class="erp-select" id="f-unit_id" name="unit_id"'), 'AP-023: ao editar, o campo Unidade continua o de sempre');
 $assert(!str_contains($entryUnitsForm(false), 'data-entry-units'), 'AP-023: sem a opção ao editar ou sem permissão');
 
 // Inquilino e proprietário na ficha da unidade (ADR 0311): busca, nova pessoa, faturas e datas.

@@ -7,8 +7,10 @@ namespace MovesOSTests\Unit;
 use DomainException;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
+use Source\Controllers\Erp\Connect\SignedDocumentScreens;
 use Source\Services\Erp\LetterheadDocument;
 use Source\Services\Erp\SignedDocuments;
+use Source\Services\Erp\UnitDocuments;
 use Source\Services\Erp\Signature\PdfSignatures;
 use Source\Services\Erp\Signature\PdfSigner;
 
@@ -157,5 +159,35 @@ final class PdfSignatureTest extends TestCase
         } catch (DomainException $e) {
             self::assertStringContainsString($message, $e->getMessage());
         }
+    }
+
+    public function testCertificateAndTenantSheetsFollowTheConnectModel(): void
+    {
+        $base = ['id' => 42, 'unit_label' => 'Apto 101', 'condominium_name' => 'Residencial Belas Artes', 'as_of' => '2026-12-01', 'issued_at' => '2026-12-11 10:00:00',
+            'verification_code' => 'ABCD2345EFGH6789', 'verification_display' => 'ABCD-2345-EFGH-6789'];
+        $condo = ['name' => 'Residencial Belas Artes', 'document' => '98.765.432/0001-11', 'address' => 'Rua Melo Viana, 120, Conselheiro Lafaiete - MG', 'city' => 'Conselheiro Lafaiete'];
+        $cnd = UnitDocuments::signableSheet($base + ['kind' => 'debt_certificate', 'kind_label' => 'Certidão de Débitos', 'result' => 'clear',
+            'content' => ['condominium' => $condo, 'owners' => [['name' => 'Maria <b>Santos</b>', 'document' => null]]]], 'https://connectcondominios.com.br');
+        self::assertSame(['CONDOMÍNIO RESIDENCIAL BELAS ARTES', 'TERMO DE NADA CONSTA', 'Conselheiro Lafaiete, 11 de dezembro de 2026'], [$cnd['condominium'], $cnd['title'], $cnd['date']]);
+        self::assertStringContainsString('MARIA &lt;B&gt;SANTOS&lt;/B&gt;', $cnd['body_html'], 'Nome escapado.');
+        self::assertStringContainsString('até <strong>1º de dezembro de 2026</strong>', $cnd['body_html']);
+        self::assertStringContainsString('Lei nº 4.591/64', $cnd['body_html']);
+        self::assertStringContainsString('ABCD-2345-EFGH-6789: confira em https://connectcondominios.com.br/', $cnd['footnote']);
+
+        $tenant = UnitDocuments::signableSheet($base + ['kind' => 'tenant_quittance', 'kind_label' => 'Declaração de Quitação do Inquilino', 'result' => 'clear',
+            'content' => ['condominium' => $condo, 'tenant' => ['name' => 'João Pereira', 'document' => '123.456.789-00'], 'since' => '2026-01-01', 'until' => '2026-12-01',
+                'paid_entries' => 1, 'paid_cents' => 50000, 'entries' => [['description' => 'Taxa', 'competence' => '2026-11', 'paid_on' => '2026-11-10', 'amount_cents' => 50000]]]]);
+        self::assertSame('DECLARAÇÃO DE QUITAÇÃO DO INQUILINO', $tenant['title']);
+        self::assertStringContainsString('não é certidão negativa de débitos da unidade', $tenant['body_html']);
+        self::assertStringContainsString('<li>Taxa · competência 11/2026 · pago em 10/11/2026 · R$ 500,00</li>', $tenant['body_html']);
+        self::assertStringEndsWith('ABCD-2345-EFGH-6789.', $tenant['footnote'], 'Sem endereço configurado, só o código.');
+    }
+
+    public function testFormForAUnitDocumentAndSuggestedRoleWithoutNameIsSkipped(): void
+    {
+        $form = SignedDocumentScreens::form(['tipo' => 'debt_certificate', 'documento' => '42']);
+        self::assertSame(['debt_certificate', null, 42], [$form['kind'], $form['assembly_id'], $form['document_id']]);
+        self::assertSame('assembly_minutes', SignedDocumentScreens::form(['tipo' => 'debt_certificate'])['kind'], 'Sem documento, volta para a ata.');
+        self::assertSame([], SignedDocuments::people([['role' => 'Síndico(a)', 'name' => ''], ['role' => '', 'name' => '']]));
     }
 }

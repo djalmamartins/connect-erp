@@ -12,6 +12,8 @@
  * Declaração de quitação do inquilino (ADR 0779): na tela do comprovante de quitação, $documentTenants traz os inquilinos
  * do condomínio; a certidão de débitos sai no modelo Termo de nada consta, com os proprietários da unidade.
  * @var list<array> $documentTenants
+ * Assinar digitalmente (ADR 0828): $canSignDocuments abre Comunicação › Documentos assinados com este documento.
+ * @var bool $canSignDocuments
  */
 $this->layout('default');
 $route = erp_url($currentPage['route']);
@@ -52,6 +54,11 @@ ob_start();
 if ($doc !== null): ?>
     <a class="erp-btn" href="<?= $this->e($route) ?>">Voltar à lista</a>
     <button type="button" class="erp-btn erp-btn--primary" data-erp-print><?= $icon('printer', 'erp-icon--sm') ?>Imprimir</button>
+    <?php // ADR 0828: certidão nada consta e declaração do inquilino em PDF assinado com certificado digital, só o Administrador global.
+    if (($canSignDocuments ?? false) && $doc['status'] !== 'cancelled' && in_array($doc['kind'], \Source\Services\Erp\UnitDocuments::SIGNABLE_KINDS, true)
+        && ($doc['kind'] !== 'debt_certificate' || $doc['result'] === 'clear')): ?>
+        <a class="erp-btn" href="<?= $this->e(erp_url(\Source\Controllers\Erp\Connect\SignedDocumentScreens::ROUTE) . '?' . http_build_query(['tipo' => $doc['kind'], 'documento' => (int)$doc['id']]) . '#gerar') ?>"><?= $icon('shield', 'erp-icon--sm') ?>Assinar digitalmente</a>
+    <?php endif; ?>
 <?php endif;
 $actions = trim((string)ob_get_clean());
 $this->insert('components/layout/page-head', [

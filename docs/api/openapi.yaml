@@ -9260,7 +9260,7 @@ paths:
       security: [{ session: [] }]
       parameters:
         - { name: condominium_id, in: query, schema: { type: integer } }
-        - { name: kind, in: query, schema: { type: string, enum: [assembly_minutes, assembly_notice] } }
+        - { name: kind, in: query, schema: { type: string, enum: [assembly_minutes, assembly_notice, debt_certificate, tenant_quittance] } }
         - { name: source_id, in: query, schema: { type: integer } }
       responses:
         '200': { description: Lista com quem assinou e as versões }
@@ -9278,8 +9278,8 @@ paths:
               type: object
               required: [kind, source_id]
               properties:
-                kind: { type: string, enum: [assembly_minutes, assembly_notice] }
-                source_id: { type: integer, description: id da assembleia }
+                kind: { type: string, enum: [assembly_minutes, assembly_notice, debt_certificate, tenant_quittance] }
+                source_id: { type: integer, description: 'id da assembleia, ou do documento da unidade (certidão nada consta ou declaração do inquilino), que precisa estar válido; a certidão é recusada (409) se a unidade tiver conta vencida em aberto hoje' }
                 people:
                   type: array
                   maxItems: 6
@@ -9408,6 +9408,154 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { description: Mais de 30 downloads (CSV, PDF ou Excel) na última hora }
+  /assemblies/{id}/attendance-sheet/pdf:
+    get:
+      operationId: assemblyAttendanceSheetPdf
+      summary: Lista de presença para assinar, em papel timbrado (erp.assemblies.view, ADR 0826)
+      description: Unidades por bloco, uma linha por proprietário e inquilino ativos (ou uma em branco), Nome e Assinatura, com os dados da assembleia no alto. Não sai para assembleia cancelada.
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: PDF A4 }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Assembleia cancelada }
+  /assemblies/{id}/online:
+    get:
+      operationId: assemblyOnlineAttendance
+      summary: Lista de presença online (participante, unidade, tempo de chamada, votação) (erp.assemblies.view, ADR 0826)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: format, in: query, schema: { type: string, enum: [csv, pdf, xlsx] }, description: "Download (ADR 0314)" }
+        - { name: title, in: query, schema: { type: string, maxLength: 120 } }
+      responses:
+        '200': { description: '{ data: { rows[{ id, source, participant_name, email, document, resident_id, resident_name, unit_id, unit_label, match_reason, joined_at, left_at, duration_seconds, sessions, voted, votes, checked_in }], totals{ participants, linked, unlinked, seconds }, items_voted, residents[{ id, label }], units[{ id, label }] } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { description: Mais de 30 downloads na última hora }
+    post:
+      operationId: assemblyOnlineAttendanceAdd
+      summary: Adiciona um participante à mão, morador ou nome com a unidade (erp.assemblies.manage, ADR 0826)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { resident_id: { type: integer }, unit_id: { type: integer }, name: { type: string, maxLength: 160 }, document: { type: string, description: CPF ou CNPJ de quem não é morador }, date: { type: string, format: date }, time: { type: string, example: '19:02' }, duration: { type: string, example: '01:28:27' }, voted: { type: string, enum: ['', sim, nao] } } }
+      responses:
+        '200': { description: '{ data: { id, resident_id, unit_id } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Assembleia presencial, rascunho ou cancelada }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /assemblies/{id}/online/pdf:
+    get:
+      operationId: assemblyOnlineAttendancePdf
+      summary: Lista de presença online no modelo da ata (Unidade, Nome, Documento, Data, Hora, Tempo de chamada, Votação), em papel timbrado (erp.assemblies.view, ADR 0826)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: PDF A4 }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Lista ainda vazia }
+  /assemblies/{id}/online/import:
+    post:
+      operationId: assemblyOnlineAttendanceImport
+      summary: Importa o relatório de presença do Google Meet em CSV, opcional; troca só as linhas do Meet (erp.assemblies.manage, ADR 0826)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [content], properties: { content: { type: string, maxLength: 1048576, description: Texto do CSV } } }
+      responses:
+        '200': { description: '{ data: { participants, linked, unlinked } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Assembleia presencial, rascunho ou cancelada }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /assemblies/{id}/online/check-in:
+    post:
+      operationId: assemblyOnlineAttendanceCheckIn
+      summary: Registra a presença da assembleia aberta para as unidades da lista online que ainda não têm (erp.assemblies.manage, ADR 0826)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: '{ data: { registered, already } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Assembleia presencial, rascunho ou cancelada }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /assemblies/{id}/online/{row}:
+    post:
+      operationId: assemblyOnlineAttendanceLink
+      summary: Liga a linha a um morador (a unidade vem dele) ou só a uma unidade; vazio desliga (erp.assemblies.manage, ADR 0826)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: row, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { resident_id: { type: integer, nullable: true }, unit_id: { type: integer, nullable: true } } }
+      responses:
+        '200': { description: '{ data: { id, resident_id, unit_id } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Assembleia presencial, rascunho ou cancelada }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /assemblies/{id}/online/{row}/vote:
+    post:
+      operationId: assemblyOnlineAttendanceVote
+      summary: Votação da linha, Sim, Não ou em branco (vale o voto no sistema) (erp.assemblies.manage, ADR 0826)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: row, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { voted: { type: string, enum: ['', sim, nao] } } }
+      responses:
+        '200': { description: '{ data: { id, voted } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Assembleia presencial, rascunho ou cancelada }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /assemblies/{id}/online/{row}/delete:
+    post:
+      operationId: assemblyOnlineAttendanceDelete
+      summary: Tira a linha da lista online (erp.assemblies.manage, ADR 0826)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: row, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: '{ data: { id, removed } }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Assembleia presencial, rascunho ou cancelada }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
   /assemblies/{id}/readiness:
     get:
       operationId: assemblyReadiness
@@ -11206,6 +11354,53 @@ paths:
         '401': { description: Token ausente ou inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '403': { description: Token sem o escopo staff.login, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '404': { description: Usuário não existe, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /talk/condominiums/{id}/assemblies:
+    get:
+      operationId: talkPollAssemblies
+      tags: [Talk]
+      summary: Assembleias não encerradas do condomínio, com a pauta, para ligar a enquete do grupo (ADR 0832, polls.write)
+      description: Rascunho, convocada ou aberta; até 30, da mais nova para a mais antiga. Fora do escopo = 404.
+      security: [{ talkIntegration: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: Assembleias, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { type: object, properties: { id: { type: integer }, title: { type: string }, status: { type: string, enum: [draft, convened, open] }, first_call_at: { type: string }, items: { type: array, items: { type: object, properties: { id: { type: integer }, position: { type: integer }, title: { type: string } } } } } } } } } } } }
+        '401': { description: Token ausente ou inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Token sem o escopo polls.write, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: Condomínio não encontrado, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /talk/polls:
+    post:
+      operationId: talkPollRegister
+      tags: [Talk]
+      summary: Enquete que o Talk mandou num grupo do WhatsApp, guardada como prova ligada à assembleia (ADR 0832, polls.write)
+      description: Não entra na apuração oficial da assembleia. Idempotente por talk_poll_id (201 nova, 200 já existia). A assembleia precisa ser do condomínio e o item, da assembleia.
+      security: [{ talkIntegration: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [talk_poll_id, condominium_id, assembly_id, question, options], properties: { talk_poll_id: { type: integer }, condominium_id: { type: integer }, assembly_id: { type: integer }, item_id: { type: [integer, 'null'] }, group_name: { type: [string, 'null'] }, question: { type: string, maxLength: 255 }, options: { type: array, minItems: 2, maxItems: 12, items: { type: string, maxLength: 100 } }, multiple: { type: boolean }, created_by_name: { type: [string, 'null'] }, sent_at: { type: string, format: date-time } } } } }
+      responses:
+        '201': { description: '{ data: { id, talk_poll_id } } — registrada' }
+        '200': { description: '{ data: { id, talk_poll_id } } — já existia' }
+        '401': { description: Token ausente ou inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Token sem o escopo polls.write, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: Condomínio, assembleia ou item não encontrado, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { description: Pergunta ou opções inválidas, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /talk/polls/{id}/votes:
+    post:
+      operationId: talkPollVotes
+      tags: [Talk]
+      summary: Votos do WhatsApp na enquete, guardados como prova com hash (ADR 0832, polls.write)
+      description: '{id} é o id da enquete no Talk (talk_poll_id). Idempotente por talk_vote_id. Cada troca de voto é um voto novo; lista vazia = tirou o voto. O telefone liga o voto à pessoa e à unidade do condomínio, quando acha.'
+      security: [{ talkIntegration: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [votes], properties: { votes: { type: array, minItems: 1, maxItems: 200, items: { type: object, required: [talk_vote_id, voter_jid, options], properties: { talk_vote_id: { type: integer }, voter_jid: { type: string, example: '5531999998888@s.whatsapp.net' }, voter_phone: { type: [string, 'null'] }, voter_name: { type: [string, 'null'] }, options: { type: array, items: { type: string } }, voted_at: { type: string, format: date-time } } } } } } } }
+      responses:
+        '200': { description: '{ data: { received, duplicates } }' }
+        '401': { description: Token ausente ou inválido, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Token sem o escopo polls.write, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { description: Enquete não registrada no ERP, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { description: Voto inválido (opção que não é da enquete, mais de uma numa enquete de escolha única), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /talk/condominiums:
     get:
       operationId: talkCondominiums

@@ -1,11 +1,11 @@
--- ADR 0828: atas e editais assinados com certificado digital (pedido do Djalma em 11/12/2026). Só o Administrador global
+-- ADR 0828: atas, editais e certidões de débitos assinados com certificado digital (pedido do Djalma em 11/12/2026). Só o Administrador global
 -- gera. O PDF sai assinado (PAdES) pela Connect e pelo condomínio; quem mais assina recebe um link e devolve o PDF
 -- assinado pelo gov.br ou com o próprio certificado. Cada passo é uma versão nova do arquivo: nada é apagado nem regravado.
 CREATE TABLE IF NOT EXISTS `erp_signed_documents` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `condominium_id` int unsigned NOT NULL,
-  `kind` enum('assembly_minutes','assembly_notice') NOT NULL,
-  `source_id` int unsigned NOT NULL COMMENT 'id da assembleia',
+  `kind` enum('assembly_minutes','assembly_notice','debt_certificate','tenant_quittance') NOT NULL,
+  `source_id` int unsigned NOT NULL COMMENT 'id da assembleia ou do documento da unidade (erp_unit_documents)',
   `title` varchar(190) NOT NULL,
   `status` enum('waiting','complete','cancelled') NOT NULL DEFAULT 'waiting',
   `cancelled_reason` varchar(255) DEFAULT NULL,

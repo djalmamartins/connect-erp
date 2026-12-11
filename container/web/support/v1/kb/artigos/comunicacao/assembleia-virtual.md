@@ -1,14 +1,14 @@
 ---
 codigo: AP-018
 titulo: Assembleia Virtual
-resumo: Criar a assembleia com a pauta, convocar pelo edital, abrir, registrar a presença por unidade, encerrar com a ata ou cancelar.
+resumo: Criar a assembleia com a pauta, convocar pelo edital, abrir, registrar a presença por unidade, gerar a lista de presença (para assinar ou online), encerrar com a ata ou cancelar.
 categoria: comunicacao
 rota: /comunicacao/assembleia-virtual
 menu: Comunicação > Canais > Assembleia Virtual
 icone: people-outline
 situacao: funciona
 relacionados: votacao, listagem-de-presencas, parecer
-palavras: assembleia virtual, assembleia, AGO, AGE, edital, pauta, presença, procuração, ata, AP-018, urgência, emergência, segunda chamada, editar, edital retificado
+palavras: assembleia virtual, assembleia, AGO, AGE, edital, pauta, presença, procuração, ata, AP-018, urgência, emergência, segunda chamada, editar, edital retificado, lista de presença, assinatura, Google Meet, Meet, online, tempo de chamada, enquete, WhatsApp, grupo, Connect Talk
 rascunho: nao
 ---
 
@@ -52,6 +52,22 @@ legenda: Tela Assembleia Virtual
 
 Rascunho e assembleia convocada podem ser canceladas em {{Cancelar a assembleia}}, com o motivo. O edital que ainda não saiu é cancelado junto.
 
+## Lista de presença
+
+O cartão **Lista de presença** aparece em toda assembleia que não foi cancelada.
+
+**Presencial (e a parte presencial da híbrida):** clique em {{Lista para assinar}}. Sai um PDF em papel timbrado com os dados da assembleia no alto (título, primeira e segunda convocação e local) e uma linha para cada proprietário e inquilino de cada unidade, com o espaço da assinatura. Unidade sem morador cadastrado sai com a linha em branco, e no fim há linhas para procuradores. Imprima antes e leve para a assembleia.
+
+**Online (virtual e híbrida):** o mesmo cartão monta a **lista de presença online**, no modelo da ata. Ele abre depois de **convocar** a assembleia; não precisa abrir no sistema.
+
+1. Em **Adicionar participante**, escolha em **Quem participou** o morador (proprietário ou inquilino, com a unidade). Para um procurador, escolha **outra pessoa** na unidade e digite o nome e o CPF.
+2. Preencha a **Data**, a **Hora de entrada**, o **Tempo de chamada** (01:28:27, ou só os minutos, como 88) e a **Votação** (Sim, Não ou em branco). Clique em {{Adicionar}}. Repita para cada pessoa.
+3. Na tabela, troque a **Votação** ou a **Unidade** de uma linha a qualquer momento; o lixo tira a linha. Votação em branco usa o voto registrado no sistema, quando houver.
+4. {{Lista de presença online}} gera o PDF em papel timbrado: Unidade, Nome (com Proprietário, Inquilino ou Procurador(a) quando há mais de um), Documento, Data, Hora, Tempo de chamada e Votação, com as assinaturas da mesa. Unidade em que ninguém participou continua na lista, em branco. {{Download}} baixa a mesma lista em PDF, Excel ou CSV.
+5. Com a assembleia aberta, {{Registrar presença das unidades}} registra a presença das unidades da lista que ainda não estavam presentes, com a regra do voto de sempre.
+
+>? **Importar do Google Meet (opcional):** nas contas Google Workspace que recebem o relatório de presença do Meet por e-mail, baixe a planilha em CSV e use {{Importar do Google Meet (opcional)}}. Cada pessoa é ligada ao morador pelo e-mail ou pelo nome; confira o que ficou **Sem unidade**. Importar de novo troca só as linhas que vieram do Meet; as adicionadas à mão ficam.
+
 ## Editar a assembleia
 
 Abra a assembleia e clique em {{Editar a assembleia}}. O formulário vem preenchido, com a pauta.
@@ -59,6 +75,15 @@ Abra a assembleia e clique em {{Editar a assembleia}}. O formulário vem preench
 - **Rascunho:** mude o que precisar. Nada é publicado. Se você tinha ajustado o texto do edital à mão, confira o texto depois.
 - **Convocada:** só o **título** muda sem novo edital. Mudar a data, o horário, o local, o formato, o tipo, a urgência ou a pauta pede uma **nova convocação de todos**: o sistema cancela o edital anterior e publica um **edital retificado**, que diz o que mudou. A data precisa respeitar de novo o prazo do condomínio, contado de hoje.
 - **Aberta, encerrada ou cancelada:** não muda. A assembleia segue a pauta do edital; para tratar outro assunto, convoque outra.
+
+## Enquetes do WhatsApp (prova)
+
+Quando a equipe cria uma enquete num grupo do WhatsApp pelo **Connect Talk** (menu Grupos, botão Enquete) e liga a enquete a esta assembleia, ela aparece aqui no card **Enquetes do WhatsApp**, também na tela [Parecer](artigo:parecer).
+
+- O card mostra a pergunta, o grupo, quem criou, o item da pauta (se escolhido) e o placar com o último voto de cada pessoa.
+- Em **Histórico dos votos** fica cada voto e cada troca de voto, com a hora, o nome no WhatsApp, o telefone, a unidade (quando o telefone está no cadastro do condomínio) e um código de conferência.
+- É um **registro de prova**: não entra na apuração oficial da assembleia, porque o WhatsApp não confirma a unidade de quem votou, a presença nem a procuração. A votação oficial continua em [Votação](artigo:votacao).
+- Nada do histórico pode ser apagado ou editado no ERP.
 
 ## O que diz a lei
 
@@ -69,4 +94,4 @@ Abra a assembleia e clique em {{Editar a assembleia}}. O formulário vem preench
 
 ## Quem pode usar
 
-Ver exige a permissão **erp.assemblies.view**; criar, abrir, registrar presença e encerrar, **erp.assemblies.manage**. Convocar e editar a assembleia convocada mudando o edital também exigem **erp.announcements.manage**, porque publicam um comunicado. Cada pessoa só vê os condomínios vinculados à própria conta, e toda mudança fica na auditoria.
+Ver e gerar as listas de presença exige a permissão **erp.assemblies.view**; criar, abrir, registrar presença, montar a lista online e encerrar, **erp.assemblies.manage**. Convocar e editar a assembleia convocada mudando o edital também exigem **erp.announcements.manage**, porque publicam um comunicado. Cada pessoa só vê os condomínios vinculados à própria conta, e toda mudança fica na auditoria.

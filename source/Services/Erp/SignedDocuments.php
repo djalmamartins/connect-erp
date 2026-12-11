@@ -39,7 +39,10 @@ use Source\Support\Storage\DocumentStores;
 final class SignedDocuments
 {
     public const PERMISSION = 'erp.signed_documents.manage';
-    public const KINDS = ['assembly_minutes' => 'Ata da assembleia', 'assembly_notice' => 'Edital de convocação'];
+    public const KINDS = ['assembly_minutes' => 'Ata da assembleia', 'assembly_notice' => 'Edital de convocação',
+        'debt_certificate' => 'Certidão de débitos (nada consta)', 'tenant_quittance' => 'Declaração de quitação do inquilino'];
+    /** Tipos que vêm de um documento já emitido da unidade (erp_unit_documents), não de uma assembleia. */
+    public const UNIT_KINDS = ['debt_certificate', 'tenant_quittance'];
     public const MAX_PEOPLE = 6;
     public const LINK_DAYS = 30;
     public const MAX_UPLOAD = 20 * 1024 * 1024;
@@ -83,7 +86,9 @@ final class SignedDocuments
             throw new InvalidArgumentException('Escolha o tipo de documento.');
         }
         $people = self::people($people);
-        $sheet = (new Assemblies($this->pdo, $this->scope))->signable($user, $kind, $sourceId);
+        $sheet = in_array($kind, self::UNIT_KINDS, true)
+            ? (new UnitDocuments($this->pdo, $this->scope))->signable($user, $kind, $sourceId)
+            : (new Assemblies($this->pdo, $this->scope))->signable($user, $kind, $sourceId);
         $condominiumId = $sheet['condominium_id'];
 
         $connect = $this->connectMaterial();
@@ -349,8 +354,8 @@ final class SignedDocuments
         foreach ($people as $person) {
             $role = trim((string)($person['role'] ?? ''));
             $name = trim((string)($person['name'] ?? ''));
-            if ($role === '' && $name === '') {
-                continue;
+            if ($name === '') {
+                continue;   // linha em branco ou só com o papel sugerido: ninguém assina por ela
             }
             if (mb_strlen($name) < 3 || mb_strlen($role) < 3) {
                 throw new InvalidArgumentException('Preencha o papel e o nome completo de cada pessoa que vai assinar.');
@@ -516,7 +521,7 @@ final class SignedDocuments
 
     private static function filename(array $row, int $version): string
     {
-        $base = ($row['kind'] === 'assembly_minutes' ? 'ata' : 'edital') . '-assinado-' . (int)$row['source_id'] . '-v' . $version;
+        $base = (['assembly_minutes' => 'ata', 'assembly_notice' => 'edital', 'debt_certificate' => 'certidao', 'tenant_quittance' => 'declaracao-inquilino'][$row['kind']] ?? 'documento') . '-assinado-' . (int)$row['source_id'] . '-v' . $version;
         return $base . '.pdf';
     }
 

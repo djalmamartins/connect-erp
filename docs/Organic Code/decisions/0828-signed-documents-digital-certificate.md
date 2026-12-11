@@ -1,10 +1,11 @@
-# ADR 0828 — Atas e editais assinados com certificado digital, só pelo Administrador global (CN-032)
+# ADR 0828 — Atas, editais e certidões assinados com certificado digital, só pelo Administrador global (CN-032)
 
 - Status: Aceito
 - Data: 11/12/2026
-- ERP: 1.11.18 (1.11.12 a 1.11.17 foram de outras entregas do mesmo dia)
+- ERP: 1.12.3 (as versões de 1.11.12 a 1.12.2 foram de outras entregas do mesmo dia)
 - Relacionadas: 0735 (comunicado, edital e ata em papel timbrado), 0754 (papel timbrado), 0764 (A1 do condomínio para a
-  NFS-e), 0808/0811 (A1 da Connect para a NFS-e), 0780 (prazos da assembleia), 0826 (lista de presença)
+  NFS-e), 0808/0811 (A1 da Connect para a NFS-e), 0780 (prazos da assembleia), 0826 (lista de presença), 0638 (CND
+  nunca com débito), 0779 (Termo de nada consta e declaração do inquilino)
 
 ## Contexto
 
@@ -53,6 +54,15 @@ O que a lei diz (conferido em 11/12/2026):
    certificado com o nome digitado e marca "Confira" na tela se não bater. Até 10 envios por hora por link. O link é
    mostrado uma vez só ao Administrador global (com o texto pronto para o WhatsApp); pode gerar link novo.
 7. **Sem e-mail novo**: o link vai pelo WhatsApp ou como o Admin preferir (regra dos e-mails do morador, ADR 0601).
+8. **Certidão de débitos e declaração do inquilino** (pedido do Djalma às 20:30 de 11/12: "O CND acho que precisa ser com
+   certificado digital"): no documento já emitido da unidade (AP-123 e AP-125), o Administrador global toca em
+   **Assinar digitalmente** e cai no formulário da CN-032 com o documento escolhido (`kind` `debt_certificate` ou
+   `tenant_quittance`, `source_id` = id em `erp_unit_documents`). A folha é o mesmo texto da tela (Termo de nada consta,
+   ADR 0779), com o código de verificação no rodapé. A emissão continua com a equipe; a assinatura é só do Admin global.
+   A certidão nunca sai com débito (ADR 0638): a assinatura confere de novo, na hora, se a unidade tem conta vencida em
+   aberto hoje e recusa (`DebtCertificateBlocked`, auditado); certidão cancelada ou que mostra débito também é recusada.
+   O síndico em nome próprio é opcional: papel sugerido com o nome em branco não conta como pessoa (vale também na ata e
+   no edital).
 
 ## Consequências
 
@@ -60,7 +70,7 @@ O que a lei diz (conferido em 11/12/2026):
 - O certificado pessoal de ninguém passa pelo sistema.
 - Limites: sem carimbo do tempo (PAdES-B-B, como as assinaturas do gov.br e do Adobe), sem a política de assinatura
   ICP-Brasil (AD-RB) no CMS e sem selo visual da assinatura (o quadro "Documento assinado digitalmente" é impresso na
-  folha). A certidão de débitos (que também tem linha do síndico e da Connect) fica para uma próxima etapa.
+  folha).
 - Riscos: assinador que reescreve o PDF em vez de acrescentar (o envio é recusado com explicação); certificado A1
   vencido (mensagem diz onde enviar de novo).
 
@@ -70,4 +80,7 @@ O que a lei diz (conferido em 11/12/2026):
   por cima (EC, como gov.br), arquivo trocado/sem assinatura/editado depois recusado, nomes, pessoas, quadro no HTML.
 - `tests/legacy/Integration/SignedDocumentsTest.php` (MariaDB): Admin global gera e a pessoa assina pelo link até
   fechar; operador sem acesso global não gera; sem A1 do condomínio nada é criado; link novo derruba o anterior;
-  cancelar derruba os links; link vencido não abre.
+  cancelar derruba os links; link vencido não abre; certidão nada consta sai assinada e, com conta vencida depois da
+  emissão, é recusada; tipo trocado não acha o documento.
+- `PdfSignatureTest`: folha da certidão e da declaração do inquilino no modelo da Connect, com nomes escapados; formulário
+  aberto pelo documento da unidade; papel sem nome não conta.

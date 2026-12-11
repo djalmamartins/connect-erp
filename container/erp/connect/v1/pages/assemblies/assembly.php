@@ -7,7 +7,7 @@
  * pela API (format=csv).
  * @var array $currentPage @var string $currentPageId @var string $assemblyKind @var ?int $assemblyContext @var ?string $assemblyError
  * @var bool $canManageAssembly @var bool $canConvene @var array $assemblies @var ?array $assemblyDetail @var ?array $assemblyReport
- * @var list<array> $assemblyUnits @var list<array> $assemblyVoters @var list<array> $assemblyDocuments
+ * @var list<array> $assemblyUnits @var list<array> $assemblyVoters @var list<array> $assemblyDocuments @var ?array $assemblyMeet (ADR 0826) @var list<array> $assemblyPolls
  */
 use Source\Controllers\Erp\Connect\AssemblyScreens as Screens;
 use Source\Services\Erp\Assemblies;
@@ -28,7 +28,7 @@ $leads = [
     'attendance' => 'Unidades presentes na assembleia, com procuração e direito a voto. Unidade com conta vencida na abertura fica presente, mas não vota.',
     'results' => 'Resultado de cada item da pauta, com o quórum, e a ata gerada no encerramento.',
 ];
-$choices = ['attendance' => ['open', 'closed'], 'results' => ['open', 'closed'], 'voting' => ['open'], 'manage' => array_keys(Screens::STATUS)][$kind];
+$choices = ['attendance' => ['convened', 'open', 'closed'], 'results' => ['open', 'closed'], 'voting' => ['open'], 'manage' => array_keys(Screens::STATUS)][$kind];
 $options = array_values(array_filter($rows, static fn (array $r): bool => in_array($r['status'], $choices, true)));
 $csv = null;
 if ($a !== null && $assemblyReport !== null && ($assemblyReport['rows'] ?? []) !== []) {
@@ -55,7 +55,7 @@ $this->insert('components/layout/page-head', [
 
     <?php if ($kind !== 'manage'): ?>
         <?php if ($options === []): ?>
-            <div class="erp-empty"><span class="erp-empty__icon"><?= $icon('users') ?></span><strong><?= $kind === 'voting' ? 'Nenhuma assembleia aberta' : 'Nenhuma assembleia aberta ou encerrada' ?></strong><p>Crie, convoque e abra a assembleia em <a href="<?= $this->e($manageRoute) ?>">Assembleia Virtual</a>.</p></div>
+            <div class="erp-empty"><span class="erp-empty__icon"><?= $icon('users') ?></span><strong><?= $kind === 'voting' ? 'Nenhuma assembleia aberta' : ($kind === 'attendance' ? 'Nenhuma assembleia convocada, aberta ou encerrada' : 'Nenhuma assembleia aberta ou encerrada') ?></strong><p>Crie, convoque e abra a assembleia em <a href="<?= $this->e($manageRoute) ?>">Assembleia Virtual</a>.</p></div>
         <?php else: ?>
             <form class="erp-filters" method="get" action="<?= $this->e($route) ?>" aria-label="Escolher a assembleia">
                 <div class="erp-field erp-field--compact erp-assembly-pick"><label for="as-pick">Assembleia</label><select class="erp-select" id="as-pick" name="assembleia">
@@ -120,6 +120,11 @@ $this->insert('components/layout/page-head', [
                 <?php endif; ?>
             <?php endif; ?>
         </section>
+
+        <?php /* Lista de presença para assinar e pelo Google Meet (ADR 0826). */ ?>
+        <?php if (in_array($kind, ['manage', 'attendance'], true)): ?>
+            <?php $this->insert('pages/assemblies/attendance-lists', ['a' => $a, 'meet' => $assemblyMeet ?? null, 'canManageAssembly' => $canManageAssembly, 'api' => $api, 'icon' => $icon]); ?>
+        <?php endif; ?>
 
         <?php /* Edital e ata no modelo dos prints (ADR 0735): editor no rascunho, PDF timbrado sempre. */ ?>
         <?php if ($kind === 'manage' && $a['status'] !== 'cancelled'): ?>
@@ -244,6 +249,10 @@ $this->insert('components/layout/page-head', [
             </section>
             <?php $this->insert('pages/assemblies/minutes-card', ['a' => $a, 'api' => $api, 'canManageAssembly' => $canManageAssembly, 'icon' => $icon, 'canSign' => $canSignDocuments ?? false]); ?>
         <?php endif; ?>
+    <?php endif; ?>
+
+    <?php if ($a !== null && in_array($kind, ['manage', 'results'], true) && ($assemblyPolls ?? []) !== []): ?>
+        <?php $this->insert('pages/assemblies/talk-polls', ['polls' => $assemblyPolls, 'icon' => $icon]); ?>
     <?php endif; ?>
 
     <?php if ($kind === 'manage' && $a === null): ?>

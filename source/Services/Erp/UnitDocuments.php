@@ -251,6 +251,109 @@ final class UnitDocuments
         return $document;
     }
 
+    /** Documentos da unidade que saem assinados com certificado digital (ADR 0828). */
+    public const SIGNABLE_KINDS = ['debt_certificate', 'tenant_quittance'];
+
+    /**
+     * Folha em papel timbrado da certidão de débitos (Termo de nada consta) ou da declaração de quitação do inquilino, para
+     * assinar com certificado digital (ADR 0828). Só documento válido; a certidão nunca sai com débito (ADR 0638): confere de
+     * novo hoje, porque pode ter vencido conta depois da emissão.
+     *
+     * @return array{condominium_id:int, title:string, doc:array}
+     */
+    public function signable(User $user, string $kind, int $documentId): array
+    {
+        $doc = $this->find($user, $documentId);
+        if ($doc['kind'] !== $kind || !in_array($kind, self::SIGNABLE_KINDS, true)) {
+            throw new RegistryNotFound();
+        }
+        if ($doc['status'] === 'cancelled') {
+            throw new DomainException('Este documento foi cancelado. Emita um novo.');
+        }
+        if ($kind === 'debt_certificate') {
+            if ($doc['result'] !== 'clear') {
+                throw new DomainException('Esta certidão mostra débitos. Só a certidão negativa (nada consta) sai assinada.');
+            }
+            $today = $this->overdueSummary((int)$doc['unit_id'], (int)$doc['condominium_id'], date('Y-m-d'));
+            if ($today['count'] > 0) {
+                Audit::record('refuse', 'erp_signed_documents', null, null, ['kind' => $kind, 'source_id' => $documentId,
+                    'reason' => 'overdue_debts', 'overdue_count' => $today['count'], 'by' => (int)$user->id]);
+                throw new DebtCertificateBlocked($today['count'], $today['cents']);
+            }
+        }
+        return ['condominium_id' => (int)$doc['condominium_id'], 'title' => $doc['kind_label'] . ' nº ' . (int)$doc['id'] . ' · ' . $doc['unit_label'],
+            'doc' => self::signableSheet($doc, DocumentVerification::configuredBase())];
+    }
+
+    /**
+     * Texto da folha assinada (regra pura): o mesmo modelo da tela (ADR 0779), em HTML simples para o papel timbrado.
+     *
+     * @param array $doc documento com content (load/find)
+     */
+    public static function signableSheet(array $doc, ?string $verifyBase = null): array
+    {
+        $e = static fn (mixed $v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $content = is_array($doc['content'] ?? null) ? $doc['content'] : [];
+        $condo = is_array($content['condominium'] ?? null) ? $content['condominium'] : [];
+        $condoName = (string)(($condo['name'] ?? '') !== '' ? $condo['name'] : $doc['condominium_name']);
+        $intro = 'Na qualidade de administradora do <strong>' . $e($condoName) . '</strong>'
+            . (($condo['document'] ?? null) ? ', inscrito no CNPJ sob nº <strong>' . $e($condo['document']) . '</strong>' : '')
+            . (($condo['address'] ?? '') !== '' ? ', situado à <strong>' . $e($condo['address']) . '</strong>' : '')
+            . ', declaramos, para os devidos fins e a quem interessar possa, que ';
+        $until = self::longDate((string)$doc['as_of']);
+        $brl = static fn (int $cents): string => 'R$ ' . number_format($cents / 100, 2, ',', '.');
+        $html = '';
+        if ($doc['kind'] === 'debt_certificate') {
+            $title = 'TERMO DE NADA CONSTA';
+            $owners = implode(' e ', array_map(static fn (array $o): string => '<strong>' . $e(mb_strtoupper((string)$o['name'])) . '</strong>'
+                . (($o['document'] ?? null) ? ', portador(a) do CPF/CNPJ nº <strong>' . $e($o['document']) . '</strong>' : ''), (array)($content['owners'] ?? [])));
+            $html .= '<p>' . $intro . 'a unidade <strong>' . $e($doc['unit_label']) . '</strong>' . ($owners !== '' ? ', de propriedade de ' . $owners : '')
+                . ', encontra-se quite com todas as obrigações condominiais até <strong>' . $e($until) . '</strong>.</p>'
+                . '<p>Declaramos que, até a referida data, não constam débitos condominiais de qualquer natureza vinculados à unidade mencionada.</p>'
+                . '<p>O presente termo é emitido nos termos do parágrafo único do artigo 4º da Lei nº 4.591/64, alterado pela Lei nº 7.182/84, e do artigo 1.345 do Código Civil, sendo válido exclusivamente até <strong>'
+                . $e($until) . '</strong>, não abrangendo valores que venham a ser constituídos após essa data.</p>';
+        } else {
+            $title = 'DECLARAÇÃO DE QUITAÇÃO DO INQUILINO';
+            $tenant = is_array($content['tenant'] ?? null) ? $content['tenant'] : [];
+            $html .= '<p>' . $intro . '<strong>' . $e(mb_strtoupper((string)($tenant['name'] ?? ''))) . '</strong>'
+                . (($tenant['document'] ?? null) ? ', CPF/CNPJ nº <strong>' . $e($tenant['document']) . '</strong>' : '')
+                . ', inquilino(a) da unidade <strong>' . $e($doc['unit_label']) . '</strong>, cumpriu todas as cotas condominiais sob sua responsabilidade com vencimento entre <strong>'
+                . $e(self::longDate((string)($content['since'] ?? ''))) . '</strong> e <strong>' . $e(self::longDate((string)($content['until'] ?? ''))) . '</strong>, num total de '
+                . (int)($content['paid_entries'] ?? 0) . ' conta(s) paga(s), no valor de ' . $e($brl((int)($content['paid_cents'] ?? 0)))
+                . ', conforme os registros da administradora em ' . $e(date('d/m/Y', (int)strtotime((string)$doc['as_of']))) . '.</p>'
+                . '<p>Consideram-se de responsabilidade do inquilino as despesas ordinárias de condomínio cobradas em seu nome no período da locação (artigo 23, inciso XII e § 1º, da Lei nº 8.245/91).</p>';
+            $entries = (array)($content['entries'] ?? []);
+            if ($entries !== []) {
+                $html .= '<p><strong>Contas pagas pelo inquilino</strong></p><ul>' . implode('', array_map(static fn (array $p): string => '<li>' . $e($p['description'] ?? '')
+                    . ' · competência ' . $e(substr((string)($p['competence'] ?? ''), 5, 2) . '/' . substr((string)($p['competence'] ?? ''), 0, 4))
+                    . ' · pago em ' . $e(date('d/m/Y', (int)strtotime((string)($p['paid_on'] ?? 'now')))) . ' · ' . $e($brl((int)($p['amount_cents'] ?? 0))) . '</li>', $entries)) . '</ul>';
+            }
+            $html .= '<p>Esta declaração refere-se exclusivamente às obrigações do inquilino acima identificado e <strong>não é certidão negativa de débitos da unidade</strong>. '
+                . 'Não atesta a situação das despesas de responsabilidade do proprietário (despesas extraordinárias, artigo 22, inciso X, da Lei nº 8.245/91, acordos e períodos fora da locação), '
+                . 'que acompanham a unidade (artigo 1.345 do Código Civil). Válida até ' . $e($until) . '.</p>';
+        }
+        $city = trim((string)($condo['city'] ?? ''));
+        $code = (string)($doc['verification_display'] ?? '');
+        $footer = ucfirst(mb_strtolower((string)$doc['kind_label'])) . ' nº ' . (int)$doc['id'] . '. Código de verificação ' . $code;
+        $verify = $verifyBase !== null && $code !== '' ? DocumentVerification::footer((string)($doc['verification_code'] ?? $code), $verifyBase) : null;
+        $footer .= $verify !== null ? ': confira em ' . $verify['address'] . '.' : '.';
+        return ['condominium' => 'CONDOMÍNIO ' . mb_strtoupper($condoName), 'title' => $title,
+            'date' => ($city !== '' ? $city : $condoName) . ', ' . self::longDate(substr((string)($doc['issued_at'] ?? $doc['as_of']), 0, 10)),
+            'body_html' => $html, 'footnote' => $footer];
+    }
+
+    /** "11 de dezembro de 2026" ("1º" no primeiro dia), como no modelo da Connect. */
+    public static function longDate(string $value): string
+    {
+        $t = strtotime($value);
+        if ($value === '' || $t === false) {
+            return '—';
+        }
+        $months = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+        $day = (int)date('j', $t);
+        return ($day === 1 ? '1º' : $day) . ' de ' . $months[(int)date('n', $t) - 1] . ' de ' . date('Y', $t);
+    }
+
     /** Documento pelo código (verificação de autenticidade), dentro do escopo do usuário. */
     public function verify(User $user, string $code): array
     {

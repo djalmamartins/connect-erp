@@ -156,6 +156,43 @@ final class SignedDocumentsTest extends TestCase
         self::assertNull($later->bySigner((string)reset($result['links'])));
     }
 
+    /** ADR 0828 + 0638: a certidão nada consta sai assinada sem pessoa no link; com conta vencida hoje, não sai. */
+    public function testDebtCertificateIsSignedOnlyWithoutDebt(): void
+    {
+        $admin = $this->user('super_admin', ['erp.access', SignedDocuments::PERMISSION, CondominiumScope::ALL_PERMISSION, 'erp.unit_documents.view',
+            'erp.unit_documents.manage'], []);
+        $registry = new \Source\Services\Erp\Registry\RegistryService($this->pdo);
+        $unit = $registry->save($admin, 'units', ['condominium_id' => $this->condo, 'number' => '101', 'type' => 'apartamento'])['id'];
+        $documents = new \Source\Services\Erp\UnitDocuments($this->pdo);
+        $certificate = $documents->issue($admin, ['kind' => 'debt_certificate', 'unit_id' => $unit]);
+        self::assertSame('clear', $certificate['result']);
+
+        // Papel sugerido com o nome em branco: ninguém mais assina, o documento já fecha.
+        $result = $this->service()->create($admin, 'debt_certificate', $certificate['id'], [['role' => 'Síndico(a)', 'name' => '']]);
+        self::assertSame('complete', $result['document']['status']);
+        self::assertSame([], $result['links']);
+        $pdf = $this->service()->download($admin, $result['document']['id']);
+        self::assertSame('certidao-assinado-' . $certificate['id'] . '-v1.pdf', $pdf['filename']);
+        self::assertSame([true, true], array_column(PdfSignatures::inspect($pdf['content']), 'valid'));
+
+        // Venceu uma conta depois da emissão: a mesma certidão não sai mais assinada.
+        $registry->save($admin, 'chart', ['code' => '1', 'nature' => 'receita', 'kind' => 'sintetica', 'name' => 'Receitas']);
+        $fee = $registry->save($admin, 'chart', ['code' => '1.01', 'nature' => 'receita', 'kind' => 'analitica', 'name' => 'Taxa'])['id'];
+        $registry->save($admin, 'entries', ['condominium_id' => $this->condo, 'nature' => 'receita', 'chart_account_id' => $fee, 'amount_cents' => '500,00',
+            'competence' => date('Y-m', strtotime('-1 month')), 'description' => 'Taxa', 'due_on' => date('Y-m-d', strtotime('-5 days')), 'unit_id' => $unit]);
+        try {
+            $this->service()->create($admin, 'debt_certificate', $certificate['id'], []);
+            self::fail('Assinou certidão com débito.');
+        } catch (\Source\Services\Erp\DebtCertificateBlocked $blocked) {
+            self::assertSame(1, $blocked->overdueCount);
+        }
+        self::assertSame(1, (int)$this->pdo->query("SELECT COUNT(*) FROM erp_signed_documents WHERE kind = 'debt_certificate'")->fetchColumn());
+
+        // Tipo trocado (assembleia com id do documento) não acha nada.
+        $this->expectException(\Source\Services\Erp\Registry\RegistryNotFound::class);
+        $this->service()->create($admin, 'tenant_quittance', $certificate['id'], []);
+    }
+
     private function service(): SignedDocuments
     {
         return new SignedDocuments($this->pdo, null, new LocalDocumentStore($this->dir), fn (): array => $this->connect(), fn (int $id): array => $this->condominium());

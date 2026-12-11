@@ -16,6 +16,7 @@ use Source\Services\Erp\Assemblies;
 use Source\Services\Erp\ListDocument;
 use Source\Services\Erp\Registry\RegistryNotFound;
 use Source\Services\Erp\SignedDocuments;
+use Source\Services\Erp\UnitDocuments;
 use Source\Support\AppLogger;
 use Source\Support\Erp\CondominiumContext;
 use Source\Support\Message;
@@ -23,7 +24,8 @@ use Source\Support\Message;
 /**
  * ERP v1 — Documentos assinados (Comunicação › Assembleia, CN-032, ADR 0828).
  *
- * Só o Administrador global entra. Gera a ata ou o edital da assembleia em PDF já assinado com o certificado A1 da
+ * Só o Administrador global entra. Gera a ata ou o edital da assembleia (e, pelo botão no documento da unidade, a certidão
+ * de débitos e a declaração de quitação do inquilino) em PDF já assinado com o certificado A1 da
  * Connect e o do condomínio, e mostra os links de quem mais assina (presidente e secretário da mesa, síndico em nome
  * próprio), que assinam pelo gov.br ou com o próprio certificado em /assinar/{token} (AppSignature). Toda ação é POST
  * com CSRF e PRG; os links novos aparecem uma vez só (guardados na sessão até a próxima tela).
@@ -50,12 +52,20 @@ final class SignedDocumentScreens extends Controller
         $links = $session->has(self::LINKS_KEY) ? (json_decode((string)$session->{self::LINKS_KEY}, true) ?: []) : [];
         $session->unset(self::LINKS_KEY);
         $condo = CondominiumContext::id();
+        $form = self::form($_GET);
         $data = ['signedCondo' => $condo, 'signedDocuments' => [], 'signedAssemblies' => [], 'signedLinks' => $links, 'signedError' => null,
-            'signedForm' => self::form($_GET), 'flash' => $session->flash()];
+            'signedForm' => $form, 'signedUnitDocument' => null, 'flash' => $session->flash()];
         if (!Connect::databaseDisabled()) {
             try {
                 $service = new SignedDocuments();
                 $data['signedDocuments'] = $service->list($user, $condo);
+                if ($form['document_id'] !== null) {
+                    try {
+                        $data['signedUnitDocument'] = (new UnitDocuments())->find($user, $form['document_id']);
+                    } catch (RegistryNotFound) {
+                        $data['signedError'] = 'Documento da unidade não encontrado no seu escopo.';
+                    }
+                }
                 $data['signedAssemblies'] = array_values(array_filter((new Assemblies())->list($user, $condo)['data'],
                     static fn (array $a): bool => $a['status'] !== 'cancelled'));
             } catch (\Throwable $error) {
@@ -67,7 +77,7 @@ final class SignedDocumentScreens extends Controller
         echo $this->view->render('pages/signed-documents/index', (new Panel())->layoutData($user, self::PAGE_ID, $data));
     }
 
-    /** POST /comunicacao/documentos-assinados (tipo, assembleia, papel[], nome[]) */
+    /** POST /comunicacao/documentos-assinados (tipo, assembleia ou documento da unidade, papel[], nome[]) */
     public function store(array $data): void
     {
         $this->post($data, function (SignedDocuments $service, User $user) use ($data): string {
@@ -77,7 +87,9 @@ final class SignedDocumentScreens extends Controller
             foreach ($roles as $i => $role) {
                 $people[] = ['role' => $role, 'name' => $names[$i] ?? ''];
             }
-            $result = $service->create($user, (string)($data['tipo'] ?? ''), (int)($data['assembleia'] ?? 0), $people);
+            $kind = (string)($data['tipo'] ?? '');
+            $source = in_array($kind, SignedDocuments::UNIT_KINDS, true) ? ($data['documento'] ?? 0) : ($data['assembleia'] ?? 0);
+            $result = $service->create($user, $kind, (int)$source, $people);
             $links = [];
             foreach ($result['document']['signers'] as $signer) {
                 if (isset($result['links'][$signer['id']])) {
@@ -133,14 +145,31 @@ final class SignedDocumentScreens extends Controller
         });
     }
 
-    /** Formulário aberto pela URL (regra pura): ?tipo=assembly_minutes|assembly_notice&assembleia=ID. */
+    /**
+     * Formulário aberto pela URL (regra pura): ?tipo=assembly_minutes|assembly_notice&assembleia=ID, ou
+     * ?tipo=debt_certificate|tenant_quittance&documento=ID (botão Assinar digitalmente no documento da unidade).
+     * Papel sugerido com o nome em branco não conta: só assina quem tiver o nome preenchido.
+     */
     public static function form(array $query): array
     {
+        $id = static function (mixed $v): ?int {
+            $v = filter_var($v, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            return $v === false || $v === null ? null : (int)$v;
+        };
         $kind = (string)($query['tipo'] ?? '');
-        $assembly = filter_var($query['assembleia'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $kind = isset(SignedDocuments::KINDS[$kind]) ? $kind : 'assembly_minutes';
-        return ['kind' => $kind, 'assembly_id' => $assembly === false || $assembly === null ? null : (int)$assembly,
-            'people' => $kind === 'assembly_minutes' ? [['Presidente da mesa', ''], ['Secretário(a) da mesa', ''], ['', '']] : [['Síndico(a)', ''], ['', ''], ['', '']]];
+        $unit = in_array($kind, SignedDocuments::UNIT_KINDS, true);
+        $document = $unit ? $id($query['documento'] ?? null) : null;
+        if ($unit && $document === null) {
+            $kind = 'assembly_minutes';
+            $unit = false;
+        }
+        return ['kind' => $kind, 'assembly_id' => $unit ? null : $id($query['assembleia'] ?? null), 'document_id' => $document,
+            'people' => match (true) {
+                $kind === 'assembly_minutes' => [['Presidente da mesa', ''], ['Secretário(a) da mesa', ''], ['', '']],
+                $unit => [['Síndico(a)', ''], ['', '']],
+                default => [['Síndico(a)', ''], ['', ''], ['', '']],
+            }];
     }
 
     /** Texto pronto para mandar o link pelo WhatsApp (regra pura). */
@@ -170,7 +199,9 @@ final class SignedDocumentScreens extends Controller
             (new Message())->warning('Documento ou assembleia não encontrado.')->flash();
         } catch (InvalidArgumentException | DomainException $error) {
             (new Message())->warning($error->getMessage())->flash();
-            if (isset($data['tipo'], $data['assembleia'])) {
+            if (isset($data['tipo'], $data['documento'])) {
+                $back .= '?' . http_build_query(['tipo' => (string)$data['tipo'], 'documento' => (int)$data['documento']]) . '#gerar';
+            } elseif (isset($data['tipo'], $data['assembleia'])) {
                 $back .= '?' . http_build_query(['tipo' => (string)$data['tipo'], 'assembleia' => (int)$data['assembleia']]) . '#gerar';
             }
         } catch (\Throwable $error) {

@@ -1,14 +1,14 @@
 ---
 codigo: AP-088
 titulo: Relatório Listagem de presenças
-resumo: As unidades presentes na assembleia, com quem compareceu, procuração e direito a voto, para imprimir ou exportar em CSV.
+resumo: As unidades presentes na assembleia, com procuração e direito a voto, a lista para assinar e a lista de presença online.
 categoria: relatorios
 rota: /relatorios/listagem-de-presencas
 menu: Relatórios > Gerais > Listagem de presenças
 icone: document-text-outline
 situacao: funciona
 relacionados: assembleia-virtual, parecer
-palavras: listagem de presenças, presença, assembleia, procuração, relatórios, AP-088
+palavras: listagem de presenças, lista de presença, presença, assembleia, procuração, assinatura, Google Meet, online, relatórios, AP-088
 rascunho: nao
 ---
 
@@ -30,9 +30,10 @@ legenda: Tela Listagem de presenças
 
 ## Como usar
 
-1. Em **Assembleia**, escolha a assembleia (em andamento ou encerrada) e clique em {{Abrir}}. A mais recente em andamento já vem escolhida.
+1. Em **Assembleia**, escolha a assembleia (convocada, em andamento ou encerrada) e clique em {{Abrir}}. A mais recente em andamento já vem escolhida.
 2. Confira os totais: unidades, procurações e unidades sem direito a voto.
 3. Use {{Imprimir}} ou {{Download}} (PDF, Excel ou CSV).
+4. No cartão **Lista de presença**, {{Lista para assinar}} gera o PDF para a assembleia presencial. Na virtual ou híbrida, o mesmo cartão monta a lista online (cada participante com a hora, o tempo de chamada e a votação) e gera a {{Lista de presença online}}: veja o passo a passo em [Assembleia Virtual](artigo:assembleia-virtual).
 
 O valor vencido de cada unidade só aparece para quem tem a permissão **erp.agreements.view**, a mesma que mostra a inadimplência.
 

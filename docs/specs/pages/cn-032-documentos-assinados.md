@@ -22,10 +22,12 @@ Link público de quem assina: `/assinar/{token}` no host do app. API: `/api/v1/s
 | Cada assinatura vira uma versão; nada é apagado; leitura confere o SHA-256 | CONFIRMADO |
 | PDF da ata com linhas de assinatura (`/assemblies/{id}/minutes/pdf`) só para o Administrador global | CONFIRMADO (pedido) |
 | Auditoria em gerar, baixar, link novo, assinar e cancelar | CONFIRMADO |
+| Certidão de débitos (nada consta) e declaração de quitação do inquilino já emitidas saem assinadas pelo botão Assinar digitalmente no documento da unidade | CONFIRMADO (pedido de 11/12, 20:30) |
+| Certidão com conta vencida em aberto hoje, cancelada ou que mostra débito não sai assinada (ADR 0638) | CONFIRMADO (regra de 22/11) |
+| Papel sugerido com o nome em branco não conta como pessoa | INFERIDO |
 
 ## PENDENTE
 
-- Certidão de débitos (linha do síndico e da Connect) e outros documentos com assinatura.
 - Carimbo do tempo e política de assinatura ICP-Brasil (AD-RB) no CMS.
 - Confirmar com o cartório de Conselheiro Lafaiete se aceita a assinatura do gov.br no registro da ata.
 

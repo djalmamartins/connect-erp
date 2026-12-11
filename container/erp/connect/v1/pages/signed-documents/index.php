@@ -1,10 +1,11 @@
 <?php
 /**
- * Documentos assinados (CN-032, ADR 0828): ata e edital da assembleia em PDF já assinado com o certificado A1 da Connect
+ * Documentos assinados (CN-032, ADR 0828): ata e edital da assembleia, certidão de débitos e declaração de quitação do
+ * inquilino (aberta pelo botão no documento da unidade, $signedUnitDocument) em PDF já assinado com o certificado A1 da Connect
  * e do condomínio, os links de quem mais assina (gov.br ou certificado próprio) e o andamento. Só o Administrador global.
  * Ações em POST com CSRF (SignedDocumentScreens).
  * @var array $currentPage @var ?int $signedCondo @var list<array> $signedDocuments @var list<array> $signedAssemblies
- * @var list<array> $signedLinks @var ?string $signedError @var array $signedForm
+ * @var list<array> $signedLinks @var ?string $signedError @var array $signedForm @var ?array $signedUnitDocument
  */
 use Source\Controllers\Erp\Connect\SignedDocumentScreens as Screens;
 use Source\Services\Erp\SignedDocuments;
@@ -15,11 +16,12 @@ $stamp = static fn (?string $d): string => $d ? date('d/m/Y H:i', (int)strtotime
 $statusLabel = ['waiting' => ['Falta assinar', 'warning'], 'complete' => ['Assinado por todos', 'success'], 'cancelled' => ['Cancelado', 'plain']];
 $typeLabel = ['icp_brasil' => 'certificado ICP-Brasil', 'gov_br' => 'gov.br', 'other' => 'outro certificado'];
 $form = $signedForm;
+$unitDoc = $signedUnitDocument ?? null;
 
 $this->insert('components/layout/page-head', [
     'pageEyebrow' => $catalog['groups'][$currentPage['group']]['label'],
     'pageTitle' => $currentPage['name'],
-    'pageLead' => 'Ata e edital da assembleia em PDF já assinados com o certificado digital da Connect e do condomínio. Quem mais precisa assinar, como o presidente e o secretário da mesa, recebe um link e assina pelo gov.br ou com o próprio certificado. Só o Administrador global gera.',
+    'pageLead' => 'Ata, edital, certidão de débitos e declaração de quitação do inquilino em PDF já assinados com o certificado digital da Connect e do condomínio. Quem mais precisa assinar, como o presidente e o secretário da mesa, recebe um link e assina pelo gov.br ou com o próprio certificado. Só o Administrador global gera.',
 ]);
 ?>
 <?php if (($flash ?? null) !== null): $ok = str_contains((string)$flash->getType(), 'success'); ?>
@@ -48,14 +50,36 @@ $this->insert('components/layout/page-head', [
 <section class="erp-card" id="gerar" tabindex="-1" aria-labelledby="signed-form-title">
     <div class="erp-card__head"><div><h2 id="signed-form-title">Gerar documento assinado</h2>
         <p>O PDF sai no papel timbrado, assinado com o certificado A1 da Connect (o da nota fiscal da Connect) e o do condomínio (o da nota fiscal do condomínio, que representa o síndico). Os dois ficam guardados cifrados e nunca aparecem na tela.</p></div></div>
-    <?php if ($signedAssemblies === []): ?>
-        <p class="erp-muted">Nenhuma assembleia <?= $signedCondo === null ? 'no seu escopo' : 'neste condomínio' ?>. A ata sai depois de encerrar a assembleia; o edital, desde o rascunho.</p>
+    <?php if ($unitDoc !== null): ?>
+    <form method="post" action="<?= $this->e($route) ?>" class="erp-form"><?= csrf_input() ?>
+        <input type="hidden" name="tipo" value="<?= $this->e($form['kind']) ?>"><input type="hidden" name="documento" value="<?= (int)$unitDoc['id'] ?>">
+        <dl class="erp-detail-grid">
+            <div><dt>Documento</dt><dd><?= $this->e($unitDoc['kind_label'] . ' nº ' . (int)$unitDoc['id']) ?></dd></div>
+            <div><dt>Condomínio</dt><dd><?= $this->e((string)$unitDoc['condominium_name']) ?></dd></div>
+            <div><dt>Unidade</dt><dd><?= $this->e((string)$unitDoc['unit_label']) ?></dd></div>
+            <div><dt>Data de referência</dt><dd><?= $this->e(date('d/m/Y', (int)strtotime((string)$unitDoc['as_of']))) ?></dd></div>
+        </dl>
+        <?php if ($form['kind'] === 'debt_certificate'): ?><p class="erp-field__hint">A certidão só sai assinada se a unidade continuar sem conta vencida em aberto hoje.</p><?php endif; ?>
+        <fieldset class="erp-fieldset">
+            <legend>Quem mais assina (pelo link, opcional)</legend>
+            <p class="erp-field__hint">O certificado do condomínio já assina pelo síndico. Preencha o nome só se o síndico também for assinar em nome próprio, pelo gov.br ou com o certificado dele. Sem nome, ninguém mais assina.</p>
+            <div class="erp-form__grid">
+                <?php foreach ($form['people'] as $i => [$role, $name]): ?>
+                    <label class="erp-field erp-col-4"><span>Papel <?= $i + 1 ?></span><input class="erp-input" name="papel[]" maxlength="80" value="<?= $this->e($role) ?>"></label>
+                    <label class="erp-field erp-col-8"><span>Nome completo, como no certificado</span><input class="erp-input" name="nome[]" maxlength="160" value="<?= $this->e($name) ?>" autocomplete="off"></label>
+                <?php endforeach; ?>
+            </div>
+        </fieldset>
+        <div class="erp-form__actions"><button type="submit" class="erp-btn erp-btn--primary">Gerar e assinar</button></div>
+    </form>
+    <?php elseif ($signedAssemblies === []): ?>
+        <p class="erp-muted">Nenhuma assembleia <?= $signedCondo === null ? 'no seu escopo' : 'neste condomínio' ?>. A ata sai depois de encerrar a assembleia; o edital, desde o rascunho. A certidão de débitos e a declaração de quitação do inquilino saem pelo botão Assinar digitalmente no documento emitido.</p>
     <?php else: ?>
     <form method="post" action="<?= $this->e($route) ?>" class="erp-form"><?= csrf_input() ?>
         <div class="erp-form__grid">
             <label class="erp-field erp-col-4"><span>Documento</span>
                 <select class="erp-select" name="tipo" required>
-                    <?php foreach (SignedDocuments::KINDS as $value => $label): ?><option value="<?= $this->e($value) ?>"<?= $form['kind'] === $value ? ' selected' : '' ?>><?= $this->e($label) ?></option><?php endforeach; ?>
+                    <?php foreach (array_diff_key(SignedDocuments::KINDS, array_flip(SignedDocuments::UNIT_KINDS)) as $value => $label): ?><option value="<?= $this->e($value) ?>"<?= $form['kind'] === $value ? ' selected' : '' ?>><?= $this->e($label) ?></option><?php endforeach; ?>
                 </select></label>
             <label class="erp-field erp-col-8"><span>Assembleia</span>
                 <select class="erp-select" name="assembleia" required>

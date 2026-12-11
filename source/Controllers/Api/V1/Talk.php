@@ -17,6 +17,7 @@ use Source\Services\Talk\TalkCatalog;
 use Source\Services\Talk\TalkCharges;
 use Source\Services\Talk\TalkConversation;
 use Source\Services\Talk\TalkHelpdesk;
+use Source\Services\Talk\TalkPolls;
 use Source\Services\Talk\TalkResidents;
 use Source\Services\Talk\TalkStaffLogin;
 use Source\Services\Talk\TalkTokens;
@@ -49,6 +50,9 @@ use Source\Support\AppLogger;
  *   POST /api/v1/talk/charge-dispatches/items/{id}/status {status, provider_id?, error?}  situação do WhatsApp
  *   GET  /api/v1/talk/charge-dispatches/items/{id}/pdf PDF do boleto para anexar
  *   POST /api/v1/talk/charge-dispatches/opt-out {phone} o morador respondeu SAIR
+ *   GET  /api/v1/talk/condominiums/{id}/assemblies     assembleias não encerradas, com a pauta (ADR 0832, polls.write)
+ *   POST /api/v1/talk/polls                            enquete do grupo ligada à assembleia; 201 nova, 200 se já existe
+ *   POST /api/v1/talk/polls/{id}/votes {votes:[...]}   votos do WhatsApp como prova ({id} = id da enquete no Talk)
  * Cada rota pede um escopo do token (TalkTokens::SCOPES); sem ele = 403 insufficient_scope.
  */
 final class Talk
@@ -136,6 +140,36 @@ final class Talk
     {
         if ($this->agent('staff.login') !== null) {
             $this->run('talk_staff_status_failed', static fn (): array => [200, (new TalkStaffLogin())->status((int)($data['id'] ?? 0))]);
+        }
+    }
+
+    /** GET /talk/condominiums/{id}/assemblies: para ligar a enquete do grupo à assembleia (ADR 0832). */
+    public function pollAssemblies(array $data): void
+    {
+        $agent = $this->agent('polls.write');
+        if ($agent !== null) {
+            $this->run('talk_poll_assemblies_failed', static fn (): array => [200, (new TalkPolls())->assemblies($agent, (int)($data['id'] ?? 0))]);
+        }
+    }
+
+    /** POST /talk/polls: a enquete que o Talk mandou no grupo, ligada à assembleia; idempotente por talk_poll_id. */
+    public function pollRegister(): void
+    {
+        $agent = $this->agent('polls.write');
+        if ($agent !== null) {
+            $this->run('talk_poll_register_failed', function () use ($agent): array {
+                $r = (new TalkPolls())->register($agent, $this->body());
+                return [$r['created'] ? 201 : 200, $r['poll']];
+            });
+        }
+    }
+
+    /** POST /talk/polls/{id}/votes: votos do WhatsApp guardados como prova; idempotente por talk_vote_id. */
+    public function pollVotes(array $data): void
+    {
+        $agent = $this->agent('polls.write');
+        if ($agent !== null) {
+            $this->run('talk_poll_votes_failed', fn (): array => [200, (new TalkPolls())->votes($agent, (int)($data['id'] ?? 0), $this->body()['votes'] ?? null)]);
         }
     }
 

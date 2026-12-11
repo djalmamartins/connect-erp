@@ -298,6 +298,7 @@ final class Registry extends Controller
         $article = $definition['gender'] === 'a' ? 'Nova' : 'Novo';
         $title = $id === null ? $article . ' ' . $definition['entity'] : (string)(($values[$definition['title']] ?? '') !== '' ? $values[$definition['title']] : self::upperFirst($definition['entity']));
         header('Cache-Control: no-store, private');
+        $formUnits = RegistryService::hasUnitField($definition) ? self::formUnits($service->units($user), $values) : [];
         echo $this->view->render('pages/registry/form', $this->layoutData($user, $definition, $title, [
             'definition' => $definition,
             'recordId' => $id,
@@ -305,7 +306,7 @@ final class Registry extends Controller
             'errors' => $errors,
             'history' => $history,
             'condominiums' => $service->condominiums($user),
-            'units' => RegistryService::hasUnitField($definition) ? self::formUnits($service->units($user), $values) : [],
+            'units' => $formUnits,
             'refs' => $service->references($user, $definition, $values),
             'canManage' => $canManage && ($id === null || $service->canWrite($user, $definition['slug'], $values)),
             'registryAttachment' => self::attachmentData($user, $definition, $values),
@@ -326,6 +327,9 @@ final class Registry extends Controller
             'residentWelcome' => $definition['slug'] === 'residents' && $id !== null && $canManage ? self::welcomeCard($user, $id) : null,
             'welcomeOnSave' => $definition['slug'] === 'residents' && $id === null && $canManage,
             'entryUnits' => $id === null && $canManage && in_array($definition['slug'], \Source\Services\Erp\EntryUnits::SLUGS, true),
+            // ADR 0833: janela "Selecionar unidades" com bloco e proprietário/inquilino (nomes só para quem vê moradores).
+            'entryUnitRows' => $id === null && $canManage && in_array($definition['slug'], \Source\Services\Erp\EntryUnits::SLUGS, true)
+                ? self::entryUnitRows($user, $formUnits) : [],
             // ADR 0749: conta ou nota fiscal e comprovante já no lançamento novo (o cartão de anexos só existe depois de salvo).
             'entryFiles' => $id === null && $canManage && isset(EntryAttachmentScreens::SLUGS[$definition['slug']]) && Access::can('erp.entries.manage', $user)
                 ? ['docKind' => $definition['slug'] === 'receivables' ? 'outro' : 'conta'] : null,
@@ -376,6 +380,20 @@ final class Registry extends Controller
      *
      * @return array{unitId:int, owner:list<array>, tenant:list<array>, payer_role:?string, canInvoices:bool}|null
      */
+    /** @see \Source\Services\Erp\EntryUnits::pickerRows() */
+    private static function entryUnitRows(User $user, array $units): array
+    {
+        if ($units === [] || \Source\Core\Connect::databaseDisabled()) {
+            return array_map(static fn (array $u): array => $u + ['block' => '', 'owner' => '', 'tenant' => ''], $units);
+        }
+        try {
+            return (new \Source\Services\Erp\EntryUnits())->pickerRows($units, Access::can('erp.residents.view', $user));
+        } catch (\Throwable $error) {
+            \Source\Support\AppLogger::exception($error, 'erp', ['event_type' => 'entry_unit_rows_failed']);
+            return array_map(static fn (array $u): array => $u + ['block' => '', 'owner' => '', 'tenant' => ''], $units);
+        }
+    }
+
     private static function occupantsData(User $user, int $id): ?array
     {
         if (\Source\Core\Connect::databaseDisabled() || !Access::can('erp.residents.view', $user) || !Access::can('erp.residents.manage', $user)) {

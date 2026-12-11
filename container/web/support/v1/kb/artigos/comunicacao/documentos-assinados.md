@@ -1,18 +1,18 @@
 ---
 codigo: CN-032
 titulo: Documentos assinados
-resumo: Gera a ata e o edital da assembleia em PDF já assinados com o certificado digital da Connect e do condomínio, e manda o link para a mesa ou o síndico assinarem pelo gov.br ou com o próprio certificado. Só o Administrador global.
+resumo: Gera a ata e o edital da assembleia, a certidão de débitos e a declaração de quitação do inquilino em PDF já assinados com o certificado digital da Connect e do condomínio, e manda o link para a mesa ou o síndico assinarem pelo gov.br ou com o próprio certificado. Só o Administrador global.
 categoria: comunicacao
 rota: /comunicacao/documentos-assinados
 menu: Comunicação > Canais > Documentos assinados
 icone: ribbon-outline
 situacao: funciona
-relacionados: assembleia-virtual, comunicados-gerais, nota-fiscal, nota-fiscal-da-connect
-palavras: assinatura digital, certificado digital, ICP-Brasil, A1, e-CNPJ, gov.br, ata assinada, edital assinado, PAdES, cartório, validar.iti.gov.br, síndico, presidente da mesa, secretário, CN-032
+relacionados: assembleia-virtual, certidao-de-debitos, comprovante-de-quitacao, comunicados-gerais, nota-fiscal, nota-fiscal-da-connect
+palavras: certidão de débitos assinada, nada consta assinado, CND, declaração do inquilino, assinatura digital, certificado digital, ICP-Brasil, A1, e-CNPJ, gov.br, ata assinada, edital assinado, PAdES, cartório, validar.iti.gov.br, síndico, presidente da mesa, secretário, CN-032
 rascunho: nao
 ---
 
-Gera a **ata** e o **edital** da assembleia em PDF, no papel timbrado, já **assinados com certificado digital**: o da Connect e o do condomínio. Quem mais precisa assinar, como o presidente e o secretário da mesa ou o síndico em nome próprio, recebe um **link** e assina pelo **gov.br** ou com o **próprio certificado**. A tela é só do **Administrador global**.
+Gera a **ata** e o **edital** da assembleia, a **certidão de débitos** (nada consta) e a **declaração de quitação do inquilino** em PDF, no papel timbrado, já **assinados com certificado digital**: o da Connect e o do condomínio. Quem mais precisa assinar, como o presidente e o secretário da mesa ou o síndico em nome próprio, recebe um **link** e assina pelo **gov.br** ou com o **próprio certificado**. A tela é só do **Administrador global**.
 
 ```tela erp-documentos-assinados
 rota: /comunicacao/documentos-assinados
@@ -44,6 +44,14 @@ Sem um deles, o sistema não gera e diz qual falta.
 4. Toque em **Gerar e assinar**.
 
 O PDF sai assinado pela Connect e pelo condomínio na hora. Se ninguém mais assina, o documento já fica **Assinado por todos**.
+
+## Assinar a certidão de débitos ou a declaração do inquilino
+
+1. Emita a certidão em [[Documentos > Certidão de Débitos]] (ou a declaração do inquilino em **Comprovante de quitação**), como sempre. Quem emite continua sendo a equipe.
+2. Abra o documento emitido e toque em **Assinar digitalmente**. O botão aparece só para o Administrador global.
+3. Confira o documento e toque em **Gerar e assinar**. O síndico já assina pelo certificado do condomínio; preencha o nome só se ele também for assinar em nome próprio.
+
+A certidão **nunca sai com débito**: na hora de assinar, o sistema confere de novo. Se venceu alguma conta depois da emissão, a assinatura é recusada e mostra o débito.
 
 ## Mandar o link para quem falta
 
