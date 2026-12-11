@@ -1,14 +1,15 @@
--- ADR 0827: ERP 1.11.19. Recibo de prestação de serviço na despesa, para quem não emite nota fiscal.
+-- ADR 0826: ERP 1.11.19. Lista de presença da assembleia para assinar e pelo relatório do Google Meet.
 -- Idempotente; versões e notas escritas à mão no Studio ficam.
 INSERT INTO movesos_versions (product,version,name,notes,status,created_by,published_at) VALUES
-('erp','1.11.19','Recibo do prestador de serviço','Por que subiu: Pedido do Djalma (11/12): gerar o recibo para o prestador de serviço que não emite nota fiscal assinar.
+('erp','1.11.19','Lista de presença das assembleias','Por que subiu: Pedido do Djalma (11/12): lista de presença na assembleia, para assinar na presencial e montada pela equipe na online.
 
 O que mudou:
-- Na despesa salva (Contas a pagar), o cartão Recibo do prestador gera o recibo com nome e CPF/CNPJ de quem prestou o serviço, o serviço, a data e a forma de pagamento.
-- O valor é o da despesa, sai também por extenso, e o recibo vem no papel timbrado com a linha de assinatura.
-- Cada recibo tem código de verificação, conferido na página pública de verificação de documentos.
-- Um recibo válido por despesa; cancelar pede o motivo e libera a despesa para outro.
-- A cópia assinada entra em Notas e comprovantes, no tipo Recibo, e vai para o livro caixa e a prestação de contas.','archived',NULL,'2026-12-11 22:50:00')
+- Novo cartão Lista de presença na Assembleia Virtual e na Listagem de presenças.
+- Lista para assinar em PDF, em papel timbrado: dados da assembleia no alto e uma linha por proprietário e inquilino de cada unidade, com espaço para a assinatura.
+- Assembleia online: a equipe adiciona cada participante (morador ou procurador), com data, hora, tempo de chamada e votação.
+- Importar o relatório de presença do Google Meet (CSV) é opcional.
+- Lista de presença online em PDF no modelo da ata: Unidade, Nome, Documento, Data, Hora, Tempo de chamada e Votação.
+- Botão para registrar a presença das unidades da lista online, com a mesma regra do voto.','archived',NULL,'2026-12-11 22:50:00')
 ON DUPLICATE KEY UPDATE
   notes = IF(created_by IS NULL AND name = 'Fundação', VALUES(notes), notes),
   published_at = IF(created_by IS NULL AND name = 'Fundação', VALUES(published_at), published_at),
