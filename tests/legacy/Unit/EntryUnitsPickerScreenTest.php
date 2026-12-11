@@ -7,7 +7,7 @@ namespace MovesOSTests\Unit;
 use MovesOSTests\TestCase;
 
 /**
- * ADR 0825 (pedido do Djalma, 11/12/2026): na conta nova, as unidades saem da janela "Selecionar unidades" (casinha ao
+ * ADR 0826 (pedido do Djalma, 11/12/2026): na conta nova, as unidades saem da janela "Selecionar unidades" (casinha ao
  * lado do campo, "Selecionar todas", busca, unidade/bloco/proprietário) e "Conta e comprovante" fica lado a lado e compacto.
  */
 final class EntryUnitsPickerScreenTest extends TestCase

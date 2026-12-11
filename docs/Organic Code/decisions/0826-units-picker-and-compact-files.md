@@ -1,4 +1,4 @@
-# 0825 — Janela "Selecionar unidades" e "Conta e comprovante" lado a lado na conta nova (ERP 1.11.12)
+# 0826 — Janela "Selecionar unidades" e "Conta e comprovante" lado a lado na conta nova (ERP 1.11.13)
 
 Data: 11/12/2026 · Situação: Aceito
 

@@ -1309,7 +1309,7 @@ td.is-num .erp-inline-form + .erp-btn { margin-top: var(--erp-space-2, 8px); }
 .erp-ref-linked { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 40px; padding: 0 12px; border: 1px dashed var(--erp-border); border-radius: 8px; font-size: 13.5px; }
 
 /* Lançamento para várias unidades (ADR 0313) */
-/* ADR 0825: campo "Unidades" com o botão da casinha e a janela "Selecionar unidades" (pedido do Djalma, 11/12/2026). */
+/* ADR 0826: campo "Unidades" com o botão da casinha e a janela "Selecionar unidades" (pedido do Djalma, 11/12/2026). */
 .erp-unit-picker { display: flex; gap: 8px; min-width: 0; }
 .erp-unit-picker__field { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; text-align: left; cursor: pointer; }
 .erp-unit-picker__field > [data-entry-units-summary] { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1334,7 +1334,7 @@ td.is-num .erp-inline-form + .erp-btn { margin-top: var(--erp-space-2, 8px); }
 .erp-units-dialog__tenant { display: block; color: var(--erp-muted); font-size: 12px; }
 .erp-units-dialog__picked { margin-right: auto; align-self: center; color: var(--erp-muted); font-size: 13px; }
 
-/* ADR 0825: "Conta e comprovante" com os dois campos lado a lado, compactos; empilham quando a grade aperta. */
+/* ADR 0826: "Conta e comprovante" com os dois campos lado a lado, compactos; empilham quando a grade aperta. */
 .erp-entry-files { display: grid; gap: 10px; }
 .erp-entry-files legend { display: flex; align-items: baseline; gap: 8px; }
 .erp-entry-files__optional { color: var(--erp-faint); font-size: 12px; font-weight: 500; }

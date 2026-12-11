@@ -375,6 +375,7 @@ final class BillingDispatches
     /** Monta a lista na hora em que o Talk pega (dentro da transação do claim). */
     private function build(int $dispatchId, int $condominiumId, string $competence): void
     {
+        $notices = null;
         $insert = $this->pdo->prepare('INSERT INTO erp_billing_dispatch_items (dispatch_id, bank_charge_id, unit_id, resident_id, phone, status, reason) VALUES (?, ?, ?, ?, ?, ?, ?)');
         foreach ($this->candidates($condominiumId, $competence, $dispatchId) as $c) {
             if ($c['already_sent']) {
@@ -382,16 +383,24 @@ final class BillingDispatches
             }
             [$status, $reason] = $c['resident'] === null ? ['skipped', 'no_consent'] : ($c['phone'] === null ? ['skipped', 'invalid_phone'] : ['queued', null]);
             $insert->execute([$dispatchId, $c['charge_id'], $c['unit_id'], $c['resident']['id'] ?? null, $c['phone'], $status, $reason]);
+            // Aviso "Boleto disponível" no app do morador, com push (ADR 0825): para toda unidade da lista, com ou sem
+            // WhatsApp. A chave é a do boleto, então o "Enviar aos moradores" do mesmo boleto não repete o aviso.
+            try {
+                $notices ??= new \Source\Services\Resident\ResidentBillingNotices($this->pdo);
+                $notices->record($condominiumId, $c['unit_id'], 'ready', 'charge.ready:' . $c['charge_id'], ['due_on' => $c['due_on'], 'entry_id' => $c['entry_id']]);
+            } catch (\Throwable $error) {
+                \Source\Support\AppLogger::exception($error, 'resident_billing_notice', ['event_type' => 'resident_billing_notice_failed', 'charge_id' => $c['charge_id']]);
+            }
         }
     }
 
     /**
      * Boletos em aberto da competência, com o destinatário de cada um (ou null).
-     * @return list<array{charge_id:int, unit_id:int, unit:string, resident:?array, phone:?string, already_sent:bool}>
+     * @return list<array{charge_id:int, unit_id:int, unit:string, resident:?array, due_on:string, entry_id:int, phone:?string, already_sent:bool}>
      */
     private function candidates(int $condominiumId, string $competence, ?int $exceptDispatch): array
     {
-        $charges = $this->pdo->prepare("SELECT b.id, e.unit_id, u.label AS unit,
+        $charges = $this->pdo->prepare("SELECT b.id, b.due_on, e.id AS entry_id, e.unit_id, u.label AS unit,
                 EXISTS (SELECT 1 FROM erp_billing_dispatch_items pi JOIN erp_billing_dispatches pd ON pd.id = pi.dispatch_id
                         WHERE pi.bank_charge_id = b.id AND pd.competence = e.competence AND pd.id <> :except AND pi.status IN ('sent','delivered','read')) AS already_sent
             FROM erp_bank_charges b
@@ -420,6 +429,7 @@ final class BillingDispatches
         return array_map(static function (array $r) use ($byUnit): array {
             $resident = $byUnit[(int)$r['unit_id']] ?? null;
             return ['charge_id' => (int)$r['id'], 'unit_id' => (int)$r['unit_id'], 'unit' => (string)$r['unit'], 'resident' => $resident,
+                'due_on' => (string)$r['due_on'], 'entry_id' => (int)$r['entry_id'],
                 'phone' => $resident !== null ? self::whatsappPhone((string)$resident['phone']) : null, 'already_sent' => (bool)$r['already_sent']];
         }, $rows);
     }

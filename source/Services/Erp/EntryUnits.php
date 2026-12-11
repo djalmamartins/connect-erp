@@ -93,7 +93,7 @@ final class EntryUnits
     public function create(User $user, string $slug, array $input): array
     {
         $extra = self::extraIds($input['extra_unit_ids'] ?? null, $input['unit_id'] ?? null);
-        // ADR 0825: na janela "Selecionar unidades" a pessoa marca todas de uma vez; sem a principal, a primeira marcada vira ela.
+        // ADR 0826: na janela "Selecionar unidades" a pessoa marca todas de uma vez; sem a principal, a primeira marcada vira ela.
         if ((int)(filter_var($input['unit_id'] ?? null, FILTER_VALIDATE_INT) ?: 0) < 1 && $extra !== []) {
             $input['unit_id'] = (string)array_shift($extra);
         }
@@ -150,7 +150,7 @@ final class EntryUnits
     }
 
     /**
-     * Linhas da janela "Selecionar unidades" (ADR 0825): unidade, bloco e, para quem vê moradores, o proprietário e o
+     * Linhas da janela "Selecionar unidades" (ADR 0826): unidade, bloco e, para quem vê moradores, o proprietário e o
      * inquilino atuais. Recebe as unidades que o formulário já mostra (escopo do usuário conferido antes).
      *
      * @param list<array{id:int, condominium_id:int, label:string}> $units

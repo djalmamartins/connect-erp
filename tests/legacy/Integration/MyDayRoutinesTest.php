@@ -57,8 +57,8 @@ final class MyDayRoutinesTest extends TestCase
         $items = $this->routines($financial);
         $byRoutine = $this->index($items);
 
-        self::assertSame(['accountability', 'payroll_salary', 'delinquency', 'settlements', 'delinquency', 'payroll_taxes', 'delinquency', 'invoices'], array_column($items, 'routine'), 'por prazo; nada do operacional nem do administrativo');
-        self::assertSame(['2026-12-08', '2026-12-13', '2026-12-28'], array_column(array_filter($items, static fn (array $i): bool => $i['routine'] === 'delinquency'), 'due_on'), 'bateu 10, 15 e hoje 30 dias');
+        self::assertSame(['delinquency', 'accountability', 'payroll_salary', 'settlements', 'delinquency', 'payroll_taxes', 'delinquency', 'invoices'], array_column($items, 'routine'), 'por prazo; nada do operacional nem do administrativo');
+        self::assertSame(['2026-12-03', '2026-12-13', '2026-12-28'], array_column(array_filter($items, static fn (array $i): bool => $i['routine'] === 'delinquency'), 'due_on'), 'bateu 5, 15 e hoje 30 dias (ADR 0825)');
         self::assertSame(['2026-12-07', true, 21, 'own', true], [$byRoutine['payroll_salary']['due_on'], $byRoutine['payroll_salary']['overdue'], $byRoutine['payroll_salary']['days_late'], $byRoutine['payroll_salary']['mode'], $byRoutine['payroll_salary']['can_check']], 'salário até o 5º dia útil de dezembro');
         self::assertSame('2026-12-18', $byRoutine['payroll_taxes']['due_on'], 'FGTS e INSS: 20/12 é domingo, antecipa para sexta 18');
         self::assertSame('2026-12-11', $byRoutine['settlements']['due_on'], 'conferir as baixas no dia útil seguinte ao vencimento (10)');
@@ -72,7 +72,7 @@ final class MyDayRoutinesTest extends TestCase
         $myDay = new MyDay($this->pdo, new CondominiumScope($this->pdo));
         $day = $myDay->day($financial, $this->today, $this->today);
         $late = array_column(array_filter($day['overdue'], static fn (array $i): bool => $i['kind'] === 'routine'), 'routine');
-        self::assertSame(['accountability', 'payroll_salary', 'delinquency', 'settlements', 'delinquency', 'payroll_taxes'], $late, 'o que passou do prazo vai para o vermelho');
+        self::assertSame(['delinquency', 'accountability', 'payroll_salary', 'settlements', 'delinquency', 'payroll_taxes'], $late, 'o que passou do prazo vai para o vermelho');
         self::assertSame(['delinquency', 'invoices'], array_column($day['day_routines'], 'routine'), 'hoje: a cobrança e os boletos');
         self::assertSame([], $day['team_late'], 'só o Gerente e o Administrador global veem a equipe');
 

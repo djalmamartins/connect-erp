@@ -34,7 +34,7 @@ legenda: Tela Notificações aplicativo
 - **Enviar comunicados por e-mail**: Sim ou Não. Padrão do sistema: Sim. Cada condomínio pode ter o seu.
 - **Dias entre avisos de cobrança da mesma unidade**: número inteiro, de 1 a 90. Padrão do sistema: 7. Vale para todos os condomínios.
 
-Os dois aparecem na tela com a marca **Ainda sem efeito**: pela regra dos cinco e-mails, o comunicado não vai por e-mail ao morador (ele vê no aplicativo) e os avisos de atraso seguem o calendário fixo de 10, 15, 30, 45 e 60 dias.
+Os dois aparecem na tela com a marca **Ainda sem efeito**: pela regra dos cinco e-mails, o comunicado não vai por e-mail ao morador (ele vê no aplicativo) e os avisos de atraso seguem o calendário fixo de 5, 15, 30, 45 e 60 dias.
 
 ## Como alterar
 

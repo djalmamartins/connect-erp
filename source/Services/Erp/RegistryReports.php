@@ -403,7 +403,7 @@ final class RegistryReports
     }
 
     /**
-     * CN-022: avisos de atraso que o sistema mandou ao morador (10, 15, 30, 45 e 60 dias, ADR 0601), pela data do aviso:
+     * CN-022: avisos de atraso que o sistema mandou ao morador (5, 15, 30, 45 e 60 dias, ADR 0601), pela data do aviso:
      * a unidade, a conta, o vencimento, o valor, os dias de atraso, a situação do envio na fila e para quem foi
      * (e-mail mascarado, como a fila guarda). Sem rastrear abertura do e-mail (LGPD: nenhum rastreador).
      */

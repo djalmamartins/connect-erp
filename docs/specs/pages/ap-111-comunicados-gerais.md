@@ -10,7 +10,7 @@
 ## Objetivo funcional
 FEITO: publicar um comunicado para todas as unidades ativas do condomínio ou só para as escolhidas. O comunicado aparece no app e no portal do morador e NÃO vai por e-mail.
 REGRA (ADR 0601, pedido do Djalma em 20/11): o morador só recebe cinco e-mails: o boleto no dia do vencimento, o
-aviso de atraso com 10, 15, 30, 45 e 60 dias, a prestação de contas entre os dias 5 e 10, o convite e a recuperação de
+aviso de atraso com 5, 15, 30, 45 e 60 dias, a prestação de contas entre os dias 5 e 10, o convite e a recuperação de
 senha. Qualquer outro aviso fica gravado na fila já cancelado e não vira e-mail.
 
 ## Campos, controles, filtros, colunas e links

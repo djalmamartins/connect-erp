@@ -140,6 +140,9 @@ final class BillingDispatchesTest extends TestCase
         $preview = $svc->preview($this->user, $this->alpha, '2026-12');
         self::assertSame([4, 1, 0, ['A - 102', 'A - 104'], ['A - 103']], [$preview['charges'], $preview['ready'], $preview['already_sent'], $preview['without_consent'], $preview['invalid_phone']]);
 
+        // Dono da 102 tem conta no app (ADR 0825): mesmo sem WhatsApp, recebe o "Boleto disponível" quando a lista é montada.
+        $appUser = $this->createUser(['first_name' => 'Dono']);
+        $this->pdo->prepare("UPDATE erp_residents SET user_id = ? WHERE name = 'Sem Autorização'")->execute([$appUser]);
         $d = $svc->schedule($this->user, $this->alpha, '2026-12', '2026-12-08T09:00', '2026-12-07 08:00:00');
         self::assertSame([], $svc->claim($this->user, 9, '2026-12-08 08:59:00'), 'Antes da hora o Talk não pega nada.');
         self::assertSame('scheduled', $svc->one($this->user, $d['id'])['status']);
@@ -148,6 +151,8 @@ final class BillingDispatchesTest extends TestCase
         self::assertCount(1, $out);
         self::assertSame([$d['id'], 'Alpha', '2026-12'], [$out[0]['id'], $out[0]['condominium'], $out[0]['competence']]);
         self::assertCount(1, $out[0]['items'], 'Só a 101 vai: 102 e 104 sem autorização válida, 103 com telefone inválido.');
+        self::assertSame([[$appUser, 'ready', 'charge.ready:' . $c102]],
+            $this->pdo->query('SELECT user_id, kind, event_key FROM resident_billing_notices')->fetchAll(\PDO::FETCH_NUM));
         $item = $out[0]['items'][0];
         self::assertSame([$c101, $financial, 'Maria Financeira', 'Maria', '5531999998888', 'A - 101', 65000, '2026-12-10'],
             [$item['bank_charge_id'], $item['resident_id'], $item['name'], $item['first_name'], $item['phone'], $item['unit'], $item['amount_cents'], $item['due_on']]);
@@ -170,6 +175,7 @@ final class BillingDispatchesTest extends TestCase
         $again = $svc->claim($this->user, 9, '2026-12-08 09:05:00');
         self::assertSame([$d['id']], array_column($again, 'id'));
         self::assertSame(4, (int)$this->pdo->query('SELECT COUNT(*) FROM erp_billing_dispatch_items WHERE dispatch_id = ' . $d['id'])->fetchColumn());
+        self::assertSame(1, (int)$this->pdo->query('SELECT COUNT(*) FROM resident_billing_notices')->fetchColumn(), 'O aviso no app não repete.');
         self::assertSame([], $svc->claim($this->outsider, 9, '2026-12-08 09:05:00'), 'Token de outro escopo não vê.');
         self::assertStringContainsString('já começou', $this->error(fn () => $svc->cancel($this->user, $d['id']))->getMessage());
     }
