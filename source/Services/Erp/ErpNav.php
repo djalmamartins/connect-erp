@@ -27,7 +27,7 @@ final class ErpNav
         ['dashboard', 'Dashboard', 'home'],
         ['condominios', 'Condomínios', 'building'],
         ['cadastros', 'Cadastros', 'users'],
-        ['agenda', 'SAC', 'calendar'],
+        ['agenda', 'SAC', 'headset'],
         ['portaria', 'Portaria', 'shield'],
         ['leituras', 'Leituras', 'gauge'],
         ['financeiro', 'Financeiro', 'wallet'],
