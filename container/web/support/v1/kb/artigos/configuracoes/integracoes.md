@@ -38,7 +38,7 @@ O quadro **Ligação com o Connect Talk** mostra o endereço do Talk em uso e qu
 
 Para ligar (precisa da permissão de **gerenciar configurações** e acesso a todos os condomínios):
 
-1. Em **Endereço do Connect Talk**, informe só o endereço, por exemplo `https://talk.connectcondominios.com.br`, e clique em **Salvar endereço**.
+1. Em **Endereço do Connect Talk**, informe o endereço, por exemplo `talk.connectcondominios.com.br`, e clique em **Salvar endereço**. Pode colar como está no navegador: o sistema põe o `https://`, tira o que vier depois do domínio e salva mesmo com o Talk desligado.
 2. Crie um token no quadro abaixo com o escopo **Entrar no Talk com o usuário do ERP** e cole no Talk como `ERP_API_TOKEN`.
 3. Dê a permissão a cada funcionário que vai atender, pelo papel ou no cadastro da pessoa, em [[Studio > Usuários]].
 

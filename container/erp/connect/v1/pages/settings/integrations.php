@@ -146,7 +146,7 @@ $this->insert('components/layout/page-head', [
     <?php if ($talkLink['canManage']): ?>
     <form data-talk-link-form autocomplete="off">
         <div class="erp-form__grid">
-            <div class="erp-field erp-col-8"><label for="talk-url">Endereço do Connect Talk</label><input class="erp-input" type="url" id="talk-url" name="value" maxlength="200" spellcheck="false" placeholder="https://talk.connectcondominios.com.br" value="<?= $this->e($talkLink['saved']) ?>"><p class="erp-field__hint">Só o endereço, sem caminho no final. Vazio = usa o TALK_URL do servidor.</p></div>
+            <div class="erp-field erp-col-8"><label for="talk-url">Endereço do Connect Talk</label><input class="erp-input" type="text" inputmode="url" autocapitalize="off" id="talk-url" name="value" maxlength="200" spellcheck="false" placeholder="talk.connectcondominios.com.br" value="<?= $this->e($talkLink['saved']) ?>"><p class="erp-field__hint">Pode colar o endereço como está no navegador; o sistema guarda só o começo (https://talk...). Salva mesmo com o Talk desligado. Vazio = usa o TALK_URL do servidor.</p></div>
         </div>
         <div class="erp-form__actions"><button type="submit" class="erp-btn erp-btn--primary"><?= $icon('check', 'erp-icon--sm') ?>Salvar endereço</button></div>
     </form>

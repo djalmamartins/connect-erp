@@ -33,4 +33,19 @@ final class ErpHostOriginTest extends TestCase
         self::assertNull(SmokeHttp::evaluate($check, 302, $headers + ['location' => 'https://erp.connectcondominios.com.br/login'], ''));
         self::assertNotNull(SmokeHttp::evaluate($check, 302, $headers + ['location' => 'https://www.connectcondominios.com.br/login'], ''));
     }
+
+    /** ADR 0822: link do app do morador e do site feito numa tela do ERP vai para www., não para erp./app. */
+    public function testAppAndSiteLinksFromTheErpHostGoToWww(): void
+    {
+        $saved = $_SERVER;
+        try {
+            $_SERVER['HTTP_HOST'] = 'erp.connectcondominios.com.br';
+            $_SERVER['HTTPS'] = 'on';
+            self::assertSame('https://www.connectcondominios.com.br/app', app_url('/'));
+            self::assertSame('https://www.connectcondominios.com.br/app/boletos', app_url('/boletos'));
+            self::assertSame('https://www.connectcondominios.com.br/', site_home_url());
+        } finally {
+            $_SERVER = $saved;
+        }
+    }
 }
