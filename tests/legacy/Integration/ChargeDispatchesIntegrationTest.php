@@ -101,8 +101,13 @@ final class ChargeDispatchesIntegrationTest extends TestCase
         }
 
         // Primeiro pedido: as duas unidades; só a A tem WhatsApp, as duas têm o e-mail gravado na fila.
+        // Maria tem conta no app (ADR 0825): recebe o aviso "Boleto disponível" no sininho e no celular.
+        $mariaUser = $this->createUser(['first_name' => 'Maria']);
+        $this->pdo->prepare('UPDATE erp_residents SET user_id = ? WHERE id = ?')->execute([$mariaUser, $this->owner]);
         $first = $service->claim($this->agent, 2, $this->at('10:00:00'));
         self::assertSame(1, $first['meta']['claimed']);
+        self::assertSame([[$mariaUser, 'ready', 'Boleto disponível']],
+            $this->pdo->query('SELECT user_id, kind, title FROM resident_billing_notices')->fetchAll(\PDO::FETCH_NUM), 'Aviso no app só para quem tem conta.');
         self::assertSame('5531999991111', $first['data'][0]['whatsapp']['phone']);
         self::assertSame('Maria', $first['data'][0]['whatsapp']['name']);
         self::assertStringContainsString('000201PIX', $first['data'][0]['message']);

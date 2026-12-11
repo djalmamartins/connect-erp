@@ -208,7 +208,7 @@ final class ReportScreens
             'columns' => [['Bloco', 'block', 'text'], ['Unidade', 'unit_label', 'text'], ['Vínculo', 'relationship_label', 'text'], ['Nome', 'name', 'text'], ['Documento', 'document', 'text'],
                 ['Assinatura', 'signature', 'signature'], ['Data', 'signed_on', 'blankdate']]],
         'CN-022' => ['api' => 'overdue-notices', 'filters' => ['period'], 'perms' => ['erp.notifications.view', 'erp.entries.view'], 'personal' => true,
-            'lead' => 'Os avisos de atraso que o sistema mandou sozinho ao morador com 10, 15, 30, 45 e 60 dias: a unidade, a conta, os dias de atraso e para quem foi.',
+            'lead' => 'Os avisos de atraso que o sistema mandou sozinho ao morador com 5, 15, 30, 45 e 60 dias: a unidade, a conta, os dias de atraso e para quem foi.',
             'columns' => [['Data do aviso', 'notified_on', 'date'], ['Condomínio', 'condominium_name', 'text'], ['Unidade', 'unit_label', 'text'], ['Cobrança', 'charge', 'text'],
                 ['Descrição', 'description', 'text'], ['Vencimento', 'due_on', 'date'], ['Valor', 'amount_cents', 'money'], ['Atraso', 'days_late', 'days'],
                 ['Envio', 'status', 'label:outbox'], ['Enviado em', 'processed_at', 'datetime'], ['Para', 'recipients', 'text']]],

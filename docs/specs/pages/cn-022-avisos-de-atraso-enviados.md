@@ -7,7 +7,7 @@
 
 ## Conteúdo
 
-Data do aviso, condomínio, unidade, cobrança, descrição, vencimento, valor, dias de atraso (10/15/30/45/60), situação do envio, enviado em, e-mail mascarado. Sem lido/visualizado (sem rastreador, LGPD).
+Data do aviso, condomínio, unidade, cobrança, descrição, vencimento, valor, dias de atraso (5/15/30/45/60), situação do envio, enviado em, e-mail mascarado. Sem lido/visualizado (sem rastreador, LGPD).
 
 ## Regras
 
