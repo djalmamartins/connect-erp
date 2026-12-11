@@ -1,4 +1,4 @@
-# 0827 — Recibo de prestação de serviço para quem não emite nota fiscal (ERP 1.11.14)
+# 0827 — Recibo de prestação de serviço para quem não emite nota fiscal (ERP 1.11.18)
 
 Data: 11/12/2026 · Situação: Aceito
 

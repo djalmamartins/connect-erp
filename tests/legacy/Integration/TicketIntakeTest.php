@@ -113,6 +113,52 @@ final class TicketIntakeTest extends TestCase
         self::assertNotNull($service->findFor($user, $visible['id']));
     }
 
+    /**
+     * Pedido do Djalma (11/12/2026, ADR 0830): quem atende vê os chamados sem condomínio (Talk) e os que têm a pessoa
+     * como responsável, com ou sem responsável; "Meus" filtra os da própria pessoa. Condomínio fora do escopo segue oculto.
+     */
+    public function testAttendantSeesTalkTicketsAndAssignedOnesAndMineFilters(): void
+    {
+        $linked = $this->condominium('Vinculado');
+        $other = $this->condominium('Sem vínculo');
+        $talk = $this->user();
+        $jordane = $this->attendant();
+        (new CondominiumScope($this->pdo))->grant((int)$jordane->id, $linked);
+        $service = new TicketService($this->pdo);
+        $base = ['subject' => 'Chamado do Talk', 'message' => 'Mensagem que chegou pelo WhatsApp.', 'requester_name' => 'Morador', 'requester_phone' => '31999990000'];
+        $loose = $service->open($base, 'talk', $talk);
+        $assigned = $service->open($base + ['assigned_to' => (int)$jordane->id], 'talk', $talk);
+        $inScope = $service->open(['subject' => 'No condomínio dela', 'message' => 'Chamado do condomínio vinculado.', 'condominium_id' => $linked,
+            'requester_name' => 'Fulano', 'requester_email' => 'f@exemplo.test'], 'site');
+        $elsewhere = $service->open(['subject' => 'Outro condomínio', 'message' => 'Chamado de um condomínio sem vínculo.', 'condominium_id' => $other,
+            'requester_name' => 'Fulano', 'requester_email' => 'f@exemplo.test'], 'site');
+        $assignedElsewhere = $service->open(['subject' => 'Atribuído a ela', 'message' => 'Chamado de outro condomínio com ela como responsável.',
+            'condominium_id' => $other, 'assigned_to' => (int)$jordane->id, 'requester_name' => 'Fulano', 'requester_email' => 'f@exemplo.test'], 'site');
+
+        self::assertTrue(TicketService::attends($jordane));
+        // A Atendente (nível 2) também é avisada do chamado novo sem responsável, não só quem tem nível 5+.
+        self::assertSame(1, (int)$this->pdo->query("SELECT COUNT(*) FROM notifications WHERE users_id = {$jordane->id} AND title = 'Novo chamado {$loose['protocol']}'")->fetchColumn());
+        self::assertSame(0, (int)$this->pdo->query("SELECT COUNT(*) FROM notifications WHERE users_id = {$talk->id} AND title LIKE 'Novo chamado%'")->fetchColumn());
+        $ids = array_column($service->listFor($jordane), 'id');
+        foreach ([$loose, $assigned, $inScope, $assignedElsewhere] as $ticket) {
+            self::assertContains($ticket['id'], $ids);
+            self::assertNotNull($service->findFor($jordane, $ticket['id']));
+        }
+        self::assertNotContains($elsewhere['id'], $ids);
+        self::assertNull($service->findFor($jordane, $elsewhere['id']));
+        self::assertSame([$assignedElsewhere['id'], $assigned['id']], array_column($service->listFor($jordane, ['assigned' => TicketService::MINE]), 'id'));
+        $metrics = (new \Source\Services\Support\TicketDesk($this->pdo))->metrics([$linked], (int)$jordane->id, (int)$jordane->id, true);
+        self::assertSame([4, 2], [$metrics['total'], $metrics['mine']]);
+
+        // Sem support.manage, o chamado sem condomínio só aparece se for dela.
+        $plain = $this->user();
+        self::assertFalse(TicketService::attends($plain));
+        self::assertSame([], $service->listFor($plain));
+        $this->pdo->prepare('UPDATE studio_support_tickets SET assigned_to = ? WHERE id = ?')->execute([(int)$plain->id, $loose['id']]);
+        self::assertSame([$loose['id']], array_column($service->listFor($plain), 'id'));
+        self::assertNotNull($service->findFor($plain, $loose['id']));
+    }
+
     public function testHandoffCodeIsSingleUseAndBoundToEnvironment(): void
     {
         $user = $this->user();
@@ -275,6 +321,19 @@ final class TicketIntakeTest extends TestCase
     {
         $this->pdo->prepare('INSERT INTO erp_units (condominium_id, block, number) VALUES (?, ?, ?)')->execute([$condominiumId, $block, $number]);
         return (int)$this->pdo->lastInsertId();
+    }
+
+    /** Conta da equipe com papel que tem support.manage (como o Atendente desde a ADR 0691). */
+    private function attendant(): User
+    {
+        $this->pdo->exec("INSERT IGNORE INTO access_permissions (name, slug, group_name, description) VALUES ('Atender chamados', 'support.manage', 'Studio', 'Atender chamados')");
+        $this->pdo->exec("INSERT INTO access_roles (name, slug, level) VALUES ('Atendente teste', 'attendant_test_" . bin2hex(random_bytes(3)) . "', 2)");
+        $role = (int)$this->pdo->lastInsertId();
+        $this->pdo->exec("INSERT IGNORE INTO access_permissions (name, slug, group_name, description) VALUES ('Entrar no ERP', 'erp.access', 'ERP', 'Entrar no ERP')");
+        $this->pdo->prepare("INSERT INTO access_role_permissions (role_id, permission_id) SELECT ?, id FROM access_permissions WHERE slug IN ('support.manage', 'erp.access')")->execute([$role]);
+        $user = $this->user();
+        $this->pdo->prepare('INSERT INTO access_user_roles (user_id, role_id) VALUES (?, ?)')->execute([(int)$user->id, $role]);
+        return $user;
     }
 
     private function user(int $level = 2): User

@@ -1,4 +1,4 @@
-# Connect ERP 1.11.14
+# Connect ERP 1.11.18
 
 11/12/2026 (ADR 0827). Pedido do Djalma: gerar o recibo para o prestador de serviço que atende o condomínio e não emite nota fiscal assinar. Conferimos antes: esse recibo nunca tinha sido feito (o recibo que existia, em Financeiro › Recibos, é o do morador).
 
@@ -8,4 +8,4 @@
 - A cópia assinada entra em Notas e comprovantes, no tipo Recibo, e é ela que vai para o livro caixa e a prestação de contas.
 - API: `/api/v1/entries/{id}/service-receipts` e `/api/v1/service-receipts/{id}` (pdf, cancel), no OpenAPI.
 
-Migrations novas: `20261211_2200_service_receipts` e `20261211_2201_versions_erp_1_11_14` (com down).
+Migrations novas: `20261211_2200_service_receipts` e `20261211_2240_versions_erp_1_11_18` (com down).
