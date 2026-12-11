@@ -1802,6 +1802,30 @@ $html = $agreementPage('AP-088', 'pages/assemblies/assembly', $asData('attendanc
     'totals' => ['units' => 1, 'proxies' => 1, 'without_vote' => 1]]]), 'real');
 $common($html, 'AP-088', 'Listagem de presenças');
 $assert(str_contains($html, 'Ana &lt;Souza&gt;') && str_contains($html, 'Não vota') && str_contains($html, 'R$ 123,45') && str_contains($html, '/api/v1/assemblies/9/attendance-report?format=csv') && str_contains($html, '01/12/2026 19:10'), 'AP-088: presenças, vencido e CSV');
+// Lista de presença para assinar e pelo Google Meet (ADR 0826).
+$asMeet = ['rows' => [
+    ['id' => 51, 'participant_name' => 'Celular <da Ana>', 'email' => 'ana@exemplo.com.br', 'resident_id' => 7, 'resident_name' => 'Ana Souza', 'unit_id' => 4, 'unit_label' => '101',
+        'match_reason' => 'email', 'joined_at' => '2026-12-01 19:02:00', 'left_at' => '2026-12-01 20:30:00', 'duration_seconds' => 5307, 'sessions' => 2, 'votes' => 1, 'checked_in' => true,
+        'source' => 'meet', 'document' => null, 'voted' => null],
+    ['id' => 52, 'participant_name' => 'Visitante <X>', 'email' => null, 'resident_id' => null, 'resident_name' => null, 'unit_id' => null, 'unit_label' => null,
+        'match_reason' => null, 'joined_at' => null, 'left_at' => null, 'duration_seconds' => 300, 'sessions' => 1, 'votes' => 0, 'checked_in' => false,
+        'source' => 'manual', 'document' => null, 'voted' => 0]],
+    'totals' => ['participants' => 2, 'linked' => 1, 'unlinked' => 1, 'seconds' => 5607], 'items_voted' => 1,
+    'residents' => [['id' => 7, 'label' => '101 · Ana Souza (Proprietário)']], 'units' => [['id' => 4, 'label' => '101']]];
+$html = $agreementPage('AP-018', 'pages/assemblies/assembly', $asData('manage', ['assemblyDetail' => $asDetail(), 'assemblyMeet' => $asMeet]), 'meet');
+$assert(str_contains($html, '/api/v1/assemblies/9/attendance-sheet/pdf') && str_contains($html, 'data-assembly-online-add') && str_contains($html, 'data-assembly-meet-import') && str_contains($html, 'data-replace="1"')
+    && str_contains($html, 'Celular &lt;da Ana&gt;') && str_contains($html, '<option value="r:7" selected>') && str_contains($html, '01:28:27') && str_contains($html, 'entrou 2 vezes')
+    && str_contains($html, 'Pelo sistema: Sim') && str_contains($html, '<option value="nao" selected>') && str_contains($html, '1 participante(s) sem unidade') && str_contains($html, '/api/v1/assemblies/9/online/check-in')
+    && str_contains($html, '/api/v1/assemblies/9/online/pdf') && str_contains($html, '/api/v1/assemblies/9/online/52/vote') && str_contains($html, '/api/v1/assemblies/9/online/52/delete')
+    && substr_count($html, 'value="r:7"') === 2, 'AP-018: lista de presença online à mão, votação e Meet opcional');
+$html = $agreementPage('AP-018', 'pages/assemblies/assembly', $asData('manage', ['assemblyDetail' => $asDetail(['mode' => 'presencial', 'status' => 'convened'])]));
+$assert(str_contains($html, '/api/v1/assemblies/9/attendance-sheet/pdf') && !str_contains($html, 'data-assembly-meet-import'), 'AP-018: presencial só a lista para assinar');
+$html = $agreementPage('AP-088', 'pages/assemblies/assembly', $asData('attendance', ['canManageAssembly' => false, 'assemblyDetail' => $asDetail(), 'assemblyMeet' => $asMeet,
+    'assemblyReport' => ['assembly' => $asRow(), 'rows' => [], 'totals' => ['units' => 0, 'proxies' => 0, 'without_vote' => 0]]]));
+$assert(str_contains($html, 'Lista de presença online') && !str_contains($html, 'data-assembly-online-link') && !str_contains($html, 'data-assembly-online-add') && !str_contains($html, 'data-assembly-meet-import')
+    && str_contains($html, '101 · Ana Souza') && str_contains($html, '>Não</span>'), 'AP-088: lista online só leitura sem manage');
+$html = $agreementPage('AP-018', 'pages/assemblies/assembly', $asData('manage', ['assemblyDetail' => $asDetail(['status' => 'cancelled', 'cancel_reason' => 'x'])]));
+$assert(!str_contains($html, 'attendance-sheet/pdf'), 'AP-018: cancelada sem lista de presença');
 $html = $agreementPage('AP-092', 'pages/assemblies/assembly', $asData('results', ['assemblyDetail' => $asDetail(['status' => 'closed', 'closed_at' => '2026-12-01 21:00:00', 'minutes' => "ATA <AGO>\nItem 1 aprovado", 'minutes_sha256' => str_repeat('a', 64)]),
     'assemblyReport' => ['assembly' => $asRow(), 'rows' => [['position' => 1, 'title' => 'Aprovar <contas>', 'vote_basis' => 'fraction', 'quorum' => 'simple', 'status' => 'decided', 'yes' => '0,600000', 'no' => '0,100000',
     'abstain' => '0,000000', 'total' => '1,000000', 'votes' => 3, 'approved' => true]]]]), 'real');

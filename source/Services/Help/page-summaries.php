@@ -365,7 +365,7 @@ return [
         ],
     ],
     'AP-018' => [
-        'faz' => 'Criar a assembleia com a pauta, convocar pelo edital, abrir, registrar a presença por unidade, encerrar com a ata ou cancelar.',
+        'faz' => 'Criar a assembleia com a pauta, convocar pelo edital, abrir, registrar a presença por unidade, gerar a lista de presença (para assinar ou online), encerrar com a ata ou cancelar.',
         'artigo' => 'assembleia-virtual',
         'topicos' => [
             [
@@ -379,6 +379,10 @@ return [
             [
                 'id' => 'do-edital-a-ata',
                 'title' => 'Do edital à ata',
+            ],
+            [
+                'id' => 'lista-de-presenca',
+                'title' => 'Lista de presença',
             ],
             [
                 'id' => 'editar-a-assembleia',
@@ -1639,7 +1643,7 @@ return [
         ],
     ],
     'AP-088' => [
-        'faz' => 'As unidades presentes na assembleia, com quem compareceu, procuração e direito a voto, para imprimir ou exportar em CSV.',
+        'faz' => 'As unidades presentes na assembleia, com procuração e direito a voto, a lista para assinar e a lista de presença online.',
         'artigo' => 'listagem-de-presencas',
         'topicos' => [
             [
