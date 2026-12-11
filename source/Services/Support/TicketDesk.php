@@ -208,24 +208,30 @@ final class TicketDesk
      * mais os chamados que o usuário abriu ou pediu.
      *
      * @param list<int>|null $condominiumIds
-     * @return array{by_status:array<string,int>, total:int, overdue:int, due_today:int, unassigned:int, open_total:int}
+     * $withoutCondominium soma os chamados sem condomínio (Talk), como a lista de quem atende (ADR 0830).
+     * $viewerId conta em "mine" os chamados em aberto com essa pessoa como responsável (filtro "Meus", ADR 0830).
+     *
+     * @return array{by_status:array<string,int>, total:int, overdue:int, due_today:int, unassigned:int, open_total:int, mine:int}
      */
-    public function metrics(?array $condominiumIds = null, ?int $userId = null): array
+    public function metrics(?array $condominiumIds = null, ?int $userId = null, ?int $viewerId = null, bool $withoutCondominium = false): array
     {
-        [$where, $params] = $this->scopeWhere($condominiumIds, $userId);
+        [$where, $params] = $this->scopeWhere($condominiumIds, $userId, $withoutCondominium);
+        $params['viewer'] = (int)($viewerId ?? 0);
         $stmt = $this->pdo->prepare("SELECT status, COUNT(*) AS total,
                 SUM(status NOT IN ('resolved','closed') AND due_at < NOW()) AS overdue,
                 SUM(status NOT IN ('resolved','closed') AND DATE(due_at) = CURDATE()) AS due_today,
-                SUM(status NOT IN ('resolved','closed') AND assigned_to IS NULL) AS unassigned
+                SUM(status NOT IN ('resolved','closed') AND assigned_to IS NULL) AS unassigned,
+                SUM(status NOT IN ('resolved','closed') AND assigned_to = :viewer) AS mine
             FROM studio_support_tickets t WHERE {$where} GROUP BY status");
         $stmt->execute($params);
-        $result = ['by_status' => array_fill_keys(TicketService::STATUSES, 0), 'total' => 0, 'overdue' => 0, 'due_today' => 0, 'unassigned' => 0, 'open_total' => 0];
+        $result = ['by_status' => array_fill_keys(TicketService::STATUSES, 0), 'total' => 0, 'overdue' => 0, 'due_today' => 0, 'unassigned' => 0, 'open_total' => 0, 'mine' => 0];
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
             $result['by_status'][(string)$row['status']] = (int)$row['total'];
             $result['total'] += (int)$row['total'];
             $result['overdue'] += (int)$row['overdue'];
             $result['due_today'] += (int)$row['due_today'];
             $result['unassigned'] += (int)$row['unassigned'];
+            $result['mine'] += (int)$row['mine'];
             if (!in_array($row['status'], self::FINAL, true)) {
                 $result['open_total'] += (int)$row['total'];
             }
@@ -302,17 +308,18 @@ final class TicketDesk
         return strtotime($dueAt) < ($now ?? time()) ? 'late' : 'on_time';
     }
 
-    private function scopeWhere(?array $condominiumIds, ?int $userId): array
+    private function scopeWhere(?array $condominiumIds, ?int $userId, bool $withoutCondominium = false): array
     {
         if ($condominiumIds === null) {
             return ['1 = 1', []];
         }
-        $visible = [];
+        $visible = $withoutCondominium ? ['t.condominium_id IS NULL'] : [];
         $params = [];
         if ($userId !== null) {
-            $visible[] = 't.created_by = :me OR t.requester_id = :me2';
+            $visible[] = 't.created_by = :me OR t.requester_id = :me2 OR t.assigned_to = :me3';
             $params['me'] = $userId;
             $params['me2'] = $userId;
+            $params['me3'] = $userId;
         }
         if ($condominiumIds !== []) {
             $in = [];

@@ -50,7 +50,7 @@ use Source\Support\AppLogger;
  *   POST /api/v1/talk/charge-dispatches/items/{id}/status {status, provider_id?, error?}  situação do WhatsApp
  *   GET  /api/v1/talk/charge-dispatches/items/{id}/pdf PDF do boleto para anexar
  *   POST /api/v1/talk/charge-dispatches/opt-out {phone} o morador respondeu SAIR
- *   GET  /api/v1/talk/condominiums/{id}/assemblies     assembleias não encerradas, com a pauta (ADR 0826, polls.write)
+ *   GET  /api/v1/talk/condominiums/{id}/assemblies     assembleias não encerradas, com a pauta (ADR 0831, polls.write)
  *   POST /api/v1/talk/polls                            enquete do grupo ligada à assembleia; 201 nova, 200 se já existe
  *   POST /api/v1/talk/polls/{id}/votes {votes:[...]}   votos do WhatsApp como prova ({id} = id da enquete no Talk)
  * Cada rota pede um escopo do token (TalkTokens::SCOPES); sem ele = 403 insufficient_scope.
@@ -143,7 +143,7 @@ final class Talk
         }
     }
 
-    /** GET /talk/condominiums/{id}/assemblies: para ligar a enquete do grupo à assembleia (ADR 0826). */
+    /** GET /talk/condominiums/{id}/assemblies: para ligar a enquete do grupo à assembleia (ADR 0831). */
     public function pollAssemblies(array $data): void
     {
         $agent = $this->agent('polls.write');

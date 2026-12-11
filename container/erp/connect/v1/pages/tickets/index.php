@@ -70,6 +70,7 @@ $slaLabel = static function (array $ticket): array {
     <a class="erp-ticket-counter erp-ticket-counter--late<?= $filters['due'] === 'overdue' ? ' is-active' : '' ?>" href="<?= erp_url($base . $query(['due' => 'overdue', 'status' => ''])) ?>"><span>SLA vencido</span><strong><?= (int)$metrics['overdue'] ?></strong></a>
     <a class="erp-ticket-counter<?= $filters['due'] === 'today' ? ' is-active' : '' ?>" href="<?= erp_url($base . $query(['due' => 'today', 'status' => ''])) ?>"><span>Vence hoje</span><strong><?= (int)$metrics['due_today'] ?></strong></a>
     <a class="erp-ticket-counter<?= $filters['assigned'] === 'unassigned' ? ' is-active' : '' ?>" href="<?= erp_url($base . $query(['assigned' => 'unassigned'])) ?>"><span>Sem responsável</span><strong><?= (int)$metrics['unassigned'] ?></strong></a>
+    <a class="erp-ticket-counter<?= $filters['assigned'] === TicketService::MINE ? ' is-active' : '' ?>" href="<?= erp_url($base . $query(['assigned' => $filters['assigned'] === TicketService::MINE ? '' : TicketService::MINE])) ?>" title="Só os chamados com você como responsável"><span>Meus</span><strong><?= (int)($metrics['mine'] ?? 0) ?></strong></a>
 </nav>
 
 <section class="erp-card erp-card--flush erp-ticket-queue" aria-label="Fila de chamados">
@@ -94,6 +95,7 @@ $slaLabel = static function (array $ticket): array {
         <label class="erp-sr-only" for="tk-f-assigned">Responsável</label>
         <select class="erp-select" id="tk-f-assigned" name="responsavel">
             <option value="">Todos os responsáveis</option>
+            <option value="<?= TicketService::MINE ?>"<?= $filters['assigned'] === TicketService::MINE ? ' selected' : '' ?>>Meus chamados</option>
             <option value="unassigned"<?= $filters['assigned'] === 'unassigned' ? ' selected' : '' ?>>Sem responsável</option>
             <?php foreach ($agents as $agent): ?>
                 <option value="<?= (int)$agent['id'] ?>"<?= $filters['assigned'] === (string)$agent['id'] ? ' selected' : '' ?>><?= $this->e($agent['name']) ?></option>
