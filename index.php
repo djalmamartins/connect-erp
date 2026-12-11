@@ -656,6 +656,12 @@ $route->post("/entries/{id}/attachments", "EntryAttachments:store", null, \Sourc
 $route->post("/entry-attachments", "EntryAttachments:storeMany", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->get("/entries/{id}/attachments/{attachment}/download", "EntryAttachments:download", null, \Source\Support\Middleware\ApiAuthenticated::class);
 $route->delete("/entries/{id}/attachments/{attachment}", "EntryAttachments:destroy", null, \Source\Support\Middleware\ApiAuthenticated::class);
+// Recibo de prestação de serviço da despesa (ADR 0827).
+$route->get("/entries/{id}/service-receipts", "ServiceReceipts:index", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/entries/{id}/service-receipts", "ServiceReceipts:store", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/service-receipts/{id}", "ServiceReceipts:show", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->get("/service-receipts/{id}/pdf", "ServiceReceipts:pdf", null, \Source\Support\Middleware\ApiAuthenticated::class);
+$route->post("/service-receipts/{id}/cancel", "ServiceReceipts:cancel", null, \Source\Support\Middleware\ApiAuthenticated::class);
 // Ocorrência abre chamado na fila do Help Desk (ADR 0034/0051). O cadastro é /occurrences, do motor.
 $route->post("/occurrences/{id}/ticket", "Occurrences:ticket", null, \Source\Support\Middleware\ApiAuthenticated::class);
 // Dashboard e continuações do Operacional (ADR 0053): alertas, lista de espera e próxima manutenção.

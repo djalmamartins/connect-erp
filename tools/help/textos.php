@@ -140,6 +140,7 @@ return [
         'palavras' => ['recorrente', 'mensal', 'repetir'],
     ],
     'AP-022' => [
+        'secoes' => ['Recibo do prestador (sem nota fiscal)' => "Quando quem prestou o serviço não emite nota fiscal (o jardineiro, o eletricista autônomo, o pedreiro), o sistema gera o **recibo para ele assinar**, com o valor da despesa.\n\n1. Lance a despesa (com o fornecedor, se ele estiver cadastrado) e salve.\n2. Abra a despesa salva. No cartão **Recibo do prestador**, confira o nome e o CPF ou CNPJ de quem prestou o serviço (vêm do fornecedor e podem ser trocados), o serviço prestado, a data e a forma de pagamento e a cidade.\n3. Clique em {{Gerar recibo}} e depois em {{Imprimir}}. O recibo sai no papel timbrado, com o valor por extenso, a linha de assinatura e o código de verificação.\n4. Peça a assinatura do prestador e anexe a foto ou o PDF assinado em **Notas e comprovantes**, no tipo **Recibo**. É a cópia assinada que entra no livro caixa e na prestação de contas.\n\n- O valor do recibo é sempre o da despesa. Para mudar o valor, altere a despesa antes de gerar.\n- Cada despesa tem um recibo válido. Errou algum dado? Clique em **Cancelar recibo**, informe o motivo e gere outro.\n- Quem recebe o recibo pode conferir a autenticidade pelo código na página de verificação do site.\n- Pessoa física sem nota pode exigir retenção de INSS e de impostos e envio no eSocial e na EFD-Reinf. Confirme com o contador antes de pagar."],
         'titulo' => 'Contas a pagar',
         'para' => 'Despesas em aberto do condomínio, por vencimento. Use para saber o que pagar na semana e para dar baixa depois do pagamento.',
         'dicas' => ['Para dar baixa, abra a conta e informe **Pago em** e a **Conta bancária** de onde saiu o dinheiro.'],
@@ -153,6 +154,7 @@ return [
         'palavras' => ['receita', 'receber', 'taxa condominial', 'baixa'],
     ],
     'AP-024' => [
+        'secoes' => ['Recibo do prestador (sem nota fiscal)' => "Quando quem prestou o serviço não emite nota fiscal (o jardineiro, o eletricista autônomo, o pedreiro), o sistema gera o **recibo para ele assinar**, com o valor da despesa.\n\n1. Lance a despesa (com o fornecedor, se ele estiver cadastrado) e salve.\n2. Abra a despesa salva. No cartão **Recibo do prestador**, confira o nome e o CPF ou CNPJ de quem prestou o serviço (vêm do fornecedor e podem ser trocados), o serviço prestado, a data e a forma de pagamento e a cidade.\n3. Clique em {{Gerar recibo}} e depois em {{Imprimir}}. O recibo sai no papel timbrado, com o valor por extenso, a linha de assinatura e o código de verificação.\n4. Peça a assinatura do prestador e anexe a foto ou o PDF assinado em **Notas e comprovantes**, no tipo **Recibo**. É a cópia assinada que entra no livro caixa e na prestação de contas.\n\n- O valor do recibo é sempre o da despesa. Para mudar o valor, altere a despesa antes de gerar.\n- Cada despesa tem um recibo válido. Errou algum dado? Clique em **Cancelar recibo**, informe o motivo e gere outro.\n- Quem recebe o recibo pode conferir a autenticidade pelo código na página de verificação do site.\n- Pessoa física sem nota pode exigir retenção de INSS e de impostos e envio no eSocial e na EFD-Reinf. Confirme com o contador antes de pagar."],
         'titulo' => 'Lançar uma despesa',
         'para' => 'Formulário direto para lançar uma despesa do condomínio. Use quando chega uma conta para pagar, como uma nota de serviço ou a conta de água.',
         'dicas' => ['Já pagou? Preencha **Pago em** e a **Conta bancária** no mesmo formulário, e a despesa entra paga.'],
@@ -199,7 +201,8 @@ return [
     'AP-040' => [
         'titulo' => 'Emitir recibos de pagamento',
         'para' => 'Emite o recibo das contas já pagas de uma unidade, escolhidas uma a uma. Cada conta entra em um só recibo válido; se cancelar o recibo, a conta fica livre para outro.',
-        'dicas' => ['Todo recibo tem um código de verificação: quem recebeu pode conferir a autenticidade no bloco **Conferir autenticidade**.'],
+        'dicas' => ['Todo recibo tem um código de verificação: quem recebeu pode conferir a autenticidade no bloco **Conferir autenticidade**.',
+            'Este é o recibo que o condomínio dá ao **morador**. O recibo para o **prestador de serviço sem nota fiscal** assinar fica na própria despesa: abra a despesa em [[Financeiro > Contas e pagamentos > Contas a Pagar]] e use o cartão **Recibo do prestador**.'],
     ],
     'CN-002' => [
         'titulo' => 'Cadastrar centros de custo',

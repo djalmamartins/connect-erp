@@ -46,6 +46,20 @@ final class DocumentVerificationTest extends TestCase
         self::assertNull(DocumentVerification::present(['kind' => 'outro', 'status' => 'issued', 'created_at' => '2026-11-09 10:00:00']));
     }
 
+    /** ADR 0827: o recibo de prestação de serviço é conferido na mesma página, sem nome, CPF nem valor; cancelado = genérico. */
+    public function testServiceReceiptIsVerifiedWithoutPersonalData(): void
+    {
+        $pdo = self::database();
+        $service = new DocumentVerification($pdo);
+        $result = $service->check('cdef ghjk mnpq rstu', self::IP);
+        self::assertTrue($result['ok']);
+        self::assertSame(['kind' => 'Recibo de prestação de serviço', 'issued_on' => '11/12/2026', 'condominium' => 'Residencial Alpha'], $result['document']);
+        foreach (['Jardineiro', '52998224725', '529.982.247-25', '650', '65000'] as $private) {
+            self::assertStringNotContainsString($private, (string)json_encode($result, JSON_UNESCAPED_UNICODE), 'Vazou: ' . $private);
+        }
+        self::assertSame(DocumentVerification::GENERIC, $service->check('DEFG-HJKM-NPQR-STUV', self::IP)['message'], 'Recibo cancelado = mensagem genérica.');
+    }
+
     public function testCancelledMissingAndMalformedGetTheSameGenericMessage(): void
     {
         $pdo = self::database();
@@ -95,6 +109,13 @@ final class DocumentVerificationTest extends TestCase
             VALUES (1, 101, ?, ?, 123456, ?, ?, ?, ?)');
         $insert->execute(['debt_certificate', 'debts', $payload, 'ABCDEFGHJKMNPQRS', 'issued', '2026-11-09 10:15:00']);
         $insert->execute(['quittance', 'clear', $payload, 'BCDEFGHJKMNPQRST', 'cancelled', '2026-11-08 09:00:00']);
+        // ADR 0827: recibo de prestação de serviço, conferido na mesma página.
+        $pdo->exec('CREATE TABLE erp_service_receipts (id INTEGER PRIMARY KEY, condominium_id INTEGER, provider_name TEXT, provider_document TEXT,
+            amount_cents INTEGER, verification_code TEXT, status TEXT, created_at TEXT)');
+        $receipt = $pdo->prepare('INSERT INTO erp_service_receipts (condominium_id, provider_name, provider_document, amount_cents, verification_code, status, created_at)
+            VALUES (1, ?, ?, 65000, ?, ?, ?)');
+        $receipt->execute(['Zé Jardineiro', '52998224725', 'CDEFGHJKMNPQRSTU', 'issued', '2026-12-11 15:00:00']);
+        $receipt->execute(['Zé Jardineiro', '52998224725', 'DEFGHJKMNPQRSTUV', 'cancelled', '2026-12-10 15:00:00']);
         return $pdo;
     }
 }

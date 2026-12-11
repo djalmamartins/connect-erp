@@ -100,6 +100,10 @@ $this->insert('components/layout/page-head', [
         // ADR 0174: nota fiscal, comprovante e recibo do lançamento, numerados no livro caixa.
         $this->insert('components/cards/entry-attachments', ['attachments' => $entryAttachments]);
     } ?>
+    <?php if (($serviceReceipt ?? null) !== null) {
+        // ADR 0827: recibo do prestador que não emite nota fiscal, para imprimir e assinar.
+        $this->insert('components/cards/service-receipt', ['receipt' => $serviceReceipt]);
+    } ?>
     <?php if (($occurrenceTicket ?? null) !== null) {
         $this->insert('components/cards/occurrence-ticket', ['ticket' => $occurrenceTicket]);
     } ?>

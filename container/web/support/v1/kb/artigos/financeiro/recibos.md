@@ -8,7 +8,7 @@ menu: Financeiro > Contas e pagamentos > Recibos
 icone: list-outline
 situacao: funciona
 relacionados: faturas, pagamentos-bancos, contas-a-receber, contas-a-pagar
-palavras: recibos, financeiro, AP-040
+palavras: recibos, recibo do morador, recibo do prestador, financeiro, AP-040
 rascunho: nao
 ---
 
@@ -53,6 +53,8 @@ Use os filtros no alto da lista: **Unidade**.
 Depois clique em {{Ver contas pagas}}. Para voltar à lista completa, limpe os filtros.
 
 > Todo recibo tem um código de verificação: quem recebeu pode conferir a autenticidade no bloco **Conferir autenticidade**.
+
+> Este é o recibo que o condomínio dá ao **morador**. O recibo para o **prestador de serviço sem nota fiscal** assinar fica na própria despesa: abra a despesa em [[Financeiro > Contas e pagamentos > Contas a Pagar]] e use o cartão **Recibo do prestador**.
 
 > Na tela: *Escolha a unidade acima e emita o primeiro.*
 

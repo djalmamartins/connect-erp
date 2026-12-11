@@ -310,6 +310,9 @@ final class Registry extends Controller
             'canManage' => $canManage && ($id === null || $service->canWrite($user, $definition['slug'], $values)),
             'registryAttachment' => self::attachmentData($user, $definition, $values),
             'entryAttachments' => EntryAttachmentScreens::cardData($user, $definition['slug'], $id),
+            // ADR 0827: recibo para o prestador sem nota fiscal assinar, só nas despesas.
+            'serviceReceipt' => isset(EntryAttachmentScreens::SLUGS[$definition['slug']]) && ($receiptCard = ServiceReceiptScreens::cardData($user, $id)) !== null
+                ? $receiptCard + ['back' => EntryAttachmentScreens::SLUGS[$definition['slug']]] : null,
             // Teste do manual 9.9: conta paga mostra a baixa e o botão de estorno (ADR 0192) para quem grava lançamentos.
             'entrySettlement' => $id !== null && in_array($definition['slug'], ['entries', 'payables', 'receivables'], true)
                 && !empty($values['paid_on']) && ($values['status'] ?? 'active') === 'active' && Access::can('erp.entries.manage', $user)
