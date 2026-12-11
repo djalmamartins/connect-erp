@@ -1,4 +1,4 @@
-# Connect ERP 1.11.18
+# Connect ERP 1.11.19
 
 11/12/2026 (ADR 0826). Pedido do Djalma: lista de presença no menu de assembleias, para assinar na presencial e montada pela equipe na online.
 
@@ -10,4 +10,4 @@
 - **Lista de presença online** (PDF no modelo da ata): Unidade, Nome, Documento, Data, Hora, Tempo de chamada e Votação. Download da lista em PDF, Excel ou CSV.
 - API: `GET /assemblies/{id}/attendance-sheet/pdf`, `GET|POST /assemblies/{id}/online`, `GET /assemblies/{id}/online/pdf`, `POST /assemblies/{id}/online/import`, `POST /assemblies/{id}/online/check-in`, `POST /assemblies/{id}/online/{row}`, `…/{row}/vote`, `…/{row}/delete`.
 
-Migrations novas: `20261211_2140_assembly_meet_attendance` e `20261211_2245_versions_erp_1_11_18` (com down).
+Migrations novas: `20261211_2140_assembly_meet_attendance` e `20261211_2250_versions_erp_1_11_19` (com down).

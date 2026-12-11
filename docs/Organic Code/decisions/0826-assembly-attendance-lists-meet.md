@@ -1,4 +1,4 @@
-# 0826 — Lista de presença da assembleia: para assinar e online, à mão (Google Meet opcional) (ERP 1.11.18)
+# 0826 — Lista de presença da assembleia: para assinar e online, à mão (Google Meet opcional) (ERP 1.11.19)
 
 Data: 11/12/2026 · Situação: Aceito
 
