@@ -1802,7 +1802,7 @@ $html = $agreementPage('AP-088', 'pages/assemblies/assembly', $asData('attendanc
     'totals' => ['units' => 1, 'proxies' => 1, 'without_vote' => 1]]]), 'real');
 $common($html, 'AP-088', 'Listagem de presenças');
 $assert(str_contains($html, 'Ana &lt;Souza&gt;') && str_contains($html, 'Não vota') && str_contains($html, 'R$ 123,45') && str_contains($html, '/api/v1/assemblies/9/attendance-report?format=csv') && str_contains($html, '01/12/2026 19:10'), 'AP-088: presenças, vencido e CSV');
-// Lista de presença para assinar e pelo Google Meet (ADR 0825).
+// Lista de presença para assinar e pelo Google Meet (ADR 0826).
 $asMeet = ['rows' => [
     ['id' => 51, 'participant_name' => 'Celular <da Ana>', 'email' => 'ana@exemplo.com.br', 'resident_id' => 7, 'resident_name' => 'Ana Souza', 'unit_id' => 4, 'unit_label' => '101',
         'match_reason' => 'email', 'joined_at' => '2026-12-01 19:02:00', 'left_at' => '2026-12-01 20:30:00', 'duration_seconds' => 5307, 'sessions' => 2, 'votes' => 1, 'checked_in' => true],

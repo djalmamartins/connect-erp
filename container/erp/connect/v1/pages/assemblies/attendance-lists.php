@@ -1,6 +1,6 @@
 <?php
 /**
- * Lista de presença da assembleia (ADR 0825), na Assembleia Virtual e na Listagem de presenças:
+ * Lista de presença da assembleia (ADR 0826), na Assembleia Virtual e na Listagem de presenças:
  *  - Lista para assinar: PDF em papel timbrado com os dados da assembleia, Unidade, Nome e Assinatura;
  *  - Presença pelo Google Meet (virtual e híbrida, aberta ou encerrada): envia o relatório de presença do Meet em CSV,
  *    liga cada participante ao morador ou à unidade e gera a lista online no modelo da ata.

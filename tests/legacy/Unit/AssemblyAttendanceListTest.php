@@ -10,7 +10,7 @@ use Source\Services\Erp\AssemblyAttendance;
 use Source\Services\Erp\AssemblyAttendanceSheet;
 use Source\Services\Erp\MeetAttendanceFile;
 
-/** Lista de presença da assembleia (ADR 0825): para assinar e pelo relatório do Google Meet. Dados fictícios de MG. */
+/** Lista de presença da assembleia (ADR 0826): para assinar e pelo relatório do Google Meet. Dados fictícios de MG. */
 final class AssemblyAttendanceListTest extends TestCase
 {
     private const DAY = '2026-12-09';

@@ -9,7 +9,7 @@ use Dompdf\Options;
 use Source\Support\Letterhead;
 
 /**
- * Lista de presença da assembleia em papel timbrado (ADR 0825), regra pura.
+ * Lista de presença da assembleia em papel timbrado (ADR 0826), regra pura.
  *
  *  - sign (presencial): Unidade, Nome e Assinatura, para imprimir e levar à assembleia;
  *  - online (Google Meet): Unidade, Nome, Documento, Data, Hora, Tempo de chamada e Votação, no modelo que a Connect já

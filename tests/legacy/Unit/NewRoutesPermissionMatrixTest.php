@@ -27,7 +27,7 @@ final class NewRoutesPermissionMatrixTest extends TestCase
         'Agreements' => ["'erp.access'", "'erp.agreements.view'", "'erp.agreements.manage'"],
         // ADR 0162: busca e vínculo de pessoas.
         'People' => ["'erp.access'", "'erp.units.view'", "'erp.residents.manage'"],
-        // ADR 0825: lista de presença para assinar e pelo Google Meet.
+        // ADR 0826: lista de presença para assinar e pelo Google Meet.
         'AssemblyAttendance' => ["'erp.access'", "'erp.assemblies.view'", "'erp.assemblies.manage'"],
     ];
 

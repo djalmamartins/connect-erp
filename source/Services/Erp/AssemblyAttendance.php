@@ -13,7 +13,7 @@ use Source\Services\CondominiumScope;
 use Source\Support\Audit;
 
 /**
- * Lista de presença da assembleia (ADR 0825), sobre a assembleia do ADR 0088:
+ * Lista de presença da assembleia (ADR 0826), sobre a assembleia do ADR 0088:
  *  - lista para assinar (presencial e híbrida): uma linha por proprietário e inquilino de cada unidade, com espaço para
  *    a assinatura e os dados da assembleia no alto;
  *  - presença pelo Google Meet (virtual e híbrida): o relatório de presença do Meet é enviado em CSV, cada participante

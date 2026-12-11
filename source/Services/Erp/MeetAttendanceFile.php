@@ -7,7 +7,7 @@ namespace Source\Services\Erp;
 use InvalidArgumentException;
 
 /**
- * Relatório de presença do Google Meet (ADR 0825), regra pura.
+ * Relatório de presença do Google Meet (ADR 0826), regra pura.
  *
  * O Meet manda ao organizador uma planilha com quem entrou (Workspace Business Standard ou superior, ou Google One
  * Premium). A equipe baixa em CSV e envia aqui. Os títulos mudam com o idioma e com a versão do relatório, então a

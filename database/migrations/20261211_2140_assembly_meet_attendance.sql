@@ -1,4 +1,4 @@
--- ADR 0825: presença da assembleia online pelo relatório do Google Meet. A equipe envia o arquivo que o Meet manda
+-- ADR 0826: presença da assembleia online pelo relatório do Google Meet. A equipe envia o arquivo que o Meet manda
 -- ao organizador (planilha baixada em CSV); cada participante vira uma linha, ligada ao morador e à unidade pelo
 -- e-mail ou pelo nome, com a correção à mão. Fica gravado para a lista de presença da ata (Unidade, Nome, Documento,
 -- Data, Hora, Tempo de chamada, Votação). Enviar de novo troca as linhas da assembleia (auditado).

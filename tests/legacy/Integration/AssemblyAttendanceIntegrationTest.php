@@ -14,7 +14,7 @@ use Source\Services\Erp\AssemblyAttendance;
 use Source\Services\Erp\Registry\RegistryNotFound;
 use Source\Services\Erp\Registry\RegistryService;
 
-/** Lista de presença (ADR 0825): para assinar, relatório do Google Meet ligado aos moradores, correção à mão e presença. */
+/** Lista de presença (ADR 0826): para assinar, relatório do Google Meet ligado aos moradores, correção à mão e presença. */
 final class AssemblyAttendanceIntegrationTest extends TestCase
 {
     private int $alpha;

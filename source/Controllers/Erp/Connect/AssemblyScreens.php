@@ -19,7 +19,7 @@ use Source\Support\Erp\CondominiumContext;
  *    convocar, abrir, registrar presença, encerrar e cancelar;
  *  - AP-017 Votação: a assembleia aberta, cada item com abrir e apurar a votação e o voto por unidade presente;
  *  - AP-088 Listagem de presenças e AP-092 Parecer (resultados e ata), com CSV pela API;
- *  - lista de presença para assinar e pelo relatório do Google Meet (ADR 0825), na assembleia e na AP-088.
+ *  - lista de presença para assinar e pelo relatório do Google Meet (ADR 0826), na assembleia e na AP-088.
  * Ver exige erp.assemblies.view; mudar, erp.assemblies.manage (convocar também erp.announcements.manage), e a
  * API confere de novo. O valor vencido da unidade só aparece com erp.agreements.view (ADR 0094). Sem banco ou
  * sem permissão, assemblyReady false = a tela segue com a demonstração.
@@ -90,7 +90,7 @@ final class AssemblyScreens
                     } elseif ($kind === 'results') {
                         $data['assemblyReport'] = $service->resultsReport($user, $selected);
                     }
-                    // Lista de presença pelo Google Meet (ADR 0825), na assembleia e na Listagem de presenças.
+                    // Lista de presença pelo Google Meet (ADR 0826), na assembleia e na Listagem de presenças.
                     if (in_array($kind, ['manage', 'attendance'], true) && in_array($detail['mode'], ['virtual', 'hibrida'], true)
                         && in_array($detail['status'], ['open', 'closed'], true)) {
                         try {

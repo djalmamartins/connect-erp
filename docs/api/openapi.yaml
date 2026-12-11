@@ -9319,7 +9319,7 @@ paths:
   /assemblies/{id}/attendance-sheet/pdf:
     get:
       operationId: assemblyAttendanceSheetPdf
-      summary: Lista de presença para assinar, em papel timbrado (erp.assemblies.view, ADR 0825)
+      summary: Lista de presença para assinar, em papel timbrado (erp.assemblies.view, ADR 0826)
       description: Unidades por bloco, uma linha por proprietário e inquilino ativos (ou uma em branco), Nome e Assinatura, com os dados da assembleia no alto. Não sai para assembleia cancelada.
       security: [{ session: [] }]
       parameters:
@@ -9333,7 +9333,7 @@ paths:
   /assemblies/{id}/meet:
     get:
       operationId: assemblyMeetAttendance
-      summary: Participantes do Google Meet ligados aos moradores e unidades (erp.assemblies.view, ADR 0825)
+      summary: Participantes do Google Meet ligados aos moradores e unidades (erp.assemblies.view, ADR 0826)
       security: [{ session: [] }]
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
@@ -9347,7 +9347,7 @@ paths:
         '429': { description: Mais de 30 downloads na última hora }
     post:
       operationId: assemblyMeetImport
-      summary: Envia o relatório de presença do Meet em CSV e troca o anterior (erp.assemblies.manage, ADR 0825)
+      summary: Envia o relatório de presença do Meet em CSV e troca o anterior (erp.assemblies.manage, ADR 0826)
       description: Só assembleia virtual ou híbrida, aberta ou encerrada. Colunas achadas pelo título, em português ou inglês. Quem entrou mais de uma vez vira uma linha com o tempo somado. Ligação automática pelo e-mail e depois pelo nome; o resto fica para a equipe.
       security: [{ session: [] }]
       parameters:
@@ -9367,7 +9367,7 @@ paths:
   /assemblies/{id}/meet/pdf:
     get:
       operationId: assemblyMeetAttendancePdf
-      summary: Lista de presença online no modelo da ata (Unidade, Nome, Documento, Data, Hora, Tempo de chamada, Votação), em papel timbrado (erp.assemblies.view, ADR 0825)
+      summary: Lista de presença online no modelo da ata (Unidade, Nome, Documento, Data, Hora, Tempo de chamada, Votação), em papel timbrado (erp.assemblies.view, ADR 0826)
       security: [{ session: [] }]
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
@@ -9380,7 +9380,7 @@ paths:
   /assemblies/{id}/meet/check-in:
     post:
       operationId: assemblyMeetCheckIn
-      summary: Registra a presença da assembleia aberta para as unidades ligadas no Meet que ainda não têm (erp.assemblies.manage, ADR 0825)
+      summary: Registra a presença da assembleia aberta para as unidades ligadas no Meet que ainda não têm (erp.assemblies.manage, ADR 0826)
       security: [{ session: [] }]
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
@@ -9393,7 +9393,7 @@ paths:
   /assemblies/{id}/meet/{row}:
     post:
       operationId: assemblyMeetLink
-      summary: Liga o participante do Meet a um morador (a unidade vem dele) ou só a uma unidade; vazio desliga (erp.assemblies.manage, ADR 0825)
+      summary: Liga o participante do Meet a um morador (a unidade vem dele) ou só a uma unidade; vazio desliga (erp.assemblies.manage, ADR 0826)
       security: [{ session: [] }]
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }

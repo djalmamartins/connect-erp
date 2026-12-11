@@ -18,7 +18,7 @@ use Source\Support\Access;
 use Source\Support\Audit;
 
 /**
- * Lista de presença da assembleia (ADR 0825):
+ * Lista de presença da assembleia (ADR 0826):
  *  GET  /api/v1/assemblies/{id}/attendance-sheet/pdf      lista para assinar, em papel timbrado
  *  GET  /api/v1/assemblies/{id}/meet[?format=csv|pdf|xlsx] participantes do Google Meet ligados às unidades
  *  GET  /api/v1/assemblies/{id}/meet/pdf                  lista de presença online no modelo da ata

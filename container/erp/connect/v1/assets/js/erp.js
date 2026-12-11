@@ -2718,7 +2718,7 @@
       var choice = $('[name="choice"]:checked', vote);
       post(vote.getAttribute('data-api'), { unit_id: parseInt($('[name="unit_id"]', vote).value, 10), choice: choice ? choice.value : null }, 'Voto registrado.', $('[type="submit"]', vote), vote);
     });
-    /* Lista de presença pelo Google Meet (ADR 0825): o CSV vai como texto; cada participante é ligado ao morador ou à unidade. */
+    /* Lista de presença pelo Google Meet (ADR 0826): o CSV vai como texto; cada participante é ligado ao morador ou à unidade. */
     var meet = $('[data-assembly-meet-import]', root);
     if (meet) meet.addEventListener('submit', function (event) {
       event.preventDefault();
