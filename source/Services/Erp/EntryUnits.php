@@ -93,6 +93,10 @@ final class EntryUnits
     public function create(User $user, string $slug, array $input): array
     {
         $extra = self::extraIds($input['extra_unit_ids'] ?? null, $input['unit_id'] ?? null);
+        // ADR 0825: na janela "Selecionar unidades" a pessoa marca todas de uma vez; sem a principal, a primeira marcada vira ela.
+        if ((int)(filter_var($input['unit_id'] ?? null, FILTER_VALIDATE_INT) ?: 0) < 1 && $extra !== []) {
+            $input['unit_id'] = (string)array_shift($extra);
+        }
         $mode = is_string($input['unit_amount_mode'] ?? null) && isset(self::MODES[$input['unit_amount_mode']]) ? $input['unit_amount_mode'] : 'each';
         $errors = [];
         if ((int)(filter_var($input['unit_id'] ?? null, FILTER_VALIDATE_INT) ?: 0) < 1) {
@@ -143,6 +147,38 @@ final class EntryUnits
             throw $error;
         }
         return $saved;
+    }
+
+    /**
+     * Linhas da janela "Selecionar unidades" (ADR 0825): unidade, bloco e, para quem vê moradores, o proprietário e o
+     * inquilino atuais. Recebe as unidades que o formulário já mostra (escopo do usuário conferido antes).
+     *
+     * @param list<array{id:int, condominium_id:int, label:string}> $units
+     * @return list<array{id:int, condominium_id:int, label:string, block:string, owner:string, tenant:string}>
+     */
+    public function pickerRows(array $units, bool $withNames): array
+    {
+        $ids = array_values(array_unique(array_map(static fn (array $u): int => (int)$u['id'], $units)));
+        if ($ids === []) {
+            return [];
+        }
+        $in = implode(',', $ids);
+        $blocks = $this->pdo->query("SELECT id, COALESCE(block, '') AS block FROM erp_units WHERE id IN ({$in})")->fetchAll(PDO::FETCH_KEY_PAIR);
+        $names = [];
+        if ($withNames) {
+            $rows = $this->pdo->query("SELECT unit_id, relationship, name FROM erp_residents WHERE unit_id IN ({$in})
+                AND relationship IN ('owner','tenant') AND status = 'active' AND deleted_at IS NULL
+                AND (ends_on IS NULL OR ends_on >= CURDATE()) ORDER BY id")->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($rows as $row) {
+                $names[(int)$row['unit_id']][(string)$row['relationship']][] = trim((string)$row['name']);
+            }
+        }
+        return array_map(static fn (array $u): array => [
+            'id' => (int)$u['id'], 'condominium_id' => (int)$u['condominium_id'], 'label' => (string)$u['label'],
+            'block' => (string)($blocks[(int)$u['id']] ?? ''),
+            'owner' => implode(' / ', $names[(int)$u['id']]['owner'] ?? []),
+            'tenant' => implode(' / ', $names[(int)$u['id']]['tenant'] ?? []),
+        ], $units);
     }
 
     /** Valor em centavos pela mesma regra do campo de dinheiro; null = inválido (o cadastro mostra o erro). */

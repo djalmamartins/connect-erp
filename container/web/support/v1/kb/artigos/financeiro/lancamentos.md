@@ -61,7 +61,7 @@ recorte: main form:not([method=get])
 - **Pago em**: Vazio enquanto estiver em aberto.
 - **Conta bancária**: só é obrigatória quando o lançamento está pago (com **Pago em** preenchido). Para lançar uma conta em aberto, deixe as duas em branco.
 - **Fornecedor**.
-- **Unidade**: Unidade que deve a receita (faturas preenchem sozinhas).
+- **Unidades**: clique no campo ou na casinha e escolha uma, várias ou todas na janela **Selecionar unidades**. Com várias, sai um lançamento para cada unidade.
 - **Nº do documento**: Nota fiscal, recibo ou boleto.
 - **Observações**.
 - **Situação** (obrigatório): Opções: Válido e Cancelado.
@@ -70,10 +70,12 @@ recorte: main form:not([method=get])
 
 Quando a mesma conta vale para mais de uma unidade (ex.: controle do portão para as unidades 01 e 303), faça um cadastro só:
 
-1. Escolha a primeira unidade no campo **Unidade**.
-2. Em **Lançar também para outras unidades**, marque as demais. A lista mostra só as unidades do condomínio escolhido.
-3. Escolha como fica o valor: **Valor para cada unidade** (cada uma recebe o valor informado) ou **Dividir o valor entre as unidades** (o valor informado é o total; os centavos que sobram ficam com as primeiras).
-4. Clique em {{Salvar}}. Sai um lançamento para cada unidade, com os mesmos dados, e cada um pode ser alterado depois sozinho.
+1. Escolha o **Condomínio** primeiro: a janela mostra só as unidades dele.
+2. Clique no campo **Unidades** ou no botão da casinha ao lado. Abre a janela **Selecionar unidades**, com a unidade, o bloco e o proprietário (e o inquilino, quando houver).
+3. Marque **Selecionar todas** ou só as unidades que quiser. A busca acha por unidade, bloco ou nome; com a busca preenchida, **Selecionar todas** marca só as encontradas.
+4. Clique em {{Confirmar}}. O campo mostra as unidades escolhidas e quantas são. {{Cancelar}} (ou Esc) fecha sem mudar nada.
+5. Com duas ou mais unidades aparece **Forma de divisão**: **Valor para cada unidade** (cada uma recebe o valor informado) ou **Dividir o valor entre as unidades** (o valor informado é o total; os centavos que sobram ficam com as primeiras).
+6. Clique em {{Salvar}}. Sai um lançamento para cada unidade, com os mesmos dados, e cada um pode ser alterado depois sozinho.
 
 > Se alguma unidade não puder receber o lançamento (de outro condomínio, inativa ou mês fechado), nada é gravado e o erro diz qual unidade conferir.
 

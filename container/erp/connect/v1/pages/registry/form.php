@@ -21,7 +21,7 @@ $this->insert('components/layout/page-head', [
     // ADR 0152: diz quais campos e o porquê, sem obrigar a procurar o destaque no formulário.
     $fieldErrors = array_diff_key($errors, ['_form' => 1]); ?>
     <div class="erp-alert erp-alert--danger" role="alert"><?= $icon('alert') ?><div><strong><?= $this->e($errors['_form'] ?? 'Não foi possível salvar. Revise os campos abaixo.') ?></strong>
-        <?php if ($fieldErrors !== []): ?><ul class="erp-alert__list"><?php foreach ($fieldErrors as $errorField => $errorText): ?><li><a href="#f-<?= $this->e((string)$errorField) ?>"><?= $this->e((string)($definition['fields'][$errorField]['label'] ?? (['status' => 'Situação', 'extra_unit_ids' => 'Outras unidades'][$errorField] ?? $errorField))) ?></a>: <?= $this->e((string)$errorText) ?></li><?php endforeach; ?></ul><?php endif; ?>
+        <?php if ($fieldErrors !== []): ?><ul class="erp-alert__list"><?php foreach ($fieldErrors as $errorField => $errorText): ?><li><a href="#f-<?= $this->e((string)$errorField) ?>"><?= $this->e((string)($definition['fields'][$errorField]['label'] ?? (['status' => 'Situação', 'extra_unit_ids' => 'Unidades'][$errorField] ?? $errorField))) ?></a>: <?= $this->e((string)$errorText) ?></li><?php endforeach; ?></ul><?php endif; ?>
     </div></div>
 <?php endif; ?>
 <?php if ($definition['scope'] !== 'none' && $condominiums === [] && $isNew): ?>
@@ -37,6 +37,12 @@ $this->insert('components/layout/page-head', [
         <div class="erp-card__head"><div><h2 id="reg-form-title">Dados <?= $definition['gender'] === 'a' ? 'da' : 'do' ?> <?= $this->e($definition['entity']) ?></h2></div></div>
         <div class="erp-form__grid">
             <?php foreach ($definition['fields'] as $name => $field) {
+                if ($name === 'unit_id' && ($entryUnits ?? false) === true) {
+                    // ADR 0825: no lançamento novo a unidade sai da janela "Selecionar unidades" (uma, várias ou todas).
+                    $this->insert('components/forms/entry-units', ['field' => $field, 'rows' => $entryUnitRows ?? [], 'values' => $values,
+                        'error' => $errors['unit_id'] ?? null, 'extraError' => $errors['extra_unit_ids'] ?? null]);
+                    continue;
+                }
                 $this->insert('components/forms/registry-field', [
                     'field' => $field, 'value' => $values[$name] ?? null, 'error' => $errors[$name] ?? null,
                     'condominiums' => $condominiums, 'units' => $units ?? [], 'refOptions' => ($refs ?? [])[$name] ?? [], 'readonly' => $readonly,
@@ -45,9 +51,6 @@ $this->insert('components/layout/page-head', [
             } ?>
             <?php if ($definition['slug'] === 'tariffs' && !$readonly) {
                 $this->insert('components/forms/gas-kg-converter');   // ADR 0787: preço do GLP por kg → valor por m³
-            } ?>
-            <?php if (($entryUnits ?? false) === true) {
-                $this->insert('components/forms/entry-units', ['units' => $units ?? [], 'values' => $values, 'error' => $errors['extra_unit_ids'] ?? null]);
             } ?>
             <?php if (($entryFiles ?? null) !== null) {
                 // ADR 0749: conta ou nota fiscal e comprovante já no lançamento novo.
