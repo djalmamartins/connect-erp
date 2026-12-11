@@ -32,4 +32,4 @@ escolheu a **A**.
 - Tela de entrada com a foto de pôr do sol sobre a cidade que o Djalma mandou (`images/fundo-login.jpg`, JPG
   progressivo de 1672×941). A sombra deixou de ser verde: escurece em azul-noite só atrás do texto da esquerda e um
   pouco embaixo, para o céu e as luzes da cidade aparecerem. Texto com sombra leve para ler sobre o céu claro.
-- Licença da foto: fornecida pelo Djalma; conferir o direito de uso (checklist legal) se ela vier de banco de imagens.
+- Licença da foto: o Djalma confirmou em 11/12 que a foto é dele ou que tem direito de uso (checklist legal).
