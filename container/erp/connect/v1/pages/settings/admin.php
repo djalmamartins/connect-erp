@@ -95,7 +95,7 @@ $this->insert('components/layout/page-head', [
         <?php if ($canManageAdmin && $staffRoles !== []): ?>
             <details class="erp-card"<?= $rows === [] ? ' open' : '' ?>>
                 <summary class="erp-card__head"><div><h2 id="ad-new-title">Nova conta da equipe</h2><p>Cria a conta, o papel e os condomínios. A pessoa recebe um e-mail para criar a própria senha (o link vale 72 horas). Com o celular marcado como WhatsApp, dá para mandar o link também pelo WhatsApp na ficha.</p></div></summary>
-                <form class="erp-form" data-access-form data-api="<?= $this->e($api('/erp-users')) ?>" data-done="Conta criada e e-mail de senha enviado. Se não chegar, abra a ficha e use Enviar link de senha." aria-labelledby="ad-new-title" novalidate>
+                <form class="erp-form" data-access-form data-api="<?= $this->e($api('/erp-users')) ?>" data-done="Conta criada e e-mail de senha enviado. Se não chegar, abra a ficha e use Enviar boas-vindas." aria-labelledby="ad-new-title" novalidate>
                     <div class="erp-form__grid">
                         <div class="erp-field erp-col-6"><label for="ad-new-first">Nome</label><input class="erp-input" id="ad-new-first" name="first_name" maxlength="100" required autocomplete="off"></div>
                         <div class="erp-field erp-col-6"><label for="ad-new-last">Sobrenome</label><input class="erp-input" id="ad-new-last" name="last_name" maxlength="100" required autocomplete="off"></div>
@@ -139,6 +139,12 @@ $this->insert('components/layout/page-head', [
                     <a class="erp-btn erp-btn--ghost erp-btn--sm" href="<?= $this->e($route) ?>">Fechar</a>
                 </div>
                 <?php if (!$editStaff): ?><p class="erp-field__hint">Papel igual ou acima do seu, protegido ou a sua própria conta: só consulta. A sua própria foto e senha ficam em <a href="<?= $this->e(erp_url('/seguranca')) ?>">Meu perfil</a>.</p><?php endif; ?>
+                <?php // ADR 0819: boas-vindas também para quem não se edita (ex.: outro Administrador global), só o link de criar a senha. ?>
+                <?php if (!$editStaff && $canManageAdmin && !empty($staff['welcome'])): ?><div class="erp-form__actions">
+                    <button type="button" class="erp-btn" data-access-post data-api="<?= $this->e($api('/erp-users/' . $sid . '/password-link')) ?>" data-body="{}"
+                        data-confirm="Enviar as boas-vindas para <?= $this->e($staffName) ?>? Chega o e-mail com o link para criar ou trocar a senha, que vale 72 horas." data-done="Boas-vindas enviadas. O e-mail chega em poucos minutos."><?= $icon('mail', 'erp-icon--sm') ?>Enviar boas-vindas</button>
+                    <button type="button" class="erp-btn" data-whatsapp-post data-api="<?= $this->e($api('/erp-users/' . $sid . '/password-link/whatsapp')) ?>"<?= !empty($staff['phone_cell_whatsapp']) ? '' : ' disabled title="Celular sem a marca É WhatsApp."' ?>><?= $icon('chat', 'erp-icon--sm') ?>Boas-vindas pelo WhatsApp</button>
+                </div><?php endif; ?>
 
                 <div class="erp-tabs erp-staff-tabs" role="tablist" aria-label="Ficha de <?= $this->e($staffName) ?>" data-staff-tabs>
                     <button type="button" role="tab" id="ad-tab-dados" aria-controls="ad-panel-dados" aria-selected="true">Dados</button>
@@ -224,7 +230,7 @@ $this->insert('components/layout/page-head', [
                 <p class="erp-field__hint">Link para criar ou trocar a senha (vale 72 horas), 2FA e bloqueio da conta inteira.</p>
                 <div class="erp-form__actions">
                     <button type="button" class="erp-btn" data-access-post data-api="<?= $this->e($api('/erp-users/' . $sid . '/password-link')) ?>" data-body="{}"
-                        data-confirm="Mandar para <?= $this->e($staffName) ?> o e-mail com o link para criar ou trocar a senha?" data-done="Link de senha enviado."><?= $icon('lock', 'erp-icon--sm') ?>Enviar link de senha</button>
+                        data-confirm="Enviar as boas-vindas para <?= $this->e($staffName) ?>? Chega o e-mail com o link para criar ou trocar a senha, que vale 72 horas." data-done="Boas-vindas enviadas."><?= $icon('mail', 'erp-icon--sm') ?>Enviar boas-vindas</button>
                     <?php // ADR 0710: o mesmo link de senha (72 horas) pelo WhatsApp, com o celular marcado como WhatsApp. ?>
                     <button type="button" class="erp-btn" data-whatsapp-post data-api="<?= $this->e($api('/erp-users/' . $sid . '/password-link/whatsapp')) ?>"<?= !empty($staff['phone_cell_whatsapp']) ? '' : ' disabled title="Cadastre o celular e marque É WhatsApp nos dados acima."' ?>><?= $icon('chat', 'erp-icon--sm') ?>Enviar pelo WhatsApp</button>
                     <?php if (!empty($staff['two_factor'])): ?><button type="button" class="erp-btn" data-access-post data-api="<?= $this->e($api('/erp-users/' . $sid . '/two-factor/reset')) ?>" data-body="{}"
@@ -263,7 +269,7 @@ $this->insert('components/layout/page-head', [
             <?php else: ?>
                 <div class="erp-table-wrap" role="region" aria-labelledby="ad-users-title" tabindex="0"><table class="erp-table">
                     <thead><tr><th scope="col">Usuário</th><th scope="col">E-mail</th><th scope="col">Papel</th><th scope="col">Condomínios</th><th scope="col" class="is-num">Ações</th></tr></thead>
-                    <tbody><?php foreach ($rows as $u): $can = $canManageAdmin && $u['manageable']; ?><tr<?= $staff !== null && (int)$staff['id'] === (int)$u['id'] ? ' aria-current="true"' : '' ?>>
+                    <tbody><?php foreach ($rows as $u): $can = $canManageAdmin && $u['manageable']; $welcome = $canManageAdmin && !empty($u['welcome']); ?><tr<?= $staff !== null && (int)$staff['id'] === (int)$u['id'] ? ' aria-current="true"' : '' ?>>
                         <td><?= $this->e($u['name']) ?></td>
                         <td><?= $this->e((string)$u['email']) ?></td>
                         <td><?= $u['role_name'] !== null ? $this->e((string)$u['role_name']) : '<span class="erp-muted">Sem papel</span>' ?></td>
@@ -271,9 +277,9 @@ $this->insert('components/layout/page-head', [
                             data-confirm="Tirar o acesso de <?= $this->e($u['name']) ?> a <?= $this->e($c['name']) ?>?" data-confirm-undo="sim" data-confirm-undo-text="Dá para dar o acesso de novo nesta tela." data-confirm-tone="danger" data-done="Acesso retirado." aria-label="Tirar o acesso a <?= $this->e($c['name']) ?>">×</button><?php endif; ?></span><?php endforeach; ?></div></td>
                         <td class="is-num"><div class="erp-table__actions">
                             <?php // Pedido de 29/11/2026: reenviar as boas-vindas (o e-mail de criar a senha, 72 horas) e chamar no WhatsApp direto da lista. ?>
-                            <?php if ($can): ?><button type="button" class="erp-btn erp-btn--sm" data-access-post data-api="<?= $this->e($api('/erp-users/' . (int)$u['id'] . '/password-link')) ?>" data-body="{}"
+                            <?php if ($welcome): ?><button type="button" class="erp-btn erp-btn--sm" data-access-post data-api="<?= $this->e($api('/erp-users/' . (int)$u['id'] . '/password-link')) ?>" data-body="{}"
                                 data-confirm="Reenviar as boas-vindas para <?= $this->e($u['name']) ?>? Chega o e-mail com o link para criar ou trocar a senha, que vale 72 horas." data-done="Boas-vindas reenviadas. O e-mail chega em poucos minutos."><?= $icon('mail', 'erp-icon--sm') ?>Reenviar boas-vindas</button><?php endif; ?>
-                            <?php if ($can && !empty($u['whatsapp'])): ?><a class="erp-btn erp-btn--sm" href="<?= $this->e((string)$u['whatsapp']) ?>" target="_blank" rel="noopener noreferrer" title="Chamar no WhatsApp" aria-label="Chamar <?= $this->e($u['name']) ?> no WhatsApp"><?= $icon('chat', 'erp-icon--sm') ?></a><?php endif; ?>
+                            <?php if ($welcome && !empty($u['whatsapp'])): ?><a class="erp-btn erp-btn--sm" href="<?= $this->e((string)$u['whatsapp']) ?>" target="_blank" rel="noopener noreferrer" title="Chamar no WhatsApp" aria-label="Chamar <?= $this->e($u['name']) ?> no WhatsApp"><?= $icon('chat', 'erp-icon--sm') ?></a><?php endif; ?>
                             <a class="erp-btn erp-btn--sm" href="<?= $this->e($route . '?usuario=' . (int)$u['id'] . '#ficha') ?>"><?= $can ? 'Abrir ficha' : 'Ver' ?></a>
                         </div></td>
                     </tr><?php endforeach; ?></tbody>

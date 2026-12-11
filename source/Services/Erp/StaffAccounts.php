@@ -301,6 +301,7 @@ final class StaffAccounts
             'role' => $role['slug'], 'role_name' => $this->roleName($role['slug']),
             // Quem acessa todos os condomínios (Admin global) vê os dados de quem não pode editar, sem editar (ADR 0818).
             'show_personal' => $this->scope->hasGlobalAccess($admin),
+            'welcome' => ErpAccess::canWelcome($this->roleOf((int)$admin->id), $role, $userId === (int)$admin->id, $this->scope->hasGlobalAccess($admin)),
             'manageable' => ErpAccess::canManage($this->roleOf((int)$admin->id), $role, $userId === (int)$admin->id),
             'condominiums' => array_map('intval', $condos->fetchAll(PDO::FETCH_COLUMN)),
             'access' => $this->accessRows($userId, $role['slug']),
@@ -489,7 +490,7 @@ final class StaffAccounts
     /** Manda de novo o link para a pessoa criar ou trocar a senha. */
     public function passwordLink(User $admin, int $userId): array
     {
-        $this->assertManageable($admin, $userId);
+        $this->assertWelcome($admin, $userId);
         $stmt = $this->pdo->prepare('SELECT u.email, u.first_name, u.last_name, r.name FROM users u LEFT JOIN access_user_roles ur ON ur.user_id = u.id
             LEFT JOIN access_roles r ON r.id = ur.role_id WHERE u.id = :u');
         $stmt->execute(['u' => $userId]);
@@ -511,7 +512,7 @@ final class StaffAccounts
      */
     public function whatsappLink(User $admin, int $userId): array
     {
-        $this->assertManageable($admin, $userId);
+        $this->assertWelcome($admin, $userId);
         if (!$this->hasWhatsapp()) {
             throw new DomainException('Atualize o banco (migration 20261129_1600) para marcar o celular como WhatsApp.');
         }
@@ -711,6 +712,14 @@ final class StaffAccounts
             }
         }
         throw new CondominiumAccessDenied(0);
+    }
+
+    private function assertWelcome(User $admin, int $userId): void
+    {
+        $this->assertVisible($admin, $userId);
+        if (!ErpAccess::canWelcome($this->roleOf((int)$admin->id), $this->roleOf($userId), $userId === (int)$admin->id, $this->scope->hasGlobalAccess($admin))) {
+            throw new RegistryForbidden();
+        }
     }
 
     private function assertManageable(User $admin, int $userId): void
