@@ -8,7 +8,7 @@ menu: Comunicação > Canais > Assembleia Virtual
 icone: people-outline
 situacao: funciona
 relacionados: votacao, listagem-de-presencas, parecer
-palavras: assembleia virtual, assembleia, AGO, AGE, edital, pauta, presença, procuração, ata, AP-018, urgência, emergência, segunda chamada, editar, edital retificado, lista de presença, assinatura, Google Meet, Meet, online, tempo de chamada
+palavras: assembleia virtual, assembleia, AGO, AGE, edital, pauta, presença, procuração, ata, AP-018, urgência, emergência, segunda chamada, editar, edital retificado, lista de presença, assinatura, Google Meet, Meet, online, tempo de chamada, enquete, WhatsApp, grupo, Connect Talk
 rascunho: nao
 ---
 
@@ -75,6 +75,15 @@ Abra a assembleia e clique em {{Editar a assembleia}}. O formulário vem preench
 - **Rascunho:** mude o que precisar. Nada é publicado. Se você tinha ajustado o texto do edital à mão, confira o texto depois.
 - **Convocada:** só o **título** muda sem novo edital. Mudar a data, o horário, o local, o formato, o tipo, a urgência ou a pauta pede uma **nova convocação de todos**: o sistema cancela o edital anterior e publica um **edital retificado**, que diz o que mudou. A data precisa respeitar de novo o prazo do condomínio, contado de hoje.
 - **Aberta, encerrada ou cancelada:** não muda. A assembleia segue a pauta do edital; para tratar outro assunto, convoque outra.
+
+## Enquetes do WhatsApp (prova)
+
+Quando a equipe cria uma enquete num grupo do WhatsApp pelo **Connect Talk** (menu Grupos, botão Enquete) e liga a enquete a esta assembleia, ela aparece aqui no card **Enquetes do WhatsApp**, também na tela [Parecer](artigo:parecer).
+
+- O card mostra a pergunta, o grupo, quem criou, o item da pauta (se escolhido) e o placar com o último voto de cada pessoa.
+- Em **Histórico dos votos** fica cada voto e cada troca de voto, com a hora, o nome no WhatsApp, o telefone, a unidade (quando o telefone está no cadastro do condomínio) e um código de conferência.
+- É um **registro de prova**: não entra na apuração oficial da assembleia, porque o WhatsApp não confirma a unidade de quem votou, a presença nem a procuração. A votação oficial continua em [Votação](artigo:votacao).
+- Nada do histórico pode ser apagado ou editado no ERP.
 
 ## O que diz a lei
 
