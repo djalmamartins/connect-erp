@@ -2098,13 +2098,23 @@ $assert(str_contains($srHtml, 'Recibo nº 9') && str_contains($srHtml, 'href="' 
 $srHtml = $srForm(['active' => $srIssued, 'can_issue' => false, 'canManage' => false] + $srBase);
 $assert(str_contains($srHtml, 'Imprimir') && !str_contains($srHtml, '/cancelar"') && !str_contains($srHtml, 'name="provider_name"'), 'AP-022: recibo do prestador só leitura sem erp.entries.manage (ADR 0827)');
 
-// Várias unidades num lançamento (ADR 0313): só ao criar, com as unidades do escopo e o modo do valor.
+// Várias unidades num lançamento (ADR 0313), pela janela "Selecionar unidades" (ADR 0833): só ao criar, com as unidades do escopo,
+// bloco e proprietário/inquilino, o resumo no campo, os campos escondidos e a forma de divisão.
+$entryUnitRows = [['id' => 5, 'condominium_id' => 1, 'label' => '01', 'block' => 'A', 'owner' => 'Maria <Dona>', 'tenant' => ''],
+    ['id' => 6, 'condominium_id' => 1, 'label' => '<303>', 'block' => '', 'owner' => '', 'tenant' => 'João']];
 $entryUnitsForm = static fn (bool $entryUnits, array $values = [], array $errors = []): string => $render('pages/registry/form', $layoutData->invoke($panel, $user, 'AP-023', ['title' => 'Nova', 'definition' => Source\Services\Erp\Registry\Definitions::get('receivables'), 'recordId' => null,
     'values' => $values + ['condominium_id' => 1], 'errors' => $errors, 'history' => [], 'condominiums' => [['id' => 1, 'name' => 'Residencial Aurora']], 'units' => [['id' => 5, 'condominium_id' => 1, 'label' => '01'], ['id' => 6, 'condominium_id' => 1, 'label' => '<303>']],
-    'refs' => [], 'canManage' => true, 'registryAttachment' => null, 'occurrenceTicket' => null, 'recordAction' => null, 'entryUnits' => $entryUnits], 'Nova'));
+    'refs' => [], 'canManage' => true, 'registryAttachment' => null, 'occurrenceTicket' => null, 'recordAction' => null, 'entryUnits' => $entryUnits, 'entryUnitRows' => $entryUnits ? $entryUnitRows : []], 'Nova'));
 $html = $entryUnitsForm(true, ['unit_id' => '5', 'extra_unit_ids' => ['6'], 'unit_amount_mode' => 'split'], ['extra_unit_ids' => 'Unidade <303>: inválida']);
-$assert(str_contains($html, 'data-entry-units') && str_contains($html, 'name="extra_unit_ids[]" value="6" checked') && str_contains($html, '&lt;303&gt;') && str_contains($html, 'value="split" checked')
-    && str_contains($html, 'href="#f-extra_unit_ids">Outras unidades</a>'), 'AP-023: outras unidades marcadas, escapadas, com o modo do valor e o erro no resumo');
+$assert(str_contains($html, 'data-entry-units') && str_contains($html, 'id="entry-units-dialog"') && str_contains($html, 'value="6" data-label="&lt;303&gt;" data-entry-unit checked')
+    && str_contains($html, 'name="extra_unit_ids[]" value="6"') && str_contains($html, 'name="unit_id" value="5"') && str_contains($html, '01, &lt;303&gt;')
+    && str_contains($html, 'Maria &lt;Dona&gt;') && str_contains($html, 'Inquilino: João') && str_contains($html, 'value="split" selected')
+    && str_contains($html, 'Unidade &lt;303&gt;: inválida') && str_contains($html, 'href="#f-extra_unit_ids">Unidades</a>') && substr_count($html, 'name="unit_id"') === 1,
+    'AP-023: janela Selecionar unidades com as marcadas, escapadas, resumo, campos escondidos, forma de divisão e o erro no resumo');
+$html = $entryUnitsForm(true);
+$assert(str_contains($html, 'Nenhuma unidade') && str_contains($html, 'data-entry-units-mode hidden') && !str_contains($html, 'name="extra_unit_ids[]"'),
+    'AP-023: sem unidade escolhida, campo vazio e sem forma de divisão');
+$assert(str_contains($entryUnitsForm(false), '<select class="erp-select" id="f-unit_id" name="unit_id"'), 'AP-023: ao editar, o campo Unidade continua o de sempre');
 $assert(!str_contains($entryUnitsForm(false), 'data-entry-units'), 'AP-023: sem a opção ao editar ou sem permissão');
 
 // Inquilino e proprietário na ficha da unidade (ADR 0311): busca, nova pessoa, faturas e datas.

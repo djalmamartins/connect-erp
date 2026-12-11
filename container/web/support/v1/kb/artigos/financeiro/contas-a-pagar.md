@@ -8,7 +8,7 @@ menu: Financeiro > Contas e pagamentos > Contas a Pagar
 icone: list-outline
 situacao: funciona
 relacionados: lancar-despesa, pagamentos-pendentes, contas-a-receber, pagamentos-bancos
-palavras: recibo do prestador, recibo sem nota fiscal, prestador de serviço, autônomo, contas a pagar, financeiro, AP-022, despesa, pagar, vencimento, baixa, competência, erro ao salvar, anexar conta, comprovante de pagamento, boleto, nota fiscal, Copasa
+palavras: recibo do prestador, recibo sem nota fiscal, prestador de serviço, autônomo, contas a pagar, selecionar unidades, várias unidades, dividir valor, todas as unidades, financeiro, AP-022, despesa, pagar, vencimento, baixa, competência, erro ao salvar, anexar conta, comprovante de pagamento, boleto, nota fiscal, Copasa
 rascunho: nao
 ---
 
@@ -61,12 +61,11 @@ recorte: main form:not([method=get])
 - **Pago em**: Preencha para dar baixa.
 - **Conta bancária**: só é obrigatória ao dar baixa (com **Pago em** preenchido). Para registrar a conta a pagar, deixe as duas em branco.
 - **Fornecedor**.
-- **Unidade**: Unidade que deve a receita (faturas preenchem sozinhas).
+- **Unidades**: clique no campo ou na casinha e escolha uma, várias ou todas na janela **Selecionar unidades**. Com várias, sai um lançamento para cada unidade.
 - **Nº do documento**: Nota fiscal, recibo ou boleto.
 - **Observações**.
 - **Situação** (obrigatório): Opções: Válido e Cancelado.
-- **Tipo do documento**: Conta ou fatura, Nota fiscal, Recibo ou Outro documento.
-- **Documento (boleto, conta ou nota fiscal)**: PDF ou foto, até 20 MB. Ex.: a conta da Copasa de novembro.
+- **Documento**: boleto, conta ou nota fiscal, em PDF ou foto, até 20 MB. Ex.: a conta da Copasa de novembro. Ao lado do nome, escolha o tipo: Conta ou fatura, Nota fiscal, Recibo ou Outro documento.
 - **Comprovante de pagamento**: PDF ou foto do comprovante do banco (Pix, TED ou boleto pago), até 20 MB.
 
 ## Conta e comprovante na prestação de contas
@@ -78,8 +77,8 @@ rota: /financeiro/contas-a-pagar/novo
 condominio: residencial-jardim-das-acacias
 legenda: Conta e comprovante na nova conta a pagar
 recorte: #f-entry-files
-1: #f-entry-files [name="attach_doc_kind"] | Tipo do documento
-2: #f-entry-files label[for="f-attach_doc"] | Documento: boleto, conta ou nota fiscal
+1: #f-entry-files label[for="f-attach_doc"] | Documento: boleto, conta ou nota fiscal
+2: #f-entry-files [name="attach_doc_kind"] | Tipo do documento
 3: #f-entry-files label[for="f-attach_proof"] | Comprovante de pagamento
 ```
 
@@ -106,10 +105,24 @@ Quando quem prestou o serviço não emite nota fiscal (o jardineiro, o eletricis
 
 Quando a mesma conta vale para mais de uma unidade (ex.: controle do portão para as unidades 01 e 303), faça um cadastro só:
 
-1. Escolha a primeira unidade no campo **Unidade**.
-2. Em **Lançar também para outras unidades**, marque as demais. A lista mostra só as unidades do condomínio escolhido.
-3. Escolha como fica o valor: **Valor para cada unidade** (cada uma recebe o valor informado) ou **Dividir o valor entre as unidades** (o valor informado é o total; os centavos que sobram ficam com as primeiras).
-4. Clique em {{Salvar}}. Sai um lançamento para cada unidade, com os mesmos dados, e cada um pode ser alterado depois sozinho.
+1. Escolha o **Condomínio** primeiro: a janela mostra só as unidades dele.
+2. Clique no campo **Unidades** ou no botão da casinha ao lado. Abre a janela **Selecionar unidades**, com a unidade, o bloco e o proprietário (e o inquilino, quando houver).
+3. Marque **Selecionar todas** ou só as unidades que quiser. A busca acha por unidade, bloco ou nome; com a busca preenchida, **Selecionar todas** marca só as encontradas.
+4. Clique em {{Confirmar}}. O campo mostra as unidades escolhidas e quantas são. {{Cancelar}} (ou Esc) fecha sem mudar nada.
+5. Com duas ou mais unidades aparece **Forma de divisão**: **Valor para cada unidade** (cada uma recebe o valor informado) ou **Dividir o valor entre as unidades** (o valor informado é o total; os centavos que sobram ficam com as primeiras).
+6. Clique em {{Salvar}}. Sai um lançamento para cada unidade, com os mesmos dados, e cada um pode ser alterado depois sozinho.
+
+```tela contas-a-pagar-selecionar-unidades
+rota: /financeiro/contas-a-pagar/novo
+condominio: residencial-jardim-das-acacias
+legenda: Janela Selecionar unidades
+antes: clicar .erp-unit-picker__button
+recorte: #entry-units-dialog
+1: #entry-units-dialog .erp-units-dialog__all | Selecionar todas (ou só as encontradas pela busca)
+2: #entry-units-dialog [data-entry-units-search] | Busca por unidade, bloco ou nome
+3: #entry-units-dialog [data-entry-units-confirm] | Botão {{Confirmar}}
+```
+
 
 > Se alguma unidade não puder receber o lançamento (de outro condomínio, inativa ou mês fechado), nada é gravado e o erro diz qual unidade conferir.
 
