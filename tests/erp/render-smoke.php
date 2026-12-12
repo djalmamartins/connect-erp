@@ -854,7 +854,8 @@ foreach ($catalog['groups'] as $g) if ($g['prefix'] !== '') $registered[$erpPref
 $registered['/studio/seguranca/2fa'] = true; // registrada também no host do ERP (index.php)
 // Alternador de ambiente (ADR 0034): /ambiente/{environment} vale em qualquer host, sem o prefixo do ERP (index.php).
 foreach (Source\Services\Environments::keys() as $environment) $registered['/ambiente/' . $environment] = true;
-foreach (array_keys($hrefs) as $h) if (!str_starts_with($h, '/container/')) $assert(isset($registered[$h]), "link sem rota: $h");
+// A ajuda da página passa pela troca com ?ir= (ADR 0834): a rota é o caminho, sem a consulta.
+foreach (array_keys($hrefs) as $h) if (!str_starts_with($h, '/container/')) $assert(isset($registered[explode('?', $h, 2)[0]]), "link sem rota: $h");
 
 // Estados
 foreach ([[403, false], [404, true]] as [$code, $nav]) {
