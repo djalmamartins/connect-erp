@@ -130,7 +130,7 @@ O Meu Dia mostra sozinho o que cada pessoa tem de fazer no mês, conforme o seu 
 
 | Papel | O que é dele |
 | --- | --- |
-| Financeiro | Salário no 5º dia útil (aparece 3 dias úteis antes), FGTS e INSS até o dia 20, adiantamento (se o condomínio tiver), prestação de contas do 1º ao 5º dia útil, boletos do mês seguinte a partir do dia 28, conferir as baixas no dia seguinte ao vencimento, cobrança das unidades com 5, 15, 30, 45 e 60 dias de atraso |
+| Financeiro | Salário no 5º dia útil (aparece 3 dias úteis antes), FGTS e INSS até o dia 20, adiantamento (se o condomínio tiver), prestação de contas do 1º ao 5º dia útil, boletos do mês seguinte a partir do dia 28, conferir as baixas no dia seguinte ao vencimento, cobrança das unidades com 5, 15, 30, 45 e 60 dias de atraso, [férias dos funcionários](artigo:ferias-dos-funcionarios) a avisar e a marcar (45 dias antes) |
 | Operador | Leitura de água e gás a partir do dia 28, reservas e entregas do dia, visitantes |
 | Atendente | Convites de moradores que não foram aceitos |
 | Gerente | Seguro e contrato a vencer, mandato do síndico a vencer, e acompanha tudo do financeiro |

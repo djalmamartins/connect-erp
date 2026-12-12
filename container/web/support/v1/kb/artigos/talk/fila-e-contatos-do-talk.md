@@ -7,7 +7,7 @@ rota:
 menu: Connect Talk > Fila
 icone: people-outline
 situacao: guia
-relacionados: atender-conversas-no-talk, o-que-e-o-connect-talk
+relacionados: atender-conversas-no-talk
 palavras: fila, espera, tempo de espera, setor, contatos, identificado, bloquear, etiqueta
 rascunho: nao
 ---

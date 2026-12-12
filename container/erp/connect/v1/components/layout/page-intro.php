@@ -30,11 +30,11 @@ try {
 $introRenderer = new \Source\Services\Help\ArticleRenderer(
     static function (string $slug): ?string {
         $file = glob(\Source\Services\Help\KnowledgeBase::defaultRoot() . '/artigos/*/' . basename($slug) . '.md')[0] ?? null;
-        return $file === null ? null : \Source\Services\Environments::url('site', '/suporte/' . basename(dirname($file)) . '/' . basename($file, '.md'));
+        return $file === null ? null : \Source\Services\Help\HelpAccess::link('/suporte/' . basename(dirname($file)) . '/' . basename($file, '.md'));
     }
 );
 $introCode = (string)$currentPageId;
-$introHelp = \Source\Services\Environments::url('site', '/suporte/tela/' . rawurlencode($introCode));
+$introHelp = \Source\Services\Help\HelpAccess::link('/suporte/tela/' . rawurlencode($introCode));
 $introItems = array_slice($introGuide['por_tras'], 0, 3);
 ?>
 <div class="erp-page-intro" data-erp-intro="<?= $this->e($introCode) ?>">

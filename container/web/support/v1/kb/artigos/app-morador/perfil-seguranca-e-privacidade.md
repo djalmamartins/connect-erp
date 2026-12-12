@@ -1,13 +1,13 @@
 ---
 codigo:
-titulo: Perfil, verificação em duas etapas e privacidade
+titulo: Perfil, foto, privacidade e sair
 resumo: O que o morador faz no Perfil do app: trocar a foto, rever as dicas, ligar a verificação em duas etapas, escolher se recebe novidades, pedir cópia ou exclusão dos dados, trocar de unidade e sair.
 categoria: app-morador
 rota:
 menu: App do morador > Perfil
 icone: person-circle-outline
 situacao: guia
-relacionados: entrar-no-app-do-morador, primeiro-acesso-no-app-do-morador
+relacionados: entrar-no-app-do-morador, verificacao-em-duas-etapas-no-app, trocar-de-unidade-no-app
 palavras: perfil, foto, sair, trocar unidade, duas etapas, 2FA, autenticador, privacidade, LGPD, meus dados, excluir dados, novidades
 rascunho: nao
 ---
@@ -29,7 +29,11 @@ Toque na foto para tirar outra, escolher da galeria ou remover.
 
 ## Verificação em duas etapas
 
-É opcional para o morador. Ligada, além da senha o app pede um código de 6 números que muda a cada 30 segundos, gerado por um app autenticador (Google Authenticator, Microsoft Authenticator e outros). Guarde os **códigos de recuperação** que aparecem ao ligar: eles servem se você trocar de celular.
+Opcional: um código do app autenticador além da senha. O passo a passo está em [Verificação em duas etapas no app](artigo:verificacao-em-duas-etapas-no-app).
+
+## Trocar de unidade
+
+Para quem tem mais de uma unidade: veja [Trocar de unidade no app](artigo:trocar-de-unidade-no-app).
 
 ## Privacidade e meus dados
 

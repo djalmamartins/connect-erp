@@ -6,6 +6,7 @@ use Source\Core\Connect;
 use Source\Core\Controller;
 use Source\Models\Support\SupportArticle;
 use Source\Models\Support\SupportCategory;
+use Source\Services\Help\HelpAccess;
 use Source\Services\Help\KnowledgeBase;
 use Source\Support\Upload;
 
@@ -19,15 +20,20 @@ class Support extends Controller
     public function home(): void
     {
         $categories = $this->categories();
+        $visible = $this->visibleIds($categories);
         $counts = [];
         foreach (Connect::getInstance()->query("SELECT category_id, COUNT(*) total FROM support_articles WHERE status = 'published' AND published_at <= NOW() GROUP BY category_id")->fetchAll() ?: [] as $row) {
-            $counts[(int)$row->category_id] = (int)$row->total;
+            if (in_array((int)$row->category_id, $visible, true)) {
+                $counts[(int)$row->category_id] = (int)$row->total;
+            }
         }
         echo $this->view->render("pages/home", [
             "head" => $this->seo->render("Central de Ajuda - " . CONF_SITE_NAME, "Tutoriais com as telas do sistema, passo a passo, e atendimento da Connect.", url("/suporte"), theme("/assets/images/share.jpg")),
             "categories" => $categories,
             "counts" => $counts,
-            "popular" => (new SupportArticle())->findPublished()->order("views DESC, helpful_yes DESC, id")->limit(6)->fetch(true) ?: [],
+            "popular" => $visible ? ((new SupportArticle())->findPublished("category_id IN (" . implode(',', $visible) . ")")->order("views DESC, helpful_yes DESC, id")->limit(6)->fetch(true) ?: []) : [],
+            "staff" => HelpAccess::staff(),
+            "restricted" => isset($_GET["restrito"]) && !HelpAccess::staff(),
             "formToken" => $this->widgetToken(),
             "sent" => isset($_GET["enviado"]) ? preg_replace('/[^A-Z0-9]/', '', strtoupper((string)$_GET["enviado"])) : null,
             "showcase" => is_file(dirname(__DIR__, 4) . KnowledgeBase::shotUrl('dashboard')) ? url(KnowledgeBase::shotUrl('dashboard')) : null,
@@ -92,7 +98,39 @@ class Support extends Controller
             redirect('/suporte');
             return;
         }
+        if (!HelpAccess::canSee((string)$article['folder'])) {
+            redirect('/suporte?restrito=1');
+            return;
+        }
         redirect('/suporte/' . $article['folder'] . '/' . $article['slug']);
+    }
+
+    /**
+     * GET /suporte/entrar/{código} (ADR 0834): quem abre a ajuda pelo ERP chega aqui pela troca de ambiente. O código
+     * de uso único (60 s, emitido para "support") liga só o passe da ajuda neste host, sem login no site, e leva ao
+     * caminho pedido em ?ir= (sempre dentro de /suporte).
+     */
+    public function enter(array $data): void
+    {
+        header('Cache-Control: no-store, private');
+        header('Referrer-Policy: no-referrer');
+        header('X-Robots-Tag: noindex, nofollow');
+        $next = \Source\Services\Environments::safePath('support', isset($_GET['ir']) ? (string)$_GET['ir'] : null) ?? '/suporte';
+        if (request_limit('support_staff_enter', 30, 60)) {
+            redirect($next);
+            return;
+        }
+        $userId = null;
+        try {
+            $userId = (new \Source\Services\Environments())->consume(strtolower((string)($data['token'] ?? '')), 'support');
+        } catch (\Throwable $error) {
+            \Source\Support\AppLogger::exception($error, 'authentication', ['event_type' => 'support_staff_enter_failed']);
+        }
+        $user = $userId !== null ? (new \Source\Models\User())->findById($userId) : null;
+        if ($user !== null && HelpAccess::grant($user)) {
+            \Source\Support\AppLogger::log('info', 'Equipe abriu a Central de Ajuda pelo ERP', ['event_type' => 'support_staff_enter', 'users_id' => (int)$user->id, 'status' => 'resolved'], 'authentication');
+        }
+        redirect($next);
     }
 
     public function search(): void
@@ -100,7 +138,8 @@ class Support extends Controller
         $search = mb_substr(trim(strip_tags((string)($_GET["q"] ?? ""))), 0, 120);
         $articles = [];
         $terms = array_slice(array_values(array_filter(preg_split('/\s+/u', $search) ?: [], static fn ($t) => mb_strlen($t) >= 2)), 0, 6);
-        if ($terms) {
+        $visible = $this->visibleIds($this->categories());
+        if ($terms && $visible) {
             // Cada palavra precisa aparecer no título, no resumo ou no texto; título vem primeiro.
             $where = [];
             $params = [];
@@ -110,7 +149,7 @@ class Support extends Controller
                 $params["t{$i}"] = $params["s{$i}"] = $params["c{$i}"] = $like;
             }
             $params['rank'] = '%' . addcslashes($terms[0], '%_\\') . '%';
-            $statement = Connect::getInstance()->prepare("SELECT * FROM support_articles WHERE status = 'published' AND published_at <= NOW() AND " . implode(' AND ', $where) . " ORDER BY (title LIKE :rank) DESC, views DESC, title LIMIT 40");
+            $statement = Connect::getInstance()->prepare("SELECT * FROM support_articles WHERE status = 'published' AND published_at <= NOW() AND category_id IN (" . implode(',', $visible) . ") AND " . implode(' AND ', $where) . " ORDER BY (title LIKE :rank) DESC, views DESC, title LIMIT 40");
             $statement->execute($params);
             $articles = $statement->fetchAll(\PDO::FETCH_CLASS, SupportArticle::class) ?: [];
         }
@@ -276,6 +315,10 @@ class Support extends Controller
     {
         $section = str_slug($data["section"] ?? $data["category"] ?? "");
         $category = (new SupportCategory())->findByUri($section);
+        if ($category && $category->status === "active" && !HelpAccess::canSee((string)$category->uri)) {
+            redirect("/suporte?restrito=1");
+            return;
+        }
         if (!$category || $category->status !== "active") {
             \Source\Support\AppLogger::log('warning', 'Categoria pública de suporte não localizada', [
                 'event_type' => 'support_category_not_found',
@@ -294,9 +337,11 @@ class Support extends Controller
         $category = (new SupportCategory())->findByUri($section);
         $article = (new SupportArticle())->findByUri(str_slug($data["article"] ?? ""), true);
         if (!$category || !$article || (int)$article->category_id !== (int)$category->id) { redirect("/suporte"); return; }
+        if (!HelpAccess::canSee((string)$category->uri)) { redirect("/suporte?restrito=1"); return; }
         (new \Source\Services\Help\ArticleFeedback())->countView((int)$article->id);
         $meta = self::articleMeta($article);
-        $related = $meta['related'];
+        // Relacionado de uma área só da equipe não aparece para quem está de fora (ADR 0834).
+        $related = array_values(array_filter($meta['related'], static fn (array $r): bool => HelpAccess::canSee((string)(explode('/', trim((string)$r['url'], '/'))[1] ?? ''))));
         if (!$related) {
             foreach ((new SupportArticle())->findPublished("category_id=:category AND id!=:id", "category={$category->id}&id={$article->id}")->order("views DESC,title")->limit(4)->fetch(true) ?: [] as $item) {
                 $related[] = ['title' => $item->title, 'url' => '/suporte/' . $category->uri . '/' . $item->uri];
@@ -355,8 +400,16 @@ class Support extends Controller
         }
     }
 
+    /** Categorias ativas que a pessoa pode ver (ADR 0834): de fora, só as abertas ao público. */
     private function categories(): array
     {
-        return (new SupportCategory())->find("status=:status", "status=active")->order("position,title")->fetch(true) ?: [];
+        $all = (new SupportCategory())->find("status=:status", "status=active")->order("position,title")->fetch(true) ?: [];
+        return array_values(array_filter($all, static fn ($category): bool => HelpAccess::canSee((string)$category->uri)));
+    }
+
+    /** @return list<int> */
+    private function visibleIds(array $categories): array
+    {
+        return array_map(static fn ($category): int => (int)$category->id, $categories);
     }
 }

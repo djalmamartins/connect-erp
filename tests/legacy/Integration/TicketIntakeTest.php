@@ -280,7 +280,8 @@ final class TicketIntakeTest extends TestCase
         self::assertCount(1, $found, 'Só publicado, já no ar e de categoria ativa.');
         self::assertSame('Como emitir a segunda via do boleto', $found[0]['title']);
         self::assertSame('Cobrança', $found[0]['category']);
-        self::assertStringEndsWith('www.connect.lab/suporte/cobranca/segunda-via-boleto', $found[0]['url']);
+        // ADR 0834: do ERP o link passa pela troca de ambiente, que leva o passe da ajuda da equipe para a Central.
+        self::assertStringEndsWith('/ambiente/support?ir=' . rawurlencode('/suporte/cobranca/segunda-via-boleto'), $found[0]['url']);
         self::assertSame([], $service->search('portão garagem', 5, true));
         self::assertSame([], $service->search('a', 5, true), 'Palavra curta não busca.');
         self::assertCount(0, $service->search('boleto portão', 5, false), 'Sem $any, todas as palavras precisam estar no artigo.');

@@ -193,7 +193,22 @@ final class EnvironmentsTest extends TestCase
         self::assertSame(['host' => 'www.connect.lab', 'path' => '/suporte'], Environments::target('support', 'erp.connect.lab'));
         self::assertSame(['host' => 'www.connect.lab', 'path' => '/suporte'], Environments::target('support', 'studio.connect.lab'));
         self::assertSame(['host' => 'localhost', 'path' => '/suporte'], Environments::target('support', 'localhost'));
-        self::assertStringEndsWith('://www.connect.lab/suporte', Environments::href('support', 'erp.connect.lab'), 'Link direto: a Central é pública, sem a troca com código.');
+        // ADR 0834: do ERP a Central passa pela troca com código, que leva o passe da ajuda da equipe.
+        self::assertStringEndsWith('/ambiente/support', Environments::href('support', 'erp.connect.lab'));
+        self::assertStringEndsWith('/suporte', Environments::href('support', 'localhost'));
+        self::assertSame('/suporte/tela/AP-004', Environments::safePath('support', '/suporte/tela/AP-004'));
+        self::assertNull(Environments::safePath('support', '/erp/dashboard'), 'O destino da ajuda fica dentro de /suporte.');
+        self::assertStringContainsString('/ambiente/support?ir=' . rawurlencode('/suporte/financeiro/lancamentos'), Environments::link('support', '/suporte/financeiro/lancamentos', 'erp.connect.lab'));
+    }
+
+    public function testHelpCenterPublicAreasAreOnlyResidentAppsGatehouseTimeClockAndSite(): void
+    {
+        foreach (['app-morador', 'app-morador-web', 'app-portaria', 'app-ponto', 'site-e-atendimento'] as $category) {
+            self::assertTrue(\Source\Services\Help\HelpAccess::isPublicCategory($category), $category);
+        }
+        foreach (['financeiro', 'relatorios', 'primeiros-passos', 'talk', 'studio', 'app-sac', 'sac-por-dentro', 'app-leituras', 'app-meu-dia', 'email', 'categoria-nova'] as $category) {
+            self::assertFalse(\Source\Services\Help\HelpAccess::isPublicCategory($category), $category);
+        }
     }
 
     public function testTicketNormalizationRules(): void

@@ -96,6 +96,9 @@ Outras opções do bloco (ADR 0714):
 - `host: app` (ou `studio`): abre a rota no host próprio do ambiente (`app.connect.lab`), que o navegador resolve
   para o mesmo servidor dos prints. Serve para o convite do morador (`/!/convite#<token>`).
 - `cookies: sim`: mostra o aviso de cookies do site (nos outros prints ele fica escondido).
+- `sessao: morador` (ADR 0834): entra no app do morador web (`/app/login`) com a conta fictícia do demo-seed
+  (`morador@connect.demo`, a mesma senha de `HELP_PASSWORD`), aceita os termos e pula as dicas na primeira vez.
+  Use com rota `/!/app/...` nos artigos da categoria `app-morador-web`.
 - `altura: janela`: o print fica na altura da janela mesmo com marcação mais embaixo (telas do Studio e do SAC
   que mudam de layout quando o print aumenta).
 - `HELP_IONICONS_DIR`: pasta `dist/` do pacote `ionicons@7.1.0` (`npm pack`), para os ícones do Studio e do SAC
@@ -150,3 +153,13 @@ para o artigo. O mesmo texto vira a seção `## O que acontece por trás` do art
 - O guia geral para quem está chegando é `primeiros-passos/como-o-sistema-funciona.md`.
 - Cada categoria tem (ou terá, por etapa) o resumo "Como funciona esta área" em
   `container/web/support/v1/kb/areas/<categoria>.md`, mostrado no topo da página da categoria em `/suporte`.
+
+## Quem vê cada parte (ADR 0834)
+
+Abertos a qualquer pessoa: `app-morador`, `app-morador-web`, `app-portaria`, `app-ponto` e `site-e-atendimento`
+(lista em `Source\Services\Help\HelpAccess::PUBLIC_SYSTEMS`, pelos sistemas de `Systems::LIST`). Todo o resto (ERP,
+SAC, Studio, Talk, Leituras, Meu Dia, E-mail e qualquer categoria nova que não entre em `Systems`) só aparece para
+quem está logado no ERP (`erp.access`). Categoria nova de um sistema aberto precisa entrar em `Systems::LIST`, senão
+fica só para a equipe. Link para a Central de dentro do ERP, do Studio ou do SAC: `HelpAccess::link('/suporte/...')`,
+nunca `Environments::url('site', ...)`: em outro host ele passa pela troca de ambiente (`/ambiente/support`) e liga o
+passe da ajuda em `/suporte/entrar/{código}`, sem login no site.

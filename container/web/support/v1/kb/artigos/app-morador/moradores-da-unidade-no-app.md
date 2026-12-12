@@ -7,7 +7,7 @@ rota:
 menu: App do morador > Unidade > Moradores
 icone: people-outline
 situacao: guia
-relacionados: resolva-facil-e-unidade, visitantes-encomendas-veiculos-e-pets
+relacionados: resolva-facil-e-unidade, autorizar-entrada-no-app, veiculos-no-app, pets-no-app
 palavras: moradores, inquilino, proprietário, cadastrar morador, bloquear inquilino, família, aluguel
 rascunho: nao
 ---

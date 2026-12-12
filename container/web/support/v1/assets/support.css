@@ -335,3 +335,8 @@ figure[data-align] figcaption{margin-top:8px;font-size:.875em;color:#64748b}
 .hc-track__msgs li.mine{background:var(--hc-canvas)}
 .hc-track__msgs small{color:var(--hc-muted)}.hc-track__msgs p{margin:8px 0 0;overflow-wrap:anywhere}
 @media (max-width:640px){.hc-track__facts{grid-template-columns:1fr}.hc-track__facts dd{margin-bottom:6px}}
+
+/* Aviso de acesso da Central (ADR 0834): tutoriais da equipe só para quem entra pelo ERP. */
+.hc-access-note { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 20px; padding: 12px 16px; border: 1px solid var(--hc-line); border-radius: 12px; background: #fff; color: var(--hc-green); font-size: 14px; line-height: 1.5; }
+.hc-access-note .hc-icon { flex: none; width: 18px; height: 18px; margin-top: 2px; color: var(--hc-brand); }
+.hc-access-note.is-warning { border-color: #e7cf86; background: #fdf8e8; }

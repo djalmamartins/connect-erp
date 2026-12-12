@@ -1,5 +1,6 @@
 [
-  {"chave": "app-morador", "titulo": "App do morador", "descricao": "Boletos, prestação de contas, reservas, chamados, encomendas e comunicados do seu condomínio, no celular e no computador.", "icone": "home-outline"},
+  {"chave": "app-morador", "titulo": "App do morador", "descricao": "O aplicativo no celular: boletos e Pix, reservas, chamados, ocorrências, encomendas, visitantes, veículos, pets e comunicados, um tutorial por item do menu.", "icone": "phone-portrait-outline"},
+  {"chave": "app-morador-web", "titulo": "App do morador web", "descricao": "O mesmo app no navegador do computador, com as telas da web: boletos e Pix, CND, reservas, chamados, unidade e perfil.", "icone": "desktop-outline"},
   {"chave": "app-portaria", "titulo": "App da portaria", "descricao": "Para o porteiro: entrar no turno, liberar visitantes, receber encomendas, livro da portaria e ocorrências.", "icone": "shield-checkmark-outline"},
   {"chave": "app-ponto", "titulo": "App de ponto", "descricao": "Bater o ponto no local de trabalho, ver o mês e os comprovantes e pedir ajuste.", "icone": "finger-print-outline"},
   {"chave": "app-leituras", "titulo": "App de leituras", "descricao": "Leituras de água, gás e energia com a foto do relógio, mesmo sem internet.", "icone": "speedometer-outline"},

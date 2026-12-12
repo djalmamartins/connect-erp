@@ -7,7 +7,7 @@ rota:
 menu: Site > Atendimento > Acompanhar protocolo
 icone: search-outline
 situacao: guia
-relacionados: abrir-um-chamado-pelo-site, abrir-chamado-ou-ocorrencia-no-app
+relacionados: abrir-um-chamado-pelo-site, abrir-um-chamado-pelo-app
 palavras: protocolo, acompanhar, consultar chamado, andamento, resposta, SAC, OCO, status
 rascunho: nao
 ---

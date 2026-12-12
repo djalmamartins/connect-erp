@@ -187,6 +187,26 @@ if (args.includes('--inventario')) {
   process.exit(0);
 }
 
+// Entrada no app do morador web (ADR 0834): mesma senha da conta da equipe (HELP_PASSWORD), conta do demo-seed.
+async function residentLogin(target, site) {
+  await target.goto(`${site}/app/login`, { waitUntil: 'networkidle' });
+  if (!/\/login\/?$/.test(new URL(target.url()).pathname)) return;
+  await target.fill('input[name=email]', process.env.HELP_MORADOR_USER || 'morador@connect.demo');
+  await target.fill('input[name=password]', process.env.HELP_MORADOR_PASSWORD || process.env.HELP_PASSWORD);
+  await target.waitForTimeout(1700);
+  await target.click('button[type=submit]');
+  await target.waitForURL((url) => !/\/login\/?$/.test(new URL(url).pathname), { timeout: 30000 }).catch(() => {});
+  if (/\/login\/?$/.test(new URL(target.url()).pathname)) throw new Error('Não entrou no app do morador web: confira HELP_MORADOR_USER e a senha.');
+  // Base de demonstração nova: aceita os termos e pula as dicas do primeiro acesso uma vez (ficam gravados).
+  if (/\/termos\/?$/.test(new URL(target.url()).pathname)) {
+    await target.check('input[name=terms]');
+    await Promise.all([target.waitForNavigation({ waitUntil: 'networkidle' }).catch(() => {}), target.click('button:has-text("Aceitar e continuar")')]);
+  }
+  if (/\/boas-vindas\/?$/.test(new URL(target.url()).pathname) && await target.locator('button:has-text("Pular as dicas")').count()) {
+    await Promise.all([target.waitForNavigation({ waitUntil: 'networkidle' }).catch(() => {}), target.click('button:has-text("Pular as dicas")')]);
+  }
+}
+
 const missing = [];
 // Prints sem resposta do servidor: o prints.sh religa o servidor e tira só esses de novo (HELP_RETRY_FILE).
 const refused = [];
@@ -194,7 +214,9 @@ let written = 0;
 for (const screen of screens) {
   const file = join(out, `${screen.id}.jpg`);
   // "sessao: nenhuma" tira o print sem login (tela de entrada, recuperar senha, verificação pública).
-  const anonymous = (screen.options?.sessao || '') === 'nenhuma';
+  // "sessao: morador" (ADR 0834) entra no app do morador web com a conta fictícia do demo-seed (morador@connect.demo).
+  const resident = (screen.options?.sessao || '') === 'morador';
+  const anonymous = (screen.options?.sessao || '') === 'nenhuma' || resident;
   // "tamanho: celular": a tela do site como no celular (390 × 844), sem login; sai na moldura de celular do artigo.
   const phone = anonymous && screen.options?.tamanho === 'celular';
   const view = phone ? { width: 390, height: 844 } : { width: 1440, height: 900 };
@@ -207,6 +229,7 @@ for (const screen of screens) {
     const context = screen.options?.condominio ? `/${screen.options.condominio}` : (anonymous ? '' : '/todos');
     const site = screen.options?.host ? `${baseUrl.protocol}//${screen.options.host}.connect.lab${baseUrl.port ? ':' + baseUrl.port : ''}` : base.replace(/\/erp$/, '');
     const url = screen.route.startsWith('/!') ? site + screen.route.slice(2) : base + context + screen.route;
+    if (resident) await residentLogin(page, site);
     await page.goto(url, { waitUntil: 'networkidle' });
     // Rodapés internos (ficha da spec) não interessam ao usuário final.
     // Banner de cookies do site some dos prints, salvo no artigo que fala dele ("cookies: sim").

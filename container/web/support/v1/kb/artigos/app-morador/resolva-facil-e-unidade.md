@@ -1,13 +1,13 @@
 ---
 codigo:
 titulo: Resolva fácil e Unidade: onde fica cada serviço
-resumo: O mapa do app do morador: o que tem no Resolva fácil (boletos, reservas, chamados, ocorrências, documentos, prestação de contas, assembleias, comunicados e CND) e na Unidade (moradores, visitantes, veículos, pets, encomendas e chamados).
+resumo: O mapa do app do morador no celular: o que tem no Resolva fácil, na Unidade e no Perfil, com o link do tutorial de cada item do menu.
 categoria: app-morador
 rota:
 menu: App do morador > Resolva fácil
 icone: list-outline
 situacao: guia
-relacionados: inicio-do-app-do-morador, boletos-no-app-do-morador, reservar-uma-area-comum, abrir-chamado-ou-ocorrencia-no-app
+relacionados: inicio-do-app-do-morador, boletos-no-app-do-morador, reservar-uma-area-comum, abrir-um-chamado-pelo-app
 palavras: menu, serviços, resolva fácil, unidade, onde fica
 rascunho: nao
 ---
@@ -29,9 +29,12 @@ legenda: Resolva fácil
 
 - [Boletos](artigo:boletos-no-app-do-morador)
 - [Reservas](artigo:reservar-uma-area-comum)
-- [Chamado e Ocorrência](artigo:abrir-chamado-ou-ocorrencia-no-app)
-- [Documentos, comunicados e assembleias](artigo:comunicados-documentos-e-assembleias)
+- [Chamado](artigo:abrir-um-chamado-pelo-app)
+- [Ocorrência](artigo:registrar-uma-ocorrencia-pelo-app)
+- [Documentos](artigo:documentos-no-app)
 - [Prestação de contas](artigo:prestacao-de-contas-no-app)
+- [Assembleia digital](artigo:assembleia-digital-no-app)
+- [Comunicados](artigo:comunicados-no-app)
 - [CND](artigo:pedir-a-cnd-pelo-app)
 
 ## Unidade
@@ -46,6 +49,17 @@ legenda: Unidade
 4: text=Consultar chamados | Seus chamados e ocorrências
 ```
 
-- [Moradores da unidade](artigo:moradores-da-unidade-no-app)
-- [Visitantes, encomendas, veículos e pets](artigo:visitantes-encomendas-veiculos-e-pets)
-- [Consultar chamados](artigo:abrir-chamado-ou-ocorrencia-no-app)
+- [Trocar de unidade](artigo:trocar-de-unidade-no-app), para quem tem mais de uma
+- [Moradores](artigo:moradores-da-unidade-no-app)
+- [Autorizar entrada](artigo:autorizar-entrada-no-app)
+- [Veículos](artigo:veiculos-no-app)
+- [Pets](artigo:pets-no-app)
+- [Correspondências](artigo:correspondencias-no-app)
+- [Consultar chamados](artigo:consultar-chamados-no-app)
+
+## Perfil
+
+- [Perfil, foto, privacidade e sair](artigo:perfil-seguranca-e-privacidade)
+- [Verificação em duas etapas](artigo:verificacao-em-duas-etapas-no-app)
+
+> Prefere o computador? O mesmo app abre no navegador: veja o [App do morador web](artigo:app-do-morador-web).

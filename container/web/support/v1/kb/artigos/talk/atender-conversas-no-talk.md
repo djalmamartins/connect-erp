@@ -7,7 +7,7 @@ rota:
 menu: Connect Talk > Atendimentos
 icone: chatbubbles-outline
 situacao: guia
-relacionados: o-que-e-o-connect-talk, fila-e-contatos-do-talk, chamados-do-whatsapp
+relacionados: fila-e-contatos-do-talk, chamados-do-whatsapp
 palavras: atender, responder, WhatsApp, transferir, setor, atendente, encerrar, etiqueta, mensagem rápida, atalho, chamado
 rascunho: nao
 ---

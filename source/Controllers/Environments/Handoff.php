@@ -83,6 +83,11 @@ final class Handoff
             return;
         }
         $next = Environments::safePath($key, isset($_GET['ir']) ? (string)$_GET['ir'] : null);
+        if ($key === 'support') {
+            // Central de Ajuda (ADR 0834): o código liga só o passe da ajuda, nunca uma sessão no site.
+            redirect(url('/suporte/entrar/' . (preg_match('/^[a-f0-9]{64}$/', $token) ? $token : '0') . ($next !== null ? '?ir=' . rawurlencode($next) : '')));
+            return;
+        }
         $target = Environments::target($key, null, $next);
         $host = strtolower((string)($_SERVER['HTTP_HOST'] ?? ''));
         if ($target['host'] !== $host) {

@@ -7,7 +7,7 @@ rota:
 menu: App da portaria > Turno
 icone: reader-outline
 situacao: guia
-relacionados: entrar-no-turno-com-o-pin, inicio-do-app-da-portaria, abrir-chamado-ou-ocorrencia-no-app
+relacionados: entrar-no-turno-com-o-pin, inicio-do-app-da-portaria, registrar-uma-ocorrencia-pelo-app
 palavras: livro da portaria, recado, ocorrência, barulho, chamado, achados e perdidos, objeto perdido, devolver
 rascunho: nao
 ---

@@ -839,8 +839,8 @@ final class Panel extends Controller
     {
         // Central de Ajuda (ADR 0141): o tutorial da página atual, com prints marcados, no site.
         $help = $pageId !== null
-            ? ['label' => 'Ajuda desta página', 'text' => 'Passo a passo com as telas marcadas', 'href' => \Source\Services\Environments::url('site', '/suporte/tela/' . rawurlencode($pageId)), 'icon' => 'help']
-            : ['label' => 'Central de Ajuda', 'text' => 'Tutoriais de todas as telas', 'href' => \Source\Services\Environments::url('site', '/suporte'), 'icon' => 'help'];
+            ? ['label' => 'Ajuda desta página', 'text' => 'Passo a passo com as telas marcadas', 'href' => \Source\Services\Help\HelpAccess::link('/suporte/tela/' . rawurlencode($pageId)), 'icon' => 'help']
+            : ['label' => 'Central de Ajuda', 'text' => 'Tutoriais de todas as telas', 'href' => \Source\Services\Help\HelpAccess::link('/suporte'), 'icon' => 'help'];
         $items = [
             $help,
             ['label' => 'Abrir chamado', 'text' => 'Vai para a fila do SAC', 'href' => erp_url('/operacional/chamados#abrir'), 'icon' => 'plus'],

@@ -94,7 +94,8 @@ export default {
       { position: 2, title: 'Previsão orçamentária de 2027', description: 'Taxa condominial e fundo de reserva.', status: 'pending', approved: null },
       { position: 3, title: 'Pintura da fachada', description: 'Três orçamentos apresentados pelo síndico.', status: 'pending', approved: null },
     ] }],
-    ['GET /resident/2fa', { enabled: false, configured: false, required: false, recovery_remaining: 0 }],
-    ['GET /resident/pets-vehicles', { pets: [{ name: 'Paçoca', species: 'Cachorro', size: 'Pequeno', breed: 'Vira-lata', vaccinated: true }], vehicles: [{ plate: 'RTA-1B23', kind: 'Carro', model: 'Hatch prata', color: 'Prata', parking_spot: 'Vaga 12' }] }],
+    // Chave fictícia (base32 inventada), só para a tela de ligar em 3 passos (ADR 0834).
+    ['GET /resident/2fa', { enabled: false, configured: true, required: false, recovery_remaining: 0, setup: { secret: 'JBSWY3DPEHPK3PXP', uri: 'otpauth://totp/Connect:lucia.andrade%40exemplo.com.br?secret=JBSWY3DPEHPK3PXP&issuer=Connect' } }],
+    ['GET /resident/pets-vehicles', { can_manage: true, pets: [{ id: 1, name: 'Paçoca', species: 'Cachorro', size: 'Pequeno', breed: 'Vira-lata', vaccinated: true }], vehicles: [{ id: 1, plate: 'RTA-1B23', kind: 'Carro', model: 'Hatch prata', color: 'Prata', parking_spot: 'Vaga 12' }] }],
   ],
 };
