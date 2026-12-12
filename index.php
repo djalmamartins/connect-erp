@@ -894,6 +894,7 @@ $route->get("/resident/privacy", "ResidentApp:privacy", null, \Source\Support\Mi
 $route->post("/resident/privacy/accept", "ResidentApp:privacyAccept", null, \Source\Support\Middleware\ResidentApiAuthenticated::class);
 $route->post("/resident/privacy/marketing", "ResidentApp:privacyMarketing", null, \Source\Support\Middleware\ResidentApiAuthenticated::class);
 $route->post("/resident/privacy/requests", "ResidentApp:privacyRequest", null, \Source\Support\Middleware\ResidentApiAuthenticated::class);
+$route->post("/resident/account/delete", "ResidentApp:closeAccount", null, \Source\Support\Middleware\ResidentApiAuthenticated::class);
 $route->get("/resident/onboarding", "ResidentApp:onboarding", null, \Source\Support\Middleware\ResidentApiAuthenticated::class);
 $route->post("/resident/onboarding/complete", "ResidentApp:onboardingComplete", null, \Source\Support\Middleware\ResidentApiAuthenticated::class);
 $route->get("/resident/profile/photo", "ResidentApp:photo", null, \Source\Support\Middleware\ResidentApiAuthenticated::class);

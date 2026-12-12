@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Source\Controllers\App\Resident;
 
+use Source\Services\Privacy\AccountClosure;
 use Source\Services\Privacy\LegalDocuments;
 use Source\Services\Privacy\PrivacyCenter;
 use DomainException;
@@ -171,6 +172,35 @@ final class AppScreens extends Controller
             $ticket = (new PrivacyCenter())->request($u, $link, (string)($data['type'] ?? ''), (string)($data['details'] ?? ''));
             return 'Pedido enviado. Protocolo ' . $ticket['protocol'] . '. Respondemos até ' . date('d/m/Y', strtotime($ticket['answer_until'])) . '.';
         });
+    }
+
+    /** POST /privacidade/excluir-conta — "Excluir minha conta" (ADR 0835): apaga o acesso e sai de todos os aparelhos. */
+    public function closeAccount(array $data): void
+    {
+        $context = $this->context(null);
+        if ($context === null) {
+            return;
+        }
+        if (!csrf_verify($data)) {
+            $this->message->error('Sessão expirada. Atualize a página e tente de novo.')->flash();
+            redirect(app_url('/privacidade'));
+            return;
+        }
+        if (request_limit('resident_account_close', 5, 900)) {
+            $this->message->warning('Muitas tentativas. Aguarde 15 minutos.')->flash();
+            redirect(app_url('/privacidade'));
+            return;
+        }
+        try {
+            $result = (new AccountClosure())->close($context[0], $context[1], (string)($data['password'] ?? ''), (string)($data['confirm'] ?? ''), 'app');
+        } catch (InvalidArgumentException | DomainException $error) {
+            $this->message->warning($error->getMessage())->flash();
+            redirect(app_url('/privacidade'));
+            return;
+        }
+        Auth::logout(true);
+        $this->message->success('Sua conta foi excluída.' . ($result['protocol'] ? ' Protocolo ' . $result['protocol'] . '.' : ''))->flash();
+        redirect(app_url('/login'));
     }
 
     /** GET /perfil/foto — a foto da própria conta (nunca de outra pessoa). */

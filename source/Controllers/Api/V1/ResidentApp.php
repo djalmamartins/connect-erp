@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Source\Controllers\Api\V1;
 
+use Source\Services\Privacy\AccountClosure;
 use Source\Services\Privacy\PrivacyCenter;
 use Connect\Http\JsonResponse;
 use DomainException;
@@ -480,6 +481,20 @@ final class ResidentApp
     {
         $this->write(201, fn (User $u, array $link, array $body): array => (new PrivacyCenter())->request($u, $link,
             is_string($body['type'] ?? null) ? $body['type'] : '', is_string($body['details'] ?? null) ? $body['details'] : ''));
+    }
+
+    /**
+     * POST {password, confirm: "EXCLUIR"} — "Excluir minha conta" (ADR 0835, App Store 5.1.1(v) e Google Play). Apaga o acesso,
+     * derruba todas as sessões e abre o chamado LGPD para a equipe cuidar do cadastro do condomínio.
+     */
+    public function closeAccount(): void
+    {
+        if (request_limit_ip('resident_account_close', 5, 900)) {
+            JsonResponse::send(429, ['error' => ['code' => 'too_many_requests', 'message' => 'Muitas tentativas. Aguarde 15 minutos.']]);
+            return;
+        }
+        $this->write(200, fn (User $u, array $link, array $body): array => (new AccountClosure())->close($u, $link, $body['password'] ?? null,
+            $body['confirm'] ?? null, 'celular'));
     }
 
     public function onboarding(): void

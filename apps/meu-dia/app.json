@@ -3,13 +3,16 @@
     "name": "Meu Dia Connect",
     "slug": "connect-meu-dia",
     "scheme": "connectmeudia",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "br.com.connectcondominios.meudia"
+      "bundleIdentifier": "br.com.connectcondominios.meudia",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "br.com.connectcondominios.meudia",

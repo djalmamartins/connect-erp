@@ -18,3 +18,8 @@ export function brDate(iso: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
   return m ? `${m[3]}/${m[2]}/${m[1]}` : iso;
 }
+
+/** A palavra digitada confirma a exclusão da conta? Mesma regra do servidor (AccountClosure::confirmed, ADR 0835). */
+export function closeConfirmed(word: string): boolean {
+  return word.trim().toUpperCase() === 'EXCLUIR';
+}

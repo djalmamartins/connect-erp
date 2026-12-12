@@ -3,14 +3,17 @@
     "name": "Connect Portaria",
     "slug": "connect-portaria",
     "scheme": "connectportaria",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "br.com.connectcondominios.portaria",
-      "requireFullScreen": false
+      "requireFullScreen": false,
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "br.com.connectcondominios.portaria",

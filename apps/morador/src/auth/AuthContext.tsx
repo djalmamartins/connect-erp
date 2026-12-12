@@ -25,6 +25,8 @@ type AuthValue = {
   setBiometric(on: boolean): Promise<boolean>;
   verifyTwoFactor(challenge: string, code: string): Promise<void>;
   logout(): Promise<void>;
+  /** Conta excluída no servidor (ADR 0835): só esquece o token e a biometria deste aparelho. */
+  accountClosed(): Promise<void>;
   selectResident(id: number): Promise<void>;
   refreshMe(): Promise<void>;
 };
@@ -215,6 +217,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } catch {
           // Mesmo sem rede o aparelho esquece o token; o servidor expira a sessão sozinho.
         }
+        await signOutLocally();
+      },
+      async accountClosed() {
         await signOutLocally();
       },
       async selectResident(id) {

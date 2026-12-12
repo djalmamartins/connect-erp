@@ -8,7 +8,7 @@ menu: App do morador > Perfil
 icone: person-circle-outline
 situacao: guia
 relacionados: entrar-no-app-do-morador, primeiro-acesso-no-app-do-morador
-palavras: perfil, foto, sair, trocar unidade, duas etapas, 2FA, autenticador, privacidade, LGPD, meus dados, excluir dados, novidades
+palavras: excluir conta, perfil, foto, sair, trocar unidade, duas etapas, 2FA, autenticador, privacidade, LGPD, meus dados, excluir dados, novidades
 rascunho: nao
 ---
 
@@ -44,6 +44,10 @@ legenda: Privacidade e meus dados
 
 - **Novidades**: ligue ou desligue quando quiser. Os avisos do condomínio (boleto, assembleia, encomenda) chegam de qualquer jeito.
 - **Pedir sobre meus dados**: cópia, correção ou exclusão. O pedido vira chamado com protocolo e a resposta chega em até 15 dias. Dados que a lei manda guardar (por exemplo, a contabilidade do condomínio) não podem ser apagados; nesse caso, a resposta explica o motivo.
+
+- **Excluir minha conta**: apaga o acesso na hora, com a senha e a palavra EXCLUIR.
+
+>> Passo a passo: [Excluir minha conta do app do morador](artigo:excluir-minha-conta)
 
 ## Sair
 

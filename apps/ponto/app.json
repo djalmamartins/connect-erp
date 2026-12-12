@@ -3,7 +3,7 @@
     "name": "Connect Ponto",
     "slug": "connect-ponto",
     "scheme": "connectponto",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -14,6 +14,9 @@
         "NSCameraUsageDescription": "A câmera lê o QR code da portaria quando o GPS está fraco dentro do prédio.",
         "NSLocationWhenInUseUsageDescription": "A localização confere que você está no local de trabalho na hora de bater o ponto. Ela só é lida quando você bate o ponto.",
         "NSFaceIDUsageDescription": "O Face ID confirma que é você quem está batendo o ponto. O seu rosto não sai do iPhone."
+      },
+      "config": {
+        "usesNonExemptEncryption": false
       }
     },
     "android": {
