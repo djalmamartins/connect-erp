@@ -1,0 +1,41 @@
+-- ADR 0827: recibo de prestação de serviço. Quem prestou serviço ao condomínio e não emite nota fiscal assina um recibo
+-- gerado pelo ERP a partir da despesa (erp_entries, natureza despesa). Um recibo válido por despesa; cancelar exige
+-- motivo e libera a despesa para outro. O conteúdo fica gravado (foto) com código de verificação, conferido em
+-- /verificar-certidao-debitos junto com os documentos da unidade. Idempotente (a suíte reaplica as migrations).
+CREATE TABLE IF NOT EXISTS `erp_service_receipts` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `condominium_id` int(10) unsigned NOT NULL,
+  `entry_id` int(10) unsigned NOT NULL COMMENT 'Despesa paga ao prestador',
+  `supplier_id` int(10) unsigned DEFAULT NULL COMMENT 'Fornecedor da despesa, quando havia',
+  `provider_name` varchar(160) NOT NULL,
+  `provider_document` varchar(14) NOT NULL COMMENT 'CPF ou CNPJ, somente dígitos',
+  `service_description` varchar(500) NOT NULL,
+  `amount_cents` bigint(20) unsigned NOT NULL COMMENT 'Valor da despesa na emissão',
+  `paid_on` date NOT NULL,
+  `payment_method` enum('pix','transferencia','dinheiro','cheque','boleto','outro') NOT NULL,
+  `place` varchar(100) NOT NULL COMMENT 'Cidade do recibo',
+  `payer_name` varchar(160) NOT NULL COMMENT 'Condomínio na emissão (razão social ou nome)',
+  `payer_document` varchar(14) DEFAULT NULL COMMENT 'CNPJ do condomínio na emissão',
+  `verification_code` char(16) NOT NULL,
+  `status` enum('issued','cancelled') NOT NULL DEFAULT 'issued',
+  `active_entry_id` int(10) unsigned GENERATED ALWAYS AS (IF(`status` = 'issued', `entry_id`, NULL)) STORED COMMENT 'Um recibo válido por despesa',
+  `issued_by` int(10) unsigned DEFAULT NULL,
+  `cancelled_by` int(10) unsigned DEFAULT NULL,
+  `cancelled_at` datetime DEFAULT NULL,
+  `cancel_reason` varchar(255) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_erp_service_receipts_code` (`verification_code`),
+  UNIQUE KEY `uq_erp_service_receipts_active_entry` (`active_entry_id`),
+  KEY `idx_erp_service_receipts_entry` (`entry_id`),
+  KEY `idx_erp_service_receipts_list` (`condominium_id`,`created_at`),
+  KEY `fk_erp_service_receipts_supplier` (`supplier_id`),
+  KEY `fk_erp_service_receipts_issued_by` (`issued_by`),
+  KEY `fk_erp_service_receipts_cancelled_by` (`cancelled_by`),
+  CONSTRAINT `fk_erp_service_receipts_condominium` FOREIGN KEY (`condominium_id`) REFERENCES `condominiums` (`id`),
+  CONSTRAINT `fk_erp_service_receipts_entry` FOREIGN KEY (`entry_id`) REFERENCES `erp_entries` (`id`),
+  CONSTRAINT `fk_erp_service_receipts_supplier` FOREIGN KEY (`supplier_id`) REFERENCES `erp_suppliers` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_erp_service_receipts_issued_by` FOREIGN KEY (`issued_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_erp_service_receipts_cancelled_by` FOREIGN KEY (`cancelled_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

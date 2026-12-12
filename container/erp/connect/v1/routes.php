@@ -81,6 +81,10 @@ foreach ($erpBases as $erpIndex => $erpBase) {
     $route->post("/financeiro/lancamentos/{id}/anexos", "EntryAttachmentScreens:store");
     $route->get("/financeiro/lancamentos/{id}/anexos/{attachment}", "EntryAttachmentScreens:download");
     $route->post("/financeiro/lancamentos/{id}/anexos/{attachment}/excluir", "EntryAttachmentScreens:remove");
+    // Recibo de prestação de serviço na despesa (ADR 0827): emitir, PDF para assinar e cancelar.
+    $route->post("/financeiro/lancamentos/{id}/recibo-prestador", "ServiceReceiptScreens:store");
+    $route->get("/financeiro/lancamentos/{id}/recibo-prestador/{receipt}", "ServiceReceiptScreens:pdf");
+    $route->post("/financeiro/lancamentos/{id}/recibo-prestador/{receipt}/cancelar", "ServiceReceiptScreens:cancel");
     $route->get("/prestacao-de-contas/livro-caixa/pdf", "CashBookScreens:pdf");
     $route->get("/prestacao-de-contas/livro-caixa/pacote", "CashBookScreens:package");
     $route->get("/prestacao-de-contas/livro-caixa/imprimir", "CashBookScreens:printView");

@@ -485,6 +485,10 @@ return [
                 'title' => 'Conta e comprovante na prestação de contas',
             ],
             [
+                'id' => 'recibo-do-prestador-sem-nota-fiscal',
+                'title' => 'Recibo do prestador (sem nota fiscal)',
+            ],
+            [
                 'id' => 'lancar-para-varias-unidades-de-uma-vez',
                 'title' => 'Lançar para várias unidades de uma vez',
             ],
@@ -495,10 +499,6 @@ return [
             [
                 'id' => 'o-que-a-lista-mostra',
                 'title' => 'O que a lista mostra',
-            ],
-            [
-                'id' => 'acoes-de-cada-linha',
-                'title' => 'Ações de cada linha',
             ],
         ],
     ],
@@ -543,6 +543,10 @@ return [
             [
                 'id' => 'conta-e-comprovante',
                 'title' => 'Conta e comprovante',
+            ],
+            [
+                'id' => 'recibo-do-prestador-sem-nota-fiscal',
+                'title' => 'Recibo do prestador (sem nota fiscal)',
             ],
         ],
     ],

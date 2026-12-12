@@ -2121,6 +2121,24 @@ $tariffHtml = $render('pages/registry/form', $layoutData->invoke($panel, $user, 
 $assert(str_contains($tariffHtml, 'data-erp-kg-converter') && str_contains($tariffHtml, 'id="kg-converter"') && str_contains($tariffHtml, 'data-kg-apply'), 'AP-043: conversor de kg para m³ do gás no formulário de Tarifas (ADR 0787)');
 $assert(str_contains($tariffHtml, 'name="band"'), 'AP-043: faixa pronta (Tarifa fixa, 0 a 5...) no formulário de Tarifas (ADR 0787)');
 
+// Recibo do prestador na despesa (ADR 0827): formulário com o fornecedor sugerido, recibo emitido com Imprimir e Cancelar,
+// e só leitura para quem não grava lançamentos.
+$srBase = ['entry_id' => 41, 'cancelled' => [], 'back' => '/financeiro/contas-a-pagar', 'methods' => Source\Services\Erp\ServiceReceipts::PAYMENT_METHODS,
+    'suggest' => ['provider_name' => 'José da Silva', 'provider_document' => '529.982.247-25', 'service_description' => 'Poda das árvores', 'paid_on' => '2026-12-10', 'place' => 'Conselheiro Lafaiete', 'amount_cents' => 65000]];
+$srForm = static fn (array $receipt): string => $render('pages/registry/form', $layoutData->invoke($panel, $user, 'AP-022', ['title' => 'Despesa', 'definition' => Source\Services\Erp\Registry\Definitions::get('payables'), 'recordId' => 41,
+    'values' => ['id' => 41, 'condominium_id' => 1], 'errors' => [], 'history' => [], 'condominiums' => [['id' => 1, 'name' => 'Residencial Aurora']], 'units' => [], 'refs' => [], 'canManage' => true,
+    'registryAttachment' => null, 'occurrenceTicket' => null, 'recordAction' => null, 'serviceReceipt' => $receipt], 'Despesa'));
+$srHtml = $srForm($srBase + ['active' => null, 'can_issue' => true, 'canManage' => true]);
+$assert(str_contains($srHtml, 'id="recibo-prestador"') && str_contains($srHtml, 'action="' . erp_url('/financeiro/lancamentos/41/recibo-prestador') . '"')
+    && str_contains($srHtml, 'value="José da Silva"') && str_contains($srHtml, 'name="provider_document" value="529.982.247-25"') && str_contains($srHtml, 'R$ 650,00')
+    && str_contains($srHtml, 'name="payment_method"') && str_contains($srHtml, 'value="/financeiro/contas-a-pagar"') && str_contains($srHtml, 'Gerar recibo'), 'AP-022: formulário do recibo do prestador com o fornecedor e o valor da despesa (ADR 0827)');
+$srIssued = ['id' => 9, 'amount_cents' => 65000, 'provider_name' => 'José da Silva', 'paid_on' => '2026-12-10', 'payment_method_label' => 'Pix'];
+$srHtml = $srForm(['active' => $srIssued, 'can_issue' => false, 'canManage' => true, 'cancelled' => [['id' => 8, 'cancel_reason' => 'Nome errado']]] + $srBase);
+$assert(str_contains($srHtml, 'Recibo nº 9') && str_contains($srHtml, 'href="' . erp_url('/financeiro/lancamentos/41/recibo-prestador/9') . '"') && str_contains($srHtml, '/recibo-prestador/9/cancelar')
+    && str_contains($srHtml, 'nº 8</a> (Nome errado)') && !str_contains($srHtml, 'Gerar recibo</button>'), 'AP-022: recibo emitido com Imprimir, Cancelar e os cancelados (ADR 0827)');
+$srHtml = $srForm(['active' => $srIssued, 'can_issue' => false, 'canManage' => false] + $srBase);
+$assert(str_contains($srHtml, 'Imprimir') && !str_contains($srHtml, '/cancelar"') && !str_contains($srHtml, 'name="provider_name"'), 'AP-022: recibo do prestador só leitura sem erp.entries.manage (ADR 0827)');
+
 // Várias unidades num lançamento (ADR 0313), pela janela "Selecionar unidades" (ADR 0833): só ao criar, com as unidades do escopo,
 // bloco e proprietário/inquilino, o resumo no campo, os campos escondidos e a forma de divisão.
 $entryUnitRows = [['id' => 5, 'condominium_id' => 1, 'label' => '01', 'block' => 'A', 'owner' => 'Maria <Dona>', 'tenant' => ''],
