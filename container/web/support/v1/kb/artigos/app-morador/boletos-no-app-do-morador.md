@@ -54,4 +54,4 @@ responsável financeiro e, quando a unidade marca o inquilino como responsável 
 
 Abaixo de **A pagar** fica o **Histórico**, com o que foi pago e a data. O app mostra os meses mais recentes e busca os anteriores conforme você rola. No fim, {{Ver meses anteriores}} busca mais.
 
-> Precisa de uma declaração de quitação para o imposto de renda ou para vender o imóvel? Peça pelo [Chamado](artigo:abrir-chamado-ou-ocorrencia-no-app) ou veja a [CND](artigo:pedir-a-cnd-pelo-app).
+> Precisa de uma declaração de quitação para o imposto de renda ou para vender o imóvel? Peça pelo [Chamado](artigo:abrir-um-chamado-pelo-app) ou veja a [CND](artigo:pedir-a-cnd-pelo-app).

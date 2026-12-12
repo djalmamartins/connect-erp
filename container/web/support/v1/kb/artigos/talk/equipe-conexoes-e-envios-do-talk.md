@@ -7,7 +7,7 @@ rota:
 menu: Connect Talk > Equipe
 icone: settings-outline
 situacao: guia
-relacionados: o-que-e-o-connect-talk, atender-conversas-no-talk
+relacionados: atender-conversas-no-talk
 palavras: equipe, setores, atendente, supervisor, horário, feriado, WhatsApp, QR Code, API da Meta, envio em massa, agendamento, painel, relatório
 rascunho: nao
 ---

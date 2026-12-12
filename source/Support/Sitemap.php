@@ -84,6 +84,10 @@ class Sitemap
         try {
             $sections = [];
             foreach ((new SupportCategory())->find("status = :s", "s=active", "id, uri, updated_at")->fetch(true) ?: [] as $section) {
+                // Só as áreas abertas ao público (ADR 0834); as da equipe ficam fora do mapa do site.
+                if (!\Source\Services\Help\HelpAccess::isPublicCategory((string)$section->uri)) {
+                    continue;
+                }
                 $sections[(int)$section->id] = $section->uri;
                 $map->add(url("/suporte/{$section->uri}"), $section->updated_at);
             }

@@ -68,7 +68,7 @@ final class HelpSuggestions
             'title' => (string)$row['title'],
             'summary' => (string)($row['summary'] ?? ''),
             'category' => (string)$row['category_title'],
-            'url' => Environments::url('site', '/suporte/' . $row['category_uri'] . '/' . $row['uri']),
+            'url' => \Source\Services\Help\HelpAccess::link('/suporte/' . $row['category_uri'] . '/' . $row['uri']),
         ], $stmt->fetchAll(PDO::FETCH_ASSOC));
     }
 

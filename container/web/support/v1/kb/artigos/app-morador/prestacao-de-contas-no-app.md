@@ -7,7 +7,7 @@ rota:
 menu: App do morador > Resolva fácil > Prestação de contas
 icone: scale-outline
 situacao: guia
-relacionados: boletos-no-app-do-morador, ver-a-prestacao-de-contas-pelo-link, comunicados-documentos-e-assembleias
+relacionados: boletos-no-app-do-morador, ver-a-prestacao-de-contas-pelo-link, documentos-no-app
 palavras: prestação de contas, balancete, despesas, receitas, comprovantes, saldo, transparência
 rascunho: nao
 ---

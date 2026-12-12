@@ -13,7 +13,7 @@ $contact = \Source\Services\Help\SupportContact::data();
         <p>Esta é a central de atendimento da Connect Condomínios.</p>
         <form class="hc-search" action="<?= url('/suporte/buscar') ?>" method="get" role="search">
             <?= \Source\Services\Help\Icons::svg('search-outline') ?>
-            <input name="q" type="search" placeholder="Pesquise uma dúvida: boleto, cadastrar unidade, acordo…" minlength="2" required aria-label="Pesquisar na Central de Ajuda">
+            <input name="q" type="search" placeholder="Pesquise uma dúvida: boleto, Pix, reserva, encomenda…" minlength="2" required aria-label="Pesquisar na Central de Ajuda">
             <button class="hc-btn hc-btn--gold" type="submit">Buscar</button>
         </form>
     </div>
@@ -50,6 +50,11 @@ $contact = \Source\Services\Help\SupportContact::data();
         <h2 id="hc-topics-title">Encontre o passo a passo de cada área</h2>
         <p>Cada tela do sistema tem um tutorial com prints reais e marcações mostrando onde clicar.</p>
     </header>
+    <?php if (!empty($restricted)): ?>
+        <p class="hc-access-note is-warning" role="status"><?= \Source\Services\Help\Icons::svg('lock-closed-outline') ?><span>Esse tutorial é da equipe da Connect. Se você é da equipe, abra pelo botão de ajuda (?) dentro do ERP.</span></p>
+    <?php elseif (!empty($staff)): ?>
+        <p class="hc-access-note"><?= \Source\Services\Help\Icons::svg('lock-closed-outline') ?><span>Você entrou pelo ERP: aqui aparecem também os tutoriais da equipe (ERP, SAC, Studio, Talk, Leituras, Meu Dia e E-mail).</span></p>
+    <?php endif; ?>
     <?php
     $systemOf = static fn ($category): string => \Source\Services\Help\Systems::of((string)$category->uri);
     $systemTotals = [];

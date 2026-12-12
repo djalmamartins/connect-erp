@@ -7,7 +7,7 @@ rota:
 menu: App da portaria > Chegou visitante
 icone: people-outline
 situacao: guia
-relacionados: inicio-do-app-da-portaria, visitantes-encomendas-veiculos-e-pets, encomendas-na-portaria
+relacionados: inicio-do-app-da-portaria, autorizar-entrada-no-app, encomendas-na-portaria
 palavras: visitante, prestador, entregador, entrada, saída, liberar, bloqueado, autorizado, visita prevista, placa
 rascunho: nao
 ---

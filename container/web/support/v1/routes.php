@@ -11,6 +11,7 @@ $route->post("/widget/acompanhar", "Support:widgetLookup");
 $route->post("/avaliar/{id}", "Support:vote");
 $route->post("/mensagem", "Support:message");
 $route->get("/tela/{code}", "Support:screen");
+$route->get("/entrar/{token}", "Support:enter");
 $route->get("/chamado/{protocol}", "Support:ticket");
 $route->get("/{section}", "Support:category");
 $route->get("/{section}/{article}", "Support:article");

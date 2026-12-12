@@ -36,6 +36,8 @@ final class Environments
     /**
      * host: 'erp' ou 'studio' quando o ambiente tem host próprio; 'site' para o host do site.
      * permission: permissão que canAccess() exige (o Site e o Suporte são de todos).
+     * O Suporte passa pela troca com código (auth: true) para levar o passe da ajuda da equipe (ADR 0834): sem ele,
+     * a Central no host do site só mostra as áreas abertas ao público.
      */
     private const ENVIRONMENTS = [
         'studio' => ['label' => 'Studio', 'description' => 'Gestão de conteúdo e operação', 'icon' => 'grid-outline', 'host' => 'studio', 'path' => '/studio/dash', 'permission' => 'studio.access', 'auth' => true],
@@ -44,7 +46,7 @@ final class Environments
         'residents' => ['label' => 'Moradores', 'description' => 'Aplicativo do morador', 'icon' => 'home-outline', 'host' => 'app', 'path' => '/', 'permission' => 'app.access', 'auth' => true],
         'talk' => ['label' => 'Talk', 'description' => 'Atendimento por WhatsApp', 'icon' => 'chatbubbles-outline', 'host' => 'talk', 'path' => '/', 'permission' => 'talk.access', 'auth' => true],
         'email' => ['label' => 'E-mail', 'description' => 'Webmail da Connect', 'icon' => 'mail-outline', 'host' => 'email', 'path' => '/', 'permission' => 'erp.access', 'auth' => false],
-        'support' => ['label' => 'Suporte', 'description' => 'Central de Ajuda e tutoriais', 'icon' => 'help-circle-outline', 'host' => 'site', 'path' => '/suporte', 'permission' => 'site.access', 'auth' => false],
+        'support' => ['label' => 'Suporte', 'description' => 'Central de Ajuda e tutoriais', 'icon' => 'help-circle-outline', 'host' => 'site', 'path' => '/suporte', 'permission' => 'site.access', 'auth' => true],
         'site' => ['label' => 'Site', 'description' => 'Site institucional', 'icon' => 'globe-outline', 'host' => 'site', 'path' => '/', 'permission' => 'site.access', 'auth' => false],
     ];
 
@@ -294,7 +296,7 @@ final class Environments
             || strlen($path) > 300 || preg_match('/[\\\\\x00-\x1f\x7f\s]/', $path) || preg_match('~^/ambiente(?:/|\?|$)~i', $path)) {
             return null;
         }
-        $prefix = ['helpdesk' => '/helpdesk', 'studio' => '/studio'][$key] ?? null;
+        $prefix = ['helpdesk' => '/helpdesk', 'studio' => '/studio', 'support' => '/suporte'][$key] ?? null;
         if ($prefix !== null && !preg_match('~^' . preg_quote($prefix, '~') . '(?:[/?#]|$)~', $path)) {
             return null;
         }

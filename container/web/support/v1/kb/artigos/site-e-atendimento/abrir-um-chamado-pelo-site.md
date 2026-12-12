@@ -7,7 +7,7 @@ rota:
 menu: Site > Atendimento > Abrir chamado
 icone: chatbubbles-outline
 situacao: guia
-relacionados: acompanhar-um-chamado-pelo-protocolo, usar-a-central-de-ajuda, pedir-ajuda, abrir-chamado-ou-ocorrencia-no-app
+relacionados: acompanhar-um-chamado-pelo-protocolo, usar-a-central-de-ajuda, pedir-ajuda, abrir-um-chamado-pelo-app
 palavras: abrir chamado, SAC, atendimento, fale conosco, mensagem, protocolo, anexo, reclamação, pedido, dúvida
 rascunho: nao
 ---

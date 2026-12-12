@@ -7,7 +7,7 @@ rota:
 menu: App da portaria > Encomendas
 icone: albums-outline
 situacao: guia
-relacionados: inicio-do-app-da-portaria, visitantes-encomendas-veiculos-e-pets
+relacionados: inicio-do-app-da-portaria, correspondencias-no-app
 palavras: encomenda, entrega, correspondência, Correios, Mercado Livre, Amazon, retirada, rastreio, pacote
 rascunho: nao
 ---
