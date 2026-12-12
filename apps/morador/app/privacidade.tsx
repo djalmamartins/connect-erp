@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { ApiError } from '../src/api/client';
 import { useAuth } from '../src/auth/AuthContext';
 import { useProfile } from '../src/auth/ProfileContext';
-import { brDate, requestOptions } from '../src/lib/privacy';
+import { brDate, closeConfirmed, requestOptions } from '../src/lib/privacy';
 import { space } from '../src/theme';
 import { dialog } from '../src/ui/Dialog';
 import { Body, Button, Card, CardTitle, Choice, Field, Screen } from '../src/ui/kit';
@@ -14,11 +14,13 @@ import { Body, Button, Card, CardTitle, Choice, Field, Screen } from '../src/ui/
  * (art. 18), que viram chamado LGPD para a administradora, com resposta em até 15 dias.
  */
 export default function Privacidade() {
-  const { api } = useAuth();
+  const { api, accountClosed } = useAuth();
   const { privacy, setMarketing } = useProfile();
   const [type, setType] = useState<string | null>(null);
   const [details, setDetails] = useState('');
-  const [busy, setBusy] = useState<null | 'marketing' | 'request'>(null);
+  const [busy, setBusy] = useState<null | 'marketing' | 'request' | 'close'>(null);
+  const [password, setPassword] = useState('');
+  const [confirmWord, setConfirmWord] = useState('');
 
   async function toggleMarketing() {
     if (!privacy) return;
@@ -46,6 +48,33 @@ export default function Privacidade() {
       void dialog.notice({ title: 'Pedido enviado', message: `Protocolo ${r.protocol}. Respondemos até ${brDate(r.answer_until)}.`, tone: 'info', icon: 'checkmark-circle-outline' });
     } catch (e) {
       void dialog.notice({ title: 'Não foi possível enviar', message: e instanceof ApiError ? e.message : 'Tente de novo.', tone: 'danger' });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function closeAccount() {
+    if (!password || !closeConfirmed(confirmWord)) {
+      void dialog.notice({ title: 'Confirme a exclusão', message: 'Digite a sua senha e a palavra EXCLUIR.', tone: 'info' });
+      return;
+    }
+    const ok = await dialog.confirm({
+      title: 'Excluir a sua conta?',
+      message: 'O seu acesso some agora, em todos os aparelhos. Para voltar a usar o app, você vai precisar de um convite novo.',
+      confirm: 'Excluir minha conta',
+      cancel: 'Voltar',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    setBusy('close');
+    try {
+      const r = await api.closeAccount(password, confirmWord);
+      setPassword('');
+      setConfirmWord('');
+      await accountClosed();
+      void dialog.notice({ title: 'Conta excluída', message: r.protocol ? `Protocolo ${r.protocol}.` : undefined, tone: 'info', icon: 'checkmark-circle-outline' });
+    } catch (e) {
+      void dialog.notice({ title: 'Não foi possível excluir', message: e instanceof ApiError ? e.message : 'Tente de novo.', tone: 'danger' });
     } finally {
       setBusy(null);
     }
@@ -89,6 +118,17 @@ export default function Privacidade() {
         <Choice label="O que você quer" options={requestOptions(privacy)} value={type} onChange={setType} />
         <Field label="Detalhes (opcional)" value={details} onChangeText={setDetails} multiline maxLength={2000} />
         <Button title="Enviar pedido" onPress={send} busy={busy === 'request'} />
+      </Card>
+      <Card>
+        <CardTitle>Excluir minha conta</CardTitle>
+        <Body muted>
+          Apaga o seu acesso ao app e ao portal na hora, em todos os aparelhos: nome, e-mail, CPF, telefones e foto da conta. O seu
+          cadastro na unidade, os boletos e a prestação de contas continuam com o condomínio, porque a lei manda guardar. A administradora
+          recebe o pedido e anonimiza o cadastro quando você sair do condomínio.
+        </Body>
+        <Field label="Sua senha" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoComplete="current-password" />
+        <Field label="Digite EXCLUIR para confirmar" value={confirmWord} onChangeText={setConfirmWord} autoCapitalize="characters" autoCorrect={false} />
+        <Button title="Excluir minha conta" variant="danger" onPress={closeAccount} busy={busy === 'close'} />
       </Card>
     </Screen>
   );

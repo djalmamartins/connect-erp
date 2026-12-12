@@ -587,45 +587,9 @@ final class LafayetteSample
         if ($condo === null) {
             return [];
         }
-        $schema = $this->pdo->query('SELECT DATABASE()')->fetchColumn();
-        $columns = $this->pdo->prepare("SELECT table_name FROM information_schema.columns WHERE table_schema = ? AND column_name = 'condominium_id'
-            AND table_name IN (SELECT table_name FROM information_schema.tables WHERE table_schema = ? AND table_type = 'BASE TABLE')");
-        $columns->execute([$schema, $schema]);
-        $scoped = $columns->fetchAll(PDO::FETCH_COLUMN);
-        $children = $this->pdo->prepare('SELECT k.table_name, k.column_name, k.referenced_table_name FROM information_schema.key_column_usage k
-            WHERE k.table_schema = ? AND k.referenced_table_name IS NOT NULL ORDER BY k.table_name');
-        $children->execute([$schema]);
-        $quote = static fn (string $name): string => '`' . str_replace('`', '``', $name) . '`';
-        $removed = [];
-        $this->pdo->beginTransaction();
-        try {
-            $this->pdo->exec('SET FOREIGN_KEY_CHECKS=0');
-            foreach ($children->fetchAll(PDO::FETCH_NUM) as [$table, $column, $parent]) {
-                if (in_array($table, $scoped, true) || !in_array($parent, $scoped, true) || $parent === 'condominiums') {
-                    continue;
-                }
-                $stmt = $this->pdo->prepare('DELETE FROM ' . $quote($table) . ' WHERE ' . $quote($column) . ' IN (SELECT id FROM ' . $quote($parent) . ' WHERE condominium_id = ?)');
-                $stmt->execute([$condo]);
-                $removed[$table] = ($removed[$table] ?? 0) + $stmt->rowCount();
-            }
-            foreach ($scoped as $table) {
-                $stmt = $this->pdo->prepare('DELETE FROM ' . $quote($table) . ' WHERE condominium_id = ?');
-                $stmt->execute([$condo]);
-                $removed[$table] = $stmt->rowCount();
-            }
-            $this->pdo->prepare('DELETE FROM condominiums WHERE id = ?')->execute([$condo]);
-            $removed['condominiums'] = 1;
-            $this->pdo->exec('SET FOREIGN_KEY_CHECKS=1');
-            $this->pdo->commit();
-        } catch (\Throwable $error) {
-            if ($this->pdo->inTransaction()) {
-                $this->pdo->rollBack();
-            }
-            $this->pdo->exec('SET FOREIGN_KEY_CHECKS=1');
-            throw $error;
-        }
+        $removed = CondominiumPurge::purge($this->pdo, $condo);
         Audit::record('delete', 'condominiums', $condo, ['name' => self::NAME], ['removed' => array_sum($removed), 'reason' => 'dados de teste do Lafayette']);
-        return array_filter($removed);
+        return $removed;
     }
 
     // ------------------------------------------------------------------ conferência

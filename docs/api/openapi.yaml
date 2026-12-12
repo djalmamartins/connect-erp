@@ -12837,6 +12837,29 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { description: 'not_resident', content: { application/json: { schema: { $ref: '#/components/schemas/ResidentError' } } } }
         '422': { description: 'Tipo inválido', content: { application/json: { schema: { $ref: '#/components/schemas/ResidentError' } } } }
+  /resident/account/delete:
+    post:
+      operationId: closeResidentAccount
+      tags: [Morador]
+      summary: 'Excluir minha conta (App Store 5.1.1(v), Google Play e LGPD art. 18, VI)'
+      description: 'ADR 0835. Confirma com a senha e a palavra EXCLUIR. Apaga o acesso (nome, e-mail, CPF, telefones, foto, papéis, 2FA, avisos), derruba todas as sessões e abre o chamado LGPD; o cadastro da unidade e a contabilidade ficam com o condomínio. Conta da equipe é recusada (409). Limite: 5 tentativas em 15 minutos por IP.'
+      security: [{ residentApp: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [password, confirm], properties: { password: { type: string }, confirm: { type: string, example: EXCLUIR } } }
+      responses:
+        '200':
+          description: Conta excluída
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { type: object, properties: { deleted: { type: boolean }, protocol: { type: string, nullable: true } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { description: 'not_resident', content: { application/json: { schema: { $ref: '#/components/schemas/ResidentError' } } } }
+        '409': { description: 'Conta da equipe', content: { application/json: { schema: { $ref: '#/components/schemas/ResidentError' } } } }
+        '422': { description: 'Senha incorreta ou sem a palavra EXCLUIR', content: { application/json: { schema: { $ref: '#/components/schemas/ResidentError' } } } }
+        '429': { description: 'Muitas tentativas' }
   /resident/onboarding:
     get:
       operationId: getResidentOnboarding

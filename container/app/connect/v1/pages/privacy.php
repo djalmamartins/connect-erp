@@ -37,3 +37,15 @@ $this->layout('default');
         <button class="app-button" type="submit">Enviar pedido</button>
     </form>
 </section>
+<section class="app-section" id="excluir-conta">
+    <h2>Excluir minha conta</h2>
+    <p class="app-hint">Apaga o seu acesso ao aplicativo e ao portal na hora, em todos os aparelhos: nome, e-mail, CPF, telefones e foto da conta.
+        O seu cadastro na unidade, os boletos e a prestação de contas continuam com o condomínio, porque a lei manda guardar. A equipe da
+        administradora recebe o pedido e anonimiza o cadastro quando você sair do condomínio. Para voltar a usar, é preciso um convite novo.</p>
+    <form method="post" action="<?= app_url('/privacidade/excluir-conta') ?>" class="app-form">
+        <?= csrf_input() ?>
+        <label class="app-field">Sua senha <input type="password" name="password" autocomplete="current-password" required></label>
+        <label class="app-field">Digite EXCLUIR para confirmar <input type="text" name="confirm" autocomplete="off" required pattern="[Ee][Xx][Cc][Ll][Uu][Ii][Rr]"></label>
+        <button class="app-button app-button--danger" type="submit">Excluir minha conta</button>
+    </form>
+</section>

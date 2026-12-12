@@ -76,6 +76,7 @@ foreach (app_host() ? ['', '/app'] : ['/app'] as $appBase) {
     $route->get("/privacidade", "AppScreens:privacy");
     $route->post("/privacidade/novidades", "AppScreens:privacyMarketing");
     $route->post("/privacidade/pedido", "AppScreens:privacyRequest");
+    $route->post("/privacidade/excluir-conta", "AppScreens:closeAccount");
     $route->post("/boas-vindas", "AppScreens:finishWelcome");
     $route->get("/avisos", "AppScreens:notifications");
     $route->get("/buscar", "AppScreens:search");

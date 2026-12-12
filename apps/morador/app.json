@@ -3,13 +3,16 @@
     "name": "Connect Morador",
     "slug": "connect-morador",
     "scheme": "connectmorador",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "br.com.connectcondominios.morador"
+      "bundleIdentifier": "br.com.connectcondominios.morador",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "br.com.connectcondominios.morador",

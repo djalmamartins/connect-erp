@@ -392,6 +392,9 @@ export function residentApi(api: ApiClient) {
     acceptTerms: (marketing: boolean) => api.post<Privacy>('/resident/privacy/accept', { accept_terms: true, marketing }),
     setMarketing: (marketing: boolean) => api.post<Privacy>('/resident/privacy/marketing', { marketing }),
     privacyRequest: (type: string, details: string) => api.post<PrivacyRequestResult>('/resident/privacy/requests', { type, details }),
+    /** Excluir minha conta (ADR 0835): senha + a palavra EXCLUIR. Apaga o acesso e sai de todos os aparelhos. */
+    closeAccount: (password: string, confirm: string) =>
+      api.post<{ deleted: true; protocol: string | null }>('/resident/account/delete', { password, confirm }),
     onboarding: () => api.get<Onboarding>('/resident/onboarding'),
     completeOnboarding: () => api.post<null>('/resident/onboarding/complete'),
     uploadPhoto: (file: UploadFile) => api.upload<{ has_photo: boolean }>('/resident/profile/photo', {}, [{ field: 'photo', file }]),
