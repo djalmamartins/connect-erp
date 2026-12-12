@@ -104,6 +104,8 @@ final class UnitScreens
             return ['unitDocuments' => null, 'unitDocument' => null, 'canManageDocuments' => false] + $data;
         }
         $data['canManageDocuments'] = Access::can('erp.unit_documents.manage', $user);
+        // Certidão e declaração do inquilino assinadas com certificado digital: só o Administrador global (ADR 0828).
+        $data['canSignDocuments'] = (new \Source\Services\Erp\SignedDocuments())->allowed($user);
         return $data;
     }
 

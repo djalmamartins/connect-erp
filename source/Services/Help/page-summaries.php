@@ -2293,6 +2293,10 @@ return [
                 'title' => 'Com débito, não emite',
             ],
             [
+                'id' => 'assinada-com-certificado-digital',
+                'title' => 'Assinada com certificado digital',
+            ],
+            [
                 'id' => 'pedidos-do-aplicativo-do-morador',
                 'title' => 'Pedidos do aplicativo do morador',
             ],
@@ -3737,6 +3741,36 @@ return [
             [
                 'id' => 'como-preencher',
                 'title' => 'Como preencher',
+            ],
+        ],
+    ],
+    'CN-032' => [
+        'faz' => 'Gera a ata e o edital da assembleia, a certidão de débitos e a declaração de quitação do inquilino em PDF já assinados com o certificado digital da Connect e do condomínio, e manda o link para a mesa ou o síndico assinarem pelo gov.br ou com o próprio certificado. Só o Administrador global.',
+        'artigo' => 'documentos-assinados',
+        'topicos' => [
+            [
+                'id' => 'vale-na-lei',
+                'title' => 'Vale na lei?',
+            ],
+            [
+                'id' => 'antes-de-comecar',
+                'title' => 'Antes de começar',
+            ],
+            [
+                'id' => 'gerar-a-ata-ou-o-edital-assinado',
+                'title' => 'Gerar a ata ou o edital assinado',
+            ],
+            [
+                'id' => 'assinar-a-certidao-de-debitos-ou-a-declaracao-do-inquilino',
+                'title' => 'Assinar a certidão de débitos ou a declaração do inquilino',
+            ],
+            [
+                'id' => 'mandar-o-link-para-quem-falta',
+                'title' => 'Mandar o link para quem falta',
+            ],
+            [
+                'id' => 'conferir-e-guardar',
+                'title' => 'Conferir e guardar',
             ],
         ],
     ],

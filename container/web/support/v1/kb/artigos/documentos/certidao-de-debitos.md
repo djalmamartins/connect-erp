@@ -7,7 +7,7 @@ rota: /documentos/certidao-de-debitos
 menu: Documentos > Certidão de Débitos
 icone: ribbon-outline
 situacao: funciona
-relacionados: carta-de-anuencia, comprovante-de-quitacao, disco-virtual, declaracao-de-inadimplencia
+relacionados: carta-de-anuencia, comprovante-de-quitacao, disco-virtual, declaracao-de-inadimplencia, documentos-assinados
 palavras: certidão de débitos, documentos, AP-123, nada consta, certidão negativa, venda, locação
 rascunho: nao
 ---
@@ -65,6 +65,10 @@ recorte: main form:not([method=get])
 A certidão negativa só é emitida quando a unidade não tem conta vencida em aberto. Com débito, o sistema recusa e mostra quantas contas estão vencidas e o valor atualizado. Isso vale também para uma data de referência antiga: se hoje há conta vencida, a certidão não sai. A recusa fica registrada no histórico.
 
 >! Com débito, a unidade pode pedir a [declaração de inadimplência](artigo:declaracao-de-inadimplencia), que lista as contas vencidas.
+
+## Assinada com certificado digital
+
+O Administrador global pode tirar a certidão já emitida em PDF **assinado com o certificado digital** da Connect e do condomínio: abra a certidão e toque em **Assinar digitalmente**. Na hora de assinar, o sistema confere de novo se a unidade continua sem débito. Veja [[Comunicação > Canais > Documentos assinados]].
 
 ## Pedidos do aplicativo do morador
 

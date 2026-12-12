@@ -350,6 +350,39 @@ foreach ($catalog['pages'] as $id => $page) {
         $assert(str_contains($html, 'Escolha um condomínio') && !str_contains($html, 'name="send_at"'), 'CN-026: pede o condomínio');
         continue;
     }
+    if ($id === 'CN-032') {
+        // Documentos assinados (ADR 0828): links uma vez só, formulário, lista com Confira, link novo, cancelar, escape e CSRF.
+        $evil = '<b>Zé</b>';
+        $sData = static fn (array $over = []): array => $over + ['signedCondo' => 3, 'signedError' => null, 'flash' => null,
+            'signedForm' => \Source\Controllers\Erp\Connect\SignedDocumentScreens::form(['tipo' => 'assembly_minutes', 'assembleia' => '5']),
+            'signedAssemblies' => [['id' => 5, 'title' => 'AGO 2027', 'condominium_name' => 'Residencial Belas Artes', 'first_call_at' => '2026-12-10 19:00:00', 'status' => 'closed']],
+            'signedLinks' => [['role' => 'Presidente da mesa', 'name' => $evil, 'link' => 'https://app.connect.lab/assinar/abc', 'title' => 'Ata: AGO 2027', 'condominium' => 'Residencial Belas Artes']],
+            'signedDocuments' => [['id' => 9, 'condominium_id' => 3, 'condominium_name' => 'Residencial Belas Artes', 'kind' => 'assembly_minutes', 'kind_label' => 'Ata da assembleia', 'source_id' => 5,
+                'title' => 'Ata: AGO 2027', 'status' => 'waiting', 'created_at' => '2026-12-11 22:00:00', 'completed_at' => null, 'cancelled_reason' => null, 'versions' => [],
+                'signers' => [
+                    ['id' => 1, 'kind' => 'connect', 'role' => 'Administradora', 'name' => 'CONNECT ADMINISTRACAO', 'status' => 'signed', 'signed_at' => '2026-12-11 22:00:00', 'certificate_name' => 'CONNECT', 'certificate_type' => 'icp_brasil', 'name_matches' => true, 'link_expires_at' => null],
+                    ['id' => 3, 'kind' => 'person', 'role' => 'Secretário(a) da mesa', 'name' => 'Ana Lúcia', 'status' => 'signed', 'signed_at' => '2026-12-11 23:00:00', 'certificate_name' => 'JOSE DA SILVA', 'certificate_type' => 'gov_br', 'name_matches' => false, 'link_expires_at' => null],
+                    ['id' => 4, 'kind' => 'person', 'role' => 'Presidente da mesa', 'name' => $evil, 'status' => 'pending', 'signed_at' => null, 'certificate_name' => null, 'certificate_type' => null, 'name_matches' => null, 'link_expires_at' => '2027-01-10 22:00:00'],
+                ]]]];
+        $html = $render('pages/signed-documents/index', $layoutData->invoke($panel, $user, 'CN-032', $sData()));
+        $common($html, $id, 'Documentos assinados');
+        $save('cn-032', $html);
+        $assert(!str_contains($html, '<b>Zé') && str_contains($html, '&lt;b&gt;Zé'), 'CN-032: escape');
+        $assert(str_contains($html, 'https://app.connect.lab/assinar/abc') && str_contains($html, 'https://wa.me/?text='), 'CN-032: link e WhatsApp');
+        $assert(str_contains($html, 'Presidente da mesa') && str_contains($html, 'Secretário(a) da mesa') && str_contains($html, 'name="papel[]"') && str_contains($html, 'value="5" selected'), 'CN-032: formulário da ata');
+        $assert(str_contains($html, 'Confira: assinou JOSE DA SILVA') && str_contains($html, '/comunicacao/documentos-assinados/pessoa/4/link') && !str_contains($html, '/pessoa/3/link')
+            && str_contains($html, '/comunicacao/documentos-assinados/9/pdf') && str_contains($html, '/comunicacao/documentos-assinados/9/cancelar'), 'CN-032: lista, link novo, PDF e cancelar');
+        $assert(substr_count($html, "name='csrf'") >= substr_count($html, 'method="post"'), 'CN-032: todo POST com CSRF');
+        // Certidão aberta pelo botão Assinar digitalmente no documento da unidade (ADR 0828).
+        $html = $render('pages/signed-documents/index', $layoutData->invoke($panel, $user, 'CN-032', $sData([
+            'signedForm' => \Source\Controllers\Erp\Connect\SignedDocumentScreens::form(['tipo' => 'debt_certificate', 'documento' => '42']), 'signedLinks' => [],
+            'signedUnitDocument' => ['id' => 42, 'kind' => 'debt_certificate', 'kind_label' => 'Certidão de Débitos', 'condominium_name' => 'Residencial Belas Artes', 'unit_label' => $evil, 'as_of' => '2026-12-11']])));
+        $assert(str_contains($html, 'name="documento" value="42"') && str_contains($html, 'value="debt_certificate"') && !str_contains($html, 'name="assembleia"')
+            && str_contains($html, 'Certidão de Débitos nº 42') && !str_contains($html, '<b>Zé'), 'CN-032: formulário da certidão');
+        $html = $render('pages/signed-documents/index', $layoutData->invoke($panel, $user, 'CN-032', $sData(['signedLinks' => [], 'signedDocuments' => [], 'signedAssemblies' => []])));
+        $assert(!str_contains($html, '/assinar/') && str_contains($html, 'Nenhuma assembleia') && str_contains($html, 'Nenhum documento assinado'), 'CN-032: vazio');
+        continue;
+    }
     if ($id === 'CN-027') {
         // Férias dos funcionários (ADR 0809): resumo, marcadas com aviso/pagamento/cancelar, períodos, formulário, escape e CSRF.
         $evil = '<b>Zé</b>';
@@ -1084,6 +1117,14 @@ $assert(str_contains($html, 'erp-unit-doc__code">ABCD-EFGH-JKMN-PQRS') && !str_c
 $assert(str_contains($html, 'data-unit-document-signatures') && str_contains($html, 'Síndico(a)') && str_contains($html, 'Responsável pela emissão'), 'AP-123: linhas de assinatura do síndico e da administradora (ADR 0115)');
 $html = $agreementPage('AP-123', 'pages/documents/unit-document', $docData('debt_certificate', ['unitDocument' => $docRow(['result' => 'clear', 'total_cents' => 0, 'status' => 'cancelled', 'cancelled_at' => '2026-11-09 11:00:00', 'cancel_reason' => 'Data <errada>', 'content' => ['overdue' => [], 'upcoming' => []]])]));
 $assert(str_contains($html, 'Nada consta.') && str_contains($html, 'erp-unit-doc is-cancelled') && str_contains($html, 'Data &lt;errada&gt;') && !str_contains($html, 'data-unit-document-cancel="'), 'AP-123: nada consta cancelado, sem cancelar de novo');
+// ADR 0828: Assinar digitalmente só para quem pode (Admin global), só na certidão nada consta válida.
+$assert(!str_contains($html, 'Assinar digitalmente'), 'AP-123: cancelada não assina');
+$html = $agreementPage('AP-123', 'pages/documents/unit-document', $docData('debt_certificate', ['canSignDocuments' => true, 'unitDocument' => $docRow(['result' => 'clear', 'total_cents' => 0, 'content' => ['overdue' => [], 'upcoming' => []]])]));
+$assert(str_contains($html, 'Assinar digitalmente') && str_contains($html, 'documentos-assinados?tipo=debt_certificate&amp;documento=31#gerar'), 'AP-123: nada consta com Assinar digitalmente');
+$html = $agreementPage('AP-123', 'pages/documents/unit-document', $docData('debt_certificate', ['canSignDocuments' => false, 'unitDocument' => $docRow(['result' => 'clear', 'total_cents' => 0, 'content' => ['overdue' => [], 'upcoming' => []]])]));
+$assert(!str_contains($html, 'Assinar digitalmente'), 'AP-123: sem ser Admin global, sem o botão');
+$html = $agreementPage('AP-123', 'pages/documents/unit-document', $docData('debt_certificate', ['canSignDocuments' => true, 'unitDocument' => $docRow(['content' => $docContent])]));
+$assert(!str_contains($html, 'Assinar digitalmente'), 'AP-123: certidão com débito não assina');
 $html = $agreementPage('AP-125', 'pages/documents/unit-document', $docData('quittance', ['unitDocument' => $docRow(['kind' => 'quittance', 'kind_label' => 'Comprovante de Quitação', 'reference' => '2026-10', 'result' => 'clear', 'total_cents' => 600000, 'content' => ['until_competence' => '2026-10', 'paid_entries' => 12, 'paid_cents' => 600000]])]), 'doc');
 $assert(str_contains($html, 'competência até <strong>10/2026</strong>') && str_contains($html, '12 conta(s), no total de R$ 6.000,00'), 'AP-125: quitação até a competência');
 $html = $agreementPage('AP-130', 'pages/documents/unit-document', $docData('consent_letter', ['unitDocument' => $docRow(['kind' => 'consent_letter', 'kind_label' => 'Carta de Anuência', 'reference' => 'venda <da unidade>', 'result' => 'clear', 'total_cents' => 0, 'content' => ['overdue' => [], 'upcoming' => $docContent['upcoming']]])]), 'doc');

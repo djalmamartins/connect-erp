@@ -130,7 +130,8 @@ $this->insert('components/layout/page-head', [
         <?php if ($kind === 'manage' && $a['status'] !== 'cancelled'): ?>
             <section class="erp-card" aria-labelledby="as-notice-title">
                 <div class="erp-card__head"><div><h2 id="as-notice-title">Edital de convocação</h2><p><?= $a['status'] === 'draft' ? 'Ajuste o texto antes de convocar. Ele vira o comunicado do edital, no app e no portal.' : 'Publicado como comunicado na convocação.' ?></p></div>
-                    <a class="erp-btn" href="<?= $this->e($api('/' . (int)$a['id'] . '/notice/pdf')) ?>" target="_blank" rel="noopener"><?= $icon('printer', 'erp-icon--sm') ?>Ver o PDF</a></div>
+                    <div><a class="erp-btn" href="<?= $this->e($api('/' . (int)$a['id'] . '/notice/pdf')) ?>" target="_blank" rel="noopener"><?= $icon('printer', 'erp-icon--sm') ?>Ver o PDF</a>
+                    <?php if ($canSignDocuments ?? false): ?><a class="erp-btn" href="<?= $this->e(erp_url(\Source\Controllers\Erp\Connect\SignedDocumentScreens::ROUTE . '?tipo=assembly_notice&assembleia=' . (int)$a['id']) . '#gerar') ?>">Assinar digitalmente</a><?php endif; ?></div></div>
                 <?php if ($a['status'] === 'draft' && $canManageAssembly && ($assemblyNotice ?? null) !== null): ?>
                     <form class="erp-form" data-assembly-notice data-api="<?= $this->e($api('/' . (int)$a['id'] . '/notice')) ?>" novalidate>
                         <div class="erp-form__grid"><div class="erp-field erp-col-12"><label for="as-notice-body">Texto do edital</label><textarea class="erp-textarea" data-moves-editor="basic" data-editor-height="360" id="as-notice-body" name="body" maxlength="<?= \Source\Services\Erp\Announcements::MAX_BODY ?>"><?= $this->e((string)$assemblyNotice) ?></textarea>
@@ -144,7 +145,7 @@ $this->insert('components/layout/page-head', [
             </section>
         <?php endif; ?>
         <?php if ($kind === 'manage' && $a['status'] === 'closed'): ?>
-            <?php $this->insert('pages/assemblies/minutes-card', ['a' => $a, 'api' => $api, 'canManageAssembly' => $canManageAssembly, 'icon' => $icon]); ?>
+            <?php $this->insert('pages/assemblies/minutes-card', ['a' => $a, 'api' => $api, 'canManageAssembly' => $canManageAssembly, 'icon' => $icon, 'canSign' => $canSignDocuments ?? false]); ?>
         <?php endif; ?>
 
         <?php if ($kind === 'manage' || $kind === 'voting'): $voting = Screens::votingItem($a['items']); ?>
@@ -246,7 +247,7 @@ $this->insert('components/layout/page-head', [
                     </tr><?php endforeach; ?></tbody>
                 </table></div>
             </section>
-            <?php $this->insert('pages/assemblies/minutes-card', ['a' => $a, 'api' => $api, 'canManageAssembly' => $canManageAssembly, 'icon' => $icon]); ?>
+            <?php $this->insert('pages/assemblies/minutes-card', ['a' => $a, 'api' => $api, 'canManageAssembly' => $canManageAssembly, 'icon' => $icon, 'canSign' => $canSignDocuments ?? false]); ?>
         <?php endif; ?>
     <?php endif; ?>
 

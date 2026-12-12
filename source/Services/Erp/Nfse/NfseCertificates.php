@@ -181,14 +181,17 @@ final class NfseCertificates
     /**
      * Par em PEM para assinar a DPS e abrir a conexão com a Receita (só para o motor de emissão; nunca para a tela).
      *
-     * @return array{certificate:string, private_key:string, expires_on:string}
+     * Também assina as atas e editais em PDF (ADR 0828).
+     *
+     * @return array{certificate:string, private_key:string, expires_on:string, holder_name:string, holder_document:string}
      */
     public function material(int $condominiumId): array
     {
         $row = $this->row($condominiumId) ?? throw new DomainException('O condomínio não tem certificado A1. Envie em Condomínios › Nota fiscal.');
         $secrets = $this->vault()->open((string)$row['secrets'], self::context($condominiumId));
         $data = self::inspect((string)base64_decode($secrets['pfx'] ?? '', true), (string)($secrets['password'] ?? ''));
-        return ['certificate' => $data['certificate'], 'private_key' => $data['private_key'], 'expires_on' => $data['expires_on']];
+        return ['certificate' => $data['certificate'], 'private_key' => $data['private_key'], 'expires_on' => $data['expires_on'],
+            'holder_name' => (string)$data['holder_name'], 'holder_document' => (string)($data['holder_document'] ?? '')];
     }
 
     public static function context(int $condominiumId): string

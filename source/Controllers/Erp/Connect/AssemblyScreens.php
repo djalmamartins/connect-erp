@@ -57,7 +57,9 @@ final class AssemblyScreens
         $canManage = Access::can('erp.assemblies.manage', $user);
         $data = ['assemblyReady' => false, 'assemblyKind' => $kind, 'assemblyContext' => $context, 'assemblyError' => null,
             'canManageAssembly' => $canManage, 'canConvene' => $canManage && Access::can('erp.announcements.manage', $user),
-            'assemblyDetail' => null, 'assemblyReport' => null, 'assemblyUnits' => [], 'assemblyVoters' => [], 'assemblyDocuments' => [], 'assemblyNotice' => null, 'assemblyMeet' => null, 'assemblyPolls' => []];
+            'assemblyDetail' => null, 'assemblyReport' => null, 'assemblyUnits' => [], 'assemblyVoters' => [], 'assemblyDocuments' => [], 'assemblyNotice' => null, 'assemblyMeet' => null, 'assemblyPolls' => [],
+            // Ata com assinatura do síndico e da Connect: só o Administrador global gera e imprime, já assinada (ADR 0828).
+            'canSignDocuments' => (new \Source\Services\Erp\SignedDocuments())->allowed($user)];
         try {
             $service = new Assemblies();
             $list = $service->list($user, $context);

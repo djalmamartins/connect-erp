@@ -38,7 +38,7 @@ use Source\Support\Audit;
  *  POST /api/v1/assemblies/{id}/notice {body}                   grava o edital ajustado (só rascunho)
  *  GET  /api/v1/assemblies/{id}/notice/pdf                      edital em papel timbrado
  *  POST /api/v1/assemblies/{id}/minutes-notes {notes}           texto livre da ata (só encerrada)
- *  GET  /api/v1/assemblies/{id}/minutes/pdf                     ata em papel timbrado, com assinaturas
+ *  GET  /api/v1/assemblies/{id}/minutes/pdf                     ata em papel timbrado, com assinaturas (só Administrador global, ADR 0828)
  * Ver exige erp.assemblies.view; mudar, erp.assemblies.manage. CSRF e sessão no middleware ApiAuthenticated.
  */
 final class Assemblies
@@ -186,6 +186,11 @@ final class Assemblies
     public function minutesPdf(array $data): void
     {
         $user = $this->authorize(false);
+        if ($user !== null && !(new \Source\Services\Erp\SignedDocuments())->allowed($user)) {
+            // A ata leva a assinatura do síndico e da Connect: só o Administrador global gera e imprime (ADR 0828).
+            JsonResponse::send(403, ['error' => ['code' => 'forbidden', 'message' => 'A ata para assinar sai só pelo Administrador global.']]);
+            return;
+        }
         if ($user !== null) {
             $this->pdf($user, $data, static fn (Service $s, User $u, int $id): array => $s->minutesPdf($u, $id));
         }

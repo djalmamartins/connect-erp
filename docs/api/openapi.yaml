@@ -9328,7 +9328,7 @@ paths:
   /assemblies/{id}/minutes/pdf:
     get:
       operationId: getAssemblyMinutesPdf
-      summary: Ata em papel timbrado, com o texto livre, as assinaturas e o código de conferência (ADR 0735, erp.assemblies.view)
+      summary: Ata em papel timbrado, com o texto livre, as assinaturas e o código de conferência (ADR 0735; desde a ADR 0828 só o Administrador global)
       security: [{ session: [] }]
       parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
       responses:
@@ -9337,6 +9337,98 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { description: Ainda não encerrada }
+  /signed-documents:
+    get:
+      operationId: listSignedDocuments
+      summary: Atas e editais assinados com certificado digital (CN-032, ADR 0828; só Administrador global, erp.signed_documents.manage)
+      security: [{ session: [] }]
+      parameters:
+        - { name: condominium_id, in: query, schema: { type: integer } }
+        - { name: kind, in: query, schema: { type: string, enum: [assembly_minutes, assembly_notice, debt_certificate, tenant_quittance] } }
+        - { name: source_id, in: query, schema: { type: integer } }
+      responses:
+        '200': { description: Lista com quem assinou e as versões }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      operationId: createSignedDocument
+      summary: Gera o PDF assinado (PAdES) pela Connect e pelo condomínio e os links de quem mais assina (devolvidos só agora)
+      security: [{ session: [], csrf: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, source_id]
+              properties:
+                kind: { type: string, enum: [assembly_minutes, assembly_notice, debt_certificate, tenant_quittance] }
+                source_id: { type: integer, description: 'id da assembleia, ou do documento da unidade (certidão nada consta ou declaração do inquilino), que precisa estar válido; a certidão é recusada (409) se a unidade tiver conta vencida em aberto hoje' }
+                people:
+                  type: array
+                  maxItems: 6
+                  items: { type: object, properties: { role: { type: string }, name: { type: string } } }
+      responses:
+        '201': { description: Documento criado, com links por pessoa }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Falta certificado A1 da Connect ou do condomínio, ou a ata ainda não existe }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { description: Dados inválidos }
+  /signed-documents/{id}:
+    get:
+      operationId: getSignedDocument
+      summary: Detalhe do documento assinado (ADR 0828)
+      security: [{ session: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: Documento com quem assinou e as versões }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /signed-documents/{id}/pdf:
+    get:
+      operationId: getSignedDocumentPdf
+      summary: PDF assinado, a versão mais nova ou ?version=N (ADR 0828)
+      security: [{ session: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: version, in: query, schema: { type: integer } }
+      responses:
+        '200': { description: PDF, content: { application/pdf: { schema: { type: string, format: binary } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Arquivo não íntegro no servidor }
+  /signed-documents/{id}/cancel:
+    post:
+      operationId: cancelSignedDocument
+      summary: Cancela o documento e derruba os links pendentes (ADR 0828)
+      security: [{ session: [], csrf: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string } } } } } }
+      responses:
+        '200': { description: Cancelado }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Já cancelado }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
+        '422': { description: Sem motivo }
+  /signed-documents/signers/{id}/link:
+    post:
+      operationId: renewSignedDocumentLink
+      summary: Link novo para uma pessoa assinar; o anterior deixa de valer (ADR 0828)
+      security: [{ session: [], csrf: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        '200': { description: Link novo }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Já assinou ou o documento não espera mais }
+        '419': { $ref: '#/components/responses/CsrfInvalid' }
   /assemblies/{id}/close:
     post:
       operationId: closeAssembly

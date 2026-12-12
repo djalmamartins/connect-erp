@@ -285,6 +285,13 @@ foreach ($erpBases as $erpIndex => $erpBase) {
     $route->post(\Source\Controllers\Erp\Connect\VacationScreens::ROUTE . "/{id}/pagamento", "VacationScreens:paid");
     $route->post(\Source\Controllers\Erp\Connect\VacationScreens::ROUTE . "/{id}/cancelar", "VacationScreens:cancel");
 
+    // Documentos assinados (CN-032, ADR 0828): ata e edital assinados com certificado digital, só o Administrador global.
+    $route->get(\Source\Controllers\Erp\Connect\SignedDocumentScreens::ROUTE, "SignedDocumentScreens:index");
+    $route->post(\Source\Controllers\Erp\Connect\SignedDocumentScreens::ROUTE, "SignedDocumentScreens:store");
+    $route->get(\Source\Controllers\Erp\Connect\SignedDocumentScreens::ROUTE . "/{id}/pdf", "SignedDocumentScreens:pdf");
+    $route->post(\Source\Controllers\Erp\Connect\SignedDocumentScreens::ROUTE . "/{id}/cancelar", "SignedDocumentScreens:cancel");
+    $route->post(\Source\Controllers\Erp\Connect\SignedDocumentScreens::ROUTE . "/pessoa/{id}/link", "SignedDocumentScreens:renewLink");
+
     // Fila de avisos (CN-005, ADR 0055 e 0072): lista com a trilha e reenvio manual com CSRF.
     $route->get("/configuracoes/fila-de-avisos", "NotificationQueue:index");
     $route->post("/configuracoes/fila-de-avisos/{id}/reenviar", "NotificationQueue:retry");
@@ -299,7 +306,7 @@ foreach ($erpBases as $erpIndex => $erpBase) {
 
     // Uma rota por página do catálogo (exceto as que têm controller próprio, registradas acima).
     foreach ($erpCatalog['pages'] as $pageId => $page) {
-        if (in_array($page['route'], ['/dashboard', '/meu-dia', '/condominios', '/operacional/vistorias', '/operacional/chamados', '/operacional/ponto', '/operacional/ferias', '/configuracoes/fila-de-avisos', '/condominios/honorarios', '/condominios/nota-fiscal', '/condominios/imobiliaria', '/operacional/app-da-portaria', '/comunicacao/propostas', '/configuracoes/dados-pessoais'], true) || in_array($pageId, $erpRegistryPages, true)
+        if (in_array($page['route'], ['/dashboard', '/meu-dia', '/condominios', '/operacional/vistorias', '/operacional/chamados', '/operacional/ponto', '/operacional/ferias', '/comunicacao/documentos-assinados', '/configuracoes/fila-de-avisos', '/condominios/honorarios', '/condominios/nota-fiscal', '/condominios/imobiliaria', '/operacional/app-da-portaria', '/comunicacao/propostas', '/configuracoes/dados-pessoais'], true) || in_array($pageId, $erpRegistryPages, true)
             || $page['group'] === 'minha-empresa'   // Minha empresa (ADR 0703): as três telas têm controller próprio, registrado acima
             || isset(\Source\Controllers\Erp\Connect\EntryShortcutScreens::NEW_ENTRY_ROUTES[$page['route']])) {
             continue;
